@@ -1,0 +1,69 @@
+{
+  "engine": "chromium",
+  "cspUnchanged": true,
+  "checks": [
+    {
+      "kind": "old-path-csp-reproduction",
+      "passed": true
+    },
+    {
+      "kind": "base64",
+      "status": "complete",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "26f3c25d18456ff61d80ef8e8028112fa8c23311f4e67c766c3dbd064c93d238",
+      "type": "image/png",
+      "calls": 0
+    },
+    {
+      "kind": "url",
+      "status": "complete",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "26f3c25d18456ff61d80ef8e8028112fa8c23311f4e67c766c3dbd064c93d238",
+      "type": "image/png",
+      "calls": 1
+    },
+    {
+      "kind": "redirect",
+      "status": "complete",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "26f3c25d18456ff61d80ef8e8028112fa8c23311f4e67c766c3dbd064c93d238",
+      "type": "image/png",
+      "calls": 1
+    },
+    {
+      "kind": "expired-url",
+      "status": "unknown",
+      "error": "图片下载失败（HTTP 403）。重试只读取并保存已有结果，不会重新生图。",
+      "calls": 1
+    },
+    {
+      "kind": "base64-reload",
+      "status": "complete",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "26f3c25d18456ff61d80ef8e8028112fa8c23311f4e67c766c3dbd064c93d238",
+      "type": "image/png"
+    },
+    {
+      "kind": "url-reload",
+      "status": "complete",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "26f3c25d18456ff61d80ef8e8028112fa8c23311f4e67c766c3dbd064c93d238",
+      "type": "image/png"
+    },
+    {
+      "kind": "redirect-reload",
+      "status": "complete",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "26f3c25d18456ff61d80ef8e8028112fa8c23311f4e67c766c3dbd064c93d238",
+      "type": "image/png"
+    }
+  ],
+  "passed": true,
+  "errors": []
+}
