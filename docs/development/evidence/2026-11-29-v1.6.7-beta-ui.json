@@ -1,0 +1,35 @@
+{
+  "checkedAt": "2026-11-29T08:51:37.110072+00:00",
+  "url": "https://aiw520.github.io/tuzi-switch/",
+  "version": "1.6.7-beta.1",
+  "pageRun": 46244030910,
+  "method": "Actual browser platform/architecture selections; inspected each visible download link. Download contents separately verified by full file SHA256.",
+  "platforms": [
+    {
+      "platform": "macos-arm64",
+      "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.7-beta.1/OpenTu-Preview-1.6.7-beta.1-macos-arm64.dmg",
+      "status": "passed"
+    },
+    {
+      "platform": "macos-x64",
+      "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.7-beta.1/OpenTu-Preview-1.6.7-beta.1-macos-x64.dmg",
+      "status": "passed"
+    },
+    {
+      "platform": "windows-x64",
+      "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.7-beta.1/OpenTu-Preview-1.6.7-beta.1-windows-x64.exe",
+      "status": "passed"
+    },
+    {
+      "platform": "linux-x64",
+      "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.7-beta.1/OpenTu-Preview-1.6.7-beta.1-linux-x64.deb",
+      "status": "passed"
+    },
+    {
+      "platform": "linux-arm64",
+      "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.7-beta.1/OpenTu-Preview-1.6.7-beta.1-linux-arm64.deb",
+      "status": "passed"
+    }
+  ],
+  "restoredSelection": "macos-arm64"
+}

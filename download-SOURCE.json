@@ -48,7 +48,7 @@
     "Standalone Vite entry and static verified public-release snapshot",
     "Relative asset URLs for subdirectory hosting",
     "Optional Actions test-artifact link and exact-commit source link",
-    "Original blue desktop icon and 下载兔子助手 CTA"
+    "Original blue desktop icon and \u4e0b\u8f7d\u5154\u5b50\u52a9\u624b CTA"
   ],
   "brandIcon": {
     "repository": "tuziapi/tuzi-switch",
@@ -57,16 +57,16 @@
   },
   "currentDistribution": {
     "repository": "tuziapi/tuzi-switch",
-    "pageSourceCommit": "2b22232d37c7ebd187cb8a8a5fb2babee465f050",
-    "clientSourceCommit": "5a1ff1458a6e6f11e1a4812eb506bb6c2eda0b38",
-    "release": "v1.6.6",
+    "pageSourceCommit": "a6557ae39fa598f4026a283fa7f41cf704a3360d",
+    "clientSourceCommit": "5b20f2dfcd4f66d62851f1a82ba91b092d0f57fd",
+    "release": "v1.6.7",
     "manualInstallOnly": false,
     "delivery": "signed-update",
-    "candidateRunId": "46217467293",
+    "candidateRunId": "46235866633",
     "macosInstaller": {
-      "version": "1.6.6",
-      "path": "install-macos-v1.6.6.sh",
-      "sha256": "c956f016eb6b58e8f6afac3671c1541512e92d7114e975c17c702f0c51deb47c"
+      "version": "1.6.7",
+      "path": "install-macos-v1.6.7.sh",
+      "sha256": "79ccc9424dcb347f1c6ae134f099b6b606f514cb1f2a60af1fb8782d9d97d9ad"
     }
   }
 }
