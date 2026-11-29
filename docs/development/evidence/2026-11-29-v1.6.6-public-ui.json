@@ -1,0 +1,22 @@
+{
+  "recordedAt": "2026-11-29T04:23:50Z",
+  "page": "https://tuziapi.github.io/tuzi-switch/",
+  "browser": "Codex in-app browser",
+  "tag": "v1.6.6",
+  "pageCommit": "8e39277269276f6a77f83bf7c6161bf89ce362ac",
+  "method": "Actual rendered UI selection, followed by reading the visible download anchor. Native AX used where DOM semantic roles differed.",
+  "downloads": [
+    {"choice":"macos-arm64","url":"https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-macos-arm64.dmg","status":"passed"},
+    {"choice":"macos-x64","url":"https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-macos-x64.dmg","status":"passed"},
+    {"choice":"windows-exe","url":"https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-windows-x64.exe","status":"passed"},
+    {"choice":"windows-msi","url":"https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-windows-x64.msi","status":"passed"},
+    {"choice":"linux-deb","url":"https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-linux-x64.deb","status":"passed"},
+    {"choice":"linux-rpm","url":"https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-linux-x64.rpm","status":"passed"},
+    {"choice":"linux-appimage","url":"https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-linux-x64.AppImage","status":"passed"}
+  ],
+  "macosScript": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.6.sh",
+  "faq": "Expanded v1.6.6 explanation of Base64/URL delivery, separate composition briefs, duplicates, one-image redo and remaining human review.",
+  "upgraderNoticeVisible": true,
+  "restoredSelection": "macos-arm64",
+  "scope": "UI selection and links only. Anonymous asset downloads and full-file digests are separately recorded. No installer was launched by this browser verification."
+}
