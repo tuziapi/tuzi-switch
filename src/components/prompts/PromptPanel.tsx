@@ -1,3 +1,7 @@
+import {
+  Marketplace,
+  MarketplaceTabs,
+} from "@/components/marketplace/Marketplace";
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileText } from "lucide-react";
@@ -20,6 +24,7 @@ export interface PromptPanelHandle {
 const PromptPanel = React.forwardRef<PromptPanelHandle, PromptPanelProps>(
   ({ open, appId }, ref) => {
     const { t } = useTranslation();
+    const [showMarket, setShowMarket] = useState(false);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
     const [confirmDialog, setConfirmDialog] = useState<{
@@ -60,6 +65,7 @@ const PromptPanel = React.forwardRef<PromptPanelHandle, PromptPanelProps>(
     }, [appId, reload]);
 
     const handleAdd = () => {
+      setShowMarket(false);
       setEditingId(null);
       setIsFormOpen(true);
     };
@@ -95,8 +101,21 @@ const PromptPanel = React.forwardRef<PromptPanelHandle, PromptPanelProps>(
 
     const enabledPrompt = promptEntries.find(([_, p]) => p.enabled);
 
+    if (showMarket)
+      return (
+        <div className="px-6 flex flex-col flex-1 min-h-0 overflow-hidden">
+          <MarketplaceTabs kind="prompt" active onChange={setShowMarket} />
+          <Marketplace kind="prompt" currentApp={appId} />
+        </div>
+      );
+
     return (
       <div className="flex flex-col flex-1 min-h-0 px-6">
+        <MarketplaceTabs
+          kind="prompt"
+          active={false}
+          onChange={setShowMarket}
+        />
         <div className="workspace-summary flex-shrink-0 py-3 rounded-xl border border-border bg-card mb-4 px-4">
           <div className="text-sm text-muted-foreground">
             {t("prompts.count", { count: promptEntries.length })} ·{" "}

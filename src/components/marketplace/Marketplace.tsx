@@ -1,0 +1,602 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Search,
+  ArrowUpRight,
+  Download,
+  Check,
+  Sparkles,
+  X,
+  Copy,
+  Loader2,
+  Package,
+  SlidersHorizontal,
+} from "lucide-react";
+import { toast } from "sonner";
+import {
+  marketplaceCatalog,
+  categories,
+  type CatalogEntry,
+  type MarketplaceKind,
+} from "@/config/marketplace";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogHeader,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { mcpApi } from "@/lib/api/mcp";
+import { skillsApi } from "@/lib/api/skills";
+import { promptsApi } from "@/lib/api/prompts";
+import { settingsApi } from "@/lib/api/settings";
+import { SKILLS_APP_IDS, APP_ICON_MAP } from "@/config/appConfig";
+import type { AppId } from "@/lib/api/types";
+import {
+  findInstalledMcp,
+  findInstalledSkill,
+  installCatalogEntry,
+  TEMPLATE_PREFIX,
+  fillTemplate,
+} from "@/lib/marketplace/install";
+
+const titles = { mcp: "MCP 广场", skill: "Skills 广场", prompt: "提示词广场" };
+const verificationLabels = {
+  source: "来源已核对",
+  package: "文件已核对",
+  protocol: "协议检查通过",
+  template: "原创模板",
+};
+export function MarketplaceTabs({
+  kind,
+  active,
+  onChange,
+}: {
+  kind: MarketplaceKind;
+  active: boolean;
+  onChange: (active: boolean) => void;
+}) {
+  return (
+    <div
+      className="mb-4 flex shrink-0 items-center gap-1 border-b border-border pb-3"
+      aria-label={`${titles[kind]}导航`}
+    >
+      <Button
+        variant={active ? "ghost" : "secondary"}
+        size="sm"
+        aria-pressed={!active}
+        onClick={() => onChange(false)}
+      >
+        我的{kind === "skill" ? " Skills" : kind === "mcp" ? " MCP" : "提示词"}
+      </Button>
+      <Button
+        variant={active ? "secondary" : "ghost"}
+        size="sm"
+        aria-pressed={active}
+        onClick={() => onChange(true)}
+      >
+        <Sparkles size={14} className="mr-2" />
+        {titles[kind]}
+      </Button>
+    </div>
+  );
+}
+
+export function Marketplace({
+  kind,
+  currentApp = "codex",
+}: {
+  kind: MarketplaceKind;
+  currentApp?: AppId;
+}) {
+  const client = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+  const [simpleOnly, setSimpleOnly] = useState(false);
+  const [selected, setSelected] = useState<CatalogEntry | null>(null);
+  const [target, setTarget] = useState<AppId>(currentApp);
+  const [alias, setAlias] = useState("");
+  const [inputs, setInputs] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const mcp = useQuery({
+    queryKey: ["mcp", "all"],
+    queryFn: mcpApi.getAllServers,
+    enabled: kind === "mcp",
+  });
+  const skills = useQuery({
+    queryKey: ["skills", "installed"],
+    queryFn: skillsApi.getInstalled,
+    enabled: kind === "skill",
+  });
+  const prompts = useQuery({
+    queryKey: ["marketplace", "prompts", target],
+    queryFn: () => promptsApi.getPrompts(target),
+    enabled: kind === "prompt",
+  });
+  const status = kind === "mcp" ? mcp : kind === "skill" ? skills : prompts;
+  const entries = marketplaceCatalog.filter((e) => e.kind === kind);
+  const query = search.trim().toLowerCase();
+  const filtered = entries.filter(
+    (e) =>
+      (category === "all" ||
+        e.categories.includes(category as keyof typeof categories)) &&
+      (!simpleOnly || !e.mcp?.env?.length) &&
+      (!query ||
+        [
+          e.name,
+          e.originalName,
+          e.description,
+          e.author,
+          ...e.categories.map((c) => categories[c]),
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(query)),
+  );
+  const availableCategories = Object.entries(categories).filter(([id]) =>
+    entries.some((e) => e.categories.includes(id as keyof typeof categories)),
+  );
+  function installed(e: CatalogEntry) {
+    if (kind === "mcp") return !!findInstalledMcp(e, mcp.data || {});
+    if (kind === "skill") return !!findInstalledSkill(e, skills.data || []);
+    return !!prompts.data?.[TEMPLATE_PREFIX + e.id];
+  }
+  function open(entry: CatalogEntry) {
+    setSelected(entry);
+    setAlias(entry.name);
+    setInputs({});
+    setMessage("");
+    setError("");
+  }
+  async function install() {
+    if (!selected || pending) return;
+    setPending(true);
+    setError("");
+    setMessage("");
+    try {
+      const result = await installCatalogEntry(selected, target, alias, inputs);
+      if (kind === "mcp") setInputs({});
+      setMessage(result);
+      if (kind === "prompt")
+        window.dispatchEvent(
+          new CustomEvent("prompt-imported", { detail: { app: target } }),
+        );
+    } catch (cause) {
+      const detail = cause instanceof Error ? cause.message : "";
+      // Never display native command errors that may contain a credential or config payload.
+      setError(
+        /^(请填写|请选择|请安装|目录包含|未找到 npx|已存在同来源|模板已添加)/.test(
+          detail,
+        )
+          ? detail
+          : "未完成安装。请检查网络、运行环境和同名配置；可重试，或回到“我的”检查当前状态。",
+      );
+    } finally {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["mcp", "all"] }),
+        client.invalidateQueries({ queryKey: ["skills", "installed"] }),
+        client.invalidateQueries({ queryKey: ["marketplace", "prompts"] }),
+      ]);
+      setPending(false);
+    }
+  }
+  const configured = selected ? installed(selected) : false;
+  const missingInput =
+    !!selected?.mcp &&
+    [
+      ...(selected.mcp.env || []),
+      ...(selected.mcp.directory ? ["directory"] : []),
+    ].some((key) => !inputs[key]?.trim());
+  return (
+    <div
+      className="min-h-0 flex-1 overflow-y-auto pb-16"
+      data-testid="marketplace"
+    >
+      <section className="relative mb-5 overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-orange-500/10 via-background to-amber-500/5 p-6">
+        <div className="mb-2 flex items-center gap-2 text-xs font-medium tracking-wide text-orange-700 dark:text-orange-300">
+          <Sparkles size={14} />
+          精选工具与工作方法
+        </div>
+        <h2 className="text-2xl font-semibold tracking-tight">
+          {titles[kind]}
+        </h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+          {kind === "mcp"
+            ? "为助手连接外部能力。选好工具、查看要求，再完成配置。"
+            : kind === "skill"
+              ? "从商品运营到视频、PPT 与金融研究，把成熟工作方法交给你的助手。"
+              : "从一个好模板开始。填写自己的资料，得到可直接复制的完整提示词。"}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
+          <span>{entries.length} 项精选</span>
+          <span>{availableCategories.length} 类场景</span>
+          <span>来源与验证范围可查看</span>
+        </div>
+      </section>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="relative min-w-48 flex-1">
+          <Search
+            size={16}
+            className="absolute left-3 top-3 text-muted-foreground"
+          />
+          <Input
+            aria-label="搜索广场"
+            className="pl-9"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="搜索名称、用途或作者…"
+          />
+        </div>
+        {kind === "mcp" && (
+          <Button
+            variant={simpleOnly ? "secondary" : "outline"}
+            size="sm"
+            aria-pressed={simpleOnly}
+            onClick={() => setSimpleOnly(!simpleOnly)}
+          >
+            <SlidersHorizontal size={14} className="mr-2" />
+            无需 API Key
+          </Button>
+        )}
+        <span className="text-xs text-muted-foreground">
+          {filtered.length} 个结果
+        </span>
+      </div>
+      <div className="mb-5 flex flex-wrap gap-2" aria-label="场景分类">
+        {[["all", "全部"], ...availableCategories].map(([id, label]) => (
+          <button
+            key={id}
+            aria-pressed={category === id}
+            className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${category === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:bg-muted"}`}
+            onClick={() => setCategory(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {status.isError && (
+        <div role="alert" className="mb-4 rounded-xl border p-3 text-sm">
+          暂时无法读取安装状态。
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => void status.refetch()}
+          >
+            重试
+          </Button>
+        </div>
+      )}
+      {filtered.length === 0 ? (
+        <div className="rounded-2xl border border-dashed p-12 text-center text-muted-foreground">
+          没有匹配内容，请换一个关键词或分类。
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((entry) => (
+            <article
+              key={entry.id}
+              className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-5 transition-colors hover:border-orange-400/50"
+            >
+              <div className="mb-4 flex items-start justify-between gap-2">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-300">
+                  <Package size={19} />
+                </div>
+                <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">
+                  {verificationLabels[entry.verification]}
+                </span>
+              </div>
+              <h3 className="font-semibold leading-6">{entry.name}</h3>
+              <p
+                className="mt-1 truncate text-xs text-muted-foreground"
+                title={entry.originalName}
+              >
+                {entry.author} · {entry.originalName}
+              </p>
+              <p className="mb-4 mt-3 text-sm leading-6 text-muted-foreground">
+                {entry.description}
+              </p>
+              <div className="mb-4 mt-auto flex flex-wrap gap-1.5">
+                {entry.categories.map((c) => (
+                  <span
+                    key={c}
+                    className="rounded bg-muted/70 px-2 py-1 text-[11px] text-muted-foreground"
+                  >
+                    {categories[c]}
+                  </span>
+                ))}
+                {entry.mcp?.env?.length ? (
+                  <span className="rounded bg-amber-500/10 px-2 py-1 text-[11px] text-amber-700 dark:text-amber-300">
+                    需 API Key
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+                <span className="text-xs text-muted-foreground">
+                  {installed(entry) ? (
+                    <span className="flex items-center gap-1">
+                      <Check size={13} />
+                      已添加
+                    </span>
+                  ) : kind === "prompt" ? (
+                    "填资料 · 复制使用"
+                  ) : (
+                    "查看环境要求"
+                  )}
+                </span>
+                <Button size="sm" variant="outline" onClick={() => open(entry)}>
+                  查看与{kind === "prompt" ? "使用" : "安装"}
+                  <ArrowUpRight size={14} className="ml-1" />
+                </Button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      <Dialog
+        open={!!selected}
+        onOpenChange={(value) => {
+          if (!value && !pending) {
+            setSelected(null);
+            setInputs({});
+          }
+        }}
+      >
+        {selected && (
+          <DialogContent
+            className="max-w-2xl"
+            onEscapeKeyDown={(event) => {
+              if (pending) event.preventDefault();
+            }}
+          >
+            <DialogHeader>
+              <div className="flex items-center justify-between gap-4">
+                <DialogTitle>{selected.name}</DialogTitle>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="关闭详情"
+                  disabled={pending}
+                  onClick={() => {
+                    setSelected(null);
+                    setInputs({});
+                  }}
+                >
+                  <X size={18} />
+                </Button>
+              </div>
+              <DialogDescription>{selected.description}</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-5 overflow-y-auto p-6 text-sm">
+              <div className="rounded-xl bg-muted/50 p-4">
+                <p className="font-medium">
+                  {verificationLabels[selected.verification]} ·{" "}
+                  {selected.checkedAt}
+                </p>
+                <p className="mt-2 leading-6 text-muted-foreground">
+                  {selected.verificationNote}
+                </p>
+                <p className="mt-2 break-all text-xs text-muted-foreground">
+                  {selected.mcp
+                    ? `版本 ${selected.mcp.version}`
+                    : selected.skill
+                      ? `固定提交 ${selected.skill.revision.slice(0, 12)}`
+                      : selected.license}
+                </p>
+              </div>
+              <div>
+                <h4 className="mb-2 font-medium">使用前准备</h4>
+                <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
+                  {selected.requirements.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
+              </div>
+              {selected.source && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      void settingsApi
+                        .openExternal(selected.source)
+                        .catch(() => toast.error("无法打开来源页面"))
+                    }
+                  >
+                    查看作者原文
+                    <ArrowUpRight size={13} className="ml-1" />
+                  </Button>
+                  <span className="text-xs text-muted-foreground">
+                    {selected.license}
+                  </span>
+                </div>
+              )}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="space-y-2">
+                  <span>目标工具</span>
+                  <select
+                    aria-label="目标工具"
+                    className="h-10 w-full rounded-md border border-input bg-background px-3"
+                    disabled={pending || kind !== "mcp"}
+                    value={target}
+                    onChange={(e) => {
+                      setTarget(e.target.value as AppId);
+                      setMessage("");
+                    }}
+                  >
+                    {(kind === "mcp" ? SKILLS_APP_IDS : [currentApp]).map(
+                      (id) => (
+                        <option key={id} value={id}>
+                          {APP_ICON_MAP[id].label}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </label>
+                <label className="space-y-2">
+                  <span>显示名称 / 别名</span>
+                  <Input
+                    aria-label="显示名称 / 别名"
+                    maxLength={80}
+                    disabled={pending || configured}
+                    value={alias}
+                    onChange={(e) => setAlias(e.target.value)}
+                  />
+                </label>
+              </div>
+              {!!selected.mcp?.env?.length &&
+                selected.mcp.env.map((key) => (
+                  <label key={key} className="block space-y-2">
+                    <span>{key}</span>
+                    <Input
+                      type="password"
+                      autoComplete="off"
+                      spellCheck={false}
+                      aria-label={key}
+                      disabled={pending || configured}
+                      value={inputs[key] || ""}
+                      onChange={(e) =>
+                        setInputs({ ...inputs, [key]: e.target.value })
+                      }
+                      placeholder="填写服务商密钥"
+                    />
+                  </label>
+                ))}
+              {selected.mcp?.directory && (
+                <label className="block space-y-2">
+                  <span>允许访问的目录</span>
+                  <Input
+                    aria-label="允许访问的目录"
+                    disabled={pending || configured}
+                    value={inputs.directory || ""}
+                    onChange={(e) =>
+                      setInputs({ ...inputs, directory: e.target.value })
+                    }
+                    placeholder="填写绝对路径，例如 /Users/me/Documents/project"
+                  />
+                </label>
+              )}
+              <div>
+                <h4 className="mb-2 font-medium">使用示例</h4>
+                <p className="rounded-lg border border-border p-3 leading-6 text-muted-foreground">
+                  {selected.example}
+                </p>
+              </div>
+              {selected.prompt && (
+                <>
+                  <TemplateFields
+                    content={selected.prompt.content}
+                    values={inputs}
+                    onChange={setInputs}
+                  />
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      void navigator.clipboard
+                        .writeText(
+                          fillTemplate(selected.prompt!.content, inputs),
+                        )
+                        .then(() => toast.success("提示词已复制"))
+                        .catch(() => toast.error("复制失败，请手动选取内容"))
+                    }
+                  >
+                    <Copy size={14} className="mr-2" />
+                    复制填写后的提示词
+                  </Button>
+                </>
+              )}
+              {message && (
+                <p
+                  role="status"
+                  className="rounded-lg border border-green-500/30 bg-green-500/10 p-3 leading-6"
+                >
+                  {message}
+                </p>
+              )}
+              {error && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 leading-6"
+                >
+                  {error}
+                </p>
+              )}
+            </div>
+            <DialogFooter>
+              <span className="mr-auto text-xs text-muted-foreground">
+                {configured
+                  ? "已有内容不会被重新安装覆盖"
+                  : "安装不等于已完成目标工具验证"}
+              </span>
+              <Button
+                disabled={
+                  pending ||
+                  status.isPending ||
+                  status.isError ||
+                  (configured && kind !== "skill") ||
+                  (!configured && missingInput)
+                }
+                onClick={() => void install()}
+              >
+                {pending ? (
+                  <Loader2 size={15} className="mr-2 animate-spin" />
+                ) : (
+                  <Download size={15} className="mr-2" />
+                )}
+                {pending
+                  ? "正在处理…"
+                  : configured
+                    ? kind === "skill"
+                      ? "在此工具启用"
+                      : "已添加"
+                    : kind === "prompt"
+                      ? "添加到我的模板"
+                      : "确认安装"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
+    </div>
+  );
+}
+export function TemplateFields({
+  content,
+  values,
+  onChange,
+}: {
+  content: string;
+  values: Record<string, string>;
+  onChange: (values: Record<string, string>) => void;
+}) {
+  const variables = [
+    ...new Set([...content.matchAll(/\{\{([^{}]+)\}\}/g)].map((m) => m[1])),
+  ];
+  return (
+    <div className="space-y-3">
+      {variables.map((key) => (
+        <label key={key} className="block space-y-2 text-sm">
+          <span>{key}</span>
+          <textarea
+            aria-label={key}
+            className="min-h-24 w-full rounded-md border border-input bg-background p-3"
+            value={values[key] || ""}
+            onChange={(e) => onChange({ ...values, [key]: e.target.value })}
+          />
+        </label>
+      ))}
+      <details>
+        <summary className="cursor-pointer text-sm text-muted-foreground">
+          预览完整提示词
+        </summary>
+        <pre className="mt-3 whitespace-pre-wrap break-words rounded-lg bg-muted p-3 text-xs leading-6">
+          {fillTemplate(content, values)}
+        </pre>
+      </details>
+    </div>
+  );
+}

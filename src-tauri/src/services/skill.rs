@@ -15,7 +15,7 @@ use std::sync::Arc;
 use tokio::time::timeout;
 
 use crate::app_config::{AppType, InstalledSkill, SkillApps, UnmanagedSkill};
-use crate::config::get_app_config_dir;
+use crate::config::{get_app_config_dir, get_home_dir};
 use crate::database::Database;
 use crate::error::format_skill_error;
 
@@ -396,20 +396,12 @@ fn parse_branch_from_source_url(source_url: Option<&str>) -> Option<String> {
 
 /// 获取 `~/.agents/skills/` 目录（存在时返回）
 fn get_agents_skills_dir() -> Option<PathBuf> {
-    dirs::home_dir()
-        .map(|h| h.join(".agents").join("skills"))
-        .filter(|p| p.exists())
+    Some(get_home_dir().join(".agents").join("skills")).filter(|p| p.exists())
 }
 
 /// 解析 `~/.agents/.skill-lock.json`，返回 skill_name -> 仓库信息
 fn parse_agents_lock() -> HashMap<String, LockRepoInfo> {
-    let path = match dirs::home_dir() {
-        Some(h) => h.join(".agents").join(".skill-lock.json"),
-        None => {
-            log::warn!("无法获取 HOME 目录，跳过解析 agents lock 文件");
-            return HashMap::new();
-        }
-    };
+    let path = get_home_dir().join(".agents").join(".skill-lock.json");
     let content = match fs::read_to_string(&path) {
         Ok(c) => c,
         Err(e) => {
@@ -504,11 +496,7 @@ impl SkillService {
         let dir = match location {
             SkillStorageLocation::CcSwitch => get_app_config_dir().join("skills"),
             SkillStorageLocation::Unified => {
-                let home = dirs::home_dir().context(format_skill_error(
-                    "GET_HOME_DIR_FAILED",
-                    &[],
-                    Some("checkPermission"),
-                ))?;
+                let home = get_home_dir();
                 home.join(".agents").join("skills")
             }
         };
@@ -562,11 +550,7 @@ impl SkillService {
         }
 
         // 默认路径：回退到用户主目录下的标准位置
-        let home = dirs::home_dir().context(format_skill_error(
-            "GET_HOME_DIR_FAILED",
-            &[],
-            Some("checkPermission"),
-        ))?;
+        let home = get_home_dir();
 
         Ok(match app {
             AppType::Claude => home.join(".claude").join("skills"),
@@ -588,6 +572,59 @@ impl SkillService {
         Ok(skills.into_values().collect())
     }
 
+    /// Curated installs must not replace unmanaged files in SSOT or a target tool.
+    pub fn validate_curated_destination(
+        db: &Arc<Database>,
+        skill: &DiscoverableSkill,
+        app: &AppType,
+    ) -> Result<()> {
+        let relative = Self::sanitize_skill_source_path(&skill.directory)
+            .ok_or_else(|| anyhow!("Invalid curated skill path"))?;
+        let directory = relative
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or_else(|| anyhow!("Invalid curated skill directory"))?;
+        let source = Self::get_ssot_dir()?.join(directory);
+        let destination = Self::get_app_skills_dir(app)?.join(directory);
+        let installed = db.get_all_installed_skills()?;
+        let managed = installed.values().find(|s| {
+            s.directory.eq_ignore_ascii_case(directory)
+                && s.repo_owner
+                    .as_deref()
+                    .map(|o| o.eq_ignore_ascii_case(&skill.repo_owner))
+                    .unwrap_or(false)
+                && s.repo_name
+                    .as_deref()
+                    .map(|r| r.eq_ignore_ascii_case(&skill.repo_name))
+                    .unwrap_or(false)
+        });
+        if managed.is_none()
+            && (source.exists()
+                || Self::is_symlink(&source)
+                || destination.exists()
+                || Self::is_symlink(&destination))
+        {
+            return Err(anyhow!("Curated skill conflicts with existing files; import or resolve them in My Skills first"));
+        }
+        if managed.is_some() {
+            if !source.join("SKILL.md").is_file() {
+                return Err(anyhow!(
+                    "Installed skill source is missing; repair it in My Skills first"
+                ));
+            }
+            if destination.exists() || Self::is_symlink(&destination) {
+                if source.canonicalize().ok() != destination.canonicalize().ok()
+                    && Self::compute_dir_hash(&source)? != Self::compute_dir_hash(&destination)?
+                {
+                    return Err(anyhow!(
+                        "Target skill has local changes; import them in My Skills first"
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// 安装 Skill
     ///
     /// 流程：
@@ -600,6 +637,17 @@ impl SkillService {
         skill: &DiscoverableSkill,
         current_app: &AppType,
     ) -> Result<InstalledSkill> {
+        let pinned = skill.repo_branch.len() == 40
+            && skill.repo_branch.bytes().all(|b| b.is_ascii_hexdigit());
+        static CURATED_INSTALL_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+        let _curated_guard = if pinned {
+            Some(CURATED_INSTALL_LOCK.lock().await)
+        } else {
+            None
+        };
+        if pinned {
+            Self::validate_curated_destination(db, skill, current_app)?;
+        }
         let ssot_dir = Self::get_ssot_dir()?;
 
         // 允许多级目录（如 a/b/c），但必须是安全的相对路径。
@@ -627,14 +675,22 @@ impl SkillService {
         for existing in existing_skills.values() {
             if existing.directory.eq_ignore_ascii_case(&install_name) {
                 // 检查是否来自同一仓库
-                let same_repo = existing.repo_owner.as_deref() == Some(&skill.repo_owner)
-                    && existing.repo_name.as_deref() == Some(&skill.repo_name);
+                let same_repo = existing
+                    .repo_owner
+                    .as_deref()
+                    .map(|v| v.eq_ignore_ascii_case(&skill.repo_owner))
+                    .unwrap_or(false)
+                    && existing
+                        .repo_name
+                        .as_deref()
+                        .map(|v| v.eq_ignore_ascii_case(&skill.repo_name))
+                        .unwrap_or(false);
                 if same_repo {
                     // 同一仓库的同名 skill，返回现有记录（可能需要更新启用状态）
                     let mut updated = existing.clone();
                     updated.apps.set_enabled_for(current_app, true);
-                    db.save_skill(&updated)?;
                     Self::sync_to_app_dir(&updated.directory, current_app)?;
+                    db.save_skill(&updated)?;
                     log::info!(
                         "Skill {} 已存在，更新 {:?} 启用状态",
                         updated.name,
@@ -727,6 +783,10 @@ impl SkillService {
                 )));
             }
 
+            if pinned {
+                // Downloading can take time; check again before touching destination files.
+                Self::validate_curated_destination(db, skill, current_app)?;
+            }
             Self::copy_dir_recursive(&canonical_source, &dest)?;
             let _ = fs::remove_dir_all(&temp_dir);
 
@@ -791,8 +851,13 @@ impl SkillService {
         // 保存到数据库
         db.save_skill(&installed_skill)?;
 
-        // 同步到当前应用目录
-        Self::sync_to_app_dir(&install_name, current_app)?;
+        // Do not leave a successful/enabled catalog record after a failed target sync.
+        if let Err(err) = Self::sync_to_app_dir(&install_name, current_app) {
+            if pinned {
+                db.delete_skill(&installed_skill.id)?;
+            }
+            return Err(err);
+        }
 
         log::info!(
             "Skill {} 安装成功，已启用 {:?}",
@@ -1205,7 +1270,7 @@ impl SkillService {
         let new_dir = match target {
             SkillStorageLocation::CcSwitch => get_app_config_dir().join("skills"),
             SkillStorageLocation::Unified => {
-                let home = dirs::home_dir().context("Cannot determine home directory")?;
+                let home = get_home_dir();
                 home.join(".agents").join("skills")
             }
         };
@@ -2184,27 +2249,11 @@ impl SkillService {
         let temp_path = temp_dir.path().to_path_buf();
         let _ = temp_dir.keep();
 
-        let mut branches = Vec::new();
-        if !repo.branch.is_empty() && !repo.branch.eq_ignore_ascii_case("HEAD") {
-            branches.push(repo.branch.as_str());
-        }
-        if !branches.contains(&"main") {
-            branches.push("main");
-        }
-        if !branches.contains(&"master") {
-            branches.push("master");
-        }
-
         let mut last_error = None;
-        for branch in branches {
-            let url = format!(
-                "https://github.com/{}/{}/archive/refs/heads/{}.zip",
-                repo.owner, repo.name, branch
-            );
-
+        for (branch, url) in skill_archive_candidates(repo) {
             match self.download_and_extract(&url, &temp_path).await {
                 Ok(_) => {
-                    return Ok((temp_path, branch.to_string()));
+                    return Ok((temp_path, branch));
                 }
                 Err(e) => {
                     last_error = Some(e);
@@ -3103,6 +3152,73 @@ mod tests {
                 Some("cached-hash")
             ),
             Some(("cached-hash".to_string(), false))
+        );
+    }
+}
+
+/// A curated SHA is immutable; never fall back to a moving branch for it.
+fn skill_archive_candidates(repo: &SkillRepo) -> Vec<(String, String)> {
+    let revision = repo.branch.trim();
+    if revision.len() == 40 && revision.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return vec![(
+            revision.to_string(),
+            format!(
+                "https://github.com/{}/{}/archive/{}.zip",
+                repo.owner, repo.name, revision
+            ),
+        )];
+    }
+    let mut branches = Vec::new();
+    if !revision.is_empty() && !revision.eq_ignore_ascii_case("HEAD") {
+        branches.push(revision.to_string());
+    }
+    for fallback in ["main", "master"] {
+        if !branches.iter().any(|b| b == fallback) {
+            branches.push(fallback.to_string());
+        }
+    }
+    branches
+        .into_iter()
+        .map(|branch| {
+            let url = format!(
+                "https://github.com/{}/{}/archive/refs/heads/{}.zip",
+                repo.owner, repo.name, branch
+            );
+            (branch, url)
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod marketplace_archive_tests {
+    use super::*;
+    #[test]
+    fn pinned_revision_has_no_branch_fallback() {
+        let repo = SkillRepo {
+            owner: "synthetic".into(),
+            name: "skills".into(),
+            branch: "a".repeat(40),
+            enabled: true,
+        };
+        let candidates = skill_archive_candidates(&repo);
+        assert_eq!(candidates.len(), 1);
+        assert!(candidates[0]
+            .1
+            .ends_with(&format!("/archive/{}.zip", "a".repeat(40))));
+        assert!(!candidates[0].1.contains("refs/heads"));
+    }
+    #[test]
+    fn legacy_branch_keeps_fallbacks() {
+        let repo = SkillRepo {
+            owner: "synthetic".into(),
+            name: "skills".into(),
+            branch: "dev".into(),
+            enabled: true,
+        };
+        let candidates = skill_archive_candidates(&repo);
+        assert_eq!(
+            candidates.iter().map(|c| c.0.as_str()).collect::<Vec<_>>(),
+            vec!["dev", "main", "master"]
         );
     }
 }

@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { isMarketplaceTemplate } from "@/lib/marketplace/install";
+import { UseTemplateDialog } from "@/components/marketplace/UseTemplateDialog";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Edit3, Trash2 } from "lucide-react";
@@ -23,16 +26,34 @@ const PromptListItem: React.FC<PromptListItemProps> = ({
   const { t } = useTranslation();
 
   const enabled = prompt.enabled === true;
+  const [usingTemplate, setUsingTemplate] = useState(false);
+  const template = isMarketplaceTemplate(id);
 
   return (
     <div className="group relative min-h-16 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/40">
+      {usingTemplate && (
+        <UseTemplateDialog
+          prompt={prompt}
+          onClose={() => setUsingTemplate(false)}
+        />
+      )}
       <div className="flex items-center gap-4 h-full">
         {/* Toggle 开关 */}
         <div className="flex-shrink-0">
-          <PromptToggle
-            enabled={enabled}
-            onChange={(newEnabled) => onToggle(id, newEnabled)}
-          />
+          {template ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setUsingTemplate(true)}
+            >
+              使用模板
+            </Button>
+          ) : (
+            <PromptToggle
+              enabled={enabled}
+              onChange={(newEnabled) => onToggle(id, newEnabled)}
+            />
+          )}
         </div>
 
         <div className="flex-1 min-w-0">
