@@ -16,8 +16,65 @@ vi.mock("../upstream/packages/drawnix/src/services/assistant-account", () => ({
 }));
 import { createEcommerceExecutor } from "../src/ecommerce-executor";
 import type { EcommerceBatch } from "../src/ecommerce-jobs";
+import { planEcommerceImages } from "../src/ecommerce-jobs";
 
 describe("ecommerce model execution", () => {
+  it("submits each selected direction's actual prompt with the same frozen product references", async () => {
+    mocks.generate.mockReset();
+    mocks.generate.mockResolvedValue(["https://synthetic.invalid/output.png"]);
+    const items = planEcommerceImages({
+      tool: "product-set",
+      structure: "smart",
+      labels: [
+        "首图主视觉",
+        "核心卖点图",
+        "使用场景图",
+        "多角度图",
+        "细节特写图",
+        "尺寸规格图",
+      ],
+      apparelTypes: [],
+      counts: {},
+      prompt: "synthetic same product",
+    });
+    const batch = {
+      references: [
+        new File(["synthetic"], "product.png", { type: "image/png" }),
+      ],
+      modelRef: { modelId: "synthetic" },
+      size: "1024x1024",
+    } as EcommerceBatch;
+    const executor = createEcommerceExecutor();
+    for (const [index, item] of items.entries()) {
+      await executor.generate(
+        batch,
+        {
+          ...item,
+          id: String(index),
+          status: "running",
+          attempts: [
+            {
+              requestId: `synthetic-${index}`,
+              startedAt: 1,
+              stage: "preparing",
+            },
+          ],
+        },
+        new AbortController().signal,
+        async () => {},
+      );
+    }
+    expect(mocks.generate).toHaveBeenCalledTimes(6);
+    mocks.generate.mock.calls.forEach(([request], index) => {
+      expect(request.prompt).toBe(items[index].prompt);
+      expect(request.referenceImages).toEqual([
+        "data:image/png;base64,c3ludGhldGlj",
+      ]);
+      expect(request.count).toBe(1);
+      expect(request.requestId).toBe(`synthetic-${index}`);
+    });
+    mocks.generate.mockReset();
+  });
   it("requests only one image with a per-item id and separates submitting from network acknowledgement", async () => {
     const batch: EcommerceBatch = {
       version: 1,
@@ -100,14 +157,17 @@ describe("ecommerce model execution", () => {
   });
   it("downloads result media through the credential-free output transport", async () => {
     // jsdom's Blob lacks arrayBuffer; keep this fixture equivalent to a browser Response.
-    const resultBlob = new NativeBlob([
+    const resultBlob = new NativeBlob(
+      [
         Uint8Array.from(
           atob(
             "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAXklEQVR4nO3QMQ0AMAwDwbAogdIqyOIokcIIhgzeTvrdOtffJ9q6L1oBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIwB6YH0QQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4xqp5OFaPsrjbQAAAABJRU5ErkJggg==",
           ),
           (c) => c.charCodeAt(0),
         ),
-      ], { type: "image/png" });
+      ],
+      { type: "image/png" },
+    );
     mocks.media.mockResolvedValue({ ok: true, blob: async () => resultBlob });
     const signal = new AbortController().signal;
     const blob = await createEcommerceExecutor().download(

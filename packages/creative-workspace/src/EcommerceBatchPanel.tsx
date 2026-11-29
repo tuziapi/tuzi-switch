@@ -15,6 +15,7 @@ export function EcommerceBatchPanel({
   busy,
   onResume,
   onRetry,
+  onRegenerate,
   onSave,
   history,
   previewUrls = {},
@@ -25,6 +26,7 @@ export function EcommerceBatchPanel({
   busy: boolean;
   onResume: () => void;
   onRetry: (id: string) => void;
+  onRegenerate?: (id: string) => void;
   onSave: (blob: Blob, name: string) => void;
   history?: ReactNode;
   previewUrls?: Record<string, string>;
@@ -67,10 +69,18 @@ export function EcommerceBatchPanel({
               : `原图已保存到本机；保存图片按 ${batch.size} 导出，比例不同时等比留边。`
             : "完成一张即保存一张，可切换页面继续等待。"}
         </p>
+        {batch.items.some((item) => item.duplicateOf) && (
+          <p className="ecommerce-batch__error" role="status">
+            检测到重复图片，请核对各图用途；已保留原结果，没有自动重新请求或计费。
+          </p>
+        )}
       </header>
       <ol>
         {batch.items.map((item) => {
           const attempt = item.attempts.at(-1);
+          const duplicate = batch.items.find(
+            (other) => other.id === item.duplicateOf,
+          );
           const isExpanded = expanded.has(item.id);
           const StatusIcon =
             item.status === "complete"
@@ -82,7 +92,9 @@ export function EcommerceBatchPanel({
                   : CircleAlert;
           const label =
             item.status === "complete"
-              ? "已保存"
+              ? item.duplicateOf
+                ? "已保存 · 图片重复"
+                : "已保存"
               : item.status === "pending"
                 ? "未发送"
                 : item.status === "running"
@@ -153,6 +165,11 @@ export function EcommerceBatchPanel({
                           : "重试这一张"}
                       </button>
                     )}
+                  {!busy && item.status === "complete" && onRegenerate && (
+                    <button onClick={() => setConfirmId(item.id)}>
+                      重做这一张
+                    </button>
+                  )}
                   {attempt && (
                     <button
                       className="ecommerce-batch__details-toggle"
@@ -176,6 +193,12 @@ export function EcommerceBatchPanel({
               </div>
               {item.error && (
                 <p className="ecommerce-batch__error">{item.error}</p>
+              )}
+              {item.duplicateOf && (
+                <p className="ecommerce-batch__error">
+                  返回文件与「{duplicate?.label || "本组其他图片"}
+                  」完全相同，未形成独立作品。
+                </p>
               )}
               {attempt && isExpanded && (
                 <div
@@ -215,11 +238,14 @@ export function EcommerceBatchPanel({
               )}
               {confirmId === item.id && (
                 <div role="alert" className="ecommerce-retry-confirm">
-                  将重新请求这一张，可能产生新的费用。若上次超时或中断，请先核对调用明细。
+                  {item.status === "complete"
+                    ? "将单独生成一个新方案，产生新的费用；原图保留在生成记录中。"
+                    : "将重新请求这一张，可能产生新的费用。若上次超时或中断，请先核对调用明细。"}
                   <button
                     onClick={() => {
                       setConfirmId("");
-                      onRetry(item.id);
+                      if (item.status === "complete") onRegenerate?.(item.id);
+                      else onRetry(item.id);
                     }}
                   >
                     确认重试这一张

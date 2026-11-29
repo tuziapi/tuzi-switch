@@ -6,6 +6,8 @@ import {
   toImage,
   ToImageOptions,
 } from '@plait/core';
+import { decodeOutputDataUrl } from '../../../../../src/output-media';
+import { fetchOutputMedia, getAssistantAccount } from '../services/assistant-account';
 
 const TRANSPARENT_PNG_BASE64 =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lB5Z6wAAAABJRU5ErkJggg==';
@@ -312,7 +314,12 @@ function installToImageFetchFallback(urls: Set<string>): () => void {
       const fetchImpl = originalToImageFetch || window.fetch;
       const shouldFallback = shouldFallbackToTransparentImage(input);
       try {
-        const response = await fetchImpl.call(window, input, init);
+        const url = getFetchUrl(input);
+        const response = shouldFallback && url && /^data:/i.test(url)
+          ? new Response(await decodeOutputDataUrl(url, init?.signal || undefined))
+          : shouldFallback && url && /^https?:/i.test(url) && getAssistantAccount()?.requestManual
+            ? await fetchOutputMedia(url, init?.signal || undefined, 'image/*')
+            : await fetchImpl.call(window, input, init);
         if (shouldFallback && !response.ok) {
           return createTransparentPngResponse();
         }

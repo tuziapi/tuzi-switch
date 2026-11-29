@@ -263,6 +263,11 @@
 .ec-output-list > div:last-child {
   border-bottom: 0;
 }
+.ec-output-list > div > span:first-child small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+}
 .ec-counter {
   display: flex;
   flex-shrink: 0;

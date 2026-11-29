@@ -1,5 +1,10 @@
 import localforage from "localforage";
 import { OutputMediaError } from "./output-media";
+import {
+  ecommerceImageBrief,
+  ecommerceVariantBrief,
+} from "./ecommerce-image-brief";
+import { ecommerceImageDigest } from "./ecommerce-image-digest";
 
 const boundedOutputCount = (value: number) =>
   Number.isFinite(value) ? Math.max(1, Math.min(4, Math.floor(value))) : 1;
@@ -33,6 +38,9 @@ export type EcommerceItem = {
   status: ImageStatus;
   attempts: ImageAttempt[];
   image?: Blob;
+  /** Optional v1 additions; historical records remain readable. */
+  imageDigest?: string;
+  duplicateOf?: string;
   // Retained if downloading a generated result fails; retrying its download
   // must never resubmit the paid model request.
   resultUrl?: string;
@@ -52,6 +60,8 @@ export type EcommerceBatch = {
   /** Optional additions preserve readable v1 history. Legacy references have no inferred roles. */
   referenceRoles?: Array<"product" | "style">;
   generationParams?: Record<string, string>;
+  /** A single-image replacement retains its source record for duplicate checks. */
+  sourceItem?: { batchId: string; itemId: string };
   items: EcommerceItem[];
 };
 export type ImageProgress = Partial<
@@ -133,9 +143,11 @@ export function planEcommerceImages(input: {
       );
     });
   }
+  const directionKey = (label: string) =>
+    label.replace(/ · 方案 \d+$| \d+$/g, "");
   return labels.map((label, i) => ({
     label,
-    prompt: `${input.prompt}。本次仅生成一张独立的「${label}」，这是整套第 ${i + 1}/${labels.length} 张。只呈现此模块，不要把整套内容拼接到一张图，不要绘制缩略图列表或编号。保持参考商品的形状、颜色、标识和材质一致，各张保持同一视觉风格。商品事实约束：仅使用用户明确提供的商品事实和原图可见的外观信息。不得推断内衬、鞋底底面等不可见结构，不得虚构材质成分、尺寸、耐用性、舒适度、功效、认证、质保或赠品；缺少依据时省略对应文案、图标和特写。没有明确要求时不得改变商品颜色、数量或磨损状态。${label.includes("对比") ? "对比图专项约束：没有提供真实前后素材和效果依据时，只展示原图中已有颜色或角度的中性并列展示，不使用 Before/After、优劣、改善、升级等暗示，不得把任何一款商品画旧、损坏或贬低。" : ""}${label.includes("角度") ? "多角度图不得凭空设计不可见的底纹、标识或内部结构，只展示有参考依据的视角。" : ""}`,
+    prompt: `${input.prompt}。本次仅生成一张独立的「${label}」，这是整套第 ${i + 1}/${labels.length} 张。只呈现此模块，不要把整套内容拼接到一张图，不要绘制缩略图列表或编号。保持参考商品的形状、颜色、标识和材质一致，各张保持同一视觉风格。商品事实约束：仅使用用户明确提供的商品事实和原图可见的外观信息。不得推断内衬、鞋底底面等不可见结构，不得虚构材质成分、尺寸、耐用性、舒适度、功效、认证、质保或赠品；缺少依据时省略对应文案、图标和特写。没有明确要求时不得改变商品颜色、数量或磨损状态。${label.includes("对比") ? "对比图专项约束：没有提供真实前后素材和效果依据时，只展示原图中已有颜色或角度的中性并列展示，不使用 Before/After、优劣、改善、升级等暗示，不得把任何一款商品画旧、损坏或贬低。" : ""}${label.includes("角度") ? "多角度图不得凭空设计不可见的底纹、标识或内部结构，只展示有参考依据的视角。" : ""}本张画面任务：${ecommerceImageBrief(label).instruction}同套其他方向只用于区分职责，不在本张重复表现；不要将同一主视觉简单更换标题后充当所有方向。${ecommerceVariantBrief(labels.slice(0, i).filter((other) => directionKey(other) === directionKey(label)).length, labels.filter((other) => directionKey(other) === directionKey(label)).length)}`,
   }));
 }
 
@@ -295,6 +307,41 @@ export class EcommerceJobStore {
     this.active.stopped = true;
     this.active.controller?.abort(new Error("ecommerce_paused"));
   }
+  /** Explicit paid replacement creates a new record; the original is never discarded. */
+  async regenerateItem(
+    id: string,
+    itemId: string,
+    executor: BatchExecutor,
+    owner: string | null,
+  ) {
+    const batch = this.batches.find((b) => b.id === id);
+    if (!batch || batch.owner !== owner)
+      throw new Error("请切回创建此任务时使用的账户。");
+    const item = batch.items.find(
+      (i) => i.id === itemId && i.status === "complete",
+    );
+    if (!item) throw new Error("请先确认原图片已保存。");
+    return this.start(
+      {
+        title: batch.title,
+        tool: batch.tool,
+        modelRef: batch.modelRef,
+        owner,
+        size: batch.size,
+        references: batch.references,
+        referenceRoles: batch.referenceRoles,
+        generationParams: batch.generationParams,
+        sourceItem: { batchId: batch.id, itemId: item.id },
+        items: [
+          {
+            label: item.label,
+            prompt: `${item.prompt}。这是用户主动重新生成的独立方案，保持同一商品身份，重新组织构图并严格体现本张用途：${ecommerceImageBrief(item.label).instruction}`,
+          },
+        ],
+      },
+      executor,
+    );
+  }
   private async run(
     batch: EcommerceBatch,
     ids: string[],
@@ -357,6 +404,36 @@ export class EcommerceJobStore {
               executor.download(item.resultUrl!, signal),
               signal,
             );
+          signal.throwIfAborted();
+          item.imageDigest = await bounded(
+            ecommerceImageDigest(item.image!),
+            signal,
+          );
+          item.duplicateOf = undefined;
+          const sourceItem =
+            batch.sourceItem &&
+            this.batches
+              .find((b) => b.id === batch.sourceItem!.batchId)
+              ?.items.find((i) => i.id === batch.sourceItem!.itemId);
+          for (const other of [
+            ...batch.items,
+            ...(sourceItem ? [sourceItem] : []),
+          ]) {
+            if (
+              other.id === item.id ||
+              other.status !== "complete" ||
+              !other.image ||
+              other.image.size !== item.image!.size
+            )
+              continue;
+            const digest =
+              other.imageDigest ||
+              (await bounded(ecommerceImageDigest(other.image), signal));
+            if (digest === item.imageDigest) {
+              item.duplicateOf = other.id;
+              break;
+            }
+          }
           signal.throwIfAborted();
           attempt.endedAt = Date.now();
           resultPhase = "storage";

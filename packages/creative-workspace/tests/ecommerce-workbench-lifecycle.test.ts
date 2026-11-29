@@ -276,6 +276,7 @@ describe("sequential image workbench", () => {
     ]);
     expect(retouchBatch.referenceRoles).toEqual(["product"]);
     expect(retouchBatch.items[0].prompt).not.toContain("第2至");
+    await waitFor(() => expect(mocks.store.getSnapshot().activeId).toBe(""));
 
     choose("商品套图");
     expect(screen.getByAltText("风格参考图 1")).toBeTruthy();
