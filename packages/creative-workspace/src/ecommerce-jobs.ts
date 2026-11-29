@@ -1,4 +1,5 @@
 import localforage from "localforage";
+import type { PhotoRecipe } from "./id-photo/catalog";
 import { OutputMediaError } from "./output-media";
 import {
   ecommerceImageBrief,
@@ -47,6 +48,8 @@ export type EcommerceItem = {
   error?: string;
 };
 export type EcommerceBatch = {
+  /** Only used by the separate ID-photo store; absent on all existing jobs. */
+  photoRecipe?: PhotoRecipe;
   version: 1;
   id: string;
   createdAt: number;
@@ -77,6 +80,7 @@ export type BatchExecutor = {
   download: (url: string, signal: AbortSignal) => Promise<Blob>;
 };
 type Storage = {
+  removeItem?(key: string): Promise<void>;
   keys(): Promise<string[]>;
   getItem<T>(key: string): Promise<T | null>;
   setItem<T>(key: string, value: T): Promise<T>;
@@ -306,6 +310,15 @@ export class EcommerceJobStore {
     if (!this.active) return;
     this.active.stopped = true;
     this.active.controller?.abort(new Error("ecommerce_paused"));
+  }
+  async remove(id: string) {
+    if (this.active) throw new Error("请先等待或暂停当前生成，再删除记录。");
+    if (!this.storage.removeItem) throw new Error("当前存储不支持删除。");
+    await this.writes.catch(() => {});
+    if (this.active) throw new Error("有新的生成任务，请稍后再删除。");
+    await this.storage.removeItem(`batch:${id}`);
+    this.batches = this.batches.filter((batch) => batch.id !== id);
+    this.emit();
   }
   /** Explicit paid replacement creates a new record; the original is never discarded. */
   async regenerateItem(
