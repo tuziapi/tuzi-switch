@@ -281,6 +281,8 @@ describe('insertImageFromUrl', () => {
       expect(image).toBeInstanceOf(FakeImage);
       expect(mocks.getCacheInfo).toHaveBeenCalledWith(localUrl);
       expect(fetch).toHaveBeenCalledExactlyOnceWith(sourceUrl, {
+        method: 'GET',
+        redirect: 'follow',
         credentials: 'omit',
         cache: 'no-store',
         headers: { Accept: 'image/*' },

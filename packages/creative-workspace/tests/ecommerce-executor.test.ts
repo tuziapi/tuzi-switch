@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { Blob as NativeBlob } from "node:buffer";
 const mocks = vi.hoisted(() => ({ generate: vi.fn(), media: vi.fn() }));
 vi.mock("../src/ecommerce-generation", () => ({
   generateEcommerceImage: mocks.generate,
@@ -98,17 +99,16 @@ describe("ecommerce model execution", () => {
     expect(report).toHaveBeenCalledTimes(length);
   });
   it("downloads result media through the credential-free output transport", async () => {
-    mocks.media.mockResolvedValue(
-      new Response(
+    // jsdom's Blob lacks arrayBuffer; keep this fixture equivalent to a browser Response.
+    const resultBlob = new NativeBlob([
         Uint8Array.from(
           atob(
             "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAXklEQVR4nO3QMQ0AMAwDwbAogdIqyOIokcIIhgzeTvrdOtffJ9q6L1oBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIwB6YH0QQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4xqp5OFaPsrjbQAAAABJRU5ErkJggg==",
           ),
           (c) => c.charCodeAt(0),
         ),
-        { headers: { "content-type": "image/png" } },
-      ),
-    );
+      ], { type: "image/png" });
+    mocks.media.mockResolvedValue({ ok: true, blob: async () => resultBlob });
     const signal = new AbortController().signal;
     const blob = await createEcommerceExecutor().download(
       "https://example.invalid/image.png",

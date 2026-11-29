@@ -1,3 +1,4 @@
+import { fetchOutputMedia } from '../assistant-account';
 import {
   RectangleClient,
   type PlaitBoard,
@@ -215,7 +216,7 @@ async function readSnapshotBlob(
   const cached = await unifiedCacheService.getCachedBlob(url);
   if (cached?.size) return cached;
 
-  const response = await fetch(url, { signal });
+  const response = await fetchOutputMedia(url, signal);
   if (!response.ok) {
     throw new Error(`页面快照读取失败（HTTP ${response.status}）`);
   }

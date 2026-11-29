@@ -3,6 +3,7 @@
  * 素材库网格视图组件 - 使用虚拟滚动优化大数据量性能
  */
 
+import { fetchOutputMedia } from '../../services/assistant-account';
 import {
   useMemo,
   useState,
@@ -1378,7 +1379,7 @@ export function MediaLibraryGrid({
         const stableUrl = `/__aitu_cache__/image/${taskId}.png`;
 
         // 将 data URL 转换为 Blob
-        const response = await fetch(editedImageUrl);
+        const response = await fetchOutputMedia(editedImageUrl);
         const blob = await response.blob();
 
         // 缓存到 Cache API

@@ -7280,6 +7280,24 @@ index 66a2324..829ea53 100644
 +    gap: 4px;
 +  }
 +}
+diff --git a/packages/drawnix/src/components/ai-input-bar/canvas-association-resolver.ts b/packages/drawnix/src/components/ai-input-bar/canvas-association-resolver.ts
+index 37df1ea..7f0f84d 100644
+--- a/packages/drawnix/src/components/ai-input-bar/canvas-association-resolver.ts
++++ b/packages/drawnix/src/components/ai-input-bar/canvas-association-resolver.ts
+@@ -1,3 +1,4 @@
++import { fetchOutputMedia } from '../../services/assistant-account';
+ import {
+   getRectangleByElements,
+   type PlaitBoard,
+@@ -412,7 +413,7 @@ async function cacheInlineReferenceMedia(
+     throw new Error(INLINE_MEDIA_PAYLOAD_LIMIT_ERROR);
+   }
+ 
+-  const response = await fetch(normalizedUrl);
++  const response = await fetchOutputMedia(normalizedUrl);
+   if (!response.ok) {
+     throw new Error('INLINE_MEDIA_CACHE_FAILED');
+   }
 diff --git a/packages/drawnix/src/components/ai-input-bar/parameters-dropdown.scss b/packages/drawnix/src/components/ai-input-bar/parameters-dropdown.scss
 index 9782ebc..7b99c91 100644
 --- a/packages/drawnix/src/components/ai-input-bar/parameters-dropdown.scss
@@ -11582,6 +11600,27 @@ index 2e3b52f..6b2e92e 100644
 +  font-size: 13px;
 +  line-height: 1.5;
 +}
+diff --git a/packages/drawnix/src/components/media-library/MediaLibraryGrid.tsx b/packages/drawnix/src/components/media-library/MediaLibraryGrid.tsx
+index 11bf3c8..7b7c045 100644
+--- a/packages/drawnix/src/components/media-library/MediaLibraryGrid.tsx
++++ b/packages/drawnix/src/components/media-library/MediaLibraryGrid.tsx
+@@ -3,6 +3,7 @@
+  * 素材库网格视图组件 - 使用虚拟滚动优化大数据量性能
+  */
+ 
++import { fetchOutputMedia } from '../../services/assistant-account';
+ import {
+   useMemo,
+   useState,
+@@ -1378,7 +1379,7 @@ export function MediaLibraryGrid({
+         const stableUrl = `/__aitu_cache__/image/${taskId}.png`;
+ 
+         // 将 data URL 转换为 Blob
+-        const response = await fetch(editedImageUrl);
++        const response = await fetchOutputMedia(editedImageUrl);
+         const blob = await response.blob();
+ 
+         // 缓存到 Cache API
 diff --git a/packages/drawnix/src/components/model-benchmark/image-inspection-report.scss b/packages/drawnix/src/components/model-benchmark/image-inspection-report.scss
 index 76508f9..0253158 100644
 --- a/packages/drawnix/src/components/model-benchmark/image-inspection-report.scss
@@ -14612,10 +14651,18 @@ index 1b26481..9d68c6b 100644
                          size="small"
                          variant="text"
 diff --git a/packages/drawnix/src/components/task-queue/TaskQueuePanel.tsx b/packages/drawnix/src/components/task-queue/TaskQueuePanel.tsx
-index ecd1fb1..34eee63 100644
+index ecd1fb1..a4195a7 100644
 --- a/packages/drawnix/src/components/task-queue/TaskQueuePanel.tsx
 +++ b/packages/drawnix/src/components/task-queue/TaskQueuePanel.tsx
-@@ -76,9 +76,15 @@ import { analytics } from '../../utils/umami-analytics';
+@@ -5,6 +5,7 @@
+  * Supports filtering by status and provides batch operations.
+  */
+ 
++import { fetchOutputMedia } from '../../services/assistant-account';
+ import React, { useState, useMemo, useEffect, useCallback } from 'react';
+ import { copyToClipboard } from '../../utils/runtime-helpers';
+ import { Button, Tabs, MessagePlugin, Checkbox } from 'tdesign-react';
+@@ -76,9 +77,15 @@ import { analytics } from '../../utils/umami-analytics';
  import { DRAWER_PIN_KEYS } from '../../utils/drawer-pin';
  import {
    buildImageTaskAIInputPrefillData,
@@ -14632,7 +14679,7 @@ index ecd1fb1..34eee63 100644
  import './task-queue.scss';
  import { HoverTip } from '../shared';
  import { createMiniMaxH3RegenerationTask } from '../../services/minimax-h3-regeneration-service';
-@@ -509,6 +515,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
+@@ -509,6 +516,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
  
      try {
        const result = await smartDownload(downloadItems);
@@ -14640,7 +14687,7 @@ index ecd1fb1..34eee63 100644
        if (result.openedCount > 0 && result.downloadedCount === 0) {
          MessagePlugin.success(
            result.openedCount > 1
-@@ -588,6 +595,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
+@@ -588,6 +596,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
                metadata: {
                  prompt: task.params.prompt,
                  generationTaskId: task.id,
@@ -14648,7 +14695,7 @@ index ecd1fb1..34eee63 100644
                },
              },
            ],
-@@ -605,16 +613,39 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
+@@ -605,16 +614,39 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
      try {
        const taskResult = task.result!;
        if (task.type === TaskType.IMAGE) {
@@ -14688,7 +14735,7 @@ index ecd1fb1..34eee63 100644
              waitForImageLoad: true,
            })),
          });
-@@ -649,6 +680,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
+@@ -649,6 +681,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
                metadata: {
                  prompt: task.params.prompt,
                  generationTaskId: task.id,
@@ -14696,7 +14743,7 @@ index ecd1fb1..34eee63 100644
                },
              },
            ],
-@@ -681,6 +713,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
+@@ -681,6 +714,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
                    tags: getLyricsTags(taskResult),
                    prompt: task.params.prompt,
                    generationTaskId: task.id,
@@ -14704,7 +14751,7 @@ index ecd1fb1..34eee63 100644
                  },
                },
              ],
-@@ -712,6 +745,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
+@@ -712,6 +746,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
              taskResult.clipIds?.[0],
            clipIds: taskResult.clipIds,
            generationTaskId: task.id,
@@ -14712,7 +14759,7 @@ index ecd1fb1..34eee63 100644
          };
  
          const insertionResult = await executeCanvasInsertion({
-@@ -768,6 +802,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
+@@ -768,6 +803,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
                metadata: {
                  prompt: task.params.prompt,
                  generationTaskId: task.id,
@@ -14720,7 +14767,7 @@ index ecd1fb1..34eee63 100644
                },
              },
            ],
-@@ -791,20 +826,26 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
+@@ -791,20 +827,26 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
    };
  
    const handleRegenerate = async (taskId: string) => {
@@ -14760,7 +14807,7 @@ index ecd1fb1..34eee63 100644
    };
  
    const handleUpgradeTo2K = async (taskId: string) => {
-@@ -930,6 +971,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
+@@ -930,6 +972,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
                    : task.result?.duration,
                prompt: task.params.prompt,
                generationTaskId: task.id,
@@ -14768,7 +14815,7 @@ index ecd1fb1..34eee63 100644
                tags:
                  typeof task.params.tags === 'string'
                    ? task.params.tags
-@@ -957,6 +999,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
+@@ -957,6 +1000,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
                  duration: task.result?.duration,
                  prompt: task.params.prompt,
                  generationTaskId: task.id,
@@ -14776,7 +14823,7 @@ index ecd1fb1..34eee63 100644
                  tags:
                    typeof task.params.tags === 'string'
                      ? task.params.tags
-@@ -988,6 +1031,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
+@@ -988,6 +1032,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
                urls.length > 1 ? `${title} (${i + 1}/${urls.length})` : title,
              prompt: task.params.prompt,
              generationTaskId: task.id,
@@ -14784,6 +14831,15 @@ index ecd1fb1..34eee63 100644
            });
          }
        }
+@@ -1037,7 +1082,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
+         const stableUrl = `/__aitu_cache__/image/${taskId}.png`;
+ 
+         // 将 data URL 转换为 Blob
+-        const response = await fetch(editedImageUrl);
++        const response = await fetchOutputMedia(editedImageUrl);
+         const blob = await response.blob();
+ 
+         // 缓存到 Cache API
 diff --git a/packages/drawnix/src/components/text-chat/DiscussionBackend.tsx b/packages/drawnix/src/components/text-chat/DiscussionBackend.tsx
 new file mode 100644
 index 0000000..752e04f
@@ -18753,14 +18809,14 @@ index 947d264..de9328a 100644
 \ No newline at end of file
 +}
 diff --git a/packages/drawnix/src/components/toolbar/popup-toolbar/popup-toolbar.tsx b/packages/drawnix/src/components/toolbar/popup-toolbar/popup-toolbar.tsx
-index 75137cd..04816a6 100644
+index 75137cd..0869611 100644
 --- a/packages/drawnix/src/components/toolbar/popup-toolbar/popup-toolbar.tsx
 +++ b/packages/drawnix/src/components/toolbar/popup-toolbar/popup-toolbar.tsx
 @@ -1,6 +1,12 @@
 +import { generationOriginInput } from '../../../services/generation-node-lifecycle';
 +import { LayerDecompositionDialog } from '../../layer-decomposition';
 +import { SEEDREAM55_MODEL_ID } from '../../../services/model-adapters/seedream55';
-+import { getAssistantAccount } from '../../../services/assistant-account';
++import { getAssistantAccount, fetchOutputMedia } from '../../../services/assistant-account';
  import { resizeCanvasImage } from '../../../services/canvas-operations/resize-canvas-image';
  import Stack from '../../stack';
  import { ImageToolbarContents } from './image-toolbar-contents';
@@ -19165,6 +19221,15 @@ index 75137cd..04816a6 100644
                          processedItems.push(item);
                          continue;
                        }
+@@ -2132,7 +2296,7 @@ export const PopupToolbar = () => {
+                         // 如果没有 taskId 或缓存不存在，尝试直接 fetch blob URL
+                         try {
+                           // console.log('[Download] Fetching blob URL directly');
+-                          const response = await fetch(item.url);
++                          const response = await fetchOutputMedia(item.url);
+                           const blob = await response.blob();
+                           const ext = blob.type.startsWith('video/mp4')
+                             ? 'mp4'
 @@ -2178,7 +2342,7 @@ export const PopupToolbar = () => {
                            ? `Opened ${downloadResult.openedCount} links for download`
                            : 'Opened link for download'
@@ -19248,6 +19313,24 @@ index 75137cd..04816a6 100644
        {imageToolMode && state.hasImageEdit && selectedElements[0] && <Suspense fallback={null}>
          <CanvasImageToolsDialog key={`${selectedElements[0].id}-${imageToolMode}`} board={board} element={selectedElements[0]} mode={imageToolMode} onClose={() => setImageToolMode(null)} />
        </Suspense>}
+@@ -2795,7 +2991,7 @@ export const PopupToolbar = () => {
+                   const stableUrl = `/__aitu_cache__/image/${taskId}.png`;
+ 
+                   // 将 data URL 转换为 Blob
+-                  const response = await fetch(editedImageUrl);
++                  const response = await fetchOutputMedia(editedImageUrl);
+                   const blob = await response.blob();
+ 
+                   // 缓存到 Cache API
+@@ -2864,7 +3060,7 @@ export const PopupToolbar = () => {
+                 const stableUrl = `/__aitu_cache__/image/${taskId}.png`;
+ 
+                 // 将 data URL 转换为 Blob
+-                const response = await fetch(editedImageUrl);
++                const response = await fetchOutputMedia(editedImageUrl);
+                 const blob = await response.blob();
+ 
+                 // 缓存到 Cache API
 diff --git a/packages/drawnix/src/components/toolbar/popup-toolbar/seedream-continue-button.test.tsx b/packages/drawnix/src/components/toolbar/popup-toolbar/seedream-continue-button.test.tsx
 new file mode 100644
 index 0000000..70f796c
@@ -20220,11 +20303,43 @@ index c938092..c289b42 100644
        if (result.openedCount > 0 && result.downloadedCount === 0) {
          MessagePlugin.success(
            language === 'zh'
+diff --git a/packages/drawnix/src/components/ttd-dialog/shared/ImageUpload.tsx b/packages/drawnix/src/components/ttd-dialog/shared/ImageUpload.tsx
+index 64a46d1..37fa69b 100644
+--- a/packages/drawnix/src/components/ttd-dialog/shared/ImageUpload.tsx
++++ b/packages/drawnix/src/components/ttd-dialog/shared/ImageUpload.tsx
+@@ -1,3 +1,4 @@
++import { fetchOutputMedia } from '../../../services/assistant-account';
+ import React, { useState, useMemo, useEffect, useRef } from 'react';
+ import { Button, MessagePlugin } from 'tdesign-react';
+ import { ImageUploadIcon, MediaLibraryIcon } from '../../icons';
+@@ -224,7 +225,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
+       };
+     }
+ 
+-    const response = await fetch(runtimeUrl);
++    const response = await fetchOutputMedia(runtimeUrl);
+     let blob = await response.blob();
+ 
+     if (blob.size > MAX_IMAGE_SIZE_BYTES) {
 diff --git a/packages/drawnix/src/components/ttd-dialog/shared/MultiImageUpload.tsx b/packages/drawnix/src/components/ttd-dialog/shared/MultiImageUpload.tsx
-index 034a718..460923a 100644
+index 034a718..aa5e406 100644
 --- a/packages/drawnix/src/components/ttd-dialog/shared/MultiImageUpload.tsx
 +++ b/packages/drawnix/src/components/ttd-dialog/shared/MultiImageUpload.tsx
-@@ -457,7 +457,7 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
+@@ -1,3 +1,4 @@
++import { fetchOutputMedia } from '../../../services/assistant-account';
+ import { readKeepOriginalImageEnabled } from '../../../services/reference-image-settings';
+ /**
+  * MultiImageUpload Component
+@@ -205,7 +206,7 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
+         };
+       }
+ 
+-      const response = await fetch(runtimeUrl);
++      const response = await fetchOutputMedia(runtimeUrl);
+       const blob = await response.blob();
+       const dataUrl = await new Promise<string>((resolve, reject) => {
+         const reader = new FileReader();
+@@ -457,7 +458,7 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
            >
              <img src={hoveredImage.url} alt="Preview" />
            </div>,
@@ -20247,10 +20362,29 @@ index 7f8708c..0489566 100644
  
    return (
 diff --git a/packages/drawnix/src/components/ttd-dialog/shared/ReferenceImageUpload.tsx b/packages/drawnix/src/components/ttd-dialog/shared/ReferenceImageUpload.tsx
-index f695f25..4c25fc6 100644
+index f695f25..8221f96 100644
 --- a/packages/drawnix/src/components/ttd-dialog/shared/ReferenceImageUpload.tsx
 +++ b/packages/drawnix/src/components/ttd-dialog/shared/ReferenceImageUpload.tsx
-@@ -1011,7 +1011,7 @@ export const ReferenceImageUpload = forwardRef<
+@@ -9,6 +9,7 @@
+  * - Drag and drop
+  */
+ 
++import { fetchOutputMedia } from '../../../services/assistant-account';
+ import React, {
+   forwardRef,
+   useCallback,
+@@ -212,9 +213,7 @@ export const ReferenceImageUpload = forwardRef<
+           return { url: asset.url, name: asset.name };
+         }
+ 
+-        const response = await fetch(runtimeUrl, {
+-          referrerPolicy: 'no-referrer',
+-        });
++        const response = await fetchOutputMedia(runtimeUrl);
+         if (!response.ok) {
+           throw new Error(`Failed to load asset: ${response.status}`);
+         }
+@@ -1011,7 +1010,7 @@ export const ReferenceImageUpload = forwardRef<
            >
              <img src={hoveredImage.url} alt="Preview" />
            </div>,
@@ -22412,10 +22546,19 @@ index 5df3b2f..444397b 100644
  
  async function pickDesktopSavePath(fileName: string): Promise<string | null> {
 diff --git a/packages/drawnix/src/data/image.test.ts b/packages/drawnix/src/data/image.test.ts
-index 1b2ae01..be61934 100644
+index 1b2ae01..3d92d3d 100644
 --- a/packages/drawnix/src/data/image.test.ts
 +++ b/packages/drawnix/src/data/image.test.ts
-@@ -293,7 +293,8 @@ describe('insertImageFromUrl', () => {
+@@ -281,6 +281,8 @@ describe('insertImageFromUrl', () => {
+       expect(image).toBeInstanceOf(FakeImage);
+       expect(mocks.getCacheInfo).toHaveBeenCalledWith(localUrl);
+       expect(fetch).toHaveBeenCalledExactlyOnceWith(sourceUrl, {
++        method: 'GET',
++        redirect: 'follow',
+         credentials: 'omit',
+         cache: 'no-store',
+         headers: { Accept: 'image/*' },
+@@ -293,7 +295,8 @@ describe('insertImageFromUrl', () => {
          'image',
          { sourceUrl }
        );
@@ -22426,10 +22569,30 @@ index 1b2ae01..be61934 100644
          reader.onload = () => resolve(reader.result as ArrayBuffer);
          reader.readAsArrayBuffer(mocks.cacheMediaFromBlob.mock.calls[0][1]);
 diff --git a/packages/drawnix/src/data/image.ts b/packages/drawnix/src/data/image.ts
-index 17820fe..3dcc116 100644
+index 17820fe..032f3d4 100644
 --- a/packages/drawnix/src/data/image.ts
 +++ b/packages/drawnix/src/data/image.ts
-@@ -666,7 +666,7 @@ export const insertImageFromUrl = async (
+@@ -1,3 +1,4 @@
++import { fetchOutputMedia } from '../services/assistant-account';
+ import {
+   getHitElementByPoint,
+   getSelectedElements,
+@@ -377,13 +378,7 @@ export async function loadImageElementForCanvas(
+           try {
+             const blob = await withImageOperationTimeout(
+               async (signal) => {
+-                const response = await fetch(sourceUrl, {
+-                  credentials: 'omit',
+-                  cache: 'no-store',
+-                  headers: { Accept: 'image/*' },
+-                  referrerPolicy: 'no-referrer',
+-                  signal,
+-                });
++                const response = await fetchOutputMedia(sourceUrl, signal, 'image/*');
+                 if (!response.ok) {
+                   throw new Error(`原图下载失败（HTTP ${response.status}）`);
+                 }
+@@ -666,7 +661,7 @@ export const insertImageFromUrl = async (
    let imageLoadObjectUrl: string | undefined;
    if (
      typeof window !== 'undefined' &&
@@ -22439,16 +22602,17 @@ index 17820fe..3dcc116 100644
    ) {
      const cachedBlob = await unifiedCacheService.getCachedBlob(resolvedUrl);
 diff --git a/packages/drawnix/src/drawnix.tsx b/packages/drawnix/src/drawnix.tsx
-index bc35282..518f2e2 100644
+index bc35282..48903c3 100644
 --- a/packages/drawnix/src/drawnix.tsx
 +++ b/packages/drawnix/src/drawnix.tsx
-@@ -1,3 +1,5 @@
+@@ -1,3 +1,6 @@
++import { fetchOutputMedia } from './services/assistant-account';
 +import { isGenerationSource } from './services/generation-node';
 +import { withGenerationNode } from './plugins/with-generation-node';
  import { Board, BoardChangeData, Wrapper } from '@plait-board/react-board';
  import {
    PlaitBoard,
-@@ -34,6 +36,7 @@ import { withDraw, BasicShapes, DrawTransforms } from '@plait/draw';
+@@ -34,6 +37,7 @@ import { withDraw, BasicShapes, DrawTransforms } from '@plait/draw';
  import { MindThemeColors, withMind } from '@plait/mind';
  import { withMindExtend } from './plugins/with-mind-extend';
  import { withCommonPlugin } from './plugins/with-common';
@@ -22456,7 +22620,7 @@ index bc35282..518f2e2 100644
  import { UnifiedToolbar } from './components/toolbar/unified-toolbar';
  import classNames from 'classnames';
  import './styles/index.scss';
-@@ -84,7 +87,6 @@ import {
+@@ -84,7 +88,6 @@ import {
  } from './contexts/ChatDrawerContext';
  import { useWorkspace } from './hooks/useWorkspace';
  import { Board as WorkspaceBoard } from './types/workspace.types';
@@ -22464,7 +22628,7 @@ index bc35282..518f2e2 100644
  import { ViewNavigation } from './components/view-navigation';
  import { AssetProvider } from './contexts/AssetContext';
  import { AudioPlaylistProvider } from './contexts/AudioPlaylistContext';
-@@ -114,6 +116,7 @@ import {
+@@ -114,6 +117,7 @@ import {
    classifyApiCredentialError,
  } from './utils/api-auth-error-event';
  import { MessagePlugin } from './utils/message-plugin';
@@ -22472,7 +22636,7 @@ index bc35282..518f2e2 100644
  import { calculateEditedImagePoints } from './utils/image';
  import { isCardElement } from './types/card.types';
  import { isFrameElement } from './types/frame.types';
-@@ -136,10 +139,7 @@ import {
+@@ -136,10 +140,7 @@ import {
  import { syncEditedPPTSlideImage } from './utils/frame-insertion-utils';
  import type { MediaLibraryModalProps } from './types/asset.types';
  import { SelectionMode } from './types/asset.types';
@@ -22484,7 +22648,7 @@ index bc35282..518f2e2 100644
  const PopupToolbar = lazy(() =>
    import('./components/toolbar/popup-toolbar/popup-toolbar').then((module) => ({
      default: module.PopupToolbar,
-@@ -335,9 +335,6 @@ export const Drawnix: React.FC<DrawnixProps> = ({
+@@ -335,9 +336,6 @@ export const Drawnix: React.FC<DrawnixProps> = ({
    isDataReady = false,
    currentBoardId,
  }) => {
@@ -22494,7 +22658,7 @@ index bc35282..518f2e2 100644
    const options: PlaitBoardOptions = {
      readonly: false,
      hideScrollbar: false,
-@@ -346,9 +343,10 @@ export const Drawnix: React.FC<DrawnixProps> = ({
+@@ -346,9 +344,10 @@ export const Drawnix: React.FC<DrawnixProps> = ({
    };
  
    const [appState, setAppState] = useState<DrawnixState>(() => {
@@ -22507,7 +22671,7 @@ index bc35282..518f2e2 100644
        isMobile: detectMobileViewport(),
        isPencilMode: false,
        openDialogTypes: new Set(),
-@@ -359,6 +357,12 @@ export const Drawnix: React.FC<DrawnixProps> = ({
+@@ -359,6 +358,12 @@ export const Drawnix: React.FC<DrawnixProps> = ({
      };
    });
  
@@ -22520,7 +22684,7 @@ index bc35282..518f2e2 100644
    const [board, setBoard] = useState<DrawnixBoard | null>(null);
    const [projectDrawerOpen, setProjectDrawerOpen] = useState(false);
    const [toolboxDrawerOpen, setToolboxDrawerOpen] = useState(false);
-@@ -370,7 +374,9 @@ export const Drawnix: React.FC<DrawnixProps> = ({
+@@ -370,7 +375,9 @@ export const Drawnix: React.FC<DrawnixProps> = ({
      });
    const [backupRestoreOpen, setBackupRestoreOpen] = useState(false);
    const [cloudSyncOpen, setCloudSyncOpen] = useState(false);
@@ -22531,7 +22695,7 @@ index bc35282..518f2e2 100644
    const [versionUpdateEnabled, setVersionUpdateEnabled] = useState(false);
    const [imageRecoveryOpen, setImageRecoveryOpen] = useState(false);
    useEffect(() => {
-@@ -386,26 +392,6 @@ export const Drawnix: React.FC<DrawnixProps> = ({
+@@ -386,26 +393,6 @@ export const Drawnix: React.FC<DrawnixProps> = ({
  
    // 使用 ref 来保存 board 的最新引用,避免 useCallback 依赖问题
    const boardRef = useRef<DrawnixBoard | null>(null);
@@ -22558,7 +22722,7 @@ index bc35282..518f2e2 100644
    // 关闭所有抄屉
    const closeAllDrawers = useCallback(() => {
      if (shouldAutoCloseProjectDrawer()) {
-@@ -441,6 +427,11 @@ export const Drawnix: React.FC<DrawnixProps> = ({
+@@ -441,6 +428,11 @@ export const Drawnix: React.FC<DrawnixProps> = ({
      enableDeferredRuntime(TOOL_WINDOW_GROUPS);
    }, [enableDeferredRuntime]);
  
@@ -22570,7 +22734,7 @@ index bc35282..518f2e2 100644
    useEffect(() => {
      let active = true;
  
-@@ -831,6 +822,7 @@ export const Drawnix: React.FC<DrawnixProps> = ({
+@@ -831,6 +823,7 @@ export const Drawnix: React.FC<DrawnixProps> = ({
      withToolResize, // 工具缩放功能 - 拖拽缩放手柄
      withToolFocus, // 工具焦点管理 - 双击编辑
      withImageGenerationAnchor, // 生图锚点 - 结果对象化反馈的独立画布元素
@@ -22578,7 +22742,7 @@ index bc35282..518f2e2 100644
      withWorkZone, // 工作区元素 - 在画布上显示工作流进度
      withArrowLineAutoCompleteExtend, // 自动完成形状选择 - hover 中点时选择下一个节点形状
      withFlowchartShortcut, // 流程图快速创建 - 方向键创建连接节点，Tab 导航
-@@ -868,24 +860,13 @@ export const Drawnix: React.FC<DrawnixProps> = ({
+@@ -868,24 +861,13 @@ export const Drawnix: React.FC<DrawnixProps> = ({
    }, [onChange, saveBoard]);
  
    const prepareDesktopUpdate = useCallback(async () => {
@@ -22604,7 +22768,7 @@ index bc35282..518f2e2 100644
      if (await hasActiveTasks()) throw new Error('请等待正在进行的生成任务完成后再更新');
    }, [saveBoard]);
  
-@@ -897,22 +878,63 @@ export const Drawnix: React.FC<DrawnixProps> = ({
+@@ -897,22 +879,63 @@ export const Drawnix: React.FC<DrawnixProps> = ({
    }, [prepareDesktopUpdate]);
  
    const insertRecoveredImage = useCallback(async (url: string) => {
@@ -22673,7 +22837,7 @@ index bc35282..518f2e2 100644
  
    // 创建新项目并刷新页面（用于释放内存）
    const handleCreateProjectForMemory = useCallback(async () => {
-@@ -998,22 +1020,13 @@ export const Drawnix: React.FC<DrawnixProps> = ({
+@@ -998,22 +1021,13 @@ export const Drawnix: React.FC<DrawnixProps> = ({
                      {imageRecoveryOpen && <Suspense fallback={null}><ManualImageRecovery onInsert={insertRecoveredImage} onClose={() => setImageRecoveryOpen(false)} /></Suspense>}
                      {versionUpdateEnabled && (
                        <Suspense fallback={null}>
@@ -22701,7 +22865,7 @@ index bc35282..518f2e2 100644
                        options={options}
                        plugins={plugins}
                        containerRef={containerRef}
-@@ -1031,10 +1044,7 @@ export const Drawnix: React.FC<DrawnixProps> = ({
+@@ -1031,10 +1045,7 @@ export const Drawnix: React.FC<DrawnixProps> = ({
                        onViewportChange={onViewportChange}
                        onThemeChange={onThemeChange}
                        onValueChange={onValueChange}
@@ -22713,7 +22877,7 @@ index bc35282..518f2e2 100644
                        onBoardSwitch={onBoardSwitch}
                        onTabSyncNeeded={onTabSyncNeeded}
                        handleProjectDrawerToggle={handleProjectDrawerToggle}
-@@ -1064,7 +1074,7 @@ export const Drawnix: React.FC<DrawnixProps> = ({
+@@ -1064,7 +1075,7 @@ export const Drawnix: React.FC<DrawnixProps> = ({
                        minimizedToolsBarEnabled={minimizedToolsBarEnabled}
                        enableToolWindows={enableToolWindows}
                        enableGenerationRuntime={enableGenerationRuntime}
@@ -22722,7 +22886,7 @@ index bc35282..518f2e2 100644
                    </DrawnixContext.Provider>
                  </ChatDrawerProvider>
                </CacheQuotaProvider>
-@@ -1078,7 +1088,6 @@ export const Drawnix: React.FC<DrawnixProps> = ({
+@@ -1078,7 +1089,6 @@ export const Drawnix: React.FC<DrawnixProps> = ({
  
  // Internal component that uses ChatDrawer context
  interface DrawnixContentProps {
@@ -22730,7 +22894,7 @@ index bc35282..518f2e2 100644
    value: PlaitElement[];
    viewport?: Viewport;
    theme?: PlaitTheme;
-@@ -1130,7 +1139,6 @@ interface DrawnixContentProps {
+@@ -1130,7 +1140,6 @@ interface DrawnixContentProps {
  }
  
  const DrawnixContent: React.FC<DrawnixContentProps> = ({
@@ -22738,7 +22902,25 @@ index bc35282..518f2e2 100644
    value,
    viewport,
    theme,
-@@ -1563,6 +1571,7 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
+@@ -1442,7 +1451,7 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
+         const stableUrl = `/__aitu_cache__/image/${taskId}.png`;
+ 
+         // 将 data URL 转换为 Blob
+-        const response = await fetch(editedImageUrl);
++        const response = await fetchOutputMedia(editedImageUrl);
+         const blob = await response.blob();
+ 
+         // 缓存到 Cache API
+@@ -1514,7 +1523,7 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
+         const stableUrl = `/__aitu_cache__/image/${taskId}.png`;
+ 
+         // 将 data URL 转换为 Blob
+-        const response = await fetch(editedImageUrl);
++        const response = await fetchOutputMedia(editedImageUrl);
+         const blob = await response.blob();
+ 
+         // 缓存到 Cache API
+@@ -1563,6 +1572,7 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
      state: autoCompleteState,
      selectShape: selectAutoCompleteShape,
      closePicker: closeAutoCompletePicker,
@@ -22746,7 +22928,7 @@ index bc35282..518f2e2 100644
    } = useAutoCompleteShapePicker(board);
  
    // 浮动文本输入：自动聚焦
-@@ -1837,14 +1846,24 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
+@@ -1837,14 +1847,24 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
            onValueChange={onValueChange}
          >
            <Board
@@ -22773,7 +22955,7 @@ index bc35282..518f2e2 100644
                }
  
                afterInit && afterInit(board);
-@@ -1857,8 +1876,10 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
+@@ -1857,8 +1877,10 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
                }
              }}
            ></Board>
@@ -22784,7 +22966,7 @@ index bc35282..518f2e2 100644
            {/* 统一左侧工具栏 (桌面端和移动端一致) */}
            <UnifiedToolbar
              projectDrawerOpen={projectDrawerOpen}
-@@ -1869,7 +1890,6 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
+@@ -1869,7 +1891,6 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
              onTaskPanelToggle={handleTaskPanelToggle}
              onOpenBackupRestore={handleOpenBackupRestore}
              onOpenCloudSync={handleOpenCloudSync}
@@ -22792,7 +22974,7 @@ index bc35282..518f2e2 100644
              onKnowledgeBaseToggle={handleKnowledgeBaseToggle}
              onOpenMediaLibrary={handleOpenMediaLibrary}
              deferredFeaturesEnabled={toolWindowManagerEnabled}
-@@ -1904,7 +1924,7 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
+@@ -1904,7 +1925,7 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
                <TTDDialog container={containerRef.current}></TTDDialog>
              </Suspense>
            )}
@@ -22801,7 +22983,7 @@ index bc35282..518f2e2 100644
              <Suspense fallback={null}>
                <SettingsDialog container={containerRef.current}></SettingsDialog>
              </Suspense>
-@@ -1985,6 +2005,8 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
+@@ -1985,6 +2006,8 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
              <Suspense fallback={null}>
                <AutoCompleteShapePicker
                  visible={autoCompleteState.visible}
@@ -31597,6 +31779,25 @@ index 2a102cd..738ff39 100644
      (data.localForage?.audioPlaylists?.length || 0) +
      (data.localForage?.audioPlaylistItems?.length || 0) +
      (data.localForage?.characters?.length || 0) +
+diff --git a/packages/drawnix/src/services/backup-restore/legacy-canvas-data.ts b/packages/drawnix/src/services/backup-restore/legacy-canvas-data.ts
+index b4d6451..0efa547 100644
+--- a/packages/drawnix/src/services/backup-restore/legacy-canvas-data.ts
++++ b/packages/drawnix/src/services/backup-restore/legacy-canvas-data.ts
+@@ -1,4 +1,5 @@
+ import JSZip from 'jszip';
++import { fetchOutputMedia } from '../assistant-account';
+ import { generateUUID } from '../../utils/runtime-helpers';
+ import type { PlaitElement, Point } from '@plait/core';
+ 
+@@ -414,7 +415,7 @@ async function runLegacyImport(
+     const batchId = generateUUID();
+     const storeMedia = async (media: Blob | string, kind: string) => {
+       const blob =
+-        typeof media === 'string' ? await (await fetch(media)).blob() : media;
++        typeof media === 'string' ? await (await fetchOutputMedia(media)).blob() : media;
+       const mime = blob.type || `${kind}/octet-stream`;
+       if (
+         !['image', 'video', 'audio'].includes(kind) ||
 diff --git a/packages/drawnix/src/services/canvas-image-readiness.ts b/packages/drawnix/src/services/canvas-image-readiness.ts
 index 729d761..842220d 100644
 --- a/packages/drawnix/src/services/canvas-image-readiness.ts
@@ -34850,10 +35051,11 @@ index b2ec809..6d481d5 100644
 +  });
 +});
 diff --git a/packages/drawnix/src/services/layer-decomposition/provider.ts b/packages/drawnix/src/services/layer-decomposition/provider.ts
-index db8e66d..7f0f6d7 100644
+index db8e66d..12858b6 100644
 --- a/packages/drawnix/src/services/layer-decomposition/provider.ts
 +++ b/packages/drawnix/src/services/layer-decomposition/provider.ts
-@@ -1,3 +1,7 @@
+@@ -1,3 +1,8 @@
++import { fetchOutputMedia } from '../assistant-account';
 +import {
 +  SEEDREAM55_MODEL_ID,
 +  validateSeedream55,
@@ -34861,7 +35063,7 @@ index db8e66d..7f0f6d7 100644
  import { blobToDataUrl, normalizeImageDataUrl } from '@aitu/utils';
  import {
    getAdapterContextFromSettings,
-@@ -9,11 +13,15 @@ import {
+@@ -9,11 +14,15 @@ import {
    settingsManager,
  } from '../../utils/settings-manager';
  import { readProviderResponseJson } from '../provider-routing';
@@ -34878,7 +35080,7 @@ index db8e66d..7f0f6d7 100644
  import { isPublicHttpImageSource } from './api';
  import { unifiedCacheService } from '../unified-cache-service';
  import { isVirtualMediaUrl } from '../../utils/virtual-media-url';
-@@ -58,7 +66,7 @@ function getLayerCapability(
+@@ -58,7 +67,7 @@ function getLayerCapability(
    const modelId = (requestedModelId || context.binding?.modelId || '')
      .trim()
      .toLowerCase();
@@ -34887,7 +35089,7 @@ index db8e66d..7f0f6d7 100644
      return { enabled: true };
    }
  
-@@ -93,9 +101,8 @@ async function sourceToDataUrl(
+@@ -93,12 +102,11 @@ async function sourceToDataUrl(
    signal?.throwIfAborted();
    let blob: Blob | null = null;
    if (isVirtualMediaUrl(source)) {
@@ -34898,8 +35100,12 @@ index db8e66d..7f0f6d7 100644
 +      await unifiedCacheService.getCachedImageBlobWithThumbnailFallback(source);
    }
    if (!blob) {
-     const response = await fetch(source, { signal, cache: 'no-store' });
-@@ -154,7 +161,7 @@ export function parseGeneratedArtifactInspection(
+-    const response = await fetch(source, { signal, cache: 'no-store' });
++    const response = await fetchOutputMedia(source, signal, 'image/*');
+     if (!response.ok) {
+       throw new Error(`读取分层图片失败（HTTP ${response.status}）`);
+     }
+@@ -154,7 +162,7 @@ export function parseGeneratedArtifactInspection(
            number,
            number,
            number,
@@ -34908,7 +35114,7 @@ index db8e66d..7f0f6d7 100644
          ];
          const area =
            (normalized[2] - normalized[0]) * (normalized[3] - normalized[1]);
-@@ -308,7 +315,7 @@ function parseProviderCandidates(content: string): ProviderCandidate[] {
+@@ -308,7 +316,7 @@ function parseProviderCandidates(content: string): ProviderCandidate[] {
                number,
                number,
                number,
@@ -34917,7 +35123,7 @@ index db8e66d..7f0f6d7 100644
              ],
              confidence,
            },
-@@ -369,12 +376,12 @@ export async function createConfiguredProviderCandidatePrompt(
+@@ -369,12 +377,12 @@ export async function createConfiguredProviderCandidatePrompt(
                          : ''
                      }`
                    : targetName
@@ -34936,7 +35142,7 @@ index db8e66d..7f0f6d7 100644
                  '只返回 JSON：{"objects":[{"name":"名称","description":"简述",' +
                  '"bbox":[x1,y1,x2,y2],"confidence":0.0}]}。' +
                  `bbox 使用 0 到 1000 的归一化坐标，最多 ${maxCandidates} 个对象。`,
-@@ -405,9 +412,13 @@ export async function createConfiguredProviderCandidatePrompt(
+@@ -405,9 +413,13 @@ export async function createConfiguredProviderCandidatePrompt(
    }
  }
  
@@ -34952,7 +35158,7 @@ index db8e66d..7f0f6d7 100644
  ): LayerDecompositionResponse {
    if (!payload || typeof payload !== 'object') {
      throw new LayerDecompositionProviderUnsupportedError(
-@@ -418,16 +429,25 @@ function normalizeProviderLayerPayload(
+@@ -418,16 +430,25 @@ function normalizeProviderLayerPayload(
    const rawData = Array.isArray(record.data)
      ? record.data
      : Array.isArray(
@@ -34982,7 +35188,7 @@ index db8e66d..7f0f6d7 100644
    const groupId =
      typeof record.id === 'string' && record.id.trim()
        ? record.id.trim()
-@@ -438,6 +458,7 @@ function normalizeProviderLayerPayload(
+@@ -438,6 +459,7 @@ function normalizeProviderLayerPayload(
        throw new LayerDecompositionProviderUnsupportedError('图层响应格式无效');
      }
      const item = entry as Record<string, unknown>;
@@ -34990,7 +35196,7 @@ index db8e66d..7f0f6d7 100644
      const rawImage = item.url || item.image_url || item.b64_json;
      if (typeof rawImage !== 'string' || !rawImage.trim()) {
        throw new LayerDecompositionProviderUnsupportedError('图层缺少图片内容');
-@@ -447,6 +468,9 @@ function normalizeProviderLayerPayload(
+@@ -447,6 +469,9 @@ function normalizeProviderLayerPayload(
          '当前模型返回的是普通多图，不是带 z_index 的真实图层'
        );
      }
@@ -35000,7 +35206,7 @@ index db8e66d..7f0f6d7 100644
      const zIndex = item.z_index as number;
      const boundingBox = item.bounding_box;
      const isBackground = zIndex === 0;
-@@ -454,16 +478,16 @@ function normalizeProviderLayerPayload(
+@@ -454,16 +479,16 @@ function normalizeProviderLayerPayload(
        boundingBox && typeof boundingBox === 'object'
          ? boundingBox
          : isBackground
@@ -35027,7 +35233,7 @@ index db8e66d..7f0f6d7 100644
      if (!normalizedBoundingBox) {
        throw new LayerDecompositionProviderUnsupportedError(
          '图层缺少 bounding_box，无法安全写入画布'
-@@ -471,14 +495,25 @@ function normalizeProviderLayerPayload(
+@@ -471,14 +496,25 @@ function normalizeProviderLayerPayload(
      }
      return {
        url: normalizeImageDataUrl(rawImage),
@@ -35055,7 +35261,7 @@ index db8e66d..7f0f6d7 100644
        description: typeof item.description === 'string' ? item.description : '',
        ...(typeof item.confidence === 'number'
          ? { confidence: item.confidence }
-@@ -491,25 +526,30 @@ function normalizeProviderLayerPayload(
+@@ -491,25 +527,30 @@ function normalizeProviderLayerPayload(
        '图层响应缺少 z_index=0 底图'
      );
    }
@@ -35105,7 +35311,7 @@ index db8e66d..7f0f6d7 100644
  }
  
  function readProviderImageSize(
-@@ -563,18 +603,39 @@ export async function decomposeWithConfiguredImageProvider(
+@@ -563,18 +604,39 @@ export async function decomposeWithConfiguredImageProvider(
      signal?: AbortSignal;
      onProgress?: (progress: LayerDecompositionProgress) => void;
      modelId?: string;
@@ -35147,7 +35353,7 @@ index db8e66d..7f0f6d7 100644
        ? getAdapterContextFromSettings(
            'image',
            createModelRef(activeRoute.profileId, requestedModelId)
-@@ -585,15 +646,15 @@ export async function decomposeWithConfiguredImageProvider(
+@@ -585,15 +647,15 @@ export async function decomposeWithConfiguredImageProvider(
    // keep the active image provider endpoint and credentials instead of
    // accidentally falling back to the unrelated legacy image endpoint.
    const context =
@@ -35170,7 +35376,7 @@ index db8e66d..7f0f6d7 100644
    const capability = getLayerCapability(context, requestedModelId);
    if (!capability?.enabled) return null;
    if (
-@@ -627,36 +688,135 @@ export async function decomposeWithConfiguredImageProvider(
+@@ -627,36 +689,135 @@ export async function decomposeWithConfiguredImageProvider(
      watermark: false,
    };
    if (request.prompt) payload.prompt = request.prompt;
@@ -38681,6 +38887,79 @@ index 0d99c53..6c4ea35 100644
    let abort: (() => void) | undefined;
    const cancelled = new Promise<never>((_, reject) => {
      abort = () => reject(init.signal?.reason || new DOMException('Aborted', 'AbortError'));
+diff --git a/packages/drawnix/src/services/ppt-explainer/orchestrator.ts b/packages/drawnix/src/services/ppt-explainer/orchestrator.ts
+index 2812501..6ee90f4 100644
+--- a/packages/drawnix/src/services/ppt-explainer/orchestrator.ts
++++ b/packages/drawnix/src/services/ppt-explainer/orchestrator.ts
+@@ -1,3 +1,4 @@
++import { fetchOutputMedia } from '../assistant-account';
+ import { getCanvasBoardBinding } from '../canvas-operations';
+ import {
+   generatePPT,
+@@ -539,11 +540,7 @@ async function readInputBlob(url: string, signal: AbortSignal): Promise<Blob> {
+   }
+   const cached = await unifiedCacheService.getCachedBlob(url);
+   if (cached?.size) return cached;
+-  const response = await fetch(url, {
+-    signal,
+-    credentials: 'omit',
+-    referrerPolicy: 'no-referrer',
+-  });
++  const response = await fetchOutputMedia(url, signal);
+   if (!response.ok) {
+     throw new Error(`演示输入读取失败（HTTP ${response.status}）`);
+   }
+diff --git a/packages/drawnix/src/services/ppt-explainer/source-resolver.ts b/packages/drawnix/src/services/ppt-explainer/source-resolver.ts
+index 60f1b78..e33fe8b 100644
+--- a/packages/drawnix/src/services/ppt-explainer/source-resolver.ts
++++ b/packages/drawnix/src/services/ppt-explainer/source-resolver.ts
+@@ -1,3 +1,4 @@
++import { fetchOutputMedia } from '../assistant-account';
+ import {
+   RectangleClient,
+   type PlaitBoard,
+@@ -215,7 +216,7 @@ async function readSnapshotBlob(
+   const cached = await unifiedCacheService.getCachedBlob(url);
+   if (cached?.size) return cached;
+ 
+-  const response = await fetch(url, { signal });
++  const response = await fetchOutputMedia(url, signal);
+   if (!response.ok) {
+     throw new Error(`页面快照读取失败（HTTP ${response.status}）`);
+   }
+diff --git a/packages/drawnix/src/services/ppt/ppt-export-service.ts b/packages/drawnix/src/services/ppt/ppt-export-service.ts
+index 3b645c3..8c93e6b 100644
+--- a/packages/drawnix/src/services/ppt/ppt-export-service.ts
++++ b/packages/drawnix/src/services/ppt/ppt-export-service.ts
+@@ -1,3 +1,4 @@
++import { fetchOutputMedia } from '../assistant-account';
+ import type { default as PptxGenJS } from 'pptxgenjs';
+ import type { PlaitBoard, PlaitElement } from '@plait/core';
+ import {
+@@ -554,10 +555,7 @@ async function ensureBase64Image(url: string): Promise<string> {
+   if (!url) throw new Error('图片 URL 为空');
+   if (url.startsWith('data:')) return url;
+ 
+-  const response = await fetch(url, {
+-    credentials: 'omit',
+-    referrerPolicy: 'no-referrer',
+-  });
++  const response = await fetchOutputMedia(url);
+   if (!response.ok) throw new Error(`获取图片失败: ${response.status}`);
+   const blob = await response.blob();
+ 
+@@ -1140,10 +1138,7 @@ async function resolveExportMediaSource(
+     throw new ExportMediaTooLargeError(estimatedDataSize, limitBytes);
+   }
+ 
+-  const response = await fetch(mediaUrl, {
+-    credentials: 'omit',
+-    referrerPolicy: 'no-referrer',
+-  });
++  const response = await fetchOutputMedia(mediaUrl);
+   if (!response.ok) {
+     throw new Error(`获取媒体失败: ${response.status}`);
+   }
 diff --git a/packages/drawnix/src/services/provider-model-catalog.test.ts b/packages/drawnix/src/services/provider-model-catalog.test.ts
 index cacf9e2..6443528 100644
 --- a/packages/drawnix/src/services/provider-model-catalog.test.ts
@@ -52201,10 +52480,18 @@ index 42c7c72..a7734ec 100644
  
  function shouldUseHttpAssetProtocol(): boolean {
 diff --git a/packages/drawnix/src/utils/download-utils.ts b/packages/drawnix/src/utils/download-utils.ts
-index 0d9525a..86f6b1d 100644
+index 0d9525a..4f31b12 100644
 --- a/packages/drawnix/src/utils/download-utils.ts
 +++ b/packages/drawnix/src/utils/download-utils.ts
-@@ -26,6 +26,8 @@ import {
+@@ -10,7 +10,6 @@ import {
+   isVolcesDomain,
+   getFileExtension,
+   downloadFromBlob,
+-  downloadFile,
+   openInNewTab,
+   processBatchWithConcurrency,
+   normalizeImageDataUrl,
+@@ -26,8 +25,16 @@ import {
  import { isDesktopAssetUrl } from './desktop-asset-url';
  import { isVirtualMediaUrl } from './virtual-media-url';
  import { writeDesktopBinaryFile } from './desktop-binary-writer';
@@ -52212,8 +52499,16 @@ index 0d9525a..86f6b1d 100644
 +import { runCanvasImageAction } from './canvas-image-actions';
  import { unifiedCacheService } from '../services/unified-cache-service';
  
++async function downloadFile(url: string, filename: string): Promise<void> {
++  const response = await fetchOutputMedia(url);
++  if (!response.ok) throw new Error(`图片下载失败（HTTP ${response.status}）`);
++  downloadFromBlob(await response.blob(), filename);
++}
++
  export interface SmartDownloadResult {
-@@ -115,6 +117,14 @@ export async function downloadMediaFile(
+   openedCount: number;
+   downloadedCount: number;
+@@ -115,6 +122,14 @@ export async function downloadMediaFile(
    saveLocation?: string
  ): Promise<SmartDownloadResult> {
    const normalizedUrl = normalizeImageDataUrl(url);
@@ -52228,7 +52523,18 @@ index 0d9525a..86f6b1d 100644
  
    if (isTauriEnvironment()) {
      const type =
-@@ -161,6 +171,16 @@ export async function downloadMediaFile(
+@@ -148,9 +163,7 @@ export async function downloadMediaFile(
+   // 如果提供了自定义保存位置，使用该位置
+   if (saveLocation) {
+     return runSingleDownloadWithFallback(normalizedUrl, async () => {
+-      const response = await fetch(normalizedUrl, {
+-        referrerPolicy: 'no-referrer',
+-      });
++      const response = await fetchOutputMedia(normalizedUrl);
+       if (!response.ok) {
+         throw new Error(`Failed to fetch ${normalizedUrl}: ${response.status}`);
+       }
+@@ -161,11 +174,19 @@ export async function downloadMediaFile(
      });
    }
  
@@ -52244,8 +52550,14 @@ index 0d9525a..86f6b1d 100644
 +
    if (fallbackName === 'audio') {
      return runSingleDownloadWithFallback(normalizedUrl, async () => {
-       const response = await fetch(normalizedUrl, {
-@@ -199,14 +219,14 @@ let saveToCustomLocation: SaveToLocationFn = async (path, data) => {
+-      const response = await fetch(normalizedUrl, {
+-        referrerPolicy: 'no-referrer',
+-      });
++      const response = await fetchOutputMedia(normalizedUrl);
+       if (!response.ok) {
+         throw new Error(`Failed to fetch ${normalizedUrl}: ${response.status}`);
+       }
+@@ -199,14 +220,14 @@ let saveToCustomLocation: SaveToLocationFn = async (path, data) => {
  };
  
  function isTauriEnvironment(): boolean {
@@ -52262,7 +52574,7 @@ index 0d9525a..86f6b1d 100644
  }
  
  async function pickDesktopSavePath(filename: string): Promise<string | null> {
-@@ -287,7 +307,7 @@ async function saveUrlToDesktopPath(
+@@ -287,7 +308,7 @@ async function saveUrlToDesktopPath(
    }
  
    try {
@@ -52271,7 +52583,7 @@ index 0d9525a..86f6b1d 100644
      if (!response.ok) {
        throw new Error(`Failed to fetch ${url}: ${response.status}`);
      }
-@@ -311,7 +331,7 @@ async function saveUrlToDesktopPath(
+@@ -311,7 +332,7 @@ async function saveUrlToDesktopPath(
   */
  async function getSourceBlobForDownload(url: string): Promise<Blob> {
    try {
@@ -52280,7 +52592,7 @@ index 0d9525a..86f6b1d 100644
      if (!response.ok) {
        throw new Error(`Failed to fetch ${url}: ${response.status}`);
      }
-@@ -484,23 +504,44 @@ function replaceFilenameExtension(filename: string, extension: string): string {
+@@ -484,23 +505,44 @@ function replaceFilenameExtension(filename: string, extension: string): string {
  }
  
  async function readDownloadBlob(item: BatchDownloadItem): Promise<Blob> {
@@ -52328,7 +52640,7 @@ index 0d9525a..86f6b1d 100644
  function resolveDownloadExtension(
    primaryValue: string | undefined,
    fallbackExtension: string,
-@@ -667,7 +708,8 @@ export async function downloadAsZip(
+@@ -667,7 +709,8 @@ export async function downloadAsZip(
    const zip = new JSZip();
    const timestamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
    const finalZipName = zipFilename || `aitu_download_${timestamp}.zip`;
@@ -52338,7 +52650,7 @@ index 0d9525a..86f6b1d 100644
    const desktopZipPath = isDesktop
      ? await pickDesktopSavePath(finalZipName)
      : null;
-@@ -742,7 +784,12 @@ export async function downloadAsZip(
+@@ -742,7 +785,12 @@ export async function downloadAsZip(
    const content = await zip.generateAsync({ type: 'blob' }, (metadata) => {
      reportProgress(onProgress, 50 + metadata.percent / 2);
    });
@@ -52352,7 +52664,7 @@ index 0d9525a..86f6b1d 100644
      await writeBlobToDesktopPath(desktopZipPath, content);
    } else {
      downloadFromBlob(content, finalZipName);
-@@ -775,6 +822,25 @@ export async function smartDownload(
+@@ -775,6 +823,25 @@ export async function smartDownload(
      const assetUrl =
        item.type === 'image' ? normalizeImageDataUrl(item.url) : item.url;
  
@@ -52378,6 +52690,17 @@ index 0d9525a..86f6b1d 100644
      // 如果有自定义保存路径，使用该路径
      if (item.saveLocation) {
        const saveLocation = item.saveLocation;
+@@ -828,9 +895,7 @@ export async function smartDownload(
+     }
+     if (item.type === 'audio') {
+       const result = await runSingleDownloadWithFallback(assetUrl, async () => {
+-        const response = await fetch(assetUrl, {
+-          referrerPolicy: 'no-referrer',
+-        });
++        const response = await fetchOutputMedia(assetUrl);
+         if (!response.ok) {
+           throw new Error(`Failed to fetch ${assetUrl}: ${response.status}`);
+         }
 diff --git a/packages/drawnix/src/utils/frame-insertion-utils.ts b/packages/drawnix/src/utils/frame-insertion-utils.ts
 index dc97fd4..55082ae 100644
 --- a/packages/drawnix/src/utils/frame-insertion-utils.ts
@@ -53436,6 +53759,27 @@ index 74aab05..4c01e2d 100644
      ]);
    }
    return placeImageColumn(
+diff --git a/packages/drawnix/src/utils/image-splitter.ts b/packages/drawnix/src/utils/image-splitter.ts
+index 872eca8..a0adeee 100644
+--- a/packages/drawnix/src/utils/image-splitter.ts
++++ b/packages/drawnix/src/utils/image-splitter.ts
+@@ -4,6 +4,7 @@
+  * 检测图片中的白色/浅色分割线，自动将图片拆分成多个独立图片
+  */
+ 
++import { fetchOutputMedia } from '../services/assistant-account';
+ import {
+   PlaitBoard,
+   Point,
+@@ -2175,7 +2176,7 @@ export async function splitAndInsertImages(
+       const stableUrl = `/__aitu_cache__/image/${taskId}.${imageFormat}`;
+ 
+       // 将 DataURL 转换为 Blob
+-      const response = await fetch(element.imageData);
++      const response = await fetchOutputMedia(element.imageData);
+       assertSplitInsertionBoardCurrent(boardGuard);
+       const blob = await response.blob();
+       assertSplitInsertionBoardCurrent(boardGuard);
 diff --git a/packages/drawnix/src/utils/image-task-prefill.ts b/packages/drawnix/src/utils/image-task-prefill.ts
 index 6739c41..314ca1b 100644
 --- a/packages/drawnix/src/utils/image-task-prefill.ts

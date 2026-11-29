@@ -5,6 +5,7 @@
  * Supports filtering by status and provides batch operations.
  */
 
+import { fetchOutputMedia } from '../../services/assistant-account';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { copyToClipboard } from '../../utils/runtime-helpers';
 import { Button, Tabs, MessagePlugin, Checkbox } from 'tdesign-react';
@@ -1081,7 +1082,7 @@ export const TaskQueuePanel: React.FC<TaskQueuePanelProps> = ({
         const stableUrl = `/__aitu_cache__/image/${taskId}.png`;
 
         // 将 data URL 转换为 Blob
-        const response = await fetch(editedImageUrl);
+        const response = await fetchOutputMedia(editedImageUrl);
         const blob = await response.blob();
 
         // 缓存到 Cache API

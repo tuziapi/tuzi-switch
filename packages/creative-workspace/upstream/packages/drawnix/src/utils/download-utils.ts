@@ -10,7 +10,6 @@ import {
   isVolcesDomain,
   getFileExtension,
   downloadFromBlob,
-  downloadFile,
   openInNewTab,
   processBatchWithConcurrency,
   normalizeImageDataUrl,
@@ -29,6 +28,12 @@ import { writeDesktopBinaryFile } from './desktop-binary-writer';
 import { getAssistantAccount, fetchOutputMedia } from '../services/assistant-account';
 import { runCanvasImageAction } from './canvas-image-actions';
 import { unifiedCacheService } from '../services/unified-cache-service';
+
+async function downloadFile(url: string, filename: string): Promise<void> {
+  const response = await fetchOutputMedia(url);
+  if (!response.ok) throw new Error(`图片下载失败（HTTP ${response.status}）`);
+  downloadFromBlob(await response.blob(), filename);
+}
 
 export interface SmartDownloadResult {
   openedCount: number;
@@ -158,9 +163,7 @@ export async function downloadMediaFile(
   // 如果提供了自定义保存位置，使用该位置
   if (saveLocation) {
     return runSingleDownloadWithFallback(normalizedUrl, async () => {
-      const response = await fetch(normalizedUrl, {
-        referrerPolicy: 'no-referrer',
-      });
+      const response = await fetchOutputMedia(normalizedUrl);
       if (!response.ok) {
         throw new Error(`Failed to fetch ${normalizedUrl}: ${response.status}`);
       }
@@ -183,9 +186,7 @@ export async function downloadMediaFile(
 
   if (fallbackName === 'audio') {
     return runSingleDownloadWithFallback(normalizedUrl, async () => {
-      const response = await fetch(normalizedUrl, {
-        referrerPolicy: 'no-referrer',
-      });
+      const response = await fetchOutputMedia(normalizedUrl);
       if (!response.ok) {
         throw new Error(`Failed to fetch ${normalizedUrl}: ${response.status}`);
       }
@@ -894,9 +895,7 @@ export async function smartDownload(
     }
     if (item.type === 'audio') {
       const result = await runSingleDownloadWithFallback(assetUrl, async () => {
-        const response = await fetch(assetUrl, {
-          referrerPolicy: 'no-referrer',
-        });
+        const response = await fetchOutputMedia(assetUrl);
         if (!response.ok) {
           throw new Error(`Failed to fetch ${assetUrl}: ${response.status}`);
         }

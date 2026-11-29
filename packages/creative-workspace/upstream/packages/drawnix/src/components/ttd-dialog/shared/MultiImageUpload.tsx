@@ -1,3 +1,4 @@
+import { fetchOutputMedia } from '../../../services/assistant-account';
 import { readKeepOriginalImageEnabled } from '../../../services/reference-image-settings';
 /**
  * MultiImageUpload Component
@@ -205,7 +206,7 @@ export const MultiImageUpload: React.FC<MultiImageUploadProps> = ({
         };
       }
 
-      const response = await fetch(runtimeUrl);
+      const response = await fetchOutputMedia(runtimeUrl);
       const blob = await response.blob();
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();

@@ -9,6 +9,7 @@
  * - Drag and drop
  */
 
+import { fetchOutputMedia } from '../../../services/assistant-account';
 import React, {
   forwardRef,
   useCallback,
@@ -212,9 +213,7 @@ export const ReferenceImageUpload = forwardRef<
           return { url: asset.url, name: asset.name };
         }
 
-        const response = await fetch(runtimeUrl, {
-          referrerPolicy: 'no-referrer',
-        });
+        const response = await fetchOutputMedia(runtimeUrl);
         if (!response.ok) {
           throw new Error(`Failed to load asset: ${response.status}`);
         }
