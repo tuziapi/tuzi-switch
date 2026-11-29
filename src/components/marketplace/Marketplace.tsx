@@ -525,7 +525,7 @@ export function Marketplace({
       >
         {selected && (
           <DialogContent
-            className="max-w-2xl"
+            className="w-[calc(100%-2rem)] max-w-2xl rounded-2xl sm:rounded-2xl"
             onCloseAutoFocus={(event) => {
               event.preventDefault();
               opener.current?.focus();
@@ -534,9 +534,11 @@ export function Marketplace({
               if (pending) event.preventDefault();
             }}
           >
-            <DialogHeader>
+            <DialogHeader className="space-y-1 px-5 py-4 text-left sm:px-6">
               <div className="flex items-center justify-between gap-4">
-                <DialogTitle>{selected.name}</DialogTitle>
+                <DialogTitle className="text-lg leading-7">
+                  {selected.name}
+                </DialogTitle>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -550,72 +552,47 @@ export function Marketplace({
                   <X size={18} />
                 </Button>
               </div>
-              <DialogDescription>{selected.description}</DialogDescription>
+              <DialogDescription className="pr-8 text-sm leading-6">
+                {selected.description}
+              </DialogDescription>
             </DialogHeader>
-            <div className="space-y-5 overflow-y-auto p-6 text-sm">
+            <div className="min-h-0 space-y-4 overflow-y-auto px-5 py-4 text-sm sm:px-6">
+              {personal && (
+                <PersonalizationEditor
+                  content={personalizedContent}
+                  onChange={setPersonalizedContent}
+                  disabled={pending}
+                />
+              )}
               {selected.video && (
                 <p className="text-sm font-medium">
                   {videoExecutionLabels[selected.video.execution]}
                 </p>
               )}
               {!personal && (
-                <div className="rounded-xl border border-orange-500/20 bg-orange-500/5 p-4">
-                  <h4 className="mb-2 font-medium">
-                    开始使用 · {APP_ICON_MAP[target].label}
-                  </h4>
-                  <ol className="list-decimal space-y-2 pl-5 leading-6 text-muted-foreground">
-                    <li>
-                      {kind === "prompt"
-                        ? "填写下方资料，生成自己的提示词。"
-                        : "确认下面的环境要求，安装或启用到目标工具。"}
-                    </li>
-                    <li>
-                      {kind === "prompt"
-                        ? "复制填写后的提示词，粘贴到对话中发送。"
-                        : "刷新或重新打开目标工具，复制下方指令，在新对话中发送。"}
-                    </li>
-                    <li>
-                      {kind === "prompt"
-                        ? "也可以保存到“我的模板”，下次继续使用。"
-                        : "按助手提示补充素材或授权，检查执行结果。"}
-                    </li>
-                  </ol>
+                <div className="rounded-lg bg-muted/40 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
+                  {kind === "prompt"
+                    ? "填写资料 → 复制提示词 → 粘贴到助手对话，也可保存为模板。"
+                    : `安装到 ${APP_ICON_MAP[target].label} → 重新打开工具 → 发送下方指令。`}
                   {configured && !enabled && kind === "mcp" && (
-                    <p className="mt-3 font-medium">
+                    <p className="mt-1 font-medium text-foreground">
                       此 MCP 已添加，请到“我的 MCP”开启{" "}
                       {APP_ICON_MAP[target].label}，现有配置会保留。
                     </p>
                   )}
                 </div>
               )}
-              <div>
-                <h4 className="mb-2 font-medium">
-                  {personal ? "适合谁 / 如何选择" : "使用前准备"}
-                </h4>
-                <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
-                  {selected.requirements.map((r) => (
-                    <li key={r}>{r}</li>
-                  ))}
-                </ul>
-              </div>
-              {selected.source && (
-                <div className="flex flex-wrap items-center gap-3">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      void settingsApi
-                        .openExternal(selected.source)
-                        .catch(() => toast.error("无法打开来源页面"))
-                    }
-                  >
-                    查看作者原文
-                    <ArrowUpRight size={13} className="ml-1" />
-                  </Button>
-                  <span className="text-xs text-muted-foreground">
-                    {selected.license}
-                  </span>
-                </div>
+              {!personal && (
+                <>
+                  <div>
+                    <h4 className="mb-2 font-medium">使用前准备</h4>
+                    <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
+                      {selected.requirements.map((r) => (
+                        <li key={r}>{r}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </>
               )}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="space-y-2">
@@ -682,54 +659,65 @@ export function Marketplace({
                   />
                 </label>
               )}
-              {personal && (
-                <PersonalizationEditor
-                  content={personalizedContent}
-                  onChange={setPersonalizedContent}
-                  disabled={pending}
-                />
-              )}
-              <div>
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <h4 className="font-medium">
-                    {personal
-                      ? "保存后，试着问一句"
-                      : kind === "prompt"
-                        ? "适用任务"
-                        : "发送给助手的指令"}
-                  </h4>
-                  {kind !== "prompt" && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        void navigator.clipboard
-                          .writeText(usageInstruction)
-                          .then(() =>
-                            toast.success(
-                              "使用指令已复制，请粘贴到目标工具的新对话",
-                            ),
-                          )
-                          .catch(() =>
-                            toast.error("复制失败，请手动选取下方指令"),
-                          )
-                      }
-                    >
-                      <Copy size={14} className="mr-2" />
-                      复制使用指令
-                    </Button>
-                  )}
-                </div>
-                <p className="rounded-lg border border-border p-3 leading-6 text-muted-foreground">
-                  {usageInstruction}
-                </p>
-                {personal && (
-                  <p className="mt-2 text-xs leading-6 text-muted-foreground">
-                    检查回答：{selected.prompt?.testCriteria}
-                    （这是自测建议，不是已通过的模型测试。）
+              {personal ? (
+                <details className="group rounded-lg border border-border/60 px-3 py-2.5">
+                  <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+                    适用建议与试用示例
+                  </summary>
+                  <div className="mt-3 space-y-4">
+                    <div>
+                      <h4 className="mb-2 font-medium">适合谁 / 如何选择</h4>
+                      <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
+                        {selected.requirements.map((r) => (
+                          <li key={r}>{r}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="space-y-2">
+                      <h4 className="font-medium">保存后，试着问一句</h4>
+                      <p className="rounded-lg bg-muted/40 p-3 leading-6 text-muted-foreground">
+                        {usageInstruction}
+                      </p>
+                      <p className="text-xs leading-6 text-muted-foreground">
+                        检查回答：{selected.prompt?.testCriteria}
+                        （这是自测建议，不是已通过的模型测试。）
+                      </p>
+                    </div>
+                  </div>
+                </details>
+              ) : (
+                <div>
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <h4 className="font-medium">
+                      {kind === "prompt" ? "适用任务" : "发送给助手的指令"}
+                    </h4>
+                    {kind !== "prompt" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          void navigator.clipboard
+                            .writeText(usageInstruction)
+                            .then(() =>
+                              toast.success(
+                                "使用指令已复制，请粘贴到目标工具的新对话",
+                              ),
+                            )
+                            .catch(() =>
+                              toast.error("复制失败，请手动选取下方指令"),
+                            )
+                        }
+                      >
+                        <Copy size={14} className="mr-2" />
+                        复制使用指令
+                      </Button>
+                    )}
+                  </div>
+                  <p className="rounded-lg border border-border p-3 leading-6 text-muted-foreground">
+                    {usageInstruction}
                   </p>
-                )}
-              </div>
+                </div>
+              )}
               {selected.prompt && !personal && (
                 <>
                   <TemplateFields
@@ -761,50 +749,75 @@ export function Marketplace({
                   {message}
                 </p>
               )}
-              {!!selected.references?.length && (
-                <section className="space-y-3" aria-label="参考来源">
-                  <h4 className="font-medium">
-                    参考来源 · 正文由兔子助手独立编写
-                  </h4>
-                  {selected.references.map((reference) => (
-                    <div key={reference.url} className="rounded-lg border p-3">
+              <details className="rounded-lg border border-border/60 px-3 py-2.5">
+                <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+                  来源与验证记录
+                </summary>
+                <div className="mt-3 space-y-3">
+                  {selected.source && (
+                    <div className="flex flex-wrap items-center gap-3">
                       <Button
-                        variant="link"
-                        className="h-auto whitespace-normal p-0 text-left"
+                        variant="outline"
+                        size="sm"
                         onClick={() =>
                           void settingsApi
-                            .openExternal(reference.url)
+                            .openExternal(selected.source)
                             .catch(() => toast.error("无法打开来源页面"))
                         }
                       >
-                        {reference.title}
-                        <ArrowUpRight size={13} className="ml-1 shrink-0" />
+                        查看作者原文
+                        <ArrowUpRight size={13} className="ml-1" />
                       </Button>
-                      <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                        {reference.note}
-                      </p>
+                      <span className="text-xs text-muted-foreground">
+                        {selected.license}
+                      </span>
                     </div>
-                  ))}
-                </section>
-              )}
-              <details className="rounded-xl border border-border p-4">
-                <summary className="cursor-pointer font-medium">
-                  来源与验证记录
-                </summary>
-                <p className="font-medium">
-                  {verificationLabels[selected.verification]} ·{" "}
-                  {selected.checkedAt}
-                </p>
-                <p className="mt-2 leading-6 text-muted-foreground">
-                  {selected.verificationNote}
-                </p>
-                <p className="mt-2 break-all text-xs text-muted-foreground">
-                  {selected.mcp
-                    ? `版本 ${selected.mcp.version}`
-                    : selected.skill
-                      ? `固定提交 ${selected.skill.revision.slice(0, 12)}`
-                      : selected.license}
-                </p>
+                  )}
+                  {!!selected.references?.length && (
+                    <section className="space-y-3" aria-label="参考来源">
+                      <h4 className="font-medium">
+                        参考来源 · 正文由兔子助手独立编写
+                      </h4>
+                      {selected.references.map((reference) => (
+                        <div
+                          key={reference.url}
+                          className="rounded-lg border p-3"
+                        >
+                          <Button
+                            variant="link"
+                            className="h-auto whitespace-normal p-0 text-left"
+                            onClick={() =>
+                              void settingsApi
+                                .openExternal(reference.url)
+                                .catch(() => toast.error("无法打开来源页面"))
+                            }
+                          >
+                            {reference.title}
+                            <ArrowUpRight size={13} className="ml-1 shrink-0" />
+                          </Button>
+                          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                            {reference.note}
+                          </p>
+                        </div>
+                      ))}
+                    </section>
+                  )}
+
+                  <p className="font-medium">
+                    {verificationLabels[selected.verification]} ·{" "}
+                    {selected.checkedAt}
+                  </p>
+                  <p className="mt-2 leading-6 text-muted-foreground">
+                    {selected.verificationNote}
+                  </p>
+                  <p className="mt-2 break-all text-xs text-muted-foreground">
+                    {selected.mcp
+                      ? `版本 ${selected.mcp.version}`
+                      : selected.skill
+                        ? `固定提交 ${selected.skill.revision.slice(0, 12)}`
+                        : selected.license}
+                  </p>
+                </div>
               </details>
               {error && (
                 <p
@@ -815,8 +828,8 @@ export function Marketplace({
                 </p>
               )}
             </div>
-            <DialogFooter>
-              <span className="mr-auto text-xs text-muted-foreground">
+            <DialogFooter className="flex-col gap-3 px-5 py-3 sm:flex-wrap sm:px-6">
+              <span className="w-full text-xs leading-5 text-muted-foreground">
                 {personal
                   ? "仅保存草稿；启用前请检查并合并原有规则"
                   : configured

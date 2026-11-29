@@ -16,35 +16,12 @@ export function PersonalizationEditor({
   const length = Array.from(content).length;
   return (
     <section className="space-y-3" aria-label="个性化正文编辑器">
-      <div className="rounded-xl border border-orange-500/20 bg-orange-500/5 p-4 text-sm leading-6">
-        <h4 className="font-medium">放进自定义个性化，长期按你的习惯回答</h4>
-        <p className="mt-2 text-muted-foreground">
-          编辑下方正文 → 复制 → 在 ChatGPT 的设置 / 个性化 /
-          自定义指令中粘贴并保存。先查看已有内容，再合并需要的偏好。
-        </p>
-        <p className="mt-2 text-muted-foreground">
-          保存到兔子助手不会自动同步
-          ChatGPT。其他助手请使用其自定义指令或规则入口。
-        </p>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="mt-2 px-0"
-          onClick={() =>
-            void settingsApi
-              .openExternal(personalizationGuide.url)
-              .catch(() => toast.error("无法打开官方说明"))
-          }
-        >
-          官方设置说明
-          <ArrowUpRight size={13} className="ml-1" />
-        </Button>
-      </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs text-muted-foreground">
-          {length} 字符 · 建议保持在 1,500 字符内，便于跨方案使用
+          可直接编辑 · {length} 字符
         </span>
         <Button
+          size="sm"
           disabled={!content.trim() || disabled}
           onClick={() =>
             void navigator.clipboard
@@ -60,17 +37,41 @@ export function PersonalizationEditor({
         </Button>
       </div>
       <label className="block space-y-2">
-        <span className="text-sm font-medium">
-          个性化指令正文（可直接编辑）
-        </span>
+        <span className="sr-only">个性化指令正文（可直接编辑）</span>
         <textarea
           aria-label="个性化指令正文"
           value={content}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
-          className="min-h-72 w-full resize-y rounded-xl border border-input bg-background p-4 text-sm leading-7 focus:outline-none focus:ring-2 focus:ring-ring"
+          className="h-64 min-h-40 max-h-[50vh] w-full resize-y rounded-xl border border-input bg-muted/20 p-4 text-sm leading-7 focus:outline-none focus:ring-2 focus:ring-ring"
         />
       </label>
+      <details className="text-xs leading-5 text-muted-foreground">
+        <summary className="cursor-pointer">如何使用个性化指令</summary>
+        <div className="mt-2 space-y-2">
+          <p>
+            复制后，粘贴到 ChatGPT「设置 → 个性化 →
+            自定义指令」并保存；其他助手使用其自定义指令或规则入口。先查看已有内容，再合并需要的偏好。
+          </p>
+          <p>
+            保存到兔子助手不会自动同步 ChatGPT。建议保持在 1,500
+            字符内，便于跨方案使用。
+          </p>
+          <Button
+            size="sm"
+            variant="link"
+            className="h-auto p-0 text-xs"
+            onClick={() =>
+              void settingsApi
+                .openExternal(personalizationGuide.url)
+                .catch(() => toast.error("无法打开官方说明"))
+            }
+          >
+            官方设置说明
+            <ArrowUpRight size={13} className="ml-1" />
+          </Button>
+        </div>
+      </details>
       {length > 1500 && (
         <p
           role="status"

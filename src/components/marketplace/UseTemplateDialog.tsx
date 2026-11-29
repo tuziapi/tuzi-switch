@@ -71,12 +71,12 @@ export function UseTemplateDialog({
       }}
     >
       <DialogContent
-        className="max-w-2xl"
+        className="w-[calc(100%-2rem)] max-w-2xl rounded-2xl sm:rounded-2xl"
         onEscapeKeyDown={(event) => {
           if (saving) event.preventDefault();
         }}
       >
-        <DialogHeader>
+        <DialogHeader className="px-5 py-4 text-left sm:px-6">
           <DialogTitle>{prompt.name}</DialogTitle>
           <DialogDescription>
             {personal
@@ -84,7 +84,7 @@ export function UseTemplateDialog({
               : "填写资料并复制到你的助手对话中使用。"}
           </DialogDescription>
         </DialogHeader>
-        <div className="overflow-y-auto p-6">
+        <div className="min-h-0 overflow-y-auto px-5 py-4 sm:px-6">
           {personal ? (
             <PersonalizationEditor
               content={content}
@@ -115,7 +115,7 @@ export function UseTemplateDialog({
             </p>
           )}
         </div>
-        <DialogFooter>
+        <DialogFooter className="px-5 py-3 sm:px-6">
           <Button variant="outline" disabled={saving} onClick={onClose}>
             关闭
           </Button>
