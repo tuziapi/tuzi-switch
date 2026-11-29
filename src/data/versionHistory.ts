@@ -37,7 +37,8 @@ const release = (
 });
 
 /**
- * 正式版本档案（2026-10-29 核对 GitHub Releases）。
+ * 分类历史档案（2026-10-29 核对 GitHub Releases）。
+ * 后续公开记录见 publishedReleases.json；当前安装版本说明由构建自动携带。
  * 仅收录已公开且非预发布的语义版本；不将 Git Tag 等同正式发布。
  * 日期使用 Release published_at（Asia/Shanghai），按实际发布时间倒序排列。
  * 摘要依据发布说明及版本间提交，来源清单见 docs/development/version-history-sources.json。

@@ -222,8 +222,11 @@
     "windowClose": "ウィンドウを閉じる"
   },
   "versionHistory": {
+    "refresh": "再同期",
+    "bundled": "インストール版に同梱",
     "releaseNotes": "リリースノート",
     "sync": {
+      "limited": "GitHub のアクセスが一時的に制限されています。ローカル記録を表示しています。後でもう一度同期できます。",
       "local": "ローカルの履歴を表示中",
       "syncing": "リリース履歴を同期中…",
       "synced": "リリース履歴を同期済み",
@@ -232,7 +235,7 @@
     "title": "バージョン履歴",
     "open": "バージョン履歴を表示",
     "close": "バージョン履歴を閉じる",
-    "summary": "正式リリース {{count}} 件を収録",
+    "summary": "{{count}} 件のバージョン記録",
     "currentVersion": "インストール済み",
     "latestVersion": "収録済みの最新リリース",
     "updateAvailable": "v{{version}} に更新可能",

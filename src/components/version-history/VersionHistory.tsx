@@ -56,7 +56,7 @@ export function VersionHistory() {
   const { t } = useTranslation();
   const { hasUpdate, updateInfo } = useUpdate();
   const [open, setOpen] = useState(false);
-  const { releases, status: syncStatus } = useReleaseHistory(open);
+  const { releases, status: syncStatus, refresh } = useReleaseHistory(open);
   const [currentVersion, setCurrentVersion] = useState("");
   const [query, setQuery] = useState("");
   const [expandedVersions, setExpandedVersions] = useState<string[]>([]);
@@ -182,9 +182,20 @@ export function VersionHistory() {
               </Badge>
             )}
           </div>
-          <p role="status" className="text-xs text-muted-foreground">
-            {t(`versionHistory.sync.${syncStatus}`)}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p role="status" className="text-xs text-muted-foreground">
+              {t(`versionHistory.sync.${syncStatus}`)}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={refresh}
+              disabled={syncStatus === "syncing"}
+            >
+              {t("versionHistory.refresh")}
+            </Button>
+          </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <label className="relative min-w-0 flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -259,7 +270,9 @@ export function VersionHistory() {
                           {release.version}
                         </span>
                         <span className="text-xs font-normal text-muted-foreground">
-                          {release.publishedAt}
+                          {release.bundledOnly
+                            ? t("versionHistory.bundled")
+                            : release.publishedAt}
                         </span>
                         {isCurrent && (
                           <Badge variant="secondary">

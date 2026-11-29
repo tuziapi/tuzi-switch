@@ -222,8 +222,11 @@
     "windowClose": "Close window"
   },
   "versionHistory": {
+    "refresh": "Refresh history",
+    "bundled": "Bundled with this build",
     "releaseNotes": "Release notes",
     "sync": {
+      "limited": "GitHub access is temporarily restricted. Local records remain available; try syncing later.",
       "local": "Showing bundled release history",
       "syncing": "Syncing release history…",
       "synced": "Release history synced",
@@ -232,7 +235,7 @@
     "title": "Version History",
     "open": "View version history",
     "close": "Close version history",
-    "summary": "{{count}} official releases recorded",
+    "summary": "{{count}} version records",
     "currentVersion": "Installed version",
     "latestVersion": "Latest archived release",
     "updateAvailable": "Update available: v{{version}}",

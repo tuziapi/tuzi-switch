@@ -1,8 +1,10 @@
 import { productReleases, type ProductRelease } from "@/data/versionHistory";
+import bundled from "@/data/publishedReleases.json";
 import { RELEASE_REPOSITORY, REPOSITORY_URL } from "./releaseRepository";
 
 export type HistoryRelease = Omit<ProductRelease, "commit"> & {
   releaseNotes?: string;
+  bundledOnly?: boolean;
 };
 interface PublishedRelease {
   version: string;
@@ -17,6 +19,11 @@ export interface ReleaseHistorySnapshot {
 }
 export const HISTORY_CACHE_KEY = `tuzi-release-history-v1:${RELEASE_REPOSITORY}`;
 export const HISTORY_STALE_MS = 6 * 60 * 60 * 1000;
+export class ReleaseHistoryAccessError extends Error {
+  constructor() {
+    super("Public release access is temporarily restricted");
+  }
+}
 const MAX_CACHE_LENGTH = 2_000_000;
 const VERSION = /^v\d+\.\d+\.\d+$/;
 const record = (value: unknown): value is Record<string, unknown> =>
@@ -77,13 +84,13 @@ export async function fetchReleaseHistory(
   const abort = () => controller.abort();
   signal.addEventListener("abort", abort, { once: true });
   if (signal.aborted) controller.abort();
-  const timeout = setTimeout(abort, 12_000);
+  const timeout = setTimeout(abort, 25_000);
   try {
     const releases: PublishedRelease[] = [];
     let totalLength = 0;
-    for (let page = 1; page <= 10; page++) {
+    for (let page = 1; page <= 100; page++) {
       const response = await fetch(
-        `https://api.github.com/repos/${RELEASE_REPOSITORY}/releases?per_page=100&page=${page}`,
+        `https://api.github.com/repos/${RELEASE_REPOSITORY}/releases?per_page=10&page=${page}`,
         {
           signal: controller.signal,
           credentials: "omit",
@@ -91,13 +98,14 @@ export async function fetchReleaseHistory(
           headers: { Accept: "application/vnd.github+json" },
         },
       );
+      if (response.status === 403 || response.status === 429)
+        throw new ReleaseHistoryAccessError();
       if (!response.ok) throw new Error("Release history unavailable");
       const text = await response.text();
-      totalLength += text.length;
-      if (totalLength > MAX_CACHE_LENGTH)
+      if (text.length > MAX_CACHE_LENGTH)
         throw new Error("Release history too large");
       const data: unknown = JSON.parse(text);
-      if (!Array.isArray(data) || data.length > 100)
+      if (!Array.isArray(data) || data.length > 10)
         throw new Error("Invalid release history");
       for (const item of data) {
         if (
@@ -121,9 +129,12 @@ export async function fetchReleaseHistory(
         };
         if (!validRelease(release))
           throw new Error("Invalid published release");
+        totalLength += JSON.stringify(release).length;
+        if (totalLength > MAX_CACHE_LENGTH)
+          throw new Error("Release history too large");
         releases.push(release);
       }
-      if (data.length < 100) {
+      if (data.length < 10) {
         if (!releases.length) throw new Error("Empty release history");
         return {
           repository: RELEASE_REPOSITORY,
@@ -147,7 +158,8 @@ export function mergeReleaseHistory(
     productReleases.map((r) => [r.version, r]),
   );
   const timestamps = new Map<string, number>();
-  for (const remote of snapshot?.releases ?? []) {
+  // Published metadata is bundled independently from optional online syncing.
+  for (const remote of [...bundled.releases, ...(snapshot?.releases ?? [])]) {
     timestamps.set(remote.version, Date.parse(remote.publishedAt));
     const date = new Date(remote.publishedAt);
     const publishedAt = new Intl.DateTimeFormat("en-CA", {
@@ -165,11 +177,31 @@ export function mergeReleaseHistory(
       releaseNotes: remote.body || remote.title,
     });
   }
+  // Release notes travel with every build, even before its public Release exists.
+  // Do not invent a publication date or claim a local build has been published.
+  const version =
+    typeof __APP_VERSION__ === "string" ? `v${__APP_VERSION__}` : "";
+  const notes =
+    typeof __APP_RELEASE_NOTES__ === "string" ? __APP_RELEASE_NOTES__ : "";
+  if (VERSION.test(version) && notes && !releases.has(version)) {
+    releases.set(version, {
+      version,
+      publishedAt: "",
+      releaseUrl: "",
+      changes: [],
+      releaseNotes: notes,
+      bundledOnly: true,
+    });
+  }
   return [...releases.values()].sort(
     (a, b) =>
-      (timestamps.get(b.version) ??
-        Date.parse(`${b.publishedAt}T00:00:00+08:00`)) -
-      (timestamps.get(a.version) ??
-        Date.parse(`${a.publishedAt}T00:00:00+08:00`)),
+      (b.bundledOnly
+        ? Number.MAX_SAFE_INTEGER
+        : (timestamps.get(b.version) ??
+          Date.parse(`${b.publishedAt}T00:00:00+08:00`))) -
+      (a.bundledOnly
+        ? Number.MAX_SAFE_INTEGER
+        : (timestamps.get(a.version) ??
+          Date.parse(`${a.publishedAt}T00:00:00+08:00`))),
   );
 }

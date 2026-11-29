@@ -222,8 +222,11 @@
     "windowClose": "关闭窗口"
   },
   "versionHistory": {
+    "refresh": "重新同步",
+    "bundled": "随安装包提供",
     "releaseNotes": "发布说明",
     "sync": {
+      "limited": "GitHub 暂时限制访问，继续显示本地记录，可稍后重新同步",
       "local": "正在显示本地版本档案",
       "syncing": "正在同步发布记录…",
       "synced": "发布记录已同步",
@@ -232,7 +235,7 @@
     "title": "版本历程",
     "open": "查看版本历程",
     "close": "关闭版本历程",
-    "summary": "共收录 {{count}} 个正式版本",
+    "summary": "共收录 {{count}} 个版本记录",
     "currentVersion": "当前安装版本",
     "latestVersion": "最新收录版本",
     "updateAvailable": "可更新至 v{{version}}",

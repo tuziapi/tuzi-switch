@@ -15,7 +15,7 @@ const release = (overrides = {}) => ({
   tag_name: "v9.0.0",
   name: "Synthetic release",
   body: "Synthetic release notes",
-  published_at: "2026-10-28T18:00:00Z",
+  published_at: "2026-12-01T18:00:00Z",
   draft: false,
   prerelease: false,
   html_url: "https://untrusted.invalid/",
@@ -29,7 +29,7 @@ const snapshot = () => ({
       version: "v9.0.0",
       title: "Synthetic release",
       body: "Cached notes",
-      publishedAt: "2026-10-28T18:00:00Z",
+      publishedAt: "2026-12-01T18:00:00Z",
     },
   ],
 });
@@ -61,9 +61,9 @@ describe("release history isolation and fallback", () => {
       initialProps: { open: false },
     });
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(hook.result.current.releases).toEqual(productReleases);
+    expect(hook.result.current.releases).toEqual(mergeReleaseHistory());
     hook.rerender({ open: true });
-    expect(hook.result.current.releases).toEqual(productReleases);
+    expect(hook.result.current.releases).toEqual(mergeReleaseHistory());
     await act(async () => {
       finish(response([release()]));
     });
@@ -95,7 +95,7 @@ describe("release history isolation and fallback", () => {
     const hook = renderHook(({ open }) => useReleaseHistory(open), {
       initialProps: { open: true },
     });
-    await waitFor(() => expect(hook.result.current.status).toBe("offline"));
+    await waitFor(() => expect(hook.result.current.status).toBe("limited"));
     expect(hook.result.current.releases[0].version).toBe("v9.0.0");
     expect(readReleaseHistoryCache()).toEqual(cached);
     hook.rerender({ open: false });
@@ -107,7 +107,7 @@ describe("release history isolation and fallback", () => {
     fetchMock.mockRejectedValue(new TypeError("Network unavailable"));
     const hook = renderHook(() => useReleaseHistory(true));
     await waitFor(() => expect(hook.result.current.status).toBe("offline"));
-    expect(hook.result.current.releases).toEqual(productReleases);
+    expect(hook.result.current.releases).toEqual(mergeReleaseHistory());
   });
   it("cancels requests on close and ignores late results", async () => {
     let finish!: (response: Response) => void;
@@ -126,7 +126,7 @@ describe("release history isolation and fallback", () => {
     await act(async () => {
       finish(response([release()]));
     });
-    expect(hook.result.current.releases).toEqual(productReleases);
+    expect(hook.result.current.releases).toEqual(mergeReleaseHistory());
     expect(readReleaseHistoryCache()).toBeUndefined();
   });
 });
@@ -135,7 +135,7 @@ describe("public GitHub metadata", () => {
   it("paginates before accepting a complete snapshot, excluding drafts, prereleases and non-version tags", async () => {
     fetchMock
       .mockResolvedValueOnce(
-        response(Array.from({ length: 100 }, () => release({ draft: true }))),
+        response(Array.from({ length: 10 }, () => release({ draft: true }))),
       )
       .mockResolvedValueOnce(
         response([
@@ -150,7 +150,7 @@ describe("public GitHub metadata", () => {
     const merged = mergeReleaseHistory(data);
     expect(merged[0]).toMatchObject({
       version: "v9.0.0",
-      publishedAt: "2026-10-29",
+      publishedAt: "2026-12-02",
       releaseUrl: `https://github.com/${RELEASE_REPOSITORY}/releases/tag/v9.0.0`,
     });
     expect(merged.some((r) => r.releaseUrl.includes("untrusted"))).toBe(false);
@@ -179,7 +179,7 @@ describe("public GitHub metadata", () => {
   it("does not accept an incomplete snapshot when a later page fails", async () => {
     fetchMock
       .mockResolvedValueOnce(
-        response(Array.from({ length: 100 }, () => release())),
+        response(Array.from({ length: 10 }, () => release())),
       )
       .mockResolvedValueOnce(response({}, 500));
     await expect(
@@ -199,7 +199,7 @@ describe("public GitHub metadata", () => {
     );
     const pending = fetchReleaseHistory(new AbortController().signal);
     const assertion = expect(pending).rejects.toThrow("Aborted");
-    await vi.advanceTimersByTimeAsync(12_000);
+    await vi.advanceTimersByTimeAsync(25_000);
     await assertion;
   });
   it("still syncs in memory if storage is unavailable", async () => {
@@ -214,4 +214,22 @@ describe("public GitHub metadata", () => {
     await waitFor(() => expect(hook.result.current.status).toBe("synced"));
     expect(hook.result.current.releases[0].version).toBe("v9.0.0");
   });
+});
+
+it("includes current build notes offline without inventing an official release", () => {
+  vi.stubGlobal("__APP_VERSION__", "9.9.9");
+  vi.stubGlobal("__APP_RELEASE_NOTES__", "Synthetic build notes");
+  expect(mergeReleaseHistory()[0]).toMatchObject({
+    version: "v9.9.9",
+    releaseNotes: "Synthetic build notes",
+    publishedAt: "",
+    releaseUrl: "",
+    bundledOnly: true,
+  });
+});
+
+it("does not downgrade bundled published notes when an older cache is present", () => {
+  expect(mergeReleaseHistory({ ...snapshot(), releases: [] })[0].version).toBe(
+    "v1.6.7",
+  );
 });
