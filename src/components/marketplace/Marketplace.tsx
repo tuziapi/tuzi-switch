@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Search,
@@ -10,6 +10,15 @@ import {
   Copy,
   Loader2,
   Package,
+  Film,
+  Presentation,
+  ShoppingBag,
+  Palette,
+  ChartNoAxesCombined,
+  FileText,
+  Code2,
+  Megaphone,
+  Workflow,
   SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -46,6 +55,18 @@ import {
 } from "@/lib/marketplace/install";
 
 const titles = { mcp: "MCP 广场", skill: "Skills 广场", prompt: "提示词广场" };
+const categoryIcons = {
+  video: Film,
+  slides: Presentation,
+  ecommerce: ShoppingBag,
+  design: Palette,
+  finance: ChartNoAxesCombined,
+  office: FileText,
+  development: Code2,
+  marketing: Megaphone,
+  automation: Workflow,
+  research: Search,
+};
 const verificationLabels = {
   source: "来源已核对",
   package: "文件已核对",
@@ -95,6 +116,7 @@ export function Marketplace({
   currentApp?: AppId;
 }) {
   const client = useQueryClient();
+  const opener = useRef<HTMLButtonElement | null>(null);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [videoUseCase, setVideoUseCase] = useState("all");
@@ -156,9 +178,20 @@ export function Marketplace({
     if (kind === "skill") return !!findInstalledSkill(e, skills.data || []);
     return !!prompts.data?.[TEMPLATE_PREFIX + e.id];
   }
+  function enabledHere(e: CatalogEntry) {
+    if (e.skill)
+      return !!findInstalledSkill(e, skills.data || [])?.apps[target];
+    if (e.mcp) return !!findInstalledMcp(e, mcp.data || {})?.apps[target];
+    return installed(e);
+  }
   function open(entry: CatalogEntry) {
     setSelected(entry);
-    setAlias(entry.name);
+    setAlias(
+      findInstalledSkill(entry, skills.data || [])?.name ||
+        findInstalledMcp(entry, mcp.data || {})?.name ||
+        prompts.data?.[TEMPLATE_PREFIX + entry.id]?.name ||
+        entry.name,
+    );
     setInputs({});
     setMessage("");
     setError("");
@@ -196,6 +229,10 @@ export function Marketplace({
     }
   }
   const configured = selected ? installed(selected) : false;
+  const enabled = selected ? enabledHere(selected) : false;
+  const usageInstruction = selected?.skill
+    ? `请使用 ${selected.skill.directory.split("/").pop()} 技能完成以下任务。先检查所需环境和素材，缺少信息时先向我确认。\n\n${selected.example}`
+    : selected?.example || "";
   const missingInput =
     !!selected?.mcp &&
     [
@@ -315,69 +352,92 @@ export function Marketplace({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((entry) => (
-            <article
-              key={entry.id}
-              className="flex min-w-0 flex-col rounded-2xl border border-border bg-card p-5 transition-colors hover:border-orange-400/50"
-            >
-              <div className="mb-4 flex items-start justify-between gap-2">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-300">
-                  <Package size={19} />
-                </div>
-                <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">
-                  {verificationLabels[entry.verification]}
-                </span>
-              </div>
-              <h3 className="font-semibold leading-6">{entry.name}</h3>
-              <p
-                className="mt-1 truncate text-xs text-muted-foreground"
-                title={entry.originalName}
+          {filtered.map((entry) => {
+            const Icon = categoryIcons[entry.categories[0]] || Package;
+            return (
+              <article
+                key={entry.id}
+                className="group relative flex min-w-0 cursor-pointer flex-col rounded-2xl border border-border bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-orange-400/60 hover:shadow-md focus-within:ring-2 focus-within:ring-orange-500"
+                onClick={(event) => {
+                  opener.current = event.currentTarget.querySelector("button");
+                  open(entry);
+                }}
               >
-                {entry.author} · {entry.originalName}
-              </p>
-              <p className="mb-4 mt-3 text-sm leading-6 text-muted-foreground">
-                {entry.description}
-              </p>
-              {entry.video && (
-                <p className="mb-3 text-xs font-medium text-orange-700 dark:text-orange-300">
-                  {videoExecutionLabels[entry.video.execution]}
+                <button
+                  type="button"
+                  className="absolute inset-0 z-10 rounded-2xl focus:outline-none"
+                  aria-label={`查看 ${entry.name} 详情`}
+                  aria-haspopup="dialog"
+                />
+                <div className="mb-4 flex items-start justify-between gap-2">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-300">
+                    <Icon size={21} />
+                  </div>
+                  <span className="rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">
+                    {verificationLabels[entry.verification]}
+                  </span>
+                </div>
+                <h3 className="font-semibold leading-6">{entry.name}</h3>
+                <p
+                  className="mt-1 truncate text-xs text-muted-foreground"
+                  title={entry.originalName}
+                >
+                  {entry.author} · {entry.originalName}
                 </p>
-              )}
-              <div className="mb-4 mt-auto flex flex-wrap gap-1.5">
-                {entry.categories.map((c) => (
-                  <span
-                    key={c}
-                    className="rounded bg-muted/70 px-2 py-1 text-[11px] text-muted-foreground"
-                  >
-                    {categories[c]}
+                <p className="mb-4 mt-3 text-sm leading-6 text-muted-foreground">
+                  {entry.description}
+                </p>
+                <div className="mb-4 rounded-lg bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">
+                  <span className="font-medium text-foreground">
+                    试试这样说
                   </span>
-                ))}
-                {entry.mcp?.env?.length ? (
-                  <span className="rounded bg-amber-500/10 px-2 py-1 text-[11px] text-amber-700 dark:text-amber-300">
-                    需 API Key
-                  </span>
-                ) : null}
-              </div>
-              <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
-                <span className="text-xs text-muted-foreground">
-                  {installed(entry) ? (
-                    <span className="flex items-center gap-1">
-                      <Check size={13} />
-                      已添加
+                  <p className="mt-1 line-clamp-2">{entry.example}</p>
+                </div>
+                {entry.video && (
+                  <p className="mb-3 text-xs font-medium text-orange-700 dark:text-orange-300">
+                    {videoExecutionLabels[entry.video.execution]}
+                  </p>
+                )}
+                <div className="mb-4 mt-auto flex flex-wrap gap-1.5">
+                  {entry.categories.map((c) => (
+                    <span
+                      key={c}
+                      className="rounded bg-muted/70 px-2 py-1 text-[11px] text-muted-foreground"
+                    >
+                      {categories[c]}
                     </span>
-                  ) : kind === "prompt" ? (
-                    "填资料 · 复制使用"
-                  ) : (
-                    "查看环境要求"
-                  )}
-                </span>
-                <Button size="sm" variant="outline" onClick={() => open(entry)}>
-                  查看与{kind === "prompt" ? "使用" : "安装"}
-                  <ArrowUpRight size={14} className="ml-1" />
-                </Button>
-              </div>
-            </article>
-          ))}
+                  ))}
+                  {entry.mcp?.env?.length ? (
+                    <span className="rounded bg-amber-500/10 px-2 py-1 text-[11px] text-amber-700 dark:text-amber-300">
+                      需 API Key
+                    </span>
+                  ) : null}
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+                  <span className="text-xs text-muted-foreground">
+                    {installed(entry) ? (
+                      <span className="flex items-center gap-1">
+                        <Check size={13} />
+                        {enabledHere(entry)
+                          ? kind === "prompt"
+                            ? "已保存模板"
+                            : "已在此工具启用"
+                          : "已添加 · 此工具未启用"}
+                      </span>
+                    ) : kind === "prompt" ? (
+                      "填资料 · 复制使用"
+                    ) : (
+                      "查看环境要求"
+                    )}
+                  </span>
+                  <span className="inline-flex items-center rounded-lg bg-orange-500/10 px-3 py-2 text-xs font-medium text-orange-700 dark:text-orange-300">
+                    查看详情
+                    <ArrowUpRight size={14} className="ml-1" />
+                  </span>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
       <Dialog
@@ -392,6 +452,10 @@ export function Marketplace({
         {selected && (
           <DialogContent
             className="max-w-2xl"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              opener.current?.focus();
+            }}
             onEscapeKeyDown={(event) => {
               if (pending) event.preventDefault();
             }}
@@ -415,27 +479,39 @@ export function Marketplace({
               <DialogDescription>{selected.description}</DialogDescription>
             </DialogHeader>
             <div className="space-y-5 overflow-y-auto p-6 text-sm">
-              <div className="rounded-xl bg-muted/50 p-4">
-                <p className="font-medium">
-                  {verificationLabels[selected.verification]} ·{" "}
-                  {selected.checkedAt}
-                </p>
-                <p className="mt-2 leading-6 text-muted-foreground">
-                  {selected.verificationNote}
-                </p>
-                <p className="mt-2 break-all text-xs text-muted-foreground">
-                  {selected.mcp
-                    ? `版本 ${selected.mcp.version}`
-                    : selected.skill
-                      ? `固定提交 ${selected.skill.revision.slice(0, 12)}`
-                      : selected.license}
-                </p>
-              </div>
               {selected.video && (
                 <p className="text-sm font-medium">
                   {videoExecutionLabels[selected.video.execution]}
                 </p>
               )}
+              <div className="rounded-xl border border-orange-500/20 bg-orange-500/5 p-4">
+                <h4 className="mb-2 font-medium">
+                  开始使用 · {APP_ICON_MAP[target].label}
+                </h4>
+                <ol className="list-decimal space-y-2 pl-5 leading-6 text-muted-foreground">
+                  <li>
+                    {kind === "prompt"
+                      ? "填写下方资料，生成自己的提示词。"
+                      : "确认下面的环境要求，安装或启用到目标工具。"}
+                  </li>
+                  <li>
+                    {kind === "prompt"
+                      ? "复制填写后的提示词，粘贴到对话中发送。"
+                      : "刷新或重新打开目标工具，复制下方指令，在新对话中发送。"}
+                  </li>
+                  <li>
+                    {kind === "prompt"
+                      ? "也可以保存到“我的模板”，下次继续使用。"
+                      : "按助手提示补充素材或授权，检查执行结果。"}
+                  </li>
+                </ol>
+                {configured && !enabled && kind === "mcp" && (
+                  <p className="mt-3 font-medium">
+                    此 MCP 已添加，请到“我的 MCP”开启{" "}
+                    {APP_ICON_MAP[target].label}，现有配置会保留。
+                  </p>
+                )}
+              </div>
               <div>
                 <h4 className="mb-2 font-medium">使用前准备</h4>
                 <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
@@ -529,9 +605,34 @@ export function Marketplace({
                 </label>
               )}
               <div>
-                <h4 className="mb-2 font-medium">使用示例</h4>
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <h4 className="font-medium">
+                    {kind === "prompt" ? "适用任务" : "发送给助手的指令"}
+                  </h4>
+                  {kind !== "prompt" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        void navigator.clipboard
+                          .writeText(usageInstruction)
+                          .then(() =>
+                            toast.success(
+                              "使用指令已复制，请粘贴到目标工具的新对话",
+                            ),
+                          )
+                          .catch(() =>
+                            toast.error("复制失败，请手动选取下方指令"),
+                          )
+                      }
+                    >
+                      <Copy size={14} className="mr-2" />
+                      复制使用指令
+                    </Button>
+                  )}
+                </div>
                 <p className="rounded-lg border border-border p-3 leading-6 text-muted-foreground">
-                  {selected.example}
+                  {usageInstruction}
                 </p>
               </div>
               {selected.prompt && (
@@ -565,6 +666,25 @@ export function Marketplace({
                   {message}
                 </p>
               )}
+              <details className="rounded-xl border border-border p-4">
+                <summary className="cursor-pointer font-medium">
+                  来源与验证记录
+                </summary>
+                <p className="font-medium">
+                  {verificationLabels[selected.verification]} ·{" "}
+                  {selected.checkedAt}
+                </p>
+                <p className="mt-2 leading-6 text-muted-foreground">
+                  {selected.verificationNote}
+                </p>
+                <p className="mt-2 break-all text-xs text-muted-foreground">
+                  {selected.mcp
+                    ? `版本 ${selected.mcp.version}`
+                    : selected.skill
+                      ? `固定提交 ${selected.skill.revision.slice(0, 12)}`
+                      : selected.license}
+                </p>
+              </details>
               {error && (
                 <p
                   role="alert"
@@ -585,7 +705,7 @@ export function Marketplace({
                   pending ||
                   status.isPending ||
                   status.isError ||
-                  (configured && kind !== "skill") ||
+                  (configured && (kind !== "skill" || enabled)) ||
                   (!configured && missingInput)
                 }
                 onClick={() => void install()}
@@ -599,7 +719,9 @@ export function Marketplace({
                   ? "正在处理…"
                   : configured
                     ? kind === "skill"
-                      ? "在此工具启用"
+                      ? enabled
+                        ? "已在此工具启用"
+                        : "在此工具启用"
                       : "已添加"
                     : kind === "prompt"
                       ? "添加到我的模板"

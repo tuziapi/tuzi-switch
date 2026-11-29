@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Marketplace } from "@/components/marketplace/Marketplace";
@@ -131,9 +132,69 @@ describe("curated marketplace", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "搜索广场" }), {
       target: { value: "HyperFrames" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "查看与安装" }));
+    fireEvent.click(screen.getByRole("button", { name: /^查看 .+ 详情$/ }));
     expect(screen.getByText(/需要 Node.js 22/)).toBeVisible();
     expect(screen.getByText(/作者技能包含使用统计/)).toBeVisible();
+  });
+  it("opens from card content and keyboard without installing; restores focus", async () => {
+    const user = userEvent.setup();
+    mount("skill");
+    fireEvent.change(screen.getByLabelText("搜索广场"), {
+      target: { value: "HyperFrames" },
+    });
+    const card = screen.getByRole("button", { name: /^查看 .+ 详情$/ });
+    fireEvent.click(screen.getByRole("heading", { name: /HyperFrames/ }));
+    expect(screen.getByRole("dialog")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "关闭详情" }));
+    expect(card).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("dialog")).toBeVisible();
+    await user.keyboard("{Escape}");
+    await user.keyboard(" ");
+    expect(screen.getByRole("dialog")).toBeVisible();
+    expect(skillsApi.installUnified).not.toHaveBeenCalled();
+  });
+  it("copies a skill instruction and preserves the enabled skill alias", async () => {
+    const user = userEvent.setup();
+    const copy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    vi.mocked(skillsApi.getInstalled).mockResolvedValue([
+      {
+        id: "existing",
+        name: "我的演示助手",
+        directory: "pptx",
+        repoOwner: "anthropics",
+        repoName: "skills",
+        installedAt: 1,
+        updatedAt: 1,
+        apps: {
+          claude: false,
+          codex: true,
+          gemini: false,
+          opencode: false,
+          openclaw: false,
+          hermes: false,
+        },
+      },
+    ]);
+    mount("skill");
+    await screen.findByText("已在此工具启用");
+    await user.click(
+      screen.getByRole("button", { name: "查看 PPT 生成与编辑 详情" }),
+    );
+    expect(screen.getByLabelText("显示名称 / 别名")).toHaveValue(
+      "我的演示助手",
+    );
+    expect(
+      screen.getByRole("button", { name: "已在此工具启用" }),
+    ).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "复制使用指令" }));
+    expect(copy).toHaveBeenCalledWith(
+      expect.stringContaining("请使用 pptx 技能"),
+    );
+    expect(copy).toHaveBeenCalledWith(
+      expect.stringContaining(entry("skill-anthropics-pptx").example),
+    );
+    expect(skillsApi.installUnified).not.toHaveBeenCalled();
   });
   it("does not recursively interpret user supplied template variables", () => {
     expect(
@@ -318,7 +379,7 @@ describe("curated marketplace", () => {
     fireEvent.change(screen.getByLabelText("搜索广场"), {
       target: { value: "Tavily" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "查看与安装" }));
+    fireEvent.click(screen.getByRole("button", { name: /^查看 .+ 详情$/ }));
     const dialog = screen.getByRole("dialog");
     const install = within(dialog).getByRole("button", { name: "确认安装" });
     expect(install).toBeDisabled();
@@ -336,7 +397,7 @@ describe("curated marketplace", () => {
     fireEvent.change(screen.getByLabelText("搜索广场"), {
       target: { value: "AI 视频" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "查看与使用" }));
+    fireEvent.click(screen.getByRole("button", { name: /^查看 .+ 详情$/ }));
     fireEvent.change(screen.getByLabelText("输入资料"), {
       target: { value: "Synthetic product" },
     });
@@ -359,7 +420,7 @@ describe("curated marketplace", () => {
     fireEvent.change(screen.getByLabelText("搜索广场"), {
       target: { value: "Playwright" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "查看与安装" }));
+    fireEvent.click(screen.getByRole("button", { name: /^查看 .+ 详情$/ }));
     const button = screen.getByRole("button", { name: "确认安装" });
     await waitFor(() => expect(button).toBeEnabled());
     fireEvent.click(button);
