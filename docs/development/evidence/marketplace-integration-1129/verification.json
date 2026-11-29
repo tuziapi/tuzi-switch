@@ -1,0 +1,39 @@
+{
+  "task": "MARKET-INTEGRATE-1129",
+  "mergeCommit": "720ad9fb",
+  "sourceCommit": "41d79271",
+  "targetBefore": "da6fe4d5",
+  "artifact": "/Users/sdy09/Documents/tuzi-switch-artifacts/marketplace-integration-20261129/Tuzi Assistant Test.app",
+  "binarySha256": "a78d978c29a873f635048ffaab0dffb0ee2ce810d124ff17badd1da0c092b57f",
+  "hostTestsPassed": 1008,
+  "creativeInitial": {
+    "passed": 3258,
+    "timeout": 1
+  },
+  "creativeRetryPassed": 12,
+  "nativeProtectionTestsPassed": 14,
+  "realCatalogInstallTestPassed": true,
+  "realSkillsInstalledAndHashed": 45,
+  "nativeUI": {
+    "freshIsolatedProfile": true,
+    "threeManagementEntries": true,
+    "mcpExistingPreserved": true,
+    "mcpAliasWrite": true,
+    "nodeMinimumRejection": true,
+    "skillAliasInstallAndHash": true,
+    "disabledRuleDraftSaved": true,
+    "existingRuleBytesUnchanged": true,
+    "coldRestartMcpSkillDraftRetained": true
+  },
+  "release": {
+    "pushed": false,
+    "published": false,
+    "environmentSelectionPending": true
+  },
+  "notVerified": [
+    "Windows/Linux/macOS Intel native installation",
+    "third-party authenticated MCP calls",
+    "target Agent business outputs",
+    "formal updater and public channels"
+  ]
+}

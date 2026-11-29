@@ -1,4 +1,4 @@
-2026-11-29 MARKET-INTEGRATE-1129：按用户要求将广场分支 `41d79271` 合入电商分支 `codex/fix-image-delivery-v1.6.6`，保留 v1.6.6 发布及图片修复。1,008 项宿主与 14 项原生回归通过，创作 3,258 项通过、1 项超时后单文件 12 项复跑通过；独立安装包验收进行中，未推送发布。见 [本轮集成验收](2026-11-29-marketplace-pixpix-integration.md)。
+2026-11-29 MARKET-INTEGRATE-1129：按用户要求将广场分支 `41d79271` 合入电商分支 `codex/fix-image-delivery-v1.6.6`，保留 v1.6.6 发布及图片修复。1,008 项宿主与 14 项原生回归通过，创作 3,258 项通过、1 项超时后单文件 12 项复跑通过；45 项 Skills 真实隔离安装、完整 Mac ARM 包构建与原生配置/草稿/冷启动验收通过；测试环境选择待用户回复，未推送发布。见 [本轮集成验收](2026-11-29-marketplace-pixpix-integration.md)。
 
 2026-11-29 MARKET-LATEST-1129：以最新本地 v1.6.6 提交 `57d6c134` 创建 `codex/marketplaces-latest-20261129`，迁入全部广场功能并保留图片修复。119 文件 / 1,008 项前端测试、类型和宿主构建通过；未重建原生安装包或发布。见 [最新源码集成记录](2026-11-29-marketplace-latest-integration.md)。
 
