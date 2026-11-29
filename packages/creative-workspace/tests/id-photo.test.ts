@@ -205,7 +205,18 @@ describe("ID photo job lifecycle", () => {
         size: "auto",
         references: [],
         photoRecipe: structuredClone(recipe),
-        items: [{ label: "one", prompt: photoPrompt(recipe, 1) }],
+        items: [
+          {
+            label: "one",
+            prompt: photoPrompt(recipe, 1),
+            photoRecipe: structuredClone(recipe),
+          },
+          {
+            label: "two",
+            prompt: photoPrompt({ ...recipe, width: 35, height: 49 }, 1),
+            photoRecipe: { ...recipe, width: 35, height: 49 },
+          },
+        ],
       },
       executor,
     );
@@ -217,6 +228,12 @@ describe("ID photo job lifecycle", () => {
     const restored = new EcommerceJobStore(storage);
     await restored.load();
     expect(restored.getSnapshot().batches[0].photoRecipe?.width).toBe(25);
+    expect(
+      restored
+        .getSnapshot()
+        .batches[0].items.map((item) => item.photoRecipe?.width),
+    ).toEqual([25, 35]);
+    expect(executor.generate).toHaveBeenCalledTimes(1);
     expect(executor.generate).toHaveBeenCalledTimes(1);
     expect(restored.getSnapshot().activeId).toBe("");
     await restored.remove(id);

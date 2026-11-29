@@ -56,7 +56,7 @@ vi.mock("../src/id-photo/store", () => ({
   loadPhotoDraft: async () => m.draft,
   savePhotoDraft: m.save,
   loadPhotoEdit: async () => null,
-  savePhotoEdit: vi.fn(),
+  savePhotoEdit: vi.fn(async () => {}),
   removePhotoHistory: vi.fn(),
 }));
 vi.mock("../src/id-photo/image", () => ({
@@ -87,6 +87,9 @@ describe("ID photo workbench integration", () => {
   it("requires an actual photo and sends chosen clothes, dimensions and count with a frozen recipe", async () => {
     render(React.createElement(IdPhotoWorkbench));
     await waitFor(() => expect(m.save).toHaveBeenCalled());
+    fireEvent.click(
+      screen.getByRole("button", { name: "单一方案", exact: true }),
+    );
     expect(
       (
         screen.getByRole("button", {
@@ -190,4 +193,102 @@ describe("ID photo workbench integration", () => {
     await screen.findByRole("alert");
     expect(m.start).not.toHaveBeenCalled();
   });
+});
+
+it("selects multiple plans with individual counts and only updates an edited plan explicitly", async () => {
+  m.draft = {
+    version: 1,
+    recipe: DEFAULT_RECIPE,
+    model: "",
+    count: 2,
+    source: new File(["synthetic"], "photo.png", { type: "image/png" }),
+    outputMode: "separate",
+    plans: [],
+  };
+  render(React.createElement(IdPhotoWorkbench));
+  await waitFor(() => expect(m.save).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole("button", { name: "添加当前设置" }));
+  fireEvent.change(screen.getByLabelText(/服装样式/), {
+    target: { value: "suit" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "蓝色背景" }));
+  fireEvent.click(screen.getByRole("button", { name: "二寸 35 × 49 mm" }));
+  fireEvent.change(screen.getByLabelText("候选张数"), {
+    target: { value: "3" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "添加当前设置" }));
+  fireEvent.click(screen.getByRole("button", { name: "生成 5 张证件照" }));
+  await waitFor(() => expect(m.start).toHaveBeenCalledTimes(1));
+  const items = m.start.mock.calls[0][0].items;
+  expect(items).toHaveLength(5);
+  expect(items[0].photoRecipe.width).toBe(25);
+  expect(items[0].photoRecipe.outfit).toBe("original");
+  expect(items[2].photoRecipe.width).toBe(35);
+  expect(items[2].photoRecipe.outfit).toBe("suit");
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: "方案 1", exact: true }),
+  );
+  expect(
+    (
+      screen.getByRole("button", {
+        name: "生成 3 张证件照",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "编辑方案 2" }));
+  fireEvent.change(screen.getByLabelText(/服装样式/), {
+    target: { value: "shirt" },
+  });
+  expect(m.save.mock.calls.at(-1)![0].plans[1].recipe.outfit).toBe("suit");
+  fireEvent.click(screen.getByRole("button", { name: "保存到正在编辑的方案" }));
+  await waitFor(() =>
+    expect(m.save.mock.calls.at(-1)![0].plans[1].recipe.outfit).toBe("shirt"),
+  );
+  expect(items[2].photoRecipe.outfit).toBe("suit");
+});
+
+it("restores each result's own export size, falling back to the batch for old records", async () => {
+  const blob = new Blob(["synthetic"], { type: "image/png" });
+  m.snapshot.batches = [
+    {
+      id: "batch",
+      modelRef: { modelId: "synthetic", profileId: null },
+      title: "合成多方案",
+      owner: null,
+      createdAt: 1,
+      references: [],
+      photoRecipe: DEFAULT_RECIPE,
+      items: [
+        {
+          id: "old",
+          label: "历史一寸",
+          status: "complete",
+          image: blob,
+          attempts: [],
+        },
+        {
+          id: "new",
+          label: "二寸方案",
+          status: "complete",
+          image: blob,
+          attempts: [],
+          photoRecipe: { ...DEFAULT_RECIPE, width: 35, height: 49 },
+        },
+      ],
+    },
+  ];
+  render(React.createElement(IdPhotoWorkbench));
+  await waitFor(() => expect(m.save).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole("button", { name: /二寸方案/ }));
+  await waitFor(() =>
+    expect(document.querySelector(".idp-output-spec strong")?.textContent).toBe(
+      "413 × 579",
+    ),
+  );
+  fireEvent.click(screen.getByRole("button", { name: /历史一寸/ }));
+  await waitFor(() =>
+    expect(document.querySelector(".idp-output-spec strong")?.textContent).toBe(
+      "295 × 413",
+    ),
+  );
 });

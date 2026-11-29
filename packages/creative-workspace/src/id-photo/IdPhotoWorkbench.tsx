@@ -51,7 +51,6 @@ import {
   PURPOSES,
   photoDimensions,
   photoMillimeters,
-  photoPrompt,
   readRecipe,
   validateRecipe,
   type PhotoRecipe,
@@ -73,6 +72,13 @@ import {
   loadPhotoEdit,
   removePhotoHistory,
 } from "./store";
+import { PhotoPlans } from "./PhotoPlans";
+import {
+  MAX_PHOTO_PLANS,
+  planPhotoOutputs,
+  type PhotoPlan,
+  type PhotoOutputMode,
+} from "./plans";
 import "./id-photo.css";
 
 function useBlobUrl(blob?: Blob) {
@@ -191,6 +197,9 @@ export function IdPhotoWorkbench({
   const lock = useRef(false);
   const [model, setModel] = useState("");
   const [count, setCount] = useState(1);
+  const [outputMode, setOutputMode] = useState<PhotoOutputMode>("separate");
+  const [plans, setPlans] = useState<PhotoPlan[]>([]);
+  const [editingPlanId, setEditingPlanId] = useState("");
   const [selected, setSelected] = useState("original");
   const [originalCrop, setOriginalCrop] = useState<PhotoCrop>({
     ...DEFAULT_CROP,
@@ -262,6 +271,17 @@ export function IdPhotoWorkbench({
   const sourceUrl = useBlobUrl(source);
   const purpose = PURPOSES.find((p) => p.id === recipe.purpose)!;
   const validation = validateRecipe(recipe);
+  let outputItems: ReturnType<typeof planPhotoOutputs> = [];
+  let outputError = "";
+  try {
+    outputItems = planPhotoOutputs(outputMode, recipe, count, plans);
+  } catch (e) {
+    outputError = errorMessage(e);
+  }
+  const outputCount =
+    outputMode === "single"
+      ? count
+      : plans.filter((p) => p.enabled).reduce((total, p) => total + p.count, 0);
   const exportErrors = validateRecipe(exportRecipe);
   const dimensions = photoDimensions(exportRecipe);
   const millimeters = photoMillimeters(exportRecipe);
@@ -288,6 +308,8 @@ export function IdPhotoWorkbench({
           setSource(draft.source);
           setModel(draft.model);
           setCount(draft.count);
+          setOutputMode(draft.outputMode || "single");
+          setPlans(draft.plans || []);
           setOriginalCrop(draft.crop || { ...DEFAULT_CROP });
           setParameters(draft.parameters || {});
         }
@@ -312,6 +334,8 @@ export function IdPhotoWorkbench({
       source,
       model,
       count,
+      outputMode,
+      plans,
       crop: originalCrop,
       parameters,
     })
@@ -319,7 +343,17 @@ export function IdPhotoWorkbench({
       .catch(() =>
         setDraftError("草稿保存失败，请释放空间。未保存前不会发起生成。"),
       );
-  }, [loaded, recipe, source, model, count, originalCrop, parameters]);
+  }, [
+    loaded,
+    recipe,
+    source,
+    model,
+    count,
+    originalCrop,
+    parameters,
+    outputMode,
+    plans,
+  ]);
   useEffect(() => {
     if (selected !== "original" && !selectedBatch) setSelected("original");
   }, [owner, selected, selectedBatch]);
@@ -333,7 +367,9 @@ export function IdPhotoWorkbench({
       setEditReady("original");
       return;
     }
-    const base = readRecipe(selectedBatch?.photoRecipe);
+    const base = readRecipe(
+      selectedItem?.photoRecipe ?? selectedBatch?.photoRecipe,
+    );
     if (!base) {
       setError("记录中的规格不可读取，原始结果已保留。");
       return;
@@ -412,6 +448,7 @@ export function IdPhotoWorkbench({
     void run(async () => {
       if (!source) throw new Error("请先导入本人照片。");
       if (validation.length) throw new Error(validation[0]);
+      if (outputError) throw new Error(outputError);
       if (!plan || !modelRef || !selectedModel)
         throw new Error("请在创作配置中绑定可用的图生图模型。");
       if (state.activeId) throw new Error("请先等待或暂停当前证件照任务。");
@@ -425,13 +462,18 @@ export function IdPhotoWorkbench({
         source,
         model,
         count,
+        outputMode,
+        plans,
         crop: originalCrop,
         parameters,
       });
       const frozen = structuredClone(recipe);
       const id = await idPhotoJobs.start(
         {
-          title: `${purpose.name} · ${PHOTO_SIZES.find((s) => s.id === recipe.sizeId)?.name}`,
+          title:
+            outputMode === "separate"
+              ? `证件照 · ${plans.filter((p) => p.enabled).length} 个方案 / ${outputCount} 张`
+              : `${purpose.name} · ${PHOTO_SIZES.find((s) => s.id === recipe.sizeId)?.name}`,
           tool: "id-photo",
           modelRef,
           owner,
@@ -439,17 +481,16 @@ export function IdPhotoWorkbench({
           references: [source],
           photoRecipe: frozen,
           generationParams,
-          items: Array.from({ length: count }, (_, i) => ({
-            label: `候选 ${i + 1}`,
-            prompt: photoPrompt(frozen, i + 1),
-          })),
+          items: outputItems,
         },
         createEcommerceExecutor(accountBridge),
       );
       const first = idPhotoJobs.getSnapshot().batches.find((b) => b.id === id)
         ?.items[0];
       if (first) setSelected(first.id);
-      setMessage(`已创建 ${count} 张候选任务，按顺序生成，每张分别计费。`);
+      setMessage(
+        `已创建 ${outputCount} 张候选任务，按顺序生成，每张分别计费。`,
+      );
     });
   const save = (kind: "photo" | "print") =>
     void run(async () => {
@@ -1026,20 +1067,79 @@ export function IdPhotoWorkbench({
                     模型生成尺寸与最终证件照导出尺寸分别设置。
                   </p>
                 </details>
-                <label>
-                  候选张数
-                  <select
-                    value={count}
-                    onChange={(e) => setCount(Number(e.target.value))}
-                  >
-                    {[1, 2, 3, 4].map((n) => (
-                      <option key={n} value={n}>
-                        {n} 张 · 逐张生成
-                      </option>
-                    ))}
-                  </select>
-                </label>
               </section>
+              <PhotoPlans
+                mode={outputMode}
+                onMode={setOutputMode}
+                plans={plans}
+                onChange={(next) => {
+                  setPlans(next);
+                  if (!next.some((p) => p.id === editingPlanId))
+                    setEditingPlanId("");
+                }}
+                recipe={recipe}
+                count={count}
+                onCount={setCount}
+                editingId={editingPlanId}
+                error={outputError}
+                onAdd={(changes = {}, name) => {
+                  const next = { ...recipe, ...changes };
+                  const errors = validateRecipe(next);
+                  if (errors.length) {
+                    setError(errors[0]);
+                    return;
+                  }
+                  if (plans.length >= MAX_PHOTO_PLANS) return;
+                  const id = crypto.randomUUID();
+                  const number =
+                    Math.max(
+                      0,
+                      ...plans.map(
+                        (p) => Number(p.name.match(/^方案 (\d+)/)?.[1]) || 0,
+                      ),
+                    ) + 1;
+                  setPlans((current) => [
+                    ...current,
+                    {
+                      id,
+                      name: `方案 ${number}${name ? ` · ${name}` : ""}`,
+                      recipe: structuredClone(next),
+                      count,
+                      enabled: true,
+                    },
+                  ]);
+                  setMessage("方案已添加。各方案的尺寸、底色和服装独立保存。");
+                }}
+                onEdit={(plan) => {
+                  setRecipe(structuredClone(plan.recipe));
+                  setCount(plan.count);
+                  setEditingPlanId(plan.id);
+                  sidebar.restore();
+                  setMessage(
+                    `正在编辑 ${plan.name}，调整上方设置后点击“保存到正在编辑的方案”。`,
+                  );
+                }}
+                onUpdate={() => {
+                  if (validation.length) {
+                    setError(validation[0]);
+                    return;
+                  }
+                  setPlans((current) =>
+                    current.map((p) =>
+                      p.id === editingPlanId
+                        ? {
+                            ...p,
+                            name: p.name.replace(/ · .*/, ""),
+                            recipe: structuredClone(recipe),
+                            count,
+                          }
+                        : p,
+                    ),
+                  );
+                  setEditingPlanId("");
+                  setMessage("方案设置已更新。");
+                }}
+              />
             </div>
             <footer className="idp-generate">
               <p>点击生成会将照片发送到所选模型服务，按配置计费。</p>
@@ -1051,6 +1151,7 @@ export function IdPhotoWorkbench({
                   !source ||
                   working ||
                   !!state.activeId ||
+                  !!outputError ||
                   !!draftError ||
                   !!state.storageError ||
                   !!validation.length ||
@@ -1063,7 +1164,7 @@ export function IdPhotoWorkbench({
                 ) : (
                   <Sparkles size={16} />
                 )}
-                生成 {count} 张证件照
+                生成 {outputCount} 张证件照
               </button>
               {state.activeId && (
                 <button

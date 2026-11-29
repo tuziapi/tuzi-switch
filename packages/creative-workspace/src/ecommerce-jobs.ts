@@ -33,6 +33,8 @@ export type ImageAttempt = {
   taskId?: string;
 };
 export type EcommerceItem = {
+  /** Frozen per-result spec for multi-plan ID photos; absent on legacy jobs. */
+  photoRecipe?: PhotoRecipe;
   id: string;
   label: string;
   prompt: string;
@@ -254,7 +256,11 @@ export class EcommerceJobStore {
   }
   async start(
     input: Omit<EcommerceBatch, "id" | "version" | "createdAt" | "items"> & {
-      items: Array<{ label: string; prompt: string }>;
+      items: Array<{
+        label: string;
+        prompt: string;
+        photoRecipe?: PhotoRecipe;
+      }>;
     },
     executor: BatchExecutor,
   ) {

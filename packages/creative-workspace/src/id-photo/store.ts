@@ -1,3 +1,4 @@
+import { readPhotoPlans, type PhotoPlan, type PhotoOutputMode } from "./plans";
 import localforage from "localforage";
 import { EcommerceJobStore } from "../ecommerce-jobs";
 import {
@@ -23,6 +24,8 @@ export type PhotoDraft = {
   source?: File;
   model: string;
   count: number;
+  outputMode?: PhotoOutputMode;
+  plans?: PhotoPlan[];
   crop?: PhotoCrop;
   parameters?: Record<string, string>;
 };
@@ -43,9 +46,16 @@ export async function loadPhotoDraft(): Promise<PhotoDraft | null> {
   if (!value) return null;
   if (value.version !== 1 || !readRecipe(value.recipe))
     throw new Error("草稿版本或规格无效，原记录已保留。");
+  if (
+    value.outputMode !== undefined &&
+    !["single", "separate"].includes(value.outputMode)
+  )
+    throw new Error("出图方式无效，原记录已保留。");
   return {
     version: 1,
     crop: validCrop(value.crop),
+    outputMode: value.outputMode === undefined ? "single" : value.outputMode,
+    plans: readPhotoPlans(value.plans),
     parameters: Object.fromEntries(
       Object.entries(value.parameters || {}).filter(
         ([key, v]) =>
