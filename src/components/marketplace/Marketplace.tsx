@@ -92,7 +92,7 @@ export function MarketplaceTabs({
   const [headerTarget, setHeaderTarget] = useState<HTMLElement | null>(null);
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
-    const media = window.matchMedia("(min-width: 640px)");
+    const media = window.matchMedia("(min-width: 1200px)");
     const update = () =>
       setHeaderTarget(
         media.matches

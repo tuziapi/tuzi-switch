@@ -19,6 +19,48 @@ use crate::config::{get_app_config_dir, get_home_dir};
 use crate::database::Database;
 use crate::error::format_skill_error;
 
+/// Owns only a path exclusively created by this install; failures roll it back.
+struct NewSkillPath(Option<PathBuf>);
+
+impl NewSkillPath {
+    fn directory(path: &Path) -> Result<Self> {
+        fs::create_dir(path)?;
+        Ok(Self(Some(path.to_path_buf())))
+    }
+
+    fn sync(source: &Path, destination: &Path, method: SyncMethod) -> Result<Self> {
+        fs::create_dir_all(destination.parent().context("Missing skill parent")?)?;
+        if method != SyncMethod::Copy {
+            match SkillService::create_symlink(source, destination) {
+                Ok(()) => return Ok(Self(Some(destination.to_path_buf()))),
+                Err(err) if method == SyncMethod::Symlink => return Err(err),
+                Err(_) => {}
+            }
+        }
+        // Exclusive creation also refuses files/symlinks that appeared after validation.
+        let owned = Self::directory(destination)?;
+        SkillService::copy_dir_recursive(source, destination)?;
+        Ok(owned)
+    }
+
+    fn commit(mut self) {
+        self.0 = None;
+    }
+}
+
+impl Drop for NewSkillPath {
+    fn drop(&mut self) {
+        if let Some(path) = &self.0 {
+            if let Err(err) = SkillService::remove_path(path) {
+                log::error!(
+                    "Failed to roll back newly installed skill {}: {err}",
+                    path.display()
+                );
+            }
+        }
+    }
+}
+
 // ========== 数据结构 ==========
 
 /// Skill 同步方式
@@ -723,6 +765,7 @@ impl SkillService {
         }
 
         let dest = ssot_dir.join(&install_name);
+        let mut new_source = None;
 
         let mut repo_branch = skill.repo_branch.clone();
 
@@ -787,8 +830,14 @@ impl SkillService {
                 // Downloading can take time; check again before touching destination files.
                 Self::validate_curated_destination(db, skill, current_app)?;
             }
-            Self::copy_dir_recursive(&canonical_source, &dest)?;
+            let copy_result = (|| -> Result<()> {
+                if pinned {
+                    new_source = Some(NewSkillPath::directory(&dest)?);
+                }
+                Self::copy_dir_recursive(&canonical_source, &dest)
+            })();
             let _ = fs::remove_dir_all(&temp_dir);
+            copy_result?;
 
             // 使用实际下载成功的分支，避免 readme_url / repo_branch 与真实分支不一致。
             if repo_branch != skill.repo_branch {
@@ -848,15 +897,24 @@ impl SkillService {
             updated_at: 0,
         };
 
-        // 保存到数据库
-        db.save_skill(&installed_skill)?;
-
-        // Do not leave a successful/enabled catalog record after a failed target sync.
-        if let Err(err) = Self::sync_to_app_dir(&install_name, current_app) {
-            if pinned {
-                db.delete_skill(&installed_skill.id)?;
+        if pinned {
+            let target = Self::get_app_skills_dir(current_app)?.join(&install_name);
+            let new_target = if matches!(current_app, AppType::ClaudeDesktop) {
+                None
+            } else {
+                Some(NewSkillPath::sync(&dest, &target, Self::get_sync_method())?)
+            };
+            // Persist only after both filesystem steps succeed. Guards also handle DB failure.
+            db.save_skill(&installed_skill)?;
+            if let Some(target) = new_target {
+                target.commit();
             }
-            return Err(err);
+            if let Some(source) = new_source {
+                source.commit();
+            }
+        } else {
+            db.save_skill(&installed_skill)?;
+            Self::sync_to_app_dir(&install_name, current_app)?;
         }
 
         log::info!(
@@ -3083,6 +3141,63 @@ pub fn migrate_skills_to_ssot(db: &Arc<Database>) -> Result<usize> {
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    #[test]
+    fn new_skill_paths_roll_back_until_committed() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("source");
+        let target = temp.path().join("skills/target");
+        {
+            let _source = NewSkillPath::directory(&source).unwrap();
+            write_skill(&source, "synthetic");
+            let _target = NewSkillPath::sync(&source, &target, SyncMethod::Copy).unwrap();
+            assert!(target.join("SKILL.md").is_file());
+            // Simulates an error after target sync, including a failed DB save.
+        }
+        assert!(!source.exists());
+        assert!(!target.exists());
+        let owned_source = NewSkillPath::directory(&source).unwrap();
+        write_skill(&source, "retry");
+        let owned_target = NewSkillPath::sync(&source, &target, SyncMethod::Auto).unwrap();
+        owned_target.commit();
+        owned_source.commit();
+        assert!(source.join("SKILL.md").is_file());
+        assert!(target.join("SKILL.md").is_file());
+    }
+
+    #[test]
+    fn new_skill_paths_preserve_existing_destinations() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("source");
+        let target = temp.path().join("target");
+        write_skill(&source, "synthetic");
+        write_skill(&target, "user content");
+        let original = fs::read(target.join("SKILL.md")).unwrap();
+        for method in [SyncMethod::Auto, SyncMethod::Copy, SyncMethod::Symlink] {
+            assert!(NewSkillPath::sync(&source, &target, method).is_err());
+            assert_eq!(fs::read(target.join("SKILL.md")).unwrap(), original);
+        }
+        assert!(NewSkillPath::directory(&target).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn new_skill_paths_remove_partial_copy_and_preserve_dangling_links() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("source");
+        let target = temp.path().join("target");
+        write_skill(&source, "synthetic");
+        std::os::unix::fs::symlink(temp.path().join("missing"), source.join("broken")).unwrap();
+        assert!(NewSkillPath::sync(&source, &target, SyncMethod::Copy).is_err());
+        assert!(!target.exists());
+        assert!(source.join("SKILL.md").exists());
+        std::os::unix::fs::symlink(temp.path().join("user-missing"), &target).unwrap();
+        assert!(NewSkillPath::sync(&source, &target, SyncMethod::Auto).is_err());
+        assert_eq!(
+            fs::read_link(&target).unwrap(),
+            temp.path().join("user-missing")
+        );
+    }
 
     fn write_skill(dir: &Path, name: &str) {
         fs::create_dir_all(dir).expect("create skill dir");

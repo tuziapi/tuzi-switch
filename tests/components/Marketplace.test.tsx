@@ -1,5 +1,6 @@
 import {
   render,
+  act,
   screen,
   fireEvent,
   waitFor,
@@ -8,7 +9,10 @@ import {
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { Marketplace } from "@/components/marketplace/Marketplace";
+import {
+  Marketplace,
+  MarketplaceTabs,
+} from "@/components/marketplace/Marketplace";
 import {
   marketplaceCatalog,
   videoUseCases,
@@ -71,6 +75,41 @@ function mount(kind: "mcp" | "skill" | "prompt") {
   );
 }
 describe("curated marketplace", () => {
+  it("moves tabs out of the header in narrow windows and restores them on resize", () => {
+    const header = document.createElement("div");
+    header.id = "marketplace-header-tabs";
+    document.body.append(header);
+    const original = window.matchMedia;
+    let changed: (() => void) | undefined;
+    const media = {
+      matches: false,
+      addEventListener: (_: string, listener: () => void) => {
+        changed = listener;
+      },
+      removeEventListener: vi.fn(),
+    };
+    window.matchMedia = vi.fn().mockReturnValue(media);
+    try {
+      const view = render(
+        <MarketplaceTabs kind="mcp" active={false} onChange={vi.fn()} />,
+      );
+      expect(header).toBeEmptyDOMElement();
+      expect(view.container).toHaveTextContent("MCP 广场");
+      media.matches = true;
+      act(() => changed?.());
+      expect(header).toHaveTextContent("MCP 广场");
+      media.matches = false;
+      act(() => changed?.());
+      expect(header).toBeEmptyDOMElement();
+      expect(view.container).toHaveTextContent("MCP 广场");
+      view.unmount();
+      expect(media.removeEventListener).toHaveBeenCalled();
+    } finally {
+      window.matchMedia = original;
+      header.remove();
+    }
+  });
+
   it("offers the workspace adapters and blocks unsupported writes", async () => {
     expect(marketplaceTargets("skill")).toEqual([
       "claude",
