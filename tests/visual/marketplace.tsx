@@ -3,7 +3,10 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { mockIPC } from "@tauri-apps/api/mocks";
-import { Marketplace } from "@/components/marketplace/Marketplace";
+import UnifiedMcpPanel from "@/components/mcp/UnifiedMcpPanel";
+import UnifiedSkillsPanel from "@/components/skills/UnifiedSkillsPanel";
+import PromptPanel from "@/components/prompts/PromptPanel";
+import { Network, Wrench, FileText } from "lucide-react";
 import type { MarketplaceKind } from "@/config/marketplace";
 import { Toaster } from "sonner";
 import i18n from "@/i18n";
@@ -14,6 +17,9 @@ mockIPC((cmd, raw) => {
   const args = raw as any;
   if (cmd === "get_mcp_servers") return records.mcp;
   if (cmd === "get_installed_skills") return records.skills;
+  if (cmd === "get_current_prompt_file_content") return null;
+  if (cmd === "tuzi_mcp_status")
+    return { phase: "not_configured", configured: false, busy: false };
   if (cmd === "get_prompts") return records.prompts[args.app] || {};
   if (cmd === "validate_mcp_command") return true;
   if (cmd === "marketplace_node_version") return "v24.14.0";
@@ -59,15 +65,6 @@ function Preview() {
             精选广场 · 合成交互预览
           </span>
         </strong>
-        {(["mcp", "skill", "prompt"] as const).map((k) => (
-          <button
-            key={k}
-            className={`rounded-lg px-3 py-2 text-sm ${kind === k ? "bg-primary text-primary-foreground" : "bg-muted"}`}
-            onClick={() => setKind(k)}
-          >
-            {k === "mcp" ? "MCP" : k === "skill" ? "Skills" : "提示词"}
-          </button>
-        ))}
         <button
           className="rounded-lg border px-3 py-2 text-sm"
           onClick={() => {
@@ -78,8 +75,50 @@ function Preview() {
           深浅色
         </button>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col px-6 pt-5">
-        <Marketplace key={kind} kind={kind} currentApp="codex" />
+      <div className="flex min-h-0 flex-1">
+        <aside className="w-52 shrink-0 border-r bg-muted/30 p-3">
+          <p className="px-3 pb-2 text-xs text-muted-foreground">工作区</p>
+          {(["mcp", "skill", "prompt"] as const).map((k) => {
+            const Icon =
+              k === "mcp" ? Network : k === "skill" ? Wrench : FileText;
+            return (
+              <button
+                key={k}
+                aria-pressed={kind === k}
+                className={`mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${kind === k ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted/60"}`}
+                onClick={() => setKind(k)}
+              >
+                <Icon size={17} />
+                {k === "mcp"
+                  ? "MCP 管理"
+                  : k === "skill"
+                    ? "Skills 管理"
+                    : "提示词"}
+              </button>
+            );
+          })}
+        </aside>
+        <section className="flex min-w-0 flex-1 flex-col overflow-hidden pt-5">
+          <div className="px-6 pb-4">
+            <h1 className="text-xl font-semibold">
+              {kind === "mcp"
+                ? "MCP 管理"
+                : kind === "skill"
+                  ? "Skills 管理"
+                  : "提示词"}
+            </h1>
+            <p className="mt-1 text-xs text-muted-foreground">
+              实际管理页组件 · 演示数据 · 当前工具 Codex
+            </p>
+          </div>
+          {kind === "mcp" ? (
+            <UnifiedMcpPanel onOpenChange={() => {}} />
+          ) : kind === "skill" ? (
+            <UnifiedSkillsPanel currentApp="codex" onOpenDiscovery={() => {}} />
+          ) : (
+            <PromptPanel open appId="codex" onOpenChange={() => {}} />
+          )}
+        </section>
       </div>
       <Toaster />
     </main>
