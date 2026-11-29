@@ -9,6 +9,7 @@ import type { Prompt } from "@/lib/api";
 import PromptToggle from "./PromptToggle";
 
 interface PromptListItemProps {
+  appId: import("@/lib/api").AppId;
   id: string;
   prompt: Prompt;
   onToggle: (id: string, enabled: boolean) => void;
@@ -18,6 +19,7 @@ interface PromptListItemProps {
 
 const PromptListItem: React.FC<PromptListItemProps> = ({
   id,
+  appId,
   prompt,
   onToggle,
   onEdit,
@@ -34,6 +36,7 @@ const PromptListItem: React.FC<PromptListItemProps> = ({
       {usingTemplate && (
         <UseTemplateDialog
           prompt={prompt}
+          appId={appId}
           onClose={() => setUsingTemplate(false)}
         />
       )}

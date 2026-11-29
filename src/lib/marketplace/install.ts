@@ -109,6 +109,7 @@ export async function installCatalogEntry(
   app: AppId,
   alias: string,
   inputs: Record<string, string>,
+  personalizedContent?: string,
 ): Promise<string> {
   if (entry.mcp) {
     const server = buildMcpServer(entry, app, alias, inputs);
@@ -160,7 +161,12 @@ export async function installCatalogEntry(
       id,
       name: alias.trim() || entry.name,
       description: entry.description,
-      content: entry.prompt.content,
+      content:
+        entry.prompt.purpose === "personalization"
+          ? validatePersonalizationContent(
+              personalizedContent ?? entry.prompt.content,
+            )
+          : entry.prompt.content,
       enabled: false,
       createdAt: now,
       updatedAt: now,
@@ -168,4 +174,37 @@ export async function installCatalogEntry(
     return "已添加到我的模板；填写资料后复制使用。现有工具规则保持不变。";
   }
   throw new Error("缺少安装配置");
+}
+
+export const RULE_DRAFT_PREFIX = "market-rule:";
+export function validatePersonalizationContent(content: string) {
+  if (!content.trim()) throw new Error("请填写个性化指令正文");
+  if (/\{\{[^{}]+\}\}/.test(content))
+    throw new Error("请填写正文中尚未替换的变量");
+  return content.trim();
+}
+// A separate disabled record leaves the current rules and source template untouched.
+// Existing drafts are edited through My Prompts instead of silently overwritten.
+export async function savePersonalizationDraft(
+  entry: CatalogEntry,
+  app: AppId,
+  alias: string,
+  content: string,
+): Promise<void> {
+  if (entry.prompt?.purpose !== "personalization")
+    throw new Error("只能将个性化指令保存为规则草稿");
+  const validated = validatePersonalizationContent(content);
+  const id = RULE_DRAFT_PREFIX + entry.id;
+  if ((await promptsApi.getPrompts(app))[id])
+    throw new Error("规则草稿已存在，请到“我的提示词”编辑或启用");
+  const now = Math.floor(Date.now() / 1000);
+  await promptsApi.upsertPrompt(app, id, {
+    id,
+    name: alias.trim() || entry.name,
+    description: `个性化规则草稿 · ${entry.description}`,
+    content: validated,
+    enabled: false,
+    createdAt: now,
+    updatedAt: now,
+  });
 }

@@ -61,6 +61,15 @@ impl PromptService {
             }
             return state.db.save_prompt(app.as_str(), &prompt);
         }
+        // Saving/editing an inactive marketplace rule draft must not clear an
+        // unmanaged live file when the database has no enabled prompt yet.
+        // Explicit enable and disable of an active rule keep existing semantics.
+        if prompt.id.starts_with("market-rule:") && !prompt.enabled {
+            let previous = state.db.get_prompts(app.as_str())?;
+            if !previous.get(&prompt.id).is_some_and(|p| p.enabled) {
+                return state.db.save_prompt(app.as_str(), &prompt);
+            }
+        }
         // 检查是否为已启用的提示词
         let is_enabled = prompt.enabled;
 

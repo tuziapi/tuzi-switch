@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,52 +12,142 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { TemplateFields } from "./Marketplace";
-import { fillTemplate } from "@/lib/marketplace/install";
+import { PersonalizationEditor } from "./PersonalizationEditor";
+import {
+  fillTemplate,
+  TEMPLATE_PREFIX,
+  savePersonalizationDraft,
+} from "@/lib/marketplace/install";
+import { marketplaceCatalog } from "@/config/marketplace";
+import { APP_ICON_MAP } from "@/config/appConfig";
+import type { AppId } from "@/lib/api/types";
 import type { Prompt } from "@/lib/api/prompts";
 export function UseTemplateDialog({
   prompt,
+  appId,
   onClose,
 }: {
   prompt: Prompt;
+  appId: AppId;
   onClose: () => void;
 }) {
+  const client = useQueryClient();
+  const entry = marketplaceCatalog.find(
+    (item) => TEMPLATE_PREFIX + item.id === prompt.id,
+  );
+  const personal = entry?.prompt?.purpose === "personalization";
+  const [content, setContent] = useState(prompt.content);
   const [values, setValues] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+  async function saveDraft() {
+    if (!entry || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      await savePersonalizationDraft(entry, appId, prompt.name, content);
+      setSaved(true);
+      await client.invalidateQueries({ queryKey: ["marketplace", "prompts"] });
+      window.dispatchEvent(
+        new CustomEvent("prompt-imported", { detail: { app: appId } }),
+      );
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "";
+      setError(
+        /^(请填写|规则草稿已存在)/.test(message)
+          ? message
+          : "保存失败，请检查后重试；原有规则保持不变。",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
   return (
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !saving) onClose();
       }}
     >
-      <DialogContent className="max-w-2xl">
+      <DialogContent
+        className="max-w-2xl"
+        onEscapeKeyDown={(event) => {
+          if (saving) event.preventDefault();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{prompt.name}</DialogTitle>
           <DialogDescription>
-            填写资料并复制到你的助手对话中使用。
+            {personal
+              ? "修改后复制到自定义指令，或另存为工具规则草稿。此处编辑不会覆盖收藏原文。"
+              : "填写资料并复制到你的助手对话中使用。"}
           </DialogDescription>
         </DialogHeader>
         <div className="overflow-y-auto p-6">
-          <TemplateFields
-            content={prompt.content}
-            values={values}
-            onChange={setValues}
-          />
+          {personal ? (
+            <PersonalizationEditor
+              content={content}
+              onChange={setContent}
+              disabled={saving}
+            />
+          ) : (
+            <TemplateFields
+              content={prompt.content}
+              values={values}
+              onChange={setValues}
+            />
+          )}
+          {personal && (
+            <p className="mt-3 text-xs leading-6 text-muted-foreground">
+              规则草稿保存到 {APP_ICON_MAP[appId].label}{" "}
+              的“我的提示词”，默认未启用。启用会替换该工具当前规则，请先检查并合并原有内容。
+            </p>
+          )}
+          {saved && (
+            <p role="status" className="mt-3 text-sm">
+              规则草稿已保存，请到“我的提示词”审阅后启用。
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="mt-3 text-sm text-red-600">
+              {error}
+            </p>
+          )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={saving} onClick={onClose}>
             关闭
           </Button>
-          <Button
-            onClick={() =>
-              void navigator.clipboard
-                .writeText(fillTemplate(prompt.content, values))
-                .then(() => toast.success("提示词已复制"))
-                .catch(() => toast.error("复制失败，请手动选取预览内容"))
-            }
-          >
-            <Copy size={14} className="mr-2" />
-            复制提示词
-          </Button>
+          {personal ? (
+            <Button
+              disabled={
+                saving ||
+                saved ||
+                !content.trim() ||
+                /\{\{[^{}]+\}\}/.test(content)
+              }
+              onClick={() => void saveDraft()}
+            >
+              {saving
+                ? "正在保存…"
+                : saved
+                  ? "规则草稿已保存"
+                  : "保存为工具规则草稿"}
+            </Button>
+          ) : (
+            <Button
+              onClick={() =>
+                void navigator.clipboard
+                  .writeText(fillTemplate(prompt.content, values))
+                  .then(() => toast.success("提示词已复制"))
+                  .catch(() => toast.error("复制失败，请手动选取预览内容"))
+              }
+            >
+              <Copy size={14} className="mr-2" />
+              复制提示词
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

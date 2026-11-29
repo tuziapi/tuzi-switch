@@ -42,6 +42,7 @@ export interface CatalogEntry {
   categories: Category[];
   author: string;
   source: string;
+  references?: { title: string; url: string; note: string }[];
   license: string;
   checkedAt: string;
   verification: "source" | "package" | "protocol" | "template";
@@ -62,5 +63,10 @@ export interface CatalogEntry {
     node: string;
   };
   skill?: { repo: string; revision: string; directory: string; sha256: string };
-  prompt?: { content: string; variables: string[] };
+  prompt?: {
+    purpose: "task" | "personalization";
+    content: string;
+    variables: string[];
+    testCriteria?: string;
+  };
 }

@@ -201,3 +201,51 @@ async fn curated_catalog_installs_into_isolated_codex_directory() {
     }
     assert_eq!(count, expected);
 }
+
+#[test]
+fn personalization_drafts_preserve_live_rules_until_explicit_enable() {
+    let _guard = test_mutex().lock().unwrap();
+    reset_test_fs();
+    let state = create_test_state().unwrap();
+    let path = ensure_test_home().join(".claude/CLAUDE.md");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, "UNMANAGED_USER_RULES").unwrap();
+    let mut draft = template(false);
+    draft.id = "market-rule:synthetic-personal".into();
+    draft.content = "SYNTHETIC_PERSONAL_PREFERENCES".into();
+    PromptService::upsert_prompt(&state, AppType::Claude, &draft.id, draft.clone()).unwrap();
+    assert_eq!(fs::read_to_string(&path).unwrap(), "UNMANAGED_USER_RULES");
+    draft.content = "EDITED_PERSONAL_PREFERENCES".into();
+    PromptService::upsert_prompt(&state, AppType::Claude, &draft.id, draft.clone()).unwrap();
+    assert_eq!(fs::read_to_string(&path).unwrap(), "UNMANAGED_USER_RULES");
+    assert!(!state.db.get_prompts("claude").unwrap()[&draft.id].enabled);
+    PromptService::enable_prompt(&state, AppType::Claude, &draft.id).unwrap();
+    assert_eq!(fs::read_to_string(&path).unwrap(), "EDITED_PERSONAL_PREFERENCES");
+    let records = state.db.get_prompts("claude").unwrap();
+    assert!(records[&draft.id].enabled);
+    assert!(records.values().any(|p| p.content == "UNMANAGED_USER_RULES" && !p.enabled));
+    // Explicit disabling still has the same behavior as other active tool rules.
+    PromptService::upsert_prompt(&state, AppType::Claude, &draft.id, draft.clone()).unwrap();
+    assert_eq!(fs::read_to_string(&path).unwrap(), "");
+    PromptService::delete_prompt(&state, AppType::Claude, &draft.id).unwrap();
+}
+
+#[test]
+fn saving_personalization_draft_does_not_create_a_live_rule_file() {
+    let _guard = test_mutex().lock().unwrap();
+    reset_test_fs();
+    let state = create_test_state().unwrap();
+    let path = ensure_test_home().join(".claude/CLAUDE.md");
+    let mut draft = template(false);
+    draft.id = "market-rule:synthetic-new".into();
+    PromptService::upsert_prompt(&state, AppType::Claude, &draft.id, draft.clone()).unwrap();
+    assert!(!path.exists());
+    let codex_path = ensure_test_home().join(".codex/AGENTS.md");
+    PromptService::upsert_prompt(&state, AppType::Codex, &draft.id, draft.clone()).unwrap();
+    assert!(!codex_path.exists());
+    fs::create_dir_all(codex_path.parent().unwrap()).unwrap();
+    fs::write(&codex_path, "EXISTING_CODEX_RULES").unwrap();
+    draft.content = "CHANGED_DRAFT".into();
+    PromptService::upsert_prompt(&state, AppType::Codex, &draft.id, draft.clone()).unwrap();
+    assert_eq!(fs::read_to_string(&codex_path).unwrap(), "EXISTING_CODEX_RULES");
+}

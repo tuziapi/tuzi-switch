@@ -148,6 +148,7 @@ const PromptPanel = React.forwardRef<PromptPanelHandle, PromptPanelProps>(
                 <PromptListItem
                   key={id}
                   id={id}
+                  appId={appId}
                   prompt={prompt}
                   onToggle={toggleEnabled}
                   onEdit={handleEdit}

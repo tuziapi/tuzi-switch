@@ -30,6 +30,7 @@ import {
   type CatalogEntry,
   type MarketplaceKind,
 } from "@/config/marketplace";
+import { PersonalizationEditor } from "./PersonalizationEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -52,6 +53,8 @@ import {
   installCatalogEntry,
   TEMPLATE_PREFIX,
   fillTemplate,
+  savePersonalizationDraft,
+  RULE_DRAFT_PREFIX,
 } from "@/lib/marketplace/install";
 
 const titles = { mcp: "MCP 广场", skill: "Skills 广场", prompt: "提示词广场" };
@@ -120,6 +123,8 @@ export function Marketplace({
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [videoUseCase, setVideoUseCase] = useState("all");
+  const [promptPurpose, setPromptPurpose] = useState("all");
+  const [personalizedContent, setPersonalizedContent] = useState("");
   const [simpleOnly, setSimpleOnly] = useState(false);
   const [selected, setSelected] = useState<CatalogEntry | null>(null);
   const [target, setTarget] = useState<AppId>(currentApp);
@@ -156,6 +161,9 @@ export function Marketplace({
         e.video?.useCases.includes(
           videoUseCase as keyof typeof videoUseCases,
         )) &&
+      (kind !== "prompt" ||
+        promptPurpose === "all" ||
+        e.prompt?.purpose === promptPurpose) &&
       (!simpleOnly || !e.mcp?.env?.length) &&
       (!query ||
         [
@@ -186,6 +194,11 @@ export function Marketplace({
   }
   function open(entry: CatalogEntry) {
     setSelected(entry);
+    setPersonalizedContent(
+      prompts.data?.[TEMPLATE_PREFIX + entry.id]?.content ??
+        entry.prompt?.content ??
+        "",
+    );
     setAlias(
       findInstalledSkill(entry, skills.data || [])?.name ||
         findInstalledMcp(entry, mcp.data || {})?.name ||
@@ -196,13 +209,29 @@ export function Marketplace({
     setMessage("");
     setError("");
   }
-  async function install() {
+  async function install(asDraft = false) {
     if (!selected || pending) return;
     setPending(true);
     setError("");
     setMessage("");
     try {
-      const result = await installCatalogEntry(selected, target, alias, inputs);
+      const result = asDraft
+        ? await savePersonalizationDraft(
+            selected,
+            target,
+            alias,
+            personalizedContent,
+          ).then(
+            () =>
+              "已保存为未启用的规则草稿。请到“我的提示词”审阅后启用；启用会替换该工具当前规则，请先检查并合并原有内容。",
+          )
+        : await installCatalogEntry(
+            selected,
+            target,
+            alias,
+            inputs,
+            personalizedContent,
+          );
       if (kind === "mcp") setInputs({});
       setMessage(result);
       if (kind === "prompt")
@@ -213,7 +242,7 @@ export function Marketplace({
       const detail = cause instanceof Error ? cause.message : "";
       // Never display native command errors that may contain a credential or config payload.
       setError(
-        /^(请填写|请选择|请安装|目录包含|未找到 npx|已存在同来源|模板已添加)/.test(
+        /^(请填写|请选择|请安装|目录包含|未找到 npx|已存在同来源|模板已添加|规则草稿已存在)/.test(
           detail,
         )
           ? detail
@@ -228,6 +257,13 @@ export function Marketplace({
       setPending(false);
     }
   }
+  const personal = selected?.prompt?.purpose === "personalization";
+  const draftExists = selected
+    ? !!prompts.data?.[RULE_DRAFT_PREFIX + selected.id]
+    : false;
+  const invalidPersonal =
+    personal &&
+    (!personalizedContent.trim() || /\{\{[^{}]+\}\}/.test(personalizedContent));
   const configured = selected ? installed(selected) : false;
   const enabled = selected ? enabledHere(selected) : false;
   const usageInstruction = selected?.skill
@@ -257,7 +293,7 @@ export function Marketplace({
             ? "为助手连接外部能力。选好工具、查看要求，再完成配置。"
             : kind === "skill"
               ? "从商品运营到视频、PPT 与金融研究，把成熟工作方法交给你的助手。"
-              : "从一个好模板开始。填写自己的资料，得到可直接复制的完整提示词。"}
+              : "设置长期个性化偏好，或选择一次性任务模板。先看完整正文，再编辑、复制或保存。"}
         </p>
         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
           <span>{entries.length} 项精选</span>
@@ -334,6 +370,33 @@ export function Marketplace({
           </div>
         </section>
       )}
+      {kind === "prompt" && (
+        <section
+          aria-label="提示词用途"
+          className="mb-5 rounded-xl border border-border bg-muted/20 p-4"
+        >
+          <div className="flex flex-wrap gap-2">
+            {[
+              ["all", "全部提示词"],
+              ["personalization", "个性化指令"],
+              ["task", "任务模板"],
+            ].map(([id, label]) => (
+              <Button
+                key={id}
+                size="sm"
+                variant={promptPurpose === id ? "secondary" : "ghost"}
+                aria-pressed={promptPurpose === id}
+                onClick={() => setPromptPurpose(id)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          <p className="mt-3 text-xs leading-5 text-muted-foreground">
+            个性化指令适合长期的表达与协作偏好；任务模板用于单次工作。先选一个基础预设，避免把互相冲突的要求全部叠加。
+          </p>
+        </section>
+      )}
       {status.isError && (
         <div role="alert" className="mb-4 rounded-xl border p-3 text-sm">
           暂时无法读取安装状态。
@@ -393,6 +456,13 @@ export function Marketplace({
                   </span>
                   <p className="mt-1 line-clamp-2">{entry.example}</p>
                 </div>
+                {entry.prompt && (
+                  <p className="mb-3 text-xs font-medium text-orange-700 dark:text-orange-300">
+                    {entry.prompt.purpose === "personalization"
+                      ? "长期偏好 · 可放入自定义指令"
+                      : "单次任务 · 填资料后使用"}
+                  </p>
+                )}
                 {entry.video && (
                   <p className="mb-3 text-xs font-medium text-orange-700 dark:text-orange-300">
                     {videoExecutionLabels[entry.video.execution]}
@@ -425,7 +495,11 @@ export function Marketplace({
                           : "已添加 · 此工具未启用"}
                       </span>
                     ) : kind === "prompt" ? (
-                      "填资料 · 复制使用"
+                      entry.prompt?.purpose === "personalization" ? (
+                        "可直接复制 · 支持编辑"
+                      ) : (
+                        "填资料 · 复制使用"
+                      )
                     ) : (
                       "查看环境要求"
                     )}
@@ -484,36 +558,40 @@ export function Marketplace({
                   {videoExecutionLabels[selected.video.execution]}
                 </p>
               )}
-              <div className="rounded-xl border border-orange-500/20 bg-orange-500/5 p-4">
-                <h4 className="mb-2 font-medium">
-                  开始使用 · {APP_ICON_MAP[target].label}
-                </h4>
-                <ol className="list-decimal space-y-2 pl-5 leading-6 text-muted-foreground">
-                  <li>
-                    {kind === "prompt"
-                      ? "填写下方资料，生成自己的提示词。"
-                      : "确认下面的环境要求，安装或启用到目标工具。"}
-                  </li>
-                  <li>
-                    {kind === "prompt"
-                      ? "复制填写后的提示词，粘贴到对话中发送。"
-                      : "刷新或重新打开目标工具，复制下方指令，在新对话中发送。"}
-                  </li>
-                  <li>
-                    {kind === "prompt"
-                      ? "也可以保存到“我的模板”，下次继续使用。"
-                      : "按助手提示补充素材或授权，检查执行结果。"}
-                  </li>
-                </ol>
-                {configured && !enabled && kind === "mcp" && (
-                  <p className="mt-3 font-medium">
-                    此 MCP 已添加，请到“我的 MCP”开启{" "}
-                    {APP_ICON_MAP[target].label}，现有配置会保留。
-                  </p>
-                )}
-              </div>
+              {!personal && (
+                <div className="rounded-xl border border-orange-500/20 bg-orange-500/5 p-4">
+                  <h4 className="mb-2 font-medium">
+                    开始使用 · {APP_ICON_MAP[target].label}
+                  </h4>
+                  <ol className="list-decimal space-y-2 pl-5 leading-6 text-muted-foreground">
+                    <li>
+                      {kind === "prompt"
+                        ? "填写下方资料，生成自己的提示词。"
+                        : "确认下面的环境要求，安装或启用到目标工具。"}
+                    </li>
+                    <li>
+                      {kind === "prompt"
+                        ? "复制填写后的提示词，粘贴到对话中发送。"
+                        : "刷新或重新打开目标工具，复制下方指令，在新对话中发送。"}
+                    </li>
+                    <li>
+                      {kind === "prompt"
+                        ? "也可以保存到“我的模板”，下次继续使用。"
+                        : "按助手提示补充素材或授权，检查执行结果。"}
+                    </li>
+                  </ol>
+                  {configured && !enabled && kind === "mcp" && (
+                    <p className="mt-3 font-medium">
+                      此 MCP 已添加，请到“我的 MCP”开启{" "}
+                      {APP_ICON_MAP[target].label}，现有配置会保留。
+                    </p>
+                  )}
+                </div>
+              )}
               <div>
-                <h4 className="mb-2 font-medium">使用前准备</h4>
+                <h4 className="mb-2 font-medium">
+                  {personal ? "适合谁 / 如何选择" : "使用前准备"}
+                </h4>
                 <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
                   {selected.requirements.map((r) => (
                     <li key={r}>{r}</li>
@@ -541,7 +619,7 @@ export function Marketplace({
               )}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="space-y-2">
-                  <span>目标工具</span>
+                  <span>{personal ? "本地草稿所属工具" : "目标工具"}</span>
                   <select
                     aria-label="目标工具"
                     className="h-10 w-full rounded-md border border-input bg-background px-3"
@@ -604,10 +682,21 @@ export function Marketplace({
                   />
                 </label>
               )}
+              {personal && (
+                <PersonalizationEditor
+                  content={personalizedContent}
+                  onChange={setPersonalizedContent}
+                  disabled={pending}
+                />
+              )}
               <div>
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <h4 className="font-medium">
-                    {kind === "prompt" ? "适用任务" : "发送给助手的指令"}
+                    {personal
+                      ? "保存后，试着问一句"
+                      : kind === "prompt"
+                        ? "适用任务"
+                        : "发送给助手的指令"}
                   </h4>
                   {kind !== "prompt" && (
                     <Button
@@ -634,8 +723,14 @@ export function Marketplace({
                 <p className="rounded-lg border border-border p-3 leading-6 text-muted-foreground">
                   {usageInstruction}
                 </p>
+                {personal && (
+                  <p className="mt-2 text-xs leading-6 text-muted-foreground">
+                    检查回答：{selected.prompt?.testCriteria}
+                    （这是自测建议，不是已通过的模型测试。）
+                  </p>
+                )}
               </div>
-              {selected.prompt && (
+              {selected.prompt && !personal && (
                 <>
                   <TemplateFields
                     content={selected.prompt.content}
@@ -665,6 +760,32 @@ export function Marketplace({
                 >
                   {message}
                 </p>
+              )}
+              {!!selected.references?.length && (
+                <section className="space-y-3" aria-label="参考来源">
+                  <h4 className="font-medium">
+                    参考来源 · 正文由兔子助手独立编写
+                  </h4>
+                  {selected.references.map((reference) => (
+                    <div key={reference.url} className="rounded-lg border p-3">
+                      <Button
+                        variant="link"
+                        className="h-auto whitespace-normal p-0 text-left"
+                        onClick={() =>
+                          void settingsApi
+                            .openExternal(reference.url)
+                            .catch(() => toast.error("无法打开来源页面"))
+                        }
+                      >
+                        {reference.title}
+                        <ArrowUpRight size={13} className="ml-1 shrink-0" />
+                      </Button>
+                      <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                        {reference.note}
+                      </p>
+                    </div>
+                  ))}
+                </section>
               )}
               <details className="rounded-xl border border-border p-4">
                 <summary className="cursor-pointer font-medium">
@@ -696,12 +817,31 @@ export function Marketplace({
             </div>
             <DialogFooter>
               <span className="mr-auto text-xs text-muted-foreground">
-                {configured
-                  ? "已有内容不会被重新安装覆盖"
-                  : "安装不等于已完成目标工具验证"}
+                {personal
+                  ? "仅保存草稿；启用前请检查并合并原有规则"
+                  : configured
+                    ? "已有内容不会被重新安装覆盖"
+                    : "安装不等于已完成目标工具验证"}
               </span>
+              {personal && (
+                <Button
+                  variant="outline"
+                  disabled={
+                    pending ||
+                    status.isPending ||
+                    status.isError ||
+                    invalidPersonal ||
+                    draftExists
+                  }
+                  onClick={() => void install(true)}
+                >
+                  {draftExists ? "规则草稿已保存" : "保存为工具规则草稿"}
+                </Button>
+              )}
               <Button
+                variant={personal ? "outline" : "default"}
                 disabled={
+                  invalidPersonal ||
                   pending ||
                   status.isPending ||
                   status.isError ||
