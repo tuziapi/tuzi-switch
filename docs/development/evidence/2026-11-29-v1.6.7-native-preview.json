@@ -1,0 +1,86 @@
+{
+  "source": "5b20f2dfcd4f66d62851f1a82ba91b092d0f57fd",
+  "environment": "local macOS native acceptance build, isolated test profile",
+  "version": "1.6.7",
+  "checks": {
+    "fullNativeBuild": "passed",
+    "packagedNodeProbe": "passed",
+    "deepStrictCodeSignature": "passed",
+    "sixDistinctSyntheticImages": "passed",
+    "categoryMatchesFifthImage": "passed",
+    "viewerZoom50To75": "passed",
+    "escapeRestoresCategory": "passed",
+    "saveCurrentImageExactBytes": "passed",
+    "insertCurrentImageIntoCanvas": "passed",
+    "coldRestartSixResults": "passed",
+    "coldRestartCanvasFifthImage": "passed",
+    "noExtraGenerationAfterRestart": "passed"
+  },
+  "exportSha256": "cc3aa92b2071fb77a5b0860c896dfa7baf9730b6bd85618597983c4502d6f2e3",
+  "server": {
+    "posts": 6,
+    "requests": [
+      {
+        "method": "POST",
+        "id": 1,
+        "index": 1
+      },
+      {
+        "method": "POST",
+        "id": 2,
+        "index": 2
+      },
+      {
+        "method": "GET",
+        "index": 2,
+        "credentialFree": true
+      },
+      {
+        "method": "GET",
+        "index": 2,
+        "credentialFree": true
+      },
+      {
+        "method": "POST",
+        "id": 3,
+        "index": 3
+      },
+      {
+        "method": "POST",
+        "id": 4,
+        "index": 4
+      },
+      {
+        "method": "GET",
+        "index": 4,
+        "credentialFree": true
+      },
+      {
+        "method": "GET",
+        "index": 4,
+        "credentialFree": true
+      },
+      {
+        "method": "POST",
+        "id": 5,
+        "index": 5
+      },
+      {
+        "method": "POST",
+        "id": 6,
+        "index": 6
+      },
+      {
+        "method": "GET",
+        "index": 6,
+        "credentialFree": true
+      },
+      {
+        "method": "GET",
+        "index": 6,
+        "credentialFree": true
+      }
+    ]
+  },
+  "scope": "Native client interaction and persistence with synthetic localhost responses alternating Base64 and URL; not cloud installer acceptance, paid-model semantic quality, production billing or all-platform UI acceptance."
+}
