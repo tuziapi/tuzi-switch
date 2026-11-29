@@ -792,6 +792,7 @@ describe('cacheRemoteUrl', () => {
     expect(fetchMock).toHaveBeenCalledWith(remoteUrl, {
       method: 'GET',
       credentials: 'omit',
+      redirect: 'follow',
       cache: 'no-store',
       referrerPolicy: 'no-referrer',
     });
@@ -1143,6 +1144,7 @@ describe('cacheRemoteUrl', () => {
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(remoteUrl, {
       method: 'GET',
       credentials: 'omit',
+      redirect: 'follow',
       cache: 'no-store',
       headers: { Accept: 'image/*' },
       referrerPolicy: 'no-referrer',
@@ -1499,7 +1501,11 @@ describe('ensureBase64ForAI', () => {
     const result = await ensureBase64ForAI({ type: 'url', value: url });
 
     expect(fetchMock).toHaveBeenCalledWith(url, {
-      signal: undefined,
+      method: 'GET',
+      credentials: 'omit',
+      cache: 'no-store',
+      redirect: 'follow',
+      headers: { Accept: 'image/*' },
       referrerPolicy: 'no-referrer',
     });
     expect(result).toBe('data:image/png;base64,ZGVza3RvcC1pbWFnZQ==');

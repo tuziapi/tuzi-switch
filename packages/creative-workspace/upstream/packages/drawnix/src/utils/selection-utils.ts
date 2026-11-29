@@ -1,3 +1,4 @@
+import { fetchOutputMedia } from '../services/assistant-account';
 import {
   getSelectedElements,
   PlaitBoard,
@@ -585,9 +586,7 @@ const convertImageUrlToBase64 = async (
         ? setTimeout(() => controller.abort(), timeoutMs)
         : undefined;
     // 通过 fetch 获取图片（会被 Service Worker 拦截处理虚拟路径）
-    const response = await fetch(imageUrl, {
-      signal: controller?.signal,
-    });
+    const response = await fetchOutputMedia(imageUrl, controller?.signal, 'image/*');
     if (!response.ok) {
       throw new Error(`Failed to fetch image: ${response.status}`);
     }
@@ -1472,7 +1471,7 @@ export const urlToFile = async (
   filename: string
 ): Promise<File | null> => {
   try {
-    const response = await fetch(url);
+    const response = await fetchOutputMedia(url, undefined, 'image/*');
     if (!response.ok) {
       console.warn('Failed to fetch image:', url);
       return null;

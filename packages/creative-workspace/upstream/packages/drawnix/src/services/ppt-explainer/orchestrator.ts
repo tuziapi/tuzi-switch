@@ -1,3 +1,4 @@
+import { fetchOutputMedia } from '../assistant-account';
 import { getCanvasBoardBinding } from '../canvas-operations';
 import {
   generatePPT,
@@ -539,11 +540,7 @@ async function readInputBlob(url: string, signal: AbortSignal): Promise<Blob> {
   }
   const cached = await unifiedCacheService.getCachedBlob(url);
   if (cached?.size) return cached;
-  const response = await fetch(url, {
-    signal,
-    credentials: 'omit',
-    referrerPolicy: 'no-referrer',
-  });
+  const response = await fetchOutputMedia(url, signal);
   if (!response.ok) {
     throw new Error(`演示输入读取失败（HTTP ${response.status}）`);
   }

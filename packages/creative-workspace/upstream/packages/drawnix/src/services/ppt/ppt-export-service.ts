@@ -1,3 +1,4 @@
+import { fetchOutputMedia } from '../assistant-account';
 import type { default as PptxGenJS } from 'pptxgenjs';
 import type { PlaitBoard, PlaitElement } from '@plait/core';
 import {
@@ -554,10 +555,7 @@ async function ensureBase64Image(url: string): Promise<string> {
   if (!url) throw new Error('图片 URL 为空');
   if (url.startsWith('data:')) return url;
 
-  const response = await fetch(url, {
-    credentials: 'omit',
-    referrerPolicy: 'no-referrer',
-  });
+  const response = await fetchOutputMedia(url);
   if (!response.ok) throw new Error(`获取图片失败: ${response.status}`);
   const blob = await response.blob();
 
@@ -1140,10 +1138,7 @@ async function resolveExportMediaSource(
     throw new ExportMediaTooLargeError(estimatedDataSize, limitBytes);
   }
 
-  const response = await fetch(mediaUrl, {
-    credentials: 'omit',
-    referrerPolicy: 'no-referrer',
-  });
+  const response = await fetchOutputMedia(mediaUrl);
   if (!response.ok) {
     throw new Error(`获取媒体失败: ${response.status}`);
   }

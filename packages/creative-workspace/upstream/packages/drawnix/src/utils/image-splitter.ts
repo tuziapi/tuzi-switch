@@ -4,6 +4,7 @@
  * 检测图片中的白色/浅色分割线，自动将图片拆分成多个独立图片
  */
 
+import { fetchOutputMedia } from '../services/assistant-account';
 import {
   PlaitBoard,
   Point,
@@ -2175,7 +2176,7 @@ export async function splitAndInsertImages(
       const stableUrl = `/__aitu_cache__/image/${taskId}.${imageFormat}`;
 
       // 将 DataURL 转换为 Blob
-      const response = await fetch(element.imageData);
+      const response = await fetchOutputMedia(element.imageData);
       assertSplitInsertionBoardCurrent(boardGuard);
       const blob = await response.blob();
       assertSplitInsertionBoardCurrent(boardGuard);

@@ -59,6 +59,7 @@ import {
   planEcommerceImages,
 } from "./ecommerce-jobs";
 import { createEcommerceExecutor } from "./ecommerce-executor";
+import { ecommerceImageBrief } from "./ecommerce-image-brief";
 import { EcommerceBatchPanel } from "./EcommerceBatchPanel";
 import { ecommerceVideos, type VideoExecutor } from "./ecommerce-video-jobs";
 import { getVideoModelConfig } from "../upstream/packages/drawnix/src/constants/video-model-config";
@@ -1371,6 +1372,22 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
       setError(cause instanceof Error ? cause.message : "无法继续任务。");
     }
   };
+  const regenerateItem = async (itemId: string) => {
+    if (!batch) return;
+    setError("");
+    try {
+      const id = await ecommerceJobs.regenerateItem(
+        batch.id,
+        itemId,
+        createEcommerceExecutor(accountBridge),
+        taskOwner,
+      );
+      setSelectedBatchId(id);
+      setActiveResult(0);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "无法重新生成。");
+    }
+  };
   const saveImage = async (blob: Blob, name: string) => {
     try {
       if (!batch) throw new Error("请先选择生成记录。");
@@ -1892,6 +1909,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
             </div>
             {resultKind === "image" && batch && (
               <EcommerceBatchPanel
+                onRegenerate={regenerateItem}
                 key={batch.id}
                 batch={batch}
                 busy={busy}
@@ -2595,7 +2613,12 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   <div className="ec-output-list">
                     {baseImagePlan.map((item) => (
                       <div key={item.label}>
-                        <span>{item.label}</span>
+                        <span>
+                          {item.label}
+                          <small>
+                            {ecommerceImageBrief(item.label).summary}
+                          </small>
+                        </span>
                         <span>× {perOutputCounts[item.label] || 1}</span>
                       </div>
                     ))}
@@ -2612,6 +2635,9 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                     </div>
                   </div>
                 )}
+                <small>
+                  商品保持一致，各方向独立构图。尺寸与参数请在要求中提供真实数据。
+                </small>
                 <small>每张单独请求和计费，完成后立即显示并保存。</small>
               </div>
             )}

@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { fetchOutputMedia } from '../services/assistant-account';
 
 export interface XlsxEmbeddedImage {
   row: number;
@@ -100,7 +101,7 @@ export async function readImageBytes(
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60000);
   try {
-    const response = await fetch(url, { signal: controller.signal });
+    const response = await fetchOutputMedia(url, controller.signal, 'image/*');
     if (!response.ok) throw new Error(`图片请求失败：${response.status}`);
     const blob = await response.blob();
     const bytes = new Uint8Array(await blob.arrayBuffer());

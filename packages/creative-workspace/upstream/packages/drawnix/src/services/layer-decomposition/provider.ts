@@ -1,3 +1,4 @@
+import { fetchOutputMedia } from '../assistant-account';
 import {
   SEEDREAM55_MODEL_ID,
   validateSeedream55,
@@ -105,7 +106,7 @@ async function sourceToDataUrl(
       await unifiedCacheService.getCachedImageBlobWithThumbnailFallback(source);
   }
   if (!blob) {
-    const response = await fetch(source, { signal, cache: 'no-store' });
+    const response = await fetchOutputMedia(source, signal, 'image/*');
     if (!response.ok) {
       throw new Error(`读取分层图片失败（HTTP ${response.status}）`);
     }

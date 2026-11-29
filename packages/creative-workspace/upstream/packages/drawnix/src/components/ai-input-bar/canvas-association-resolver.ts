@@ -1,3 +1,4 @@
+import { fetchOutputMedia } from '../../services/assistant-account';
 import {
   getRectangleByElements,
   type PlaitBoard,
@@ -412,7 +413,7 @@ async function cacheInlineReferenceMedia(
     throw new Error(INLINE_MEDIA_PAYLOAD_LIMIT_ERROR);
   }
 
-  const response = await fetch(normalizedUrl);
+  const response = await fetchOutputMedia(normalizedUrl);
   if (!response.ok) {
     throw new Error('INLINE_MEDIA_CACHE_FAILED');
   }

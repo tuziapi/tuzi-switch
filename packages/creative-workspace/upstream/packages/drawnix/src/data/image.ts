@@ -1,3 +1,4 @@
+import { fetchOutputMedia } from '../services/assistant-account';
 import {
   getHitElementByPoint,
   getSelectedElements,
@@ -377,13 +378,7 @@ export async function loadImageElementForCanvas(
           try {
             const blob = await withImageOperationTimeout(
               async (signal) => {
-                const response = await fetch(sourceUrl, {
-                  credentials: 'omit',
-                  cache: 'no-store',
-                  headers: { Accept: 'image/*' },
-                  referrerPolicy: 'no-referrer',
-                  signal,
-                });
+                const response = await fetchOutputMedia(sourceUrl, signal, 'image/*');
                 if (!response.ok) {
                   throw new Error(`原图下载失败（HTTP ${response.status}）`);
                 }

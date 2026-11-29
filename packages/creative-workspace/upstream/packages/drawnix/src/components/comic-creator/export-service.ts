@@ -1,3 +1,4 @@
+import { fetchOutputMedia } from '../../services/assistant-account';
 import type {
   ComicExportManifest,
   ComicExportManifestPage,
@@ -372,7 +373,7 @@ async function fetchImageBlob(
   utils: Pick<DownloadUtilsModule, 'normalizeImageDataUrl'>
 ): Promise<Blob> {
   const url = utils.normalizeImageDataUrl(source.url);
-  const response = await fetch(url, { referrerPolicy: 'no-referrer' });
+  const response = await fetchOutputMedia(url, undefined, 'image/*');
   if (!response.ok) {
     throw new Error(`图片下载失败：${response.status}`);
   }

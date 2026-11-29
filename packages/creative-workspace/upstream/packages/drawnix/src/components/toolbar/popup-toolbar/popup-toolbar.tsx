@@ -1,7 +1,7 @@
 import { generationOriginInput } from '../../../services/generation-node-lifecycle';
 import { LayerDecompositionDialog } from '../../layer-decomposition';
 import { SEEDREAM55_MODEL_ID } from '../../../services/model-adapters/seedream55';
-import { getAssistantAccount } from '../../../services/assistant-account';
+import { getAssistantAccount, fetchOutputMedia } from '../../../services/assistant-account';
 import { resizeCanvasImage } from '../../../services/canvas-operations/resize-canvas-image';
 import Stack from '../../stack';
 import { ImageToolbarContents } from './image-toolbar-contents';
@@ -2296,7 +2296,7 @@ export const PopupToolbar = () => {
                         // 如果没有 taskId 或缓存不存在，尝试直接 fetch blob URL
                         try {
                           // console.log('[Download] Fetching blob URL directly');
-                          const response = await fetch(item.url);
+                          const response = await fetchOutputMedia(item.url);
                           const blob = await response.blob();
                           const ext = blob.type.startsWith('video/mp4')
                             ? 'mp4'
@@ -2991,7 +2991,7 @@ export const PopupToolbar = () => {
                   const stableUrl = `/__aitu_cache__/image/${taskId}.png`;
 
                   // 将 data URL 转换为 Blob
-                  const response = await fetch(editedImageUrl);
+                  const response = await fetchOutputMedia(editedImageUrl);
                   const blob = await response.blob();
 
                   // 缓存到 Cache API
@@ -3060,7 +3060,7 @@ export const PopupToolbar = () => {
                 const stableUrl = `/__aitu_cache__/image/${taskId}.png`;
 
                 // 将 data URL 转换为 Blob
-                const response = await fetch(editedImageUrl);
+                const response = await fetchOutputMedia(editedImageUrl);
                 const blob = await response.blob();
 
                 // 缓存到 Cache API

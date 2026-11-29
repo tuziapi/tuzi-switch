@@ -1,3 +1,4 @@
+import { fetchOutputMedia } from '../../../services/assistant-account';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Button, MessagePlugin } from 'tdesign-react';
 import { ImageUploadIcon, MediaLibraryIcon } from '../../icons';
@@ -224,7 +225,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
       };
     }
 
-    const response = await fetch(runtimeUrl);
+    const response = await fetchOutputMedia(runtimeUrl);
     let blob = await response.blob();
 
     if (blob.size > MAX_IMAGE_SIZE_BYTES) {

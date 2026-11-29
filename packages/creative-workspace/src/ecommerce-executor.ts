@@ -7,6 +7,7 @@ import {
 import type { BatchExecutor, EcommerceBatch } from "./ecommerce-jobs";
 import { resolveInvocationPlanFromRoute } from "../upstream/packages/drawnix/src/services/provider-routing";
 import { fetchOutputMedia } from "../upstream/packages/drawnix/src/services/assistant-account";
+import { normalizeOutputImage, OutputMediaError } from "./output-media";
 
 function safeId(value: string | null | undefined) {
   return value && /^[a-zA-Z0-9_.-]{1,200}$/.test(value) ? value : undefined;
@@ -88,11 +89,9 @@ export function createEcommerceExecutor(
     },
     async download(url, signal) {
       const response = await fetchOutputMedia(url, signal, "image/*");
-      if (!response.ok) throw new Error("图片下载失败。");
-      const blob = await response.blob();
-      if (!blob.size || !blob.type.startsWith("image/"))
-        throw new Error("返回内容不是图片。");
-      return blob;
+      if (!response.ok)
+        throw new OutputMediaError(`图片下载失败（HTTP ${response.status}）。`);
+      return normalizeOutputImage(await response.blob(), signal);
     },
   };
 }

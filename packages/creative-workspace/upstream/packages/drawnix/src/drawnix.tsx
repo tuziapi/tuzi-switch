@@ -1,3 +1,4 @@
+import { fetchOutputMedia } from './services/assistant-account';
 import { isGenerationSource } from './services/generation-node';
 import { withGenerationNode } from './plugins/with-generation-node';
 import { Board, BoardChangeData, Wrapper } from '@plait-board/react-board';
@@ -1450,7 +1451,7 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
         const stableUrl = `/__aitu_cache__/image/${taskId}.png`;
 
         // 将 data URL 转换为 Blob
-        const response = await fetch(editedImageUrl);
+        const response = await fetchOutputMedia(editedImageUrl);
         const blob = await response.blob();
 
         // 缓存到 Cache API
@@ -1522,7 +1523,7 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
         const stableUrl = `/__aitu_cache__/image/${taskId}.png`;
 
         // 将 data URL 转换为 Blob
-        const response = await fetch(editedImageUrl);
+        const response = await fetchOutputMedia(editedImageUrl);
         const blob = await response.blob();
 
         // 缓存到 Cache API

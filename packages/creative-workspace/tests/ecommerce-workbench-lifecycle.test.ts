@@ -276,6 +276,7 @@ describe("sequential image workbench", () => {
     ]);
     expect(retouchBatch.referenceRoles).toEqual(["product"]);
     expect(retouchBatch.items[0].prompt).not.toContain("第2至");
+    await waitFor(() => expect(mocks.store.getSnapshot().activeId).toBe(""));
 
     choose("商品套图");
     expect(screen.getByAltText("风格参考图 1")).toBeTruthy();
@@ -728,7 +729,7 @@ describe("sequential image workbench", () => {
       finish("second");
     });
     await waitFor(() =>
-      expect(screen.getByText("已完成 4 / 4 张")).toBeTruthy(),
+      expect(screen.getByText("已保存 4 / 4 张")).toBeTruthy(),
     );
     expect(mocks.generate).toHaveBeenCalledTimes(4);
     const thumbnail = screen.getByRole("button", { name: "查看核心卖点图" });
@@ -757,7 +758,7 @@ describe("sequential image workbench", () => {
     expect(mocks.generate).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole("button", { name: "确认重试这一张" }));
     await waitFor(() =>
-      expect(screen.getByText("已完成 2 / 4 张")).toBeTruthy(),
+      expect(screen.getByText("已保存 2 / 4 张")).toBeTruthy(),
     );
     expect(mocks.generate).toHaveBeenCalledTimes(3);
     expect(

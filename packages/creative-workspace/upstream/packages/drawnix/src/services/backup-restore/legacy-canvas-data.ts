@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { fetchOutputMedia } from '../assistant-account';
 import { generateUUID } from '../../utils/runtime-helpers';
 import type { PlaitElement, Point } from '@plait/core';
 
@@ -414,7 +415,7 @@ async function runLegacyImport(
     const batchId = generateUUID();
     const storeMedia = async (media: Blob | string, kind: string) => {
       const blob =
-        typeof media === 'string' ? await (await fetch(media)).blob() : media;
+        typeof media === 'string' ? await (await fetchOutputMedia(media)).blob() : media;
       const mime = blob.type || `${kind}/octet-stream`;
       if (
         !['image', 'video', 'audio'].includes(kind) ||
