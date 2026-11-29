@@ -1,3 +1,4 @@
+import { fetchOutputMedia } from '../services/assistant-account';
 import type { VideoCharacter, VideoShot } from '../services/video-analysis-service';
 
 export interface WorkflowExportAssetItem {
@@ -258,7 +259,7 @@ export async function exportWorkflowAssetsZip(
     const blob = await unifiedCacheService.getCachedBlob(url);
     if (blob) return blob;
     if (/^https?:\/\//i.test(url)) {
-      const response = await fetch(url, { referrerPolicy: 'no-referrer' });
+      const response = await fetchOutputMedia(url);
       if (response.ok) return response.blob();
     }
     throw new Error('未找到可用缓存，且网络下载失败');

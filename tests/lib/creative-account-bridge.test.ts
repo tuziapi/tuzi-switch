@@ -33,6 +33,17 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("creative account native boundary", () => {
+  it("opts output GET into native redirects without adding model credentials", async () => {
+    mocks.invoke.mockImplementation(async (command, args) => {
+      expect(command).toBe("creative_manual_request");
+      expect(args.request).toMatchObject({ method: "GET", followMediaRedirects: true, body: null, headers: { accept: "image/*" } });
+      args.onChunk.onmessage({ type: "start", status: 200, content_type: "image/png" });
+      args.onChunk.onmessage({ type: "data", data: btoa("synthetic-image") });
+      args.onChunk.onmessage({ type: "end" });
+    });
+    const response = await requestCreativeManual("https://cdn.example.invalid/image?sig=a+b%2F", { method: "GET", redirect: "follow", credentials: "omit", headers: { Accept: "image/*" } });
+    expect(await response.text()).toBe("synthetic-image");
+  });
   it("reports network entry only on native sending, with safe request correlation", async () => {
     const events: unknown[] = [];
     const observer = (event: Event) => events.push((event as CustomEvent).detail);

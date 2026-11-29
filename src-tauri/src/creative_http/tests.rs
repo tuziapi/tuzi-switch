@@ -45,6 +45,7 @@ fn request(url: &str) -> ManualRequest {
         method: "POST".into(),
         headers: BTreeMap::from([("authorization".into(), "Bearer sk-synthetic-manual".into())]),
         body: Some(STANDARD.encode([0, 1, 255, 128])),
+        follow_media_redirects: false,
     }
 }
 
@@ -158,6 +159,59 @@ async fn connection_failure_is_distinct_from_unknown_response() {
     let url=format!("http://{}",listener.local_addr().unwrap());
     drop(listener);
     assert_eq!(execute(request(&url), |_| Ok(())).await.unwrap_err(), "creative_connection_failed");
+}
+
+#[test]
+fn media_redirect_opt_in_requires_credential_free_bodyless_get() {
+    let client = reqwest::Client::new();
+    let mut req = request("https://cdn.example.invalid/image?sig=a+b%2F&expires=123");
+    req.follow_media_redirects = true;
+    assert!(prepare(&req, &client).is_err());
+    req.method = "GET".into(); req.body = None;
+    assert!(prepare(&req, &client).is_err());
+    req.headers.clear();
+    req.headers.insert("Accept".into(), "image/*".into());
+    assert_eq!(prepare(&req, &client).unwrap().build().unwrap().url().as_str(), req.url);
+    for header in ["authorization", "x-api-key", "cookie", "x-request-id"] {
+        req.headers.insert(header.into(), "synthetic".into());
+        assert!(prepare(&req, &client).is_err());
+        req.headers.remove(header);
+    }
+    // Existing callers without the new opt-in retain the no-redirect contract.
+    let legacy = serde_json::json!({"requestId": uuid::Uuid::new_v4().to_string(), "url":"https://example.invalid", "method":"GET", "headers":{}, "body":null});
+    assert!(!serde_json::from_value::<ManualRequest>(legacy).unwrap().follow_media_redirects);
+}
+
+#[tokio::test]
+async fn media_get_follows_cdn_redirects_without_credentials_and_bounds_loops() {
+    async fn endpoint(uri: Uri, headers: HeaderMap) -> Response {
+        for key in ["authorization", "x-api-key", "cookie", "referer"] { assert!(!headers.contains_key(key)); }
+        match uri.path() {
+            "/start" => (axum::http::StatusCode::FOUND, [("location", "/image?sig=a+b%2F")]).into_response(),
+            "/loop" => (axum::http::StatusCode::TEMPORARY_REDIRECT, [("location", "/loop")]).into_response(),
+            "/unsafe" => (axum::http::StatusCode::FOUND, [("location", "http://user:pass@example.invalid/image")]).into_response(),
+            _ => {
+                assert_eq!(uri.query(), Some("sig=a+b%2F"));
+                ([("content-type", "application/octet-stream")], vec![137_u8,80,78,71,13,10,26,10]).into_response()
+            }
+        }
+    }
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, Router::new().fallback(endpoint)).await.unwrap() });
+    for path in ["/start", "/loop", "/unsafe"] {
+        let mut req = request(&format!("{base}{path}"));
+        req.method = "GET".into(); req.body = None; req.headers = BTreeMap::from([("accept".into(), "image/*".into())]);
+        req.follow_media_redirects = true;
+        let chunks = Mutex::new(Vec::new());
+        let result = execute(req, |c| { chunks.lock().unwrap().push(c); Ok(()) }).await;
+        if path == "/start" {
+            result.unwrap();
+            let bytes: Vec<_> = chunks.lock().unwrap().iter().flat_map(|c| match c { CreativeChunk::Data { data } => STANDARD.decode(data).unwrap(), _ => vec![] }).collect();
+            assert_eq!(bytes, [137,80,78,71,13,10,26,10]);
+        } else { assert_eq!(result.unwrap_err(), "creative_redirect_rejected"); }
+    }
+    server.abort();
 }
 
 #[test]

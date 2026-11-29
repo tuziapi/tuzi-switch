@@ -1,4 +1,5 @@
 import type { CreativeAccountBridge } from "../../../../../src/bridge-types";
+import { decodeOutputDataUrl } from "../../../../../src/output-media";
 export const ACCOUNT_REFERENCE_PREFIX = "tuzi-account:";
 export const ASSISTANT_ACCOUNT_CHANGED = "tuzi-assistant-account-changed";
 export const ASSISTANT_OPEN_SETTINGS = "tuzi-assistant-open-creative-settings";
@@ -39,10 +40,12 @@ export function fetchAssistantManual(url: string, init: RequestInit = {}): Promi
 }
 
 /** Fetch output media without model/account credentials; native HTTP handles CDN CORS. */
-export function fetchOutputMedia(url: string, signal?: AbortSignal, accept?: string): Promise<Response> {
+export async function fetchOutputMedia(url: string, signal?: AbortSignal, accept?: string): Promise<Response> {
+  signal?.throwIfAborted();
+  if (/^data:/i.test(url)) return new Response(await decodeOutputDataUrl(url, signal));
   const init: RequestInit = {
     method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer',
-    cache: 'no-store', ...(signal ? { signal } : {}),
+    cache: 'no-store', redirect: 'follow', ...(signal ? { signal } : {}),
     ...(accept ? { headers: { Accept: accept } } : {}),
   };
   return hasAssistantTransport() && /^https?:\/\//i.test(url)

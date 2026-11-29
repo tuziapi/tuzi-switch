@@ -29,6 +29,7 @@ import type {
 } from '../types/cache-warning.types';
 import type { TaskResultVisibility } from '../types/task.types';
 import { readKeepOriginalImageEnabled } from './reference-image-settings';
+import { fetchOutputMedia } from './assistant-account';
 
 // ==================== 常量定义 ====================
 
@@ -1227,7 +1228,7 @@ class UnifiedCacheService {
         }
       } else {
         // 普通 URL：通过 fetch 获取
-        const response = await fetch(url);
+        const response = await fetchOutputMedia(url);
         if (!response.ok) {
           throw new Error(`Failed to fetch image: ${response.status}`);
         }
@@ -1396,7 +1397,7 @@ class UnifiedCacheService {
 
     try {
       // 触发缓存（通过 fetch）
-      const response = await fetch(url);
+      const response = await fetchOutputMedia(url);
       if (!response.ok) {
         throw new Error(`Failed to fetch image: ${response.status}`);
       }
@@ -2234,7 +2235,7 @@ class UnifiedCacheService {
         return null;
       }
 
-      const response = await fetch(url, { referrerPolicy: 'no-referrer' });
+      const response = await fetchOutputMedia(url);
       if (!response.ok) {
         return null;
       }

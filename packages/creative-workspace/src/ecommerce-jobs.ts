@@ -1,4 +1,5 @@
 import localforage from "localforage";
+import { OutputMediaError } from "./output-media";
 
 const boundedOutputCount = (value: number) =>
   Number.isFinite(value) ? Math.max(1, Math.min(4, Math.floor(value))) : 1;
@@ -75,7 +76,7 @@ export const imageStageLabels: Record<ImageStage, string> = {
   submitting: "准备提交请求",
   sending: "正在发送 · 等待服务端响应",
   receiving: "已收到服务端响应 · 读取结果",
-  saving: "保存图片到本机",
+  saving: "读取并保存图片到本机",
 };
 
 export function planEcommerceImages(input: {
@@ -330,6 +331,7 @@ export class EcommerceJobStore {
           () => controller.abort(new Error("ecommerce_timeout")),
           this.timeoutMs,
         );
+        let resultPhase: "generation" | "download" | "storage" = "generation";
         const report = async (progress: ImageProgress) => {
           if (signal.aborted || item.status !== "running") return;
           Object.assign(attempt, progress);
@@ -346,8 +348,10 @@ export class EcommerceJobStore {
             );
             signal.throwIfAborted();
             item.resultUrl = result;
+            resultPhase = "storage";
             await report({ stage: "saving" });
           }
+          resultPhase = "download";
           if (!item.image)
             item.image = await bounded(
               executor.download(item.resultUrl!, signal),
@@ -355,6 +359,7 @@ export class EcommerceJobStore {
             );
           signal.throwIfAborted();
           attempt.endedAt = Date.now();
+          resultPhase = "storage";
           // Only advertise "saved" once the completed snapshot is durable.
           // Keep the in-memory Blob on quota errors so saving can be retried
           // without generating (or charging for) the image again.
@@ -379,7 +384,15 @@ export class EcommerceJobStore {
               rejected || attempt.stage === "preparing" ? "failed" : "unknown";
             item.error =
               item.resultUrl || item.image
-                ? "模型已返回图片，但本地保存未完成。请重试保存，不会重新生图。"
+                ? `${
+                    resultPhase === "storage" || item.image
+                      ? "图片已返回，但本地存储失败，请检查可用空间。"
+                      : error instanceof OutputMediaError
+                        ? error.message
+                        : /^data:/i.test(item.resultUrl || "")
+                          ? "图片已返回，但内联图片读取失败。"
+                          : "图片已返回，但下载未完成，请检查网络或链接是否过期。"
+                  }重试只读取并保存已有结果，不会重新生图。`
                 : signal.reason?.message === "ecommerce_timeout"
                   ? "单张等待已达 10 分钟，结果待核对；服务端可能仍在处理。"
                   : signal.aborted

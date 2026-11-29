@@ -307,7 +307,7 @@ async function saveUrlToDesktopPath(
   }
 
   try {
-    const response = await fetch(url, { referrerPolicy: 'no-referrer' });
+    const response = await fetchOutputMedia(url);
     if (!response.ok) {
       throw new Error(`Failed to fetch ${url}: ${response.status}`);
     }
@@ -331,7 +331,7 @@ async function saveUrlToDesktopPath(
  */
 async function getSourceBlobForDownload(url: string): Promise<Blob> {
   try {
-    const response = await fetch(url, { referrerPolicy: 'no-referrer' });
+    const response = await fetchOutputMedia(url);
     if (!response.ok) {
       throw new Error(`Failed to fetch ${url}: ${response.status}`);
     }

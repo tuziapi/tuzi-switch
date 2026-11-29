@@ -104,7 +104,7 @@ export async function ensureBase64ForAI(
     value.startsWith('https://') ||
     isDesktopAssetUrl(value)
   ) {
-    const res = await fetch(value, { signal, referrerPolicy: 'no-referrer' });
+    const res = await fetchOutputMedia(value, signal, 'image/*');
     if (!res.ok)
       throw new Error(`Failed to fetch reference image: ${res.status}`);
     const blob = await res.blob();

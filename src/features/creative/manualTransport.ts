@@ -28,6 +28,8 @@ export async function requestCreativeManual(
       method: prepared.method,
       headers: Object.fromEntries(prepared.headers),
       body: bytes ? encodeCreativeBytes(bytes) : null,
+      // Only the credential-free output GET opts in. Rust validates this again.
+      followMediaRedirects: init.redirect === "follow",
     },
     init.signal,
     (error) =>

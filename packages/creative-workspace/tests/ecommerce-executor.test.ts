@@ -99,7 +99,15 @@ describe("ecommerce model execution", () => {
   });
   it("downloads result media through the credential-free output transport", async () => {
     mocks.media.mockResolvedValue(
-      new Response("synthetic", { headers: { "content-type": "image/png" } }),
+      new Response(
+        Uint8Array.from(
+          atob(
+            "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAXklEQVR4nO3QMQ0AMAwDwbAogdIqyOIokcIIhgzeTvrdOtffJ9q6L1oBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIwB6YH0QQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4xqp5OFaPsrjbQAAAABJRU5ErkJggg==",
+          ),
+          (c) => c.charCodeAt(0),
+        ),
+        { headers: { "content-type": "image/png" } },
+      ),
     );
     const signal = new AbortController().signal;
     const blob = await createEcommerceExecutor().download(

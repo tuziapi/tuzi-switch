@@ -22,6 +22,8 @@ pub struct ManualRequest {
     method: String,
     headers: BTreeMap<String, String>,
     body: Option<String>,
+    #[serde(default)]
+    follow_media_redirects: bool,
 }
 
 fn prepare(
@@ -51,9 +53,15 @@ fn prepare(
     if request.headers.len() > 64 {
         return Err("invalid_headers".into());
     }
+    if request.follow_media_redirects
+        && (request.method != "GET" || request.body.is_some()
+            || request.headers.keys().any(|name| !name.eq_ignore_ascii_case("accept")))
+    {
+        return Err("invalid_media_request".into());
+    }
     let mut builder = client.request(
         reqwest::Method::from_bytes(request.method.as_bytes()).map_err(|_| "invalid_method")?,
-        crate::creative_attribution::apply(url, false),
+        if request.follow_media_redirects { url } else { crate::creative_attribution::apply(url, false) },
     );
     for (name, value) in &request.headers {
         let lower = name.to_ascii_lowercase();
@@ -103,7 +111,22 @@ async fn execute(
 ) -> Result<(), String> {
     let client = reqwest::Client::builder()
         .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
+        .redirect(if request.follow_media_redirects {
+            reqwest::redirect::Policy::custom(|attempt| {
+                let url = attempt.url();
+                if attempt.previous().len() > 5
+                    || !matches!(url.scheme(), "http" | "https")
+                    || !url.username().is_empty() || url.password().is_some()
+                    || url.fragment().is_some()
+                    || url.as_str().contains("tuzi-account:")
+                    || url.query_pairs().any(|(_, value)| value.contains("tuzi-account:"))
+                    || (url.scheme() == "http" && attempt.previous().iter().any(|u| u.scheme() == "https"))
+                {
+                    attempt.error("creative_redirect_rejected")
+                } else { attempt.follow() }
+            })
+        } else { reqwest::redirect::Policy::none() })
+        .referer(false)
         .connect_timeout(Duration::from_secs(20))
         .timeout(Duration::from_secs(600))
         .build()
@@ -123,7 +146,7 @@ async fn execute(
         let response = builder
             .send()
             .await
-            .map_err(|error| creative_send_error(&error))?;
+            .map_err(|error| if error.is_redirect() { "creative_redirect_rejected".into() } else { creative_send_error(&error) })?;
         if response.status().is_redirection() {
             return Err("creative_redirect_rejected".into());
         }

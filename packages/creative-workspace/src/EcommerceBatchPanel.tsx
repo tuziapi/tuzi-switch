@@ -88,7 +88,9 @@ export function EcommerceBatchPanel({
                 : item.status === "running"
                   ? imageStageLabels[attempt?.stage || "preparing"]
                   : item.status === "unknown"
-                    ? "结果待核对"
+                    ? item.resultUrl || item.image
+                      ? "图片已返回 · 待保存"
+                      : "结果待核对"
                     : "未完成";
           return (
             <li

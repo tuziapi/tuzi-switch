@@ -1,4 +1,4 @@
-import { getAssistantAccount } from '../../../services/assistant-account';
+import { getAssistantAccount, fetchOutputMedia } from '../../../services/assistant-account';
 import { runCanvasImageAction } from '../../../utils/canvas-image-actions';
 import { MessagePlugin } from '../../../utils/message-plugin';
 /**
@@ -497,7 +497,7 @@ export const UnifiedMediaViewer: React.FC<UnifiedMediaViewerProps> = ({
 
       // 没有 taskId 或缓存不存在，尝试直接 fetch blob URL
       try {
-        const response = await fetch(url);
+        const response = await fetchOutputMedia(url);
         const blob = await response.blob();
         const ext = blob.type.startsWith('video/mp4')
           ? 'mp4'

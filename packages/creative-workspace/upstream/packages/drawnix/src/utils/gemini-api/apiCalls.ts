@@ -1,3 +1,4 @@
+import { fetchOutputMedia } from '../../services/assistant-account';
 import { readGenerationApiError } from '../generation-error-details';
 /**
  * Gemini API 调用函数
@@ -252,7 +253,7 @@ async function toGoogleInlineData(url: string): Promise<GoogleInlineData> {
     }
     blob = cachedBlob;
   } else {
-    const response = await fetch(url);
+    const response = await fetchOutputMedia(url, undefined, 'image/*');
     if (!response.ok) {
       throw new Error(`Failed to load image input: ${response.status}`);
     }
