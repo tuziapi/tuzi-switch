@@ -596,7 +596,12 @@ try:
     process=subprocess.Popen(['sandbox-exec','-f',str(sandbox),str(executable)],env=app_env,stdout=application_log,stderr=application_log)
     pid=process.pid; report['initialPid']=pid
     if legacy_dir:
-        wait_for(lambda: 'Codex' in tree(),'Manually updated app did not load')
+        # The published 1.6.5 base opens the full-width account home, where
+        # Codex is inside the existing navigation menu. Use the same visible
+        # shell readiness check as the signed target, then keep all project,
+        # welcome-preference, signature and installation assertions below.
+        wait_for(lambda: any(label in tree() for label in ['Codex', '兔子助手导航']),
+                 'Manually updated app did not load')
         assert not button(['Got it','我知道了']), 'Manual transition lost welcome preference'
         report['checks']['publishedLegacyManualTransition']='passed'
         report['manualTransition']['status']='passed'
