@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Search,
@@ -88,29 +89,52 @@ export function MarketplaceTabs({
   active: boolean;
   onChange: (active: boolean) => void;
 }) {
-  return (
+  const [headerTarget, setHeaderTarget] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(min-width: 640px)");
+    const update = () =>
+      setHeaderTarget(
+        media.matches
+          ? document.getElementById("marketplace-header-tabs")
+          : null,
+      );
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  const tabs = (
     <div
-      className="mb-4 flex shrink-0 items-center gap-1 border-b border-border pb-3"
+      className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-border bg-muted/60 p-1 shadow-sm"
+      style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
       aria-label={`${titles[kind]}导航`}
     >
       <Button
-        variant={active ? "ghost" : "secondary"}
+        variant="ghost"
         size="sm"
+        className={`h-8 min-w-[104px] rounded-lg px-4 text-sm transition-colors ${!active ? "bg-background font-semibold text-foreground shadow-sm ring-1 ring-border/60 hover:bg-background" : "text-muted-foreground hover:text-foreground"}`}
         aria-pressed={!active}
         onClick={() => onChange(false)}
       >
         我的{kind === "skill" ? " Skills" : kind === "mcp" ? " MCP" : "提示词"}
       </Button>
       <Button
-        variant={active ? "secondary" : "ghost"}
+        variant="ghost"
         size="sm"
+        className={`h-8 min-w-[104px] rounded-lg px-4 text-sm transition-colors ${active ? "bg-background font-semibold text-primary shadow-sm ring-1 ring-border/60 hover:bg-background" : "text-muted-foreground hover:text-foreground"}`}
         aria-pressed={active}
         onClick={() => onChange(true)}
       >
-        <Sparkles size={14} className="mr-2" />
+        <Sparkles size={15} className="mr-2" />
         {titles[kind]}
       </Button>
     </div>
+  );
+  return headerTarget ? (
+    createPortal(tabs, headerTarget)
+  ) : (
+    <div className="mb-4 flex shrink-0 justify-end">{tabs}</div>
   );
 }
 

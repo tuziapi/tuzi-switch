@@ -99,17 +99,23 @@ function Preview() {
           })}
         </aside>
         <section className="flex min-w-0 flex-1 flex-col overflow-hidden pt-5">
-          <div className="px-6 pb-4">
-            <h1 className="text-xl font-semibold">
-              {kind === "mcp"
-                ? "MCP 管理"
-                : kind === "skill"
-                  ? "Skills 管理"
-                  : "提示词"}
-            </h1>
-            <p className="mt-1 text-xs text-muted-foreground">
-              实际管理页组件 · 演示数据 · 当前工具 Codex
-            </p>
+          <div className="flex items-center justify-between gap-4 px-6 pb-4">
+            <div>
+              <h1 className="text-xl font-semibold">
+                {kind === "mcp"
+                  ? "MCP 管理"
+                  : kind === "skill"
+                    ? "Skills 管理"
+                    : "提示词"}
+              </h1>
+              <p className="mt-1 text-xs text-muted-foreground">
+                实际管理页组件 · 演示数据 · 当前工具 Codex
+              </p>
+            </div>
+            <div
+              id="marketplace-header-tabs"
+              className="shrink-0 empty:hidden"
+            />
           </div>
           {kind === "mcp" ? (
             <UnifiedMcpPanel onOpenChange={() => {}} />
