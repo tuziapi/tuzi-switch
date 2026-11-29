@@ -57,16 +57,16 @@
   },
   "currentDistribution": {
     "repository": "tuziapi/tuzi-switch",
-    "pageSourceCommit": "0e9f6d94cca13ffb0c6b9f7db0cbb9feed482cf8",
-    "clientSourceCommit": "a3cdffd40b0d0dd7336aee79fd19b8fd4e783508",
-    "release": "v1.6.5",
+    "pageSourceCommit": "2b22232d37c7ebd187cb8a8a5fb2babee465f050",
+    "clientSourceCommit": "5a1ff1458a6e6f11e1a4812eb506bb6c2eda0b38",
+    "release": "v1.6.6",
     "manualInstallOnly": false,
     "delivery": "signed-update",
-    "candidateRunId": "46109846247",
+    "candidateRunId": "46217467293",
     "macosInstaller": {
-      "version": "1.6.5",
-      "path": "install-macos-v1.6.5.sh",
-      "sha256": "479b21d8a2e0ba3907ba42b48573dcf7e1a2f09fdd1b090b2e7b1bed9ded6976"
+      "version": "1.6.6",
+      "path": "install-macos-v1.6.6.sh",
+      "sha256": "c956f016eb6b58e8f6afac3671c1541512e92d7114e975c17c702f0c51deb47c"
     }
   }
 }

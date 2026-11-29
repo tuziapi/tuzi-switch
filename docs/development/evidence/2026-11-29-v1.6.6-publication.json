@@ -1,0 +1,175 @@
+{
+  "checkedAt": "2026-11-29T04:19:03.817Z",
+  "repository": "tuziapi/tuzi-switch",
+  "releaseId": 462062914,
+  "tag": "v1.6.6",
+  "draft": false,
+  "publishedAt": "2026-11-29T04:18:49Z",
+  "sourceCommit": "5a1ff1458a6e6f11e1a4812eb506bb6c2eda0b38",
+  "candidateRunId": "46217467293",
+  "files": [
+    {
+      "file": "SHA256SUMS",
+      "bytes": 2137,
+      "sha256": "dc41bb8ed25f98b7404df0e47263b244477d7115dcc4b579e8dc8684839ebd36",
+      "assetId": 807052096,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/SHA256SUMS"
+    },
+    {
+      "file": "latest.json",
+      "bytes": 6459,
+      "sha256": "7a58b99f3e46a7f0cbe8fd3ebd1a096b6fb4e827b8d814067f9cfdd1a30fd0f5",
+      "assetId": 807052140,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/latest.json"
+    },
+    {
+      "file": "manifest-linux-x64.json",
+      "bytes": 906,
+      "sha256": "8af7bba9d2e557d8df00f67a01adfdcc9ea5fdcdbfdfe0af174052eb8758e53e",
+      "assetId": 807052141,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/manifest-linux-x64.json"
+    },
+    {
+      "file": "manifest-macos-arm64.json",
+      "bytes": 562,
+      "sha256": "c39842aede612b0f184ca464dd4e08af89b2cd6d40374176c998357cadf029cb",
+      "assetId": 807052097,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/manifest-macos-arm64.json"
+    },
+    {
+      "file": "manifest-macos-x64.json",
+      "bytes": 559,
+      "sha256": "7b82b846ce6411e8ba75c9ea5af8eb5b1cc64c262146d4b7a8f6524fd61c4332",
+      "assetId": 807052142,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/manifest-macos-x64.json"
+    },
+    {
+      "file": "manifest-windows-x64.json",
+      "bytes": 758,
+      "sha256": "28e29758ae6eb9d1783a8cc0e7d123dd748730ada8e234d77648b9b5130d3058",
+      "assetId": 807052158,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/manifest-windows-x64.json"
+    },
+    {
+      "file": "tuzi-assistant-linux-x64.AppImage",
+      "bytes": 177510904,
+      "sha256": "2abdf35f28e9c88276c02f545975c3b42bb93082689d8b0bb4591327cd7ce4e1",
+      "assetId": 807052163,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-linux-x64.AppImage"
+    },
+    {
+      "file": "tuzi-assistant-linux-x64.AppImage.sig",
+      "bytes": 424,
+      "sha256": "2501c4865373c6a66d7078c311a21305368a8b0b5677d89478d5252777af9131",
+      "assetId": 807052200,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-linux-x64.AppImage.sig"
+    },
+    {
+      "file": "tuzi-assistant-linux-x64.deb",
+      "bytes": 105514394,
+      "sha256": "6ebcc30dee9affbcf80b862edd50344a1f138e44106a1536b88dec7e6c4d0155",
+      "assetId": 807052210,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-linux-x64.deb"
+    },
+    {
+      "file": "tuzi-assistant-linux-x64.deb.sig",
+      "bytes": 420,
+      "sha256": "666b38eea9290a3f0941943645c254aa1c00b1de762eef6f1dcdd2c8c7d059a5",
+      "assetId": 807052196,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-linux-x64.deb.sig"
+    },
+    {
+      "file": "tuzi-assistant-linux-x64.rpm",
+      "bytes": 105504978,
+      "sha256": "b9805c49ddd7233499a6dde17fc1c25d00c99e5769ed6a355c9444c1484c542b",
+      "assetId": 807052254,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-linux-x64.rpm"
+    },
+    {
+      "file": "tuzi-assistant-linux-x64.rpm.sig",
+      "bytes": 420,
+      "sha256": "3a7456a4d6935e2771c7905561a36f9b2c22425f62ad4fb5893d2c6f25d30325",
+      "assetId": 807052297,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-linux-x64.rpm.sig"
+    },
+    {
+      "file": "tuzi-assistant-macos-arm64.app.tar.gz",
+      "bytes": 95427156,
+      "sha256": "a3522af6b5ad0303e0d8085fef434a6729db3e6e4e4f80d4c6771c202ba006c2",
+      "assetId": 807052318,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-macos-arm64.app.tar.gz"
+    },
+    {
+      "file": "tuzi-assistant-macos-arm64.app.tar.gz.sig",
+      "bytes": 432,
+      "sha256": "f712e8624fb165e4876ebf92215133644ffc028dcca5075ecc6e946699718d96",
+      "assetId": 807052408,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-macos-arm64.app.tar.gz.sig"
+    },
+    {
+      "file": "tuzi-assistant-macos-arm64.dmg",
+      "bytes": 93959452,
+      "sha256": "9a35ee96bf8ea0a89ab58cea697e294ec67d571c0c40c457eb770a61f3e77425",
+      "assetId": 807052485,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-macos-arm64.dmg"
+    },
+    {
+      "file": "tuzi-assistant-macos-x64.app.tar.gz",
+      "bytes": 99268524,
+      "sha256": "c50c1024de0e22ce29e6a4b79559d0d32b381b09762d16c5dd952b31411ef045",
+      "assetId": 807057568,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-macos-x64.app.tar.gz"
+    },
+    {
+      "file": "tuzi-assistant-macos-x64.app.tar.gz.sig",
+      "bytes": 428,
+      "sha256": "5c4e6c9f2a09a42016ac1aab3c445baa89fb65f8b916570e8d0a42656b3c8614",
+      "assetId": 807057857,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-macos-x64.app.tar.gz.sig"
+    },
+    {
+      "file": "tuzi-assistant-macos-x64.dmg",
+      "bytes": 98318165,
+      "sha256": "08e9e4b0a30b6e349ef56647837425220ae8be64488f13305ac75dfedaac5207",
+      "assetId": 807057853,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-macos-x64.dmg"
+    },
+    {
+      "file": "tuzi-assistant-source.tar.gz",
+      "bytes": 34425487,
+      "sha256": "1837d1cca3a408694e18c02417a603e3834530e22d52887378a6ac9c9a65500c",
+      "assetId": 807057893,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-source.tar.gz"
+    },
+    {
+      "file": "tuzi-assistant-windows-x64.exe",
+      "bytes": 71962577,
+      "sha256": "9eda6237a1b813c3036e0eeb649072487294b96a73f2a918766b0a3b35935703",
+      "assetId": 807057903,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-windows-x64.exe"
+    },
+    {
+      "file": "tuzi-assistant-windows-x64.exe.sig",
+      "bytes": 420,
+      "sha256": "026b956a402dd4960523b81c350f38a2629b21c56bbe84cfe16c6b7bffaf3d68",
+      "assetId": 807059859,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-windows-x64.exe.sig"
+    },
+    {
+      "file": "tuzi-assistant-windows-x64.msi",
+      "bytes": 90423296,
+      "sha256": "73821f7563bc3f1ded58642c1b781d62dc11b42037be40a66071ab6a26417e58",
+      "assetId": 807059909,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-windows-x64.msi"
+    },
+    {
+      "file": "tuzi-assistant-windows-x64.msi.sig",
+      "bytes": 420,
+      "sha256": "f7de36366cee1eac181870995cc5492ab6eb48355f747929ec31f6f314c66083",
+      "assetId": 807064005,
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.6/tuzi-assistant-windows-x64.msi.sig"
+    }
+  ],
+  "scope": "All published file sizes and GitHub full-file digests match the locally downloaded and verified candidate. Anonymous public routes are verified separately.",
+  "latest": true
+}

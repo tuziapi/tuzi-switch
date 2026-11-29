@@ -1,11 +1,13 @@
 # IMG-DELIVERY-1129：图片返回兼容与 v1.6.6
 
-当前状态：`1.6.6-beta.1` 五平台测试版及测试下载页已发布；正式候选四平台七格式、14 条原生升级路径、23 文件精确字节与签名门禁及 Mac 安装脚本 13 项均通过。正式 v1.6.6 待发布。以下“构建中/待验收”为各历史阶段记录。
+当前状态：`1.6.6-beta.1` 测试版及正式 v1.6.6 已发布；正式四平台七格式、14 条原生升级路径、23 文件精确字节与签名门禁及 Mac 安装脚本 13 项均通过。正式下载页和公网最终复核进行中。以下“构建中/待验收”为各历史阶段记录。
 
 用户于 2026-11-29 明确授权尽快修复、排查其他入口、同时兼容 Base64/URL，并在验证后推送发布新版本。本轮分支 `codex/fix-image-delivery-v1.6.6`，基线 `cd1469db`；不改生产 API，不自动重新提交已有生成请求，保持电脑静音。
 
 - 测试下载：https://aiw520.github.io/tuzi-switch/
 - 测试发行：https://github.com/AiW520/tuzi-switch/releases/tag/opentu-preview-v1.6.6-beta.1
+- 正式下载：https://tuziapi.github.io/tuzi-switch/
+- 正式发行：https://github.com/tuziapi/tuzi-switch/releases/tag/v1.6.6
 - 应用候选固定源码：`5a1ff1458a6e6f11e1a4812eb506bb6c2eda0b38`。后续证据及下载页提交不改变安装包。
 
 ## 原因与处理
@@ -72,3 +74,9 @@ Mac 首轮 `46221849305` 被驱动的旧首页断言阻断：手动过渡到已�
 正式 `verified-release` ZIP 已完整下载，968,713,055 字节、SHA256 `1ba68ed661b4537f83d24ab7c11236b548b19089f866006af6f1152b90938c3c` 与 GitHub artifact `15294456167` 相符。下载曾因网络超时中断，补传后重新计算整个文件摘要通过。七安装文件来源/身份/摘要、实际 updater 签名、不可变 manifest、23 文件与本次升级证据绑定均通过。本地 manifest 首次调用缺少 RELEASE_TAG 导致身份检查失败，补齐环境后通过；未改动安装包或门禁。
 
 Mac 安装器固定 1.6.6 及双架构实际 DMG 摘要，历史 1.6.5 原字节保留。`TUZI_TEST_DMG_DIR=/tmp/tuzi-166-release.QBXYF0/formal python3 scripts/test_macos_installer.py` 的 13 项全部通过，19 项页面/安装脚本路由通过。新脚本 SHA256 `c956f016eb6b58e8f6afac3671c1541512e92d7114e975c17c702f0c51deb47c`。隔离安装测试未启动或替换用户应用。
+
+## 正式发布
+
+正式 PR #77 正常合并为 `2b22232d37c7ebd187cb8a8a5fb2babee465f050`，两仓 main 同步；标签 v1.6.6 准确指向已验收源码 `5a1ff145`。正式检查运行 `46223600125` 在启动前明确返回计费锁定，不计通过、不调整保护规则。本次继续使用已批准受保护执行器的构建与升级证据。
+
+Release ID `462062914`，公开时间 `2026-11-29T04:18:49Z`，已设为 stable Latest。草稿阶段及公开后，全部 23 附件的大小和 GitHub 完整摘要均匹配本地验收包；见 [发布证明](evidence/2026-11-29-v1.6.6-publication.json)。页面依据公开 Release 生成，19 项检查及生产构建通过；源提交为 `2b22232d`，保持 legacy main 根目录部署、保留历史脚本和资源。公网最终验证另记。
