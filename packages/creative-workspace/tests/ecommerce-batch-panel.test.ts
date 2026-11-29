@@ -14,6 +14,7 @@ describe("saved image quality and replacement controls", () => {
     const retry = vi.fn();
     render(createElement(EcommerceBatchPanel, { batch, busy: false, onResume: vi.fn(), onRetry: retry, onRegenerate: regenerate, onSave: vi.fn() }));
     expect(screen.getByText(/返回文件与「首图主视觉」完全相同/)).toBeTruthy();
+    expect(screen.queryByText(/已完成 2/)).toBeNull();
     fireEvent.click(screen.getAllByText("重做这一张")[1]);
     expect(regenerate).not.toHaveBeenCalled();
     expect(screen.getByText(/原图保留在生成记录中/)).toBeTruthy();

@@ -39,17 +39,21 @@ export function EcommerceBatchPanel({
     (item) => item.status === "complete",
   ).length;
   const allComplete = completed === batch.items.length;
+  const hasDuplicates = batch.items.some((item) => item.duplicateOf);
   return (
     <section className="ecommerce-batch" aria-label="逐张生成任务">
       <header className="ecommerce-batch__header">
         <div className="ecommerce-batch__heading">
           <strong>
-            {allComplete ? (
+            {hasDuplicates ? (
+              <CircleAlert size={16} aria-hidden="true" />
+            ) : allComplete ? (
               <CheckCircle2 size={16} aria-hidden="true" />
             ) : (
               <ImageIcon size={16} aria-hidden="true" />
             )}
-            已完成 {completed} / {batch.items.length} 张
+            {hasDuplicates ? "已保存" : "已完成"} {completed} /{" "}
+            {batch.items.length} 张
           </strong>
           <span
             className="ecommerce-batch__model"
@@ -69,7 +73,7 @@ export function EcommerceBatchPanel({
               : `原图已保存到本机；保存图片按 ${batch.size} 导出，比例不同时等比留边。`
             : "完成一张即保存一张，可切换页面继续等待。"}
         </p>
-        {batch.items.some((item) => item.duplicateOf) && (
+        {hasDuplicates && (
           <p className="ecommerce-batch__error" role="status">
             检测到重复图片，请核对各图用途；已保留原结果，没有自动重新请求或计费。
           </p>
@@ -82,8 +86,9 @@ export function EcommerceBatchPanel({
             (other) => other.id === item.duplicateOf,
           );
           const isExpanded = expanded.has(item.id);
-          const StatusIcon =
-            item.status === "complete"
+          const StatusIcon = item.duplicateOf
+            ? CircleAlert
+            : item.status === "complete"
               ? CheckCircle2
               : item.status === "running"
                 ? Loader2
@@ -107,7 +112,7 @@ export function EcommerceBatchPanel({
           return (
             <li
               key={item.id}
-              className={`ecommerce-batch__item is-${item.status}${selectedItemId === item.id ? " is-selected" : ""}`}
+              className={`ecommerce-batch__item is-${item.status}${item.duplicateOf ? " has-duplicate" : ""}${selectedItemId === item.id ? " is-selected" : ""}`}
             >
               <div className="ecommerce-batch__row">
                 {previewUrls[item.id] && onPreview ? (
@@ -196,7 +201,7 @@ export function EcommerceBatchPanel({
               )}
               {item.duplicateOf && (
                 <p className="ecommerce-batch__error">
-                  返回文件与「{duplicate?.label || "本组其他图片"}
+                  返回文件与「{duplicate?.label || "原生成记录中的图片"}
                   」完全相同，未形成独立作品。
                 </p>
               )}

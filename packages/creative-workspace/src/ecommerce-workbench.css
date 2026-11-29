@@ -1402,6 +1402,7 @@
 .ecommerce-batch__item.is-complete [role="status"] {
   color: var(--batch-success);
 }
+.ecommerce-batch__item.has-duplicate [role="status"],
 .ecommerce-batch__item.is-unknown [role="status"],
 .ecommerce-batch__item.is-failed [role="status"] {
   color: var(--batch-warning);
