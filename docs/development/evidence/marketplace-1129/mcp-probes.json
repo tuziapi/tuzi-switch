@@ -1,5 +1,119 @@
 [
   {
+    "package": "@playwright/mcp",
+    "version": "0.0.86",
+    "platform": "macOS arm64",
+    "checkedAt": "2026-11-29",
+    "protocol": "passed",
+    "toolCount": 25,
+    "toolNames": [
+      "browser_close",
+      "browser_resize",
+      "browser_console_messages",
+      "browser_handle_dialog",
+      "browser_emulate_media",
+      "browser_evaluate",
+      "browser_file_upload",
+      "browser_drop",
+      "browser_find",
+      "browser_fill_form",
+      "browser_press_key",
+      "browser_type",
+      "browser_navigate",
+      "browser_navigate_back",
+      "browser_network_requests",
+      "browser_network_request",
+      "browser_run_code_unsafe",
+      "browser_take_screenshot",
+      "browser_snapshot",
+      "browser_click",
+      "browser_drag",
+      "browser_hover",
+      "browser_select_option",
+      "browser_tabs",
+      "browser_wait_for"
+    ],
+    "server": {
+      "name": "Playwright",
+      "version": "1.66.0-alpha-2026-11-18"
+    }
+  },
+  {
+    "package": "@modelcontextprotocol/server-memory",
+    "version": "2.2.2",
+    "platform": "macOS arm64",
+    "checkedAt": "2026-11-29",
+    "protocol": "passed",
+    "toolCount": 9,
+    "toolNames": [
+      "create_entities",
+      "create_relations",
+      "add_observations",
+      "delete_entities",
+      "delete_observations",
+      "delete_relations",
+      "read_graph",
+      "search_nodes",
+      "open_nodes"
+    ],
+    "server": {
+      "name": "memory-server",
+      "version": "2.2.2"
+    },
+    "smokeTool": "read_graph",
+    "smoke": "passed"
+  },
+  {
+    "package": "@modelcontextprotocol/server-sequential-thinking",
+    "version": "2.2.0",
+    "platform": "macOS arm64",
+    "checkedAt": "2026-11-29",
+    "protocol": "passed",
+    "toolCount": 1,
+    "toolNames": [
+      "sequentialthinking"
+    ],
+    "server": {
+      "name": "sequential-thinking-server",
+      "version": "2.2.0"
+    },
+    "smokeTool": "sequentialthinking",
+    "smoke": "passed"
+  },
+  {
+    "package": "@modelcontextprotocol/server-filesystem",
+    "version": "2.4.1",
+    "platform": "macOS arm64",
+    "checkedAt": "2026-11-29",
+    "protocol": "passed",
+    "toolCount": 16,
+    "toolNames": [
+      "read_file",
+      "read_text_file",
+      "read_media_file",
+      "read_multiple_files",
+      "write_file",
+      "append_file",
+      "edit_file",
+      "create_directory",
+      "list_directory",
+      "list_directory_with_sizes",
+      "directory_tree",
+      "move_file",
+      "copy_file",
+      "search_files",
+      "get_file_info",
+      "list_allowed_directories"
+    ],
+    "server": {
+      "name": "secure-filesystem-server",
+      "version": "2.4.1"
+    },
+    "smokeTool": "read_text_file",
+    "smoke": "passed",
+    "fixtureMatched": true
+  },
+  {
     "package": "@upstash/context7-mcp",
     "version": "4.9.1",
     "platform": "macOS arm64",
