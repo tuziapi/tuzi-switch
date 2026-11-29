@@ -1,3 +1,7 @@
+import {
+  Marketplace,
+  MarketplaceTabs,
+} from "@/components/marketplace/Marketplace";
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Server } from "lucide-react";
@@ -38,6 +42,7 @@ const UnifiedMcpPanel = React.forwardRef<
   UnifiedMcpPanelProps
 >(({ onOpenChange: _onOpenChange }, ref) => {
   const { t } = useTranslation();
+  const [showMarket, setShowMarket] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -98,11 +103,13 @@ const UnifiedMcpPanel = React.forwardRef<
   };
 
   const handleAdd = () => {
+    setShowMarket(false);
     setEditingId(null);
     setIsFormOpen(true);
   };
 
   const handleImport = async () => {
+    setShowMarket(false);
     if (importMutation.isPending) return;
     setImportError(null);
     try {
@@ -152,8 +159,17 @@ const UnifiedMcpPanel = React.forwardRef<
     setEditingId(null);
   };
 
+  if (showMarket)
+    return (
+      <div className="px-6 flex flex-col flex-1 min-h-0 overflow-hidden">
+        <MarketplaceTabs kind="mcp" active onChange={setShowMarket} />
+        <Marketplace kind="mcp" />
+      </div>
+    );
+
   return (
     <div className="px-6 flex flex-col flex-1 min-h-0 overflow-hidden">
+      <MarketplaceTabs kind="mcp" active={false} onChange={setShowMarket} />
       <AppCountBar
         totalLabel={t("mcp.serverCount", { count: serverEntries.length })}
         counts={enabledCounts}

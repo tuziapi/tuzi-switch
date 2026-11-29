@@ -1,0 +1,31 @@
+{
+  "task": "MARKET-QA-1129",
+  "testedHead": "2791bf75",
+  "scope": "local testing only; no production source changes",
+  "creative": {
+    "files": 214,
+    "passed": 3259,
+    "failed": 0
+  },
+  "nativeProtection": {
+    "passed": 27,
+    "ignoredNetworkCase": 1
+  },
+  "newFailureRecoveryProbe": {
+    "passed": 0,
+    "failed": 1,
+    "initialError": "Not a directory (os error 20)",
+    "sourceDirectoryLeft": true,
+    "retryAfterRepair": "Curated skill conflicts with existing files; import or resolve them in My Skills first"
+  },
+  "nativeWindow": {
+    "approximateSize": [
+      900,
+      600
+    ],
+    "marketplaceDetailControlsVisible": true,
+    "headerActionsRequireHorizontalScroll": true
+  },
+  "readyForRelease": false,
+  "published": false
+}

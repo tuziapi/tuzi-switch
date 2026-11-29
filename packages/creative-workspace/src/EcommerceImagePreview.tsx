@@ -1,0 +1,372 @@
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { ImagePlus, ScanEye, Sparkles, X } from "lucide-react";
+import type { EcommerceItem } from "./ecommerce-jobs";
+import { ecommerceImageBrief } from "./ecommerce-image-brief";
+
+const ImageViewer = lazy(() =>
+  import(
+    "../upstream/packages/drawnix/src/components/shared/media-preview/UnifiedMediaViewer"
+  ).then((module) => ({ default: module.UnifiedMediaViewer })),
+);
+
+class PreviewBoundary extends Component<
+  { children: ReactNode; onClose: () => void },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <div className="ec-viewer-loading" role="alert">
+        大图暂时无法打开，图片和任务已保留。
+        <button type="button" onClick={this.props.onClose}>
+          返回作品
+        </button>
+      </div>
+    ) : (
+      this.props.children
+    );
+  }
+}
+
+export const imageDirection = (label: string) =>
+  label.replace(/ · 方案 \d+$| \d+$/g, "");
+
+export type PreviewImage = {
+  id: string;
+  label: string;
+  url: string;
+  blob: Blob;
+};
+type Props = {
+  images: PreviewImage[];
+  originals: File[];
+  originalUrls: string[];
+  planned: Array<
+    Pick<EcommerceItem, "label"> & Partial<Pick<EcommerceItem, "status">>
+  >;
+  group: string;
+  onGroupChange: (group: string) => void;
+  activeIndex: number;
+  onSelect: (index: number) => void;
+  maxOriginals: number;
+  onUpload: () => void;
+  onRemove: (index: number) => void;
+  onInsert: (blob: Blob) => void;
+  onSave: (image: PreviewImage) => void;
+  busy: boolean;
+  status: string;
+};
+
+export function EcommerceImagePreview({
+  images,
+  originals,
+  originalUrls,
+  planned,
+  group,
+  onGroupChange,
+  activeIndex,
+  onSelect,
+  maxOriginals,
+  onUpload,
+  onRemove,
+  onInsert,
+  onSave,
+  busy,
+  status,
+}: Props) {
+  const [sourceIndex, setSourceIndex] = useState(0);
+  const [viewer, setViewer] = useState<{
+    images: PreviewImage[];
+    index: number;
+  } | null>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+  // A viewer owns its URLs. Background task completion can replace inline URLs
+  // without breaking an already open image, and closing releases every snapshot.
+  useEffect(
+    () => () => viewer?.images.forEach((item) => URL.revokeObjectURL(item.url)),
+    [viewer],
+  );
+  const closeViewer = () => {
+    setViewer(null);
+    returnFocus.current?.focus();
+  };
+  const openViewer = (items: PreviewImage[], index: number) => {
+    if (!items[index]) return;
+    returnFocus.current = document.activeElement as HTMLElement;
+    setViewer({
+      images: items.map((item) => ({
+        ...item,
+        url: URL.createObjectURL(item.blob),
+      })),
+      index,
+    });
+  };
+  const directions = [
+    ...new Set(planned.map((item) => imageDirection(item.label))),
+  ];
+  const currentGroup =
+    group === "all" || group === "original" || directions.includes(group)
+      ? group
+      : "all";
+  const originalImages = originals.map((file, index) => ({
+    id: `original-${index}`,
+    label: `商品原图 ${index + 1}`,
+    url: originalUrls[index],
+    blob: file,
+  }));
+  const filtered = images.filter(
+    (image) =>
+      currentGroup === "all" || imageDirection(image.label) === currentGroup,
+  );
+  const showingOriginal = currentGroup === "original";
+  const gallery = showingOriginal ? originalImages : filtered;
+  const galleryIndex = showingOriginal
+    ? Math.min(sourceIndex, Math.max(0, originals.length - 1))
+    : Math.max(
+        0,
+        filtered.findIndex((image) => image.id === images[activeIndex]?.id),
+      );
+  const current = gallery[galleryIndex];
+  const selectGallery = (index: number) => {
+    if (!gallery[index]) return;
+    if (showingOriginal) setSourceIndex(index);
+    else onSelect(images.findIndex((image) => image.id === gallery[index].id));
+  };
+  const selectGroup = (value: string) => {
+    onGroupChange(value);
+    setSourceIndex(0);
+    const index = images.findIndex(
+      (image) => value === "all" || imageDirection(image.label) === value,
+    );
+    if (index >= 0) onSelect(index);
+  };
+  const pending = planned.filter(
+    (item) =>
+      currentGroup === "all" || imageDirection(item.label) === currentGroup,
+  );
+  const failed = pending.some(
+    (item) => item.status === "failed" || item.status === "unknown",
+  );
+  const waiting = pending.some(
+    (item) => item.status === "running" || item.status === "pending",
+  );
+  return (
+    <>
+      <div className="ecommerce-template-row" aria-label="图片分类">
+        {[
+          {
+            id: "all",
+            label: "全部成果",
+            caption: `${images.length} / ${planned.length} 张已生成`,
+          },
+          {
+            id: "original",
+            label: "商品原图",
+            caption: originals.length
+              ? `${originals.length} 张上传素材`
+              : "尚未上传",
+          },
+          ...directions.map((direction) => ({
+            id: direction,
+            label: direction,
+            caption: `${images.filter((item) => imageDirection(item.label) === direction).length} / ${planned.filter((item) => imageDirection(item.label) === direction).length} 张已生成`,
+          })),
+        ].map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={currentGroup === item.id}
+            className={currentGroup === item.id ? "is-active" : ""}
+            onClick={() => selectGroup(item.id)}
+          >
+            {item.label}
+            <span>{item.caption}</span>
+          </button>
+        ))}
+      </div>
+      <div className="ecommerce-preview">
+        <div className="ecommerce-preview__strip">
+          {originalUrls.map((url, index) => (
+            <div className="ecommerce-preview__source" key={url}>
+              <button
+                type="button"
+                className="ecommerce-preview__source-open"
+                aria-label={`放大商品原图 ${index + 1}`}
+                onClick={() => openViewer(originalImages, index)}
+              >
+                <img src={url} alt={`上传素材 ${index + 1}`} />
+              </button>
+              <button
+                type="button"
+                aria-label="移除素材"
+                onClick={() => onRemove(index)}
+              >
+                <X size={13} />
+              </button>
+            </div>
+          ))}
+          {originals.length < maxOriginals && (
+            <button
+              type="button"
+              className={`ecommerce-preview__empty${originals.length ? " ecommerce-preview__empty--add" : ""}`}
+              onClick={onUpload}
+              aria-label={
+                originals.length ? "继续添加商品原图" : "从预览区上传商品原图"
+              }
+            >
+              <ImagePlus size={24} />
+              <span>{originals.length ? "添加商品原图" : "上传商品原图"}</span>
+              <small>
+                {originals.length
+                  ? `${originals.length}/${maxOriginals} 张`
+                  : `商品原图 · 最多 ${maxOriginals} 张`}
+              </small>
+            </button>
+          )}
+        </div>
+        <div className="ecommerce-preview__canvas">
+          {current ? (
+            <>
+              <div className="ec-preview-caption">
+                <strong>{current.label}</strong>
+                <span>点击图片查看大图与细节</span>
+              </div>
+              <button
+                type="button"
+                className="ecommerce-preview__media ec-preview-open"
+                aria-label={`放大预览：${current.label}`}
+                onClick={() => openViewer(gallery, galleryIndex)}
+              >
+                <img
+                  src={current.url}
+                  alt={showingOriginal ? "商品原图预览" : "生成结果"}
+                />
+                <span className="ec-preview-open__hint">
+                  <ScanEye size={16} />
+                  放大预览
+                </span>
+              </button>
+              <div className="ecommerce-result-nav">
+                <button
+                  type="button"
+                  disabled={galleryIndex === 0}
+                  onClick={() => selectGallery(galleryIndex - 1)}
+                >
+                  上一张
+                </button>
+                <span>
+                  {galleryIndex + 1} / {gallery.length}
+                </span>
+                <button
+                  type="button"
+                  disabled={galleryIndex === gallery.length - 1}
+                  onClick={() => selectGallery(galleryIndex + 1)}
+                >
+                  下一张
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openViewer(gallery, galleryIndex)}
+                >
+                  放大查看
+                </button>
+                {!showingOriginal && (
+                  <>
+                    <button type="button" onClick={() => onSave(current)}>
+                      保存当前图片
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onInsert(current.blob)}
+                    >
+                      插入画布
+                    </button>
+                  </>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="ec-preview-empty" role="status">
+              <Sparkles size={32} />
+              <strong>
+                {showingOriginal
+                  ? "还没有商品原图"
+                  : currentGroup === "all"
+                    ? "生成成果将在这里展示"
+                    : `「${currentGroup}」暂无成图`}
+              </strong>
+              <span>
+                {showingOriginal
+                  ? "上传后可在这里查看原图，点击图片即可放大。"
+                  : failed
+                    ? "此分类有未完成任务，可在下方任务列表查看原因并重试。"
+                    : waiting
+                      ? busy
+                        ? status
+                        : "此分类尚未生成完成，可在下方任务列表继续。"
+                      : "在左侧确认素材和生成计划，再点击生成；切换分类不会自动生成或计费。"}
+              </span>
+              {!showingOriginal && currentGroup !== "all" && (
+                <small>{ecommerceImageBrief(currentGroup).summary}</small>
+              )}
+              {showingOriginal && (
+                <button type="button" onClick={onUpload}>
+                  选择商品原图
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+      {viewer && (
+        <PreviewBoundary onClose={closeViewer}>
+          <Suspense
+            fallback={
+              <div className="ec-viewer-loading" role="status">
+                正在打开大图…
+                <button type="button" onClick={closeViewer}>
+                  取消
+                </button>
+              </div>
+            }
+          >
+            <ImageViewer
+              visible
+              items={viewer.images.map((item) => ({
+                id: item.id,
+                url: item.url,
+                title: item.label,
+                alt: item.label,
+                type: "image",
+              }))}
+              initialIndex={viewer.index}
+              onClose={closeViewer}
+              showThumbnails={viewer.images.length > 1}
+              videoAutoPlay={false}
+              onInsertToCanvas={(item) => {
+                const image = viewer.images.find(
+                  (image) => image.id === item.id,
+                );
+                if (image) {
+                  closeViewer();
+                  onInsert(image.blob);
+                }
+              }}
+            />
+          </Suspense>
+        </PreviewBoundary>
+      )}
+    </>
+  );
+}

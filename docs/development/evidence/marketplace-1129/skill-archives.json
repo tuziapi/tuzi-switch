@@ -1,0 +1,298 @@
+[
+  {
+    "id": "skill-anthropics-pptx",
+    "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "fileCount": 58,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-xlsx",
+    "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "fileCount": 53,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-docx",
+    "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "fileCount": 61,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-pdf",
+    "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "fileCount": 12,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-frontend-design",
+    "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "fileCount": 2,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-canvas-design",
+    "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "fileCount": 83,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-algorithmic-art",
+    "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "fileCount": 4,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-doc-coauthoring",
+    "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "fileCount": 1,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-internal-comms",
+    "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "fileCount": 6,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-theme-factory",
+    "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "fileCount": 13,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-webapp-testing",
+    "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "fileCount": 6,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-mcp-builder",
+    "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "fileCount": 11,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-skill-creator",
+    "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "fileCount": 18,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-slack-gif-creator",
+    "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "fileCount": 7,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-sector-overview",
+    "revision": "3e32c2287dcb637c184c01cc0ad82d6af7e9bb0f",
+    "fileCount": 1,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-earnings-analysis",
+    "revision": "3e32c2287dcb637c184c01cc0ad82d6af7e9bb0f",
+    "fileCount": 4,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-dd-checklist",
+    "revision": "3e32c2287dcb637c184c01cc0ad82d6af7e9bb0f",
+    "fileCount": 1,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-anthropics-unit-economics",
+    "revision": "3e32c2287dcb637c184c01cc0ad82d6af7e9bb0f",
+    "fileCount": 1,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-remotion-dev-remotion-best-practices",
+    "revision": "a3f4098a2afd0e13f6a6f8c8760e275f75457ea9",
+    "fileCount": 133,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-vercel-labs-react-best-practices",
+    "revision": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+    "fileCount": 76,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-vercel-labs-composition-patterns",
+    "revision": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+    "fileCount": 14,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-vercel-labs-web-design-guidelines",
+    "revision": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+    "fileCount": 2,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-vercel-labs-react-native-skills",
+    "revision": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+    "fileCount": 42,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-coreyhaines31-copywriting",
+    "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+    "fileCount": 5,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-coreyhaines31-copy-editing",
+    "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+    "fileCount": 5,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-coreyhaines31-seo-audit",
+    "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+    "fileCount": 9,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-coreyhaines31-content-strategy",
+    "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+    "fileCount": 4,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-coreyhaines31-ad-creative",
+    "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+    "fileCount": 14,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-coreyhaines31-pricing",
+    "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+    "fileCount": 6,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-coreyhaines31-customer-research",
+    "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+    "fileCount": 4,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-coreyhaines31-competitor-profiling",
+    "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+    "fileCount": 4,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-coreyhaines31-marketing-plan",
+    "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+    "fileCount": 16,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-coreyhaines31-social",
+    "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+    "fileCount": 13,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-coreyhaines31-emails",
+    "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+    "fileCount": 5,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-coreyhaines31-cro",
+    "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+    "fileCount": 4,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-coreyhaines31-product-marketing",
+    "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+    "fileCount": 3,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  },
+  {
+    "id": "skill-coreyhaines31-marketing-psychology",
+    "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+    "fileCount": 2,
+    "missingRelativeLinks": [],
+    "outsideDirectoryLinks": [],
+    "skillMdMatched": true
+  }
+]

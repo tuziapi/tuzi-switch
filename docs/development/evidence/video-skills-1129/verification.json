@@ -1,0 +1,25 @@
+{
+  "checkedAt": "2026-11-29",
+  "platform": "macOS arm64",
+  "frontendFocusedPassed": 25,
+  "nativeTestsPassed": 4,
+  "installedVideoSkills": [
+    "skill-anthropics-slack-gif-creator",
+    "skill-remotion-dev-remotion-best-practices",
+    "skill-heygen-com-hyperframes",
+    "skill-fal-ai-community-fal-script-writer",
+    "skill-fal-ai-community-fal-shot-craft",
+    "skill-fal-ai-community-fal-video-generation",
+    "skill-fal-ai-community-video-compositing",
+    "skill-liangdabiao-sketch-story-remotion",
+    "skill-liangdabiao-paper-cutout-remotion",
+    "skill-liangdabiao-talking-head-remotion"
+  ],
+  "typecheck": "passed",
+  "viteBuild": "passed",
+  "hyperframesCliVersion": "0.9.104",
+  "hyperframesCliLaunch": "passed",
+  "fullVideoWorkflowsVerified": false,
+  "paidCalls": 0,
+  "published": false
+}

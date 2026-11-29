@@ -1,0 +1,27 @@
+{
+  "source": "5b20f2dfcd4f66d62851f1a82ba91b092d0f57fd",
+  "runId": 46235845557,
+  "platform": "macos-arm64",
+  "version": "1.6.7-beta.1",
+  "dmgSha256": "4f5caf041184668d5fa591e796cf96647271475b1eb9f656b8a5a95301b1941e",
+  "checks": {
+    "artifactDigest": "passed",
+    "installerDigest": "passed",
+    "isolatedApplicationIdentity": "passed",
+    "deepStrictSignature": "passed",
+    "packagedNode24_22_3": "passed",
+    "nativeLaunch": "passed",
+    "existingTwoTestProjects": "passed",
+    "emptyCategoryState": "passed",
+    "originalImageViewer": "passed",
+    "zoom73To98": "passed",
+    "pan": "passed",
+    "escapeRestoresCategory": "passed",
+    "mcpMarketplace8Entries": "passed",
+    "skillsMarketplace45EntriesAndVideoFilter": "passed",
+    "promptMarketplace42Entries": "passed",
+    "coldRestart": "passed"
+  },
+  "initialLaunchObservation": "An old 1.6.6 preview process occupied the single-instance identity; quit the old test app normally and launched exact new cloud binary. Official app was not touched.",
+  "scope": "UI and packaged runtime using a synthetic original image. No generation or paid model calls. Unsubmitted upload draft is not persistent by existing design; generated result persistence was tested in the same-source native acceptance build."
+}

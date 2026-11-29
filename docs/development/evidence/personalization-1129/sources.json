@@ -1,0 +1,58 @@
+[
+  {
+    "id": "openai",
+    "url": "https://help.openai.com/en/articles/8096356-chatgpt-custom-instructions",
+    "checkedAt": "2026-11-29",
+    "status": 200,
+    "bytes": 63090,
+    "sha256": "ae52205b76a6f464a307d67b452d710ce9349bcfd824e6d11622bf02953fc351"
+  },
+  {
+    "id": "nivi",
+    "url": "https://twitter.com/nivi/status/1683621899254001665",
+    "checkedAt": "2026-11-29",
+    "status": 200,
+    "bytes": 137454,
+    "sha256": "73fc8fff7b3b61d09e22f5108a4914c2676105802e97246bbbc2974109ab3d96"
+  },
+  {
+    "id": "matt-shumer",
+    "url": "https://twitter.com/mattshumer_/status/1700169043406123294",
+    "checkedAt": "2026-11-29",
+    "status": 200,
+    "bytes": 142838,
+    "sha256": "01ba193e7c2738be25ff3889dcb16c1f03166946810886a56638966bd0ab84c3"
+  },
+  {
+    "id": "simon-willison",
+    "url": "https://simonwillison.net/guides/agentic-engineering-patterns/prompts/",
+    "checkedAt": "2026-11-29",
+    "status": 200,
+    "bytes": 20715,
+    "sha256": "d689d80d5381eac19d5f5a91b218d9c6785a98638fe8658b1c0f5db55a20da00"
+  },
+  {
+    "id": "david-shapiro",
+    "url": "https://raw.githubusercontent.com/daveshap/ChatGPT_Custom_Instructions/main/README.md",
+    "checkedAt": "2026-11-29",
+    "status": 200,
+    "bytes": 770,
+    "sha256": "aeff2b3fdd89dd283dc2b9b440c3f35729cd56ee1acb2a8c5783dce5e216c9e7"
+  },
+  {
+    "id": "fabric",
+    "url": "https://raw.githubusercontent.com/danielmiessler/fabric/main/data/patterns/analyze_claims/system.md",
+    "checkedAt": "2026-11-29",
+    "status": 200,
+    "bytes": 2765,
+    "sha256": "5650bdfcad97f1404cac5515a268a98d801199655225aaf6994b0b5d2f1d093c"
+  },
+  {
+    "id": "autoexpert-license",
+    "url": "https://raw.githubusercontent.com/spdustin/ChatGPT-AutoExpert/main/README.md",
+    "checkedAt": "2026-11-29",
+    "status": 200,
+    "bytes": 6918,
+    "sha256": "6780eaf52c92cbaee4654bfece37a4c9adc7fd5ad87eba88a4c9810d0a222dfc"
+  }
+]

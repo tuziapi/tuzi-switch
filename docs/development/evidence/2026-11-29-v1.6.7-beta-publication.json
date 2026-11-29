@@ -1,0 +1,58 @@
+{
+  "tag": "opentu-preview-v1.6.7-beta.1",
+  "releaseId": 462205674,
+  "publishedAt": "2026-11-29T08:41:00Z",
+  "source": "5b20f2dfcd4f66d62851f1a82ba91b092d0f57fd",
+  "runId": 46235845557,
+  "publicationRun": 46243699421,
+  "files": [
+    {
+      "file": "OpenTu-Preview-1.6.7-beta.1-linux-arm64.deb",
+      "bytes": 104658322,
+      "sha256": "0cf78171d50389821c6573caf96ebee8c7b0932878427fea640c792cf7203bfb",
+      "assetId": 807700760
+    },
+    {
+      "file": "OpenTu-Preview-1.6.7-beta.1-linux-x64.deb",
+      "bytes": 105562182,
+      "sha256": "55134510caaa595f932b7a320c9aea1ddfd3176aaa79252783d709a0641be395",
+      "assetId": 807700914
+    },
+    {
+      "file": "OpenTu-Preview-1.6.7-beta.1-macos-arm64.dmg",
+      "bytes": 93981860,
+      "sha256": "4f5caf041184668d5fa591e796cf96647271475b1eb9f656b8a5a95301b1941e",
+      "assetId": 807701088
+    },
+    {
+      "file": "OpenTu-Preview-1.6.7-beta.1-macos-x64.dmg",
+      "bytes": 98378392,
+      "sha256": "f71718a94014c87bee609e703ac9c634309fe5799c49bcd05d44d881808dda70",
+      "assetId": 807701228
+    },
+    {
+      "file": "OpenTu-Preview-1.6.7-beta.1-windows-x64.exe",
+      "bytes": 71989474,
+      "sha256": "801b62150708baafa5153cfb25e77bdaba2f0573e6eac0ea4e147e961074fd31",
+      "assetId": 807701402
+    },
+    {
+      "file": "SHA256SUMS",
+      "bytes": 768,
+      "sha256": "dc36c7f452e1e9b71ded07884b9e795bf133dc6a6270b77b5fbefb07a583af68",
+      "assetId": 807701527
+    },
+    {
+      "file": "build-manifest.json",
+      "bytes": 4475,
+      "sha256": "83e18b28e104f1498ef54d25ce53c9097a42ddd498493617770f81eeecb7003a",
+      "assetId": 807701578
+    },
+    {
+      "file": "opentu-preview-source-5b20f2dfcd4f66d62851f1a82ba91b092d0f57fd.tar.gz",
+      "bytes": 35025902,
+      "sha256": "bc1f90293853c92c070ed1a60ea145ab76a58705c67d81850e3485ea9cf71b8d",
+      "assetId": 807701638
+    }
+  ]
+}

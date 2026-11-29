@@ -10,6 +10,9 @@ import type { AppId } from "./types";
 import type { NativeTool } from "./nativeTools";
 
 export const mcpApi = {
+  async nodeVersion(): Promise<string> {
+    return await invoke("marketplace_node_version");
+  },
   async getStatus(): Promise<McpStatus> {
     return await invoke("get_claude_mcp_status");
   },

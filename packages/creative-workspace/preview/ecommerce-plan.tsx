@@ -36,6 +36,7 @@ function Preview() {
         fontFamily: "system-ui, sans-serif",
       }}
     >
+      <div id="creative-portals" />
       <div
         style={{
           padding: "9px 22px",

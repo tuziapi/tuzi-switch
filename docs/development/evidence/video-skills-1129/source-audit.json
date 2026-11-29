@@ -1,0 +1,92 @@
+[
+  {
+    "id": "skill-remotion-dev-remotion-best-practices",
+    "repo": "remotion-dev/skills",
+    "revision": "a3f4098a2afd0e13f6a6f8c8760e275f75457ea9",
+    "directory": "skills/remotion-best-practices",
+    "sha256": "b65ec262485151a7d105dd73e4ecea9e27e058c2d2d97be0f68531fbda75cb29",
+    "fileCount": 133,
+    "missingRelativeLinks": [],
+    "outsideRelativeLinks": []
+  },
+  {
+    "id": "skill-heygen-com-hyperframes",
+    "repo": "heygen-com/hyperframes",
+    "revision": "09f8f06277172107ca400c21bf4c5128fed81397",
+    "directory": "skills/hyperframes",
+    "sha256": "6c67ce2bea9d0078b80aeebbf9fdf10f261b541d4e18d04eef9622db81aa9c8e",
+    "fileCount": 87,
+    "missingRelativeLinks": [],
+    "outsideRelativeLinks": []
+  },
+  {
+    "id": "skill-fal-ai-community-fal-script-writer",
+    "repo": "fal-ai-community/skills",
+    "revision": "ca79376d624d244e601f9182fa80b5bf66efec9c",
+    "directory": "skills/fal-script-writer",
+    "sha256": "4106935729914c38c21b235badc62b6363162218f1cef562329c7dadbf94a02d",
+    "fileCount": 2,
+    "missingRelativeLinks": [],
+    "outsideRelativeLinks": []
+  },
+  {
+    "id": "skill-fal-ai-community-fal-shot-craft",
+    "repo": "fal-ai-community/skills",
+    "revision": "ca79376d624d244e601f9182fa80b5bf66efec9c",
+    "directory": "skills/fal-shot-craft",
+    "sha256": "79bb1c67c4d5149dd95f3b1a86ab3bcdaa0d80890bea939fa08fab3c7b7ea3ff",
+    "fileCount": 2,
+    "missingRelativeLinks": [],
+    "outsideRelativeLinks": []
+  },
+  {
+    "id": "skill-fal-ai-community-fal-video-generation",
+    "repo": "fal-ai-community/skills",
+    "revision": "ca79376d624d244e601f9182fa80b5bf66efec9c",
+    "directory": "skills/fal-video-generation",
+    "sha256": "7dfdad1952b2c25c3fa295fb5ec80f674aa8da4e7b5061f3b1ea0a10e26c3a53",
+    "fileCount": 2,
+    "missingRelativeLinks": [],
+    "outsideRelativeLinks": []
+  },
+  {
+    "id": "skill-fal-ai-community-video-compositing",
+    "repo": "fal-ai-community/skills",
+    "revision": "ca79376d624d244e601f9182fa80b5bf66efec9c",
+    "directory": "skills/video-compositing",
+    "sha256": "49e543d1c1e2ec771d6ecea1b5f8d5fc39a68f07264a5a14090274782438a71e",
+    "fileCount": 2,
+    "missingRelativeLinks": [],
+    "outsideRelativeLinks": []
+  },
+  {
+    "id": "skill-liangdabiao-sketch-story-remotion",
+    "repo": "liangdabiao/video-skills-toolkit",
+    "revision": "aa6b0478ed356c06572d6b2e7ccae705f252b291",
+    "directory": "skills/sketch-story-remotion",
+    "sha256": "90c4faa3bca689a86ce272263087df0a2bdaf76db246af25e120c69d563a9b39",
+    "fileCount": 13,
+    "missingRelativeLinks": [],
+    "outsideRelativeLinks": []
+  },
+  {
+    "id": "skill-liangdabiao-paper-cutout-remotion",
+    "repo": "liangdabiao/video-skills-toolkit",
+    "revision": "aa6b0478ed356c06572d6b2e7ccae705f252b291",
+    "directory": "skills/paper-cutout-remotion",
+    "sha256": "1b1fd20facdd8cf39ef31638a8048d0711bc8c2f4cd5c7c98960ce4458e5971c",
+    "fileCount": 19,
+    "missingRelativeLinks": [],
+    "outsideRelativeLinks": []
+  },
+  {
+    "id": "skill-liangdabiao-talking-head-remotion",
+    "repo": "liangdabiao/video-skills-toolkit",
+    "revision": "aa6b0478ed356c06572d6b2e7ccae705f252b291",
+    "directory": "skills/talking-head-remotion",
+    "sha256": "800d078a9bd4cb20bd969fbf4cd85e0c3b89c7d0d5e0fd389aaf49a186869d00",
+    "fileCount": 57,
+    "missingRelativeLinks": [],
+    "outsideRelativeLinks": []
+  }
+]

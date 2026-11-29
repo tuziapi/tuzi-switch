@@ -51,6 +51,25 @@ impl PromptService {
         _id: &str,
         prompt: Prompt,
     ) -> Result<(), AppError> {
+        // Marketplace templates are stored snippets, never live tool instructions.
+        // The reserved ID travels through existing SQLite/export/restore paths.
+        if prompt.id.starts_with("market-template:") {
+            if prompt.enabled {
+                return Err(AppError::InvalidInput(
+                    "普通模板不能启用为工具规则".to_string(),
+                ));
+            }
+            return state.db.save_prompt(app.as_str(), &prompt);
+        }
+        // Saving/editing an inactive marketplace rule draft must not clear an
+        // unmanaged live file when the database has no enabled prompt yet.
+        // Explicit enable and disable of an active rule keep existing semantics.
+        if prompt.id.starts_with("market-rule:") && !prompt.enabled {
+            let previous = state.db.get_prompts(app.as_str())?;
+            if !previous.get(&prompt.id).is_some_and(|p| p.enabled) {
+                return state.db.save_prompt(app.as_str(), &prompt);
+            }
+        }
         // 检查是否为已启用的提示词
         let is_enabled = prompt.enabled;
 
@@ -90,6 +109,11 @@ impl PromptService {
     }
 
     pub fn enable_prompt(state: &AppState, app: AppType, id: &str) -> Result<(), AppError> {
+        if id.starts_with("market-template:") {
+            return Err(AppError::InvalidInput(
+                "普通模板不能启用为工具规则".to_string(),
+            ));
+        }
         // 回填当前 live 文件内容到已启用的提示词，或创建备份
         let target_path = prompt_file_path(&app)?;
         if target_path.exists() {

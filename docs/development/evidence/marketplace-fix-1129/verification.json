@@ -1,0 +1,23 @@
+{
+  "task": "MARKET-FIX-1129",
+  "base": "49d60458",
+  "branch": "codex/fix-image-delivery-v1.6.6",
+  "host_full": 1008,
+  "marketplace_after_added_test": 29,
+  "native_existing": 27,
+  "native_new_unit": 3,
+  "native_network_recovery": 1,
+  "typecheck": "passed",
+  "build": "full local acceptance passed",
+  "codesign": "deep strict passed; ad hoc; not notarized",
+  "binary_sha256": "995fa90774b5cec92eb3943a7cc95d63c0f87dcd8dbb74ae73423f33a47b63aa",
+  "artifact": "/Users/sdy09/Documents/tuzi-switch-artifacts/marketplace-repair-20261129/Tuzi Assistant Test.app",
+  "native_ui": [
+    "900x600 MCP actions visible",
+    "900x600 MCP detail and prior alias preserved",
+    "900x600 Skills all four header actions visible",
+    "1200x800 MCP/Skills tabs return to header",
+    "synthetic old MCP and rule files preserved"
+  ],
+  "published": false
+}

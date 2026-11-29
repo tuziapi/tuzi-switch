@@ -1730,6 +1730,7 @@ function App() {
                       )}
                   </div>
                 )}
+              <div id="marketplace-header-tabs" className="shrink-0 empty:hidden" />
               <div className="workspace-header-actions flex min-w-0 overflow-x-auto items-center py-1 pr-2">
                 <div
                   className="flex shrink-0 items-center gap-1.5 ml-auto"

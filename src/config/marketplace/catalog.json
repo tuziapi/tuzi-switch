@@ -1,0 +1,1366 @@
+[
+  {
+    "id": "skill-anthropics-pptx",
+    "kind": "skill",
+    "name": "PPT 生成与编辑",
+    "originalName": "pptx",
+    "description": "制作演示文稿、读取现有幻灯片、调整版式并检查输出。",
+    "categories": ["slides", "office"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/pptx/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要编程助手运行本地脚本；可能需 Python、Node.js、相关库和字体。",
+      "文件生成与预览需按技能文档安装依赖；部分转换/重算需 LibreOffice。",
+      "文档技能使用来源内专门许可，安装前可查看原文。"
+    ],
+    "example": "使用 pptx，根据我提供的资料完成PPT 生成与编辑，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/skills",
+      "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "directory": "skills/pptx",
+      "sha256": "598c981d93f2173b251f86a4bc94e9fb4e4f5ddaa314ba2dd4eca24b7a07808e"
+    }
+  },
+  {
+    "id": "skill-anthropics-xlsx",
+    "kind": "skill",
+    "name": "Excel 分析与报表",
+    "originalName": "xlsx",
+    "description": "创建表格、整理数据、编写公式并检查计算结果。",
+    "categories": ["office", "finance"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/xlsx/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要编程助手运行本地脚本；可能需 Python、Node.js、相关库和字体。",
+      "文件生成与预览需按技能文档安装依赖；部分转换/重算需 LibreOffice。",
+      "文档技能使用来源内专门许可，安装前可查看原文。"
+    ],
+    "example": "使用 xlsx，根据我提供的资料完成Excel 分析与报表，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/skills",
+      "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "directory": "skills/xlsx",
+      "sha256": "f32b1c2b5d5d31e02964df110d6489613d9345f86830c118cfe24159d8448ce6"
+    }
+  },
+  {
+    "id": "skill-anthropics-docx",
+    "kind": "skill",
+    "name": "Word 文档制作",
+    "originalName": "docx",
+    "description": "生成、编辑与审阅 Word 文档。",
+    "categories": ["office"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/docx/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要编程助手运行本地脚本；可能需 Python、Node.js、相关库和字体。",
+      "文件生成与预览需按技能文档安装依赖；部分转换/重算需 LibreOffice。",
+      "文档技能使用来源内专门许可，安装前可查看原文。"
+    ],
+    "example": "使用 docx，根据我提供的资料完成Word 文档制作，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/skills",
+      "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "directory": "skills/docx",
+      "sha256": "895d5aa6c4cd98e4aed4c995d846f056f3549086e79bcd6617afea6014f82288"
+    }
+  },
+  {
+    "id": "skill-anthropics-pdf",
+    "kind": "skill",
+    "name": "PDF 处理",
+    "originalName": "pdf",
+    "description": "提取文本与表格，合并、拆分和填写 PDF。",
+    "categories": ["office", "research"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/pdf/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要编程助手运行本地脚本；可能需 Python、Node.js、相关库和字体。",
+      "文件生成与预览需按技能文档安装依赖；部分转换/重算需 LibreOffice。",
+      "文档技能使用来源内专门许可，安装前可查看原文。"
+    ],
+    "example": "使用 pdf，根据我提供的资料完成PDF 处理，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/skills",
+      "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "directory": "skills/pdf",
+      "sha256": "d1c7caf5f35eb7d37877dd7fc33a095037be2b34fb5d2f7f4d43bde3165bb4ee"
+    }
+  },
+  {
+    "id": "skill-anthropics-frontend-design",
+    "kind": "skill",
+    "name": "前端界面设计",
+    "originalName": "frontend-design",
+    "description": "把页面需求变成可实现的界面与组件。",
+    "categories": ["design", "development"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/frontend-design/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要编程助手运行本地脚本；可能需 Python、Node.js、相关库和字体。"
+    ],
+    "example": "使用 frontend-design，根据我提供的资料完成前端界面设计，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/skills",
+      "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "directory": "skills/frontend-design",
+      "sha256": "d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3"
+    }
+  },
+  {
+    "id": "skill-anthropics-canvas-design",
+    "kind": "skill",
+    "name": "海报与视觉设计",
+    "originalName": "canvas-design",
+    "description": "制作静态海报、品牌画面和视觉设计。",
+    "categories": ["design", "ecommerce"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/canvas-design/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要编程助手运行本地脚本；可能需 Python、Node.js、相关库和字体。"
+    ],
+    "example": "使用 canvas-design，根据我提供的资料完成海报与视觉设计，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/skills",
+      "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "directory": "skills/canvas-design",
+      "sha256": "a1f288079624402f30682753c1d43920b6664785698d21d3e7aa197450a6448b"
+    }
+  },
+  {
+    "id": "skill-anthropics-algorithmic-art",
+    "kind": "skill",
+    "name": "生成式艺术",
+    "originalName": "algorithmic-art",
+    "description": "用代码构建可调整的图形与艺术作品。",
+    "categories": ["design"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/algorithmic-art/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要编程助手运行本地脚本；可能需 Python、Node.js、相关库和字体。"
+    ],
+    "example": "使用 algorithmic-art，根据我提供的资料完成生成式艺术，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/skills",
+      "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "directory": "skills/algorithmic-art",
+      "sha256": "3bc4092c09804853186524c826bc0621b940bb6122c05b84496dff95388e6eef"
+    }
+  },
+  {
+    "id": "skill-anthropics-doc-coauthoring",
+    "kind": "skill",
+    "name": "文档协作写作",
+    "originalName": "doc-coauthoring",
+    "description": "梳理背景、迭代结构、检查读者是否能理解。",
+    "categories": ["office", "research"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/doc-coauthoring/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要编程助手运行本地脚本；可能需 Python、Node.js、相关库和字体。"
+    ],
+    "example": "使用 doc-coauthoring，根据我提供的资料完成文档协作写作，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/skills",
+      "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "directory": "skills/doc-coauthoring",
+      "sha256": "2e47d78846faeea4a56e9809c52700087a15a2155a3f293a3efbaded81398ef4"
+    }
+  },
+  {
+    "id": "skill-anthropics-internal-comms",
+    "kind": "skill",
+    "name": "工作沟通与周报",
+    "originalName": "internal-comms",
+    "description": "组织周报、进展同步和内部公告。",
+    "categories": ["office"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/internal-comms/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要编程助手运行本地脚本；可能需 Python、Node.js、相关库和字体。"
+    ],
+    "example": "使用 internal-comms，根据我提供的资料完成工作沟通与周报，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/skills",
+      "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "directory": "skills/internal-comms",
+      "sha256": "067b7587a344a928fc6534ef66b1bcd591fc7c26d207ea7ca3334aeb678d6475"
+    }
+  },
+  {
+    "id": "skill-anthropics-theme-factory",
+    "kind": "skill",
+    "name": "演示与文档主题",
+    "originalName": "theme-factory",
+    "description": "为演示、报告等选择一致的颜色与字体主题。",
+    "categories": ["slides", "design"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/theme-factory/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要编程助手运行本地脚本；可能需 Python、Node.js、相关库和字体。"
+    ],
+    "example": "使用 theme-factory，根据我提供的资料完成演示与文档主题，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/skills",
+      "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "directory": "skills/theme-factory",
+      "sha256": "c35893e221e28895c52143cc11bf30e41a44817796b39d4b15727dadc9796552"
+    }
+  },
+  {
+    "id": "skill-anthropics-webapp-testing",
+    "kind": "skill",
+    "name": "网页应用测试",
+    "originalName": "webapp-testing",
+    "description": "使用浏览器验证网页行为并定位问题。",
+    "categories": ["development", "automation"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/webapp-testing/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要编程助手运行本地脚本；可能需 Python、Node.js、相关库和字体。"
+    ],
+    "example": "使用 webapp-testing，根据我提供的资料完成网页应用测试，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/skills",
+      "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "directory": "skills/webapp-testing",
+      "sha256": "51b7349e77ec63b7744a6f63647e7566a0b4d2e301121cc10e8c2113af6556a2"
+    }
+  },
+  {
+    "id": "skill-anthropics-mcp-builder",
+    "kind": "skill",
+    "name": "MCP 服务开发",
+    "originalName": "mcp-builder",
+    "description": "设计工具接口、构建 MCP 服务并验证调用。",
+    "categories": ["development"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/mcp-builder/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要编程助手运行本地脚本；可能需 Python、Node.js、相关库和字体。"
+    ],
+    "example": "使用 mcp-builder，根据我提供的资料完成MCP 服务开发，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/skills",
+      "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "directory": "skills/mcp-builder",
+      "sha256": "b483b56d6673134497e45489c317f26ae0f1429c194db0297e43073e17e6748c"
+    }
+  },
+  {
+    "id": "skill-anthropics-skill-creator",
+    "kind": "skill",
+    "name": "技能编写与评估",
+    "originalName": "skill-creator",
+    "description": "创建、修改并评估可复用的技能。",
+    "categories": ["development", "automation"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/skill-creator/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要编程助手运行本地脚本；可能需 Python、Node.js、相关库和字体。"
+    ],
+    "example": "使用 skill-creator，根据我提供的资料完成技能编写与评估，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/skills",
+      "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "directory": "skills/skill-creator",
+      "sha256": "dcd4803e61e913e6fc27294184cd3a71f09f5e924ff20c8a9a20173e7b3c2bcf"
+    }
+  },
+  {
+    "id": "skill-anthropics-slack-gif-creator",
+    "kind": "skill",
+    "name": "动图制作",
+    "originalName": "slack-gif-creator",
+    "description": "制作适合分享的 GIF 动画。",
+    "categories": ["video", "design"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/slack-gif-creator/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要编程助手运行本地脚本；可能需 Python、Node.js、相关库和字体。"
+    ],
+    "example": "使用 slack-gif-creator，根据我提供的资料完成动图制作，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/skills",
+      "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+      "directory": "skills/slack-gif-creator",
+      "sha256": "2efca615ce55a3edd8fc05c779068a8085816617991987e446606403cd3abb22"
+    },
+    "video": {
+      "useCases": ["editing"],
+      "execution": "local"
+    }
+  },
+  {
+    "id": "skill-coreyhaines31-copywriting",
+    "kind": "skill",
+    "name": "商品与落地页文案",
+    "originalName": "copywriting",
+    "description": "围绕真实卖点、受众和转化目标撰写页面文案。",
+    "categories": ["ecommerce", "marketing"],
+    "author": "coreyhaines31",
+    "source": "https://github.com/coreyhaines31/marketingskills/blob/2bf95edb4ebd37198ab7fd18b99ba95c2145ec64/skills/copywriting/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "建议先提供产品营销背景；涉及网站分析需网页访问能力。",
+      "可离线整理已提供资料；外部平台、数据服务可能另需账户。"
+    ],
+    "example": "使用 copywriting，根据我提供的资料完成商品与落地页文案，先核对输入和交付格式。",
+    "skill": {
+      "repo": "coreyhaines31/marketingskills",
+      "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "directory": "skills/copywriting",
+      "sha256": "86dc0466493e8ac59ab17a8f28fd1403e2a322921ed2a8f96b2d0c442ad99d01"
+    }
+  },
+  {
+    "id": "skill-coreyhaines31-copy-editing",
+    "kind": "skill",
+    "name": "营销文案润色",
+    "originalName": "copy-editing",
+    "description": "保留事实与品牌表达，修正冗长和含糊用词。",
+    "categories": ["marketing"],
+    "author": "coreyhaines31",
+    "source": "https://github.com/coreyhaines31/marketingskills/blob/2bf95edb4ebd37198ab7fd18b99ba95c2145ec64/skills/copy-editing/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "建议先提供产品营销背景；涉及网站分析需网页访问能力。",
+      "可离线整理已提供资料；外部平台、数据服务可能另需账户。"
+    ],
+    "example": "使用 copy-editing，根据我提供的资料完成营销文案润色，先核对输入和交付格式。",
+    "skill": {
+      "repo": "coreyhaines31/marketingskills",
+      "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "directory": "skills/copy-editing",
+      "sha256": "ef6bf9e792edac9ff524576a7eea6980fd13e605e5561736b045136341cde63e"
+    }
+  },
+  {
+    "id": "skill-coreyhaines31-seo-audit",
+    "kind": "skill",
+    "name": "SEO 网站诊断",
+    "originalName": "seo-audit",
+    "description": "检查搜索可见性、页面结构与技术 SEO。",
+    "categories": ["ecommerce", "marketing"],
+    "author": "coreyhaines31",
+    "source": "https://github.com/coreyhaines31/marketingskills/blob/2bf95edb4ebd37198ab7fd18b99ba95c2145ec64/skills/seo-audit/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "建议先提供产品营销背景；涉及网站分析需网页访问能力。",
+      "可离线整理已提供资料；外部平台、数据服务可能另需账户。"
+    ],
+    "example": "使用 seo-audit，根据我提供的资料完成SEO 网站诊断，先核对输入和交付格式。",
+    "skill": {
+      "repo": "coreyhaines31/marketingskills",
+      "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "directory": "skills/seo-audit",
+      "sha256": "91bad6e5a85a8fef21c8d03876978e4e4e15c23a0785bb7471100d9f3a4beea8"
+    }
+  },
+  {
+    "id": "skill-coreyhaines31-content-strategy",
+    "kind": "skill",
+    "name": "内容选题与策略",
+    "originalName": "content-strategy",
+    "description": "制定内容主题、受众路径与发布优先级。",
+    "categories": ["marketing", "research"],
+    "author": "coreyhaines31",
+    "source": "https://github.com/coreyhaines31/marketingskills/blob/2bf95edb4ebd37198ab7fd18b99ba95c2145ec64/skills/content-strategy/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "建议先提供产品营销背景；涉及网站分析需网页访问能力。",
+      "可离线整理已提供资料；外部平台、数据服务可能另需账户。"
+    ],
+    "example": "使用 content-strategy，根据我提供的资料完成内容选题与策略，先核对输入和交付格式。",
+    "skill": {
+      "repo": "coreyhaines31/marketingskills",
+      "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "directory": "skills/content-strategy",
+      "sha256": "6bc1c8df711a6c9466e312dca9c99a895bd76989b7a52d0f39dca340db3bc5f5"
+    }
+  },
+  {
+    "id": "skill-coreyhaines31-ad-creative",
+    "kind": "skill",
+    "name": "广告创意策划",
+    "originalName": "ad-creative",
+    "description": "生成并比较广告切入点、标题和素材方案。",
+    "categories": ["ecommerce", "marketing"],
+    "author": "coreyhaines31",
+    "source": "https://github.com/coreyhaines31/marketingskills/blob/2bf95edb4ebd37198ab7fd18b99ba95c2145ec64/skills/ad-creative/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "建议先提供产品营销背景；涉及网站分析需网页访问能力。",
+      "可离线整理已提供资料；外部平台、数据服务可能另需账户。"
+    ],
+    "example": "使用 ad-creative，根据我提供的资料完成广告创意策划，先核对输入和交付格式。",
+    "skill": {
+      "repo": "coreyhaines31/marketingskills",
+      "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "directory": "skills/ad-creative",
+      "sha256": "3bbdaafe85e7be03eb8501919eafbc804dbf6052c1597d3afff7756c1d72667f"
+    }
+  },
+  {
+    "id": "skill-coreyhaines31-pricing",
+    "kind": "skill",
+    "name": "产品定价研究",
+    "originalName": "pricing",
+    "description": "分析价值定位、价格分层和测试方案。",
+    "categories": ["ecommerce", "marketing"],
+    "author": "coreyhaines31",
+    "source": "https://github.com/coreyhaines31/marketingskills/blob/2bf95edb4ebd37198ab7fd18b99ba95c2145ec64/skills/pricing/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "建议先提供产品营销背景；涉及网站分析需网页访问能力。",
+      "可离线整理已提供资料；外部平台、数据服务可能另需账户。"
+    ],
+    "example": "使用 pricing，根据我提供的资料完成产品定价研究，先核对输入和交付格式。",
+    "skill": {
+      "repo": "coreyhaines31/marketingskills",
+      "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "directory": "skills/pricing",
+      "sha256": "4f0a939631eca1b4bbee22bf6bc88b35ac06c33bfa8e4e837c8767a4bf6f5b54"
+    }
+  },
+  {
+    "id": "skill-coreyhaines31-customer-research",
+    "kind": "skill",
+    "name": "客户需求研究",
+    "originalName": "customer-research",
+    "description": "整理访谈、评价和需求证据。",
+    "categories": ["ecommerce", "research"],
+    "author": "coreyhaines31",
+    "source": "https://github.com/coreyhaines31/marketingskills/blob/2bf95edb4ebd37198ab7fd18b99ba95c2145ec64/skills/customer-research/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "建议先提供产品营销背景；涉及网站分析需网页访问能力。",
+      "可离线整理已提供资料；外部平台、数据服务可能另需账户。"
+    ],
+    "example": "使用 customer-research，根据我提供的资料完成客户需求研究，先核对输入和交付格式。",
+    "skill": {
+      "repo": "coreyhaines31/marketingskills",
+      "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "directory": "skills/customer-research",
+      "sha256": "b9f9c4bd9fe43e500258be5fac79e3b35a242914526e24dec812042267e40a06"
+    }
+  },
+  {
+    "id": "skill-coreyhaines31-competitor-profiling",
+    "kind": "skill",
+    "name": "竞品画像",
+    "originalName": "competitor-profiling",
+    "description": "基于可核验资料建立竞争对手画像。",
+    "categories": ["ecommerce", "research"],
+    "author": "coreyhaines31",
+    "source": "https://github.com/coreyhaines31/marketingskills/blob/2bf95edb4ebd37198ab7fd18b99ba95c2145ec64/skills/competitor-profiling/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "建议先提供产品营销背景；涉及网站分析需网页访问能力。",
+      "可离线整理已提供资料；外部平台、数据服务可能另需账户。"
+    ],
+    "example": "使用 competitor-profiling，根据我提供的资料完成竞品画像，先核对输入和交付格式。",
+    "skill": {
+      "repo": "coreyhaines31/marketingskills",
+      "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "directory": "skills/competitor-profiling",
+      "sha256": "ebe96d2a92094b6da24b7b1be489302dcd547f4aabf5b820778605cbb4ef741d"
+    }
+  },
+  {
+    "id": "skill-coreyhaines31-marketing-plan",
+    "kind": "skill",
+    "name": "营销计划",
+    "originalName": "marketing-plan",
+    "description": "把目标、渠道、预算和指标组织成执行计划。",
+    "categories": ["marketing"],
+    "author": "coreyhaines31",
+    "source": "https://github.com/coreyhaines31/marketingskills/blob/2bf95edb4ebd37198ab7fd18b99ba95c2145ec64/skills/marketing-plan/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "建议先提供产品营销背景；涉及网站分析需网页访问能力。",
+      "可离线整理已提供资料；外部平台、数据服务可能另需账户。"
+    ],
+    "example": "使用 marketing-plan，根据我提供的资料完成营销计划，先核对输入和交付格式。",
+    "skill": {
+      "repo": "coreyhaines31/marketingskills",
+      "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "directory": "skills/marketing-plan",
+      "sha256": "9f4b07b78d58ea5c5da23e91e05304047df60685485c16c28352c0fb99a80ac0"
+    }
+  },
+  {
+    "id": "skill-coreyhaines31-social",
+    "kind": "skill",
+    "name": "社交媒体内容",
+    "originalName": "social",
+    "description": "规划社媒选题、内容节奏与发布素材。",
+    "categories": ["marketing"],
+    "author": "coreyhaines31",
+    "source": "https://github.com/coreyhaines31/marketingskills/blob/2bf95edb4ebd37198ab7fd18b99ba95c2145ec64/skills/social/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "建议先提供产品营销背景；涉及网站分析需网页访问能力。",
+      "可离线整理已提供资料；外部平台、数据服务可能另需账户。"
+    ],
+    "example": "使用 social，根据我提供的资料完成社交媒体内容，先核对输入和交付格式。",
+    "skill": {
+      "repo": "coreyhaines31/marketingskills",
+      "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "directory": "skills/social",
+      "sha256": "d432139c55f101161116037978f3a4e73e83019788f5de62aea05308e849e991"
+    }
+  },
+  {
+    "id": "skill-coreyhaines31-emails",
+    "kind": "skill",
+    "name": "邮件营销策略",
+    "originalName": "emails",
+    "description": "设计邮件内容与触达序列；不自动发送。",
+    "categories": ["marketing", "ecommerce"],
+    "author": "coreyhaines31",
+    "source": "https://github.com/coreyhaines31/marketingskills/blob/2bf95edb4ebd37198ab7fd18b99ba95c2145ec64/skills/emails/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "建议先提供产品营销背景；涉及网站分析需网页访问能力。",
+      "可离线整理已提供资料；外部平台、数据服务可能另需账户。"
+    ],
+    "example": "使用 emails，根据我提供的资料完成邮件营销策略，先核对输入和交付格式。",
+    "skill": {
+      "repo": "coreyhaines31/marketingskills",
+      "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "directory": "skills/emails",
+      "sha256": "5687682141748000282747e85ef6501c0ad4c78731e138afc9b712ebb91ae750"
+    }
+  },
+  {
+    "id": "skill-coreyhaines31-cro",
+    "kind": "skill",
+    "name": "转化率诊断",
+    "originalName": "cro",
+    "description": "检查用户路径、页面摩擦和转化实验。",
+    "categories": ["ecommerce", "marketing"],
+    "author": "coreyhaines31",
+    "source": "https://github.com/coreyhaines31/marketingskills/blob/2bf95edb4ebd37198ab7fd18b99ba95c2145ec64/skills/cro/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "建议先提供产品营销背景；涉及网站分析需网页访问能力。",
+      "可离线整理已提供资料；外部平台、数据服务可能另需账户。"
+    ],
+    "example": "使用 cro，根据我提供的资料完成转化率诊断，先核对输入和交付格式。",
+    "skill": {
+      "repo": "coreyhaines31/marketingskills",
+      "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "directory": "skills/cro",
+      "sha256": "0f8588aba125de102498ca3bbaa0151c8ebffa0a7ad85c14d992ef16db02fb2d"
+    }
+  },
+  {
+    "id": "skill-coreyhaines31-product-marketing",
+    "kind": "skill",
+    "name": "产品营销背景",
+    "originalName": "product-marketing",
+    "description": "沉淀产品、受众、差异化与证据，供其他营销技能复用。",
+    "categories": ["marketing"],
+    "author": "coreyhaines31",
+    "source": "https://github.com/coreyhaines31/marketingskills/blob/2bf95edb4ebd37198ab7fd18b99ba95c2145ec64/skills/product-marketing/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "建议先提供产品营销背景；涉及网站分析需网页访问能力。",
+      "可离线整理已提供资料；外部平台、数据服务可能另需账户。"
+    ],
+    "example": "使用 product-marketing，根据我提供的资料完成产品营销背景，先核对输入和交付格式。",
+    "skill": {
+      "repo": "coreyhaines31/marketingskills",
+      "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "directory": "skills/product-marketing",
+      "sha256": "8dbccc22998b3cac194c3509fa93d119163b82c9b0a1ce573e6737e5a5ccf555"
+    }
+  },
+  {
+    "id": "skill-coreyhaines31-marketing-psychology",
+    "kind": "skill",
+    "name": "营销行为分析",
+    "originalName": "marketing-psychology",
+    "description": "将行为研究用于理解客户决策与页面表达。",
+    "categories": ["marketing"],
+    "author": "coreyhaines31",
+    "source": "https://github.com/coreyhaines31/marketingskills/blob/2bf95edb4ebd37198ab7fd18b99ba95c2145ec64/skills/marketing-psychology/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "建议先提供产品营销背景；涉及网站分析需网页访问能力。",
+      "可离线整理已提供资料；外部平台、数据服务可能另需账户。"
+    ],
+    "example": "使用 marketing-psychology，根据我提供的资料完成营销行为分析，先核对输入和交付格式。",
+    "skill": {
+      "repo": "coreyhaines31/marketingskills",
+      "revision": "2bf95edb4ebd37198ab7fd18b99ba95c2145ec64",
+      "directory": "skills/marketing-psychology",
+      "sha256": "755efd52954ecbbddc6fd0fe07cfa4999b63544bf716f2b5587a50c6f26228c0"
+    }
+  },
+  {
+    "id": "skill-vercel-labs-react-best-practices",
+    "kind": "skill",
+    "name": "React 性能优化",
+    "originalName": "react-best-practices",
+    "description": "检查 React / Next.js 性能与实现方式。",
+    "categories": ["development", "design"],
+    "author": "vercel-labs",
+    "source": "https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/react-best-practices/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": ["需要支持 Skills 的编程助手；按技能说明准备项目资料。"],
+    "example": "使用 react-best-practices，根据我提供的资料完成React 性能优化，先核对输入和交付格式。",
+    "skill": {
+      "repo": "vercel-labs/agent-skills",
+      "revision": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "directory": "skills/react-best-practices",
+      "sha256": "71ed7794962fa6e803ee83030517b5b93a9f70fbfeb431ec4535c5480a8d8355"
+    }
+  },
+  {
+    "id": "skill-vercel-labs-composition-patterns",
+    "kind": "skill",
+    "name": "React 组件架构",
+    "originalName": "composition-patterns",
+    "description": "设计可组合的组件接口。",
+    "categories": ["development", "design"],
+    "author": "vercel-labs",
+    "source": "https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/composition-patterns/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": ["需要支持 Skills 的编程助手；按技能说明准备项目资料。"],
+    "example": "使用 composition-patterns，根据我提供的资料完成React 组件架构，先核对输入和交付格式。",
+    "skill": {
+      "repo": "vercel-labs/agent-skills",
+      "revision": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "directory": "skills/composition-patterns",
+      "sha256": "e38e0eaa609316b10423a9a138ed95e35099accd3f735585295c8a8f165c28a3"
+    }
+  },
+  {
+    "id": "skill-vercel-labs-web-design-guidelines",
+    "kind": "skill",
+    "name": "网页设计审查",
+    "originalName": "web-design-guidelines",
+    "description": "检查页面可用性与设计规范。",
+    "categories": ["development", "design"],
+    "author": "vercel-labs",
+    "source": "https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/web-design-guidelines/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": ["需要支持 Skills 的编程助手；按技能说明准备项目资料。"],
+    "example": "使用 web-design-guidelines，根据我提供的资料完成网页设计审查，先核对输入和交付格式。",
+    "skill": {
+      "repo": "vercel-labs/agent-skills",
+      "revision": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "directory": "skills/web-design-guidelines",
+      "sha256": "360b1240acfffa95e76373db9f837a1f28aba8f6d4c361e3d588be0eaefaa070"
+    }
+  },
+  {
+    "id": "skill-vercel-labs-react-native-skills",
+    "kind": "skill",
+    "name": "React Native 开发",
+    "originalName": "react-native-skills",
+    "description": "移动端界面与性能实践。",
+    "categories": ["development", "design"],
+    "author": "vercel-labs",
+    "source": "https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/react-native-skills/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": ["需要支持 Skills 的编程助手；按技能说明准备项目资料。"],
+    "example": "使用 react-native-skills，根据我提供的资料完成React Native 开发，先核对输入和交付格式。",
+    "skill": {
+      "repo": "vercel-labs/agent-skills",
+      "revision": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "directory": "skills/react-native-skills",
+      "sha256": "4012750a5ccbe064ca04af3835d5d1b011979d2d09d9b6df1c8128fac58e0a66"
+    }
+  },
+  {
+    "id": "skill-remotion-dev-remotion-best-practices",
+    "kind": "skill",
+    "name": "Remotion 视频制作",
+    "originalName": "remotion-best-practices",
+    "description": "完整 Remotion 视频技能包，涵盖商品宣传、文章讲解、字幕、动画、剪辑与 MP4 导出。",
+    "categories": ["video", "ecommerce"],
+    "author": "remotion-dev",
+    "source": "https://github.com/remotion-dev/skills/blob/a3f4098a2afd0e13f6a6f8c8760e275f75457ea9/skills/remotion-best-practices/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要 Node.js、React / Remotion 项目和渲染浏览器。",
+      "这是程序化视频制作技能；不包含付费 AI 视频生成额度。",
+      "商业用途与渲染需遵守 Remotion 许可。",
+      "综合包已包含创建、字幕、预览、渲染等配套指南，无需重复安装专项技能。"
+    ],
+    "example": "使用 remotion-best-practices，把我提供的产品资料制作成 15 秒宣传视频：先给分镜，使用现有素材，预览后导出 MP4。",
+    "skill": {
+      "repo": "remotion-dev/skills",
+      "revision": "a3f4098a2afd0e13f6a6f8c8760e275f75457ea9",
+      "directory": "skills/remotion-best-practices",
+      "sha256": "b65ec262485151a7d105dd73e4ecea9e27e058c2d2d97be0f68531fbda75cb29"
+    },
+    "video": {
+      "useCases": ["product", "article", "editing"],
+      "execution": "local"
+    }
+  },
+  {
+    "id": "skill-anthropics-sector-overview",
+    "kind": "skill",
+    "name": "行业研究概览",
+    "originalName": "sector-overview",
+    "description": "按行业结构、驱动因素和风险组织研究。",
+    "categories": ["finance", "research"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/financial-services/blob/3e32c2287dcb637c184c01cc0ad82d6af7e9bb0f/plugins/vertical-plugins/equity-research/skills/sector-overview/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要用户提供可核验的财务资料；实时/付费数据库需另行接入。",
+      "依赖助手的搜索和文件处理能力；不提供交易执行或收益承诺。"
+    ],
+    "example": "使用 sector-overview，根据我提供的资料完成行业研究概览，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/financial-services",
+      "revision": "3e32c2287dcb637c184c01cc0ad82d6af7e9bb0f",
+      "directory": "plugins/vertical-plugins/equity-research/skills/sector-overview",
+      "sha256": "8d4b7b47c3fe1591bde0a4260b1ffbe489e7ddbe3eddd3dbeb046ce29f315608"
+    }
+  },
+  {
+    "id": "skill-anthropics-earnings-analysis",
+    "kind": "skill",
+    "name": "财报分析",
+    "originalName": "earnings-analysis",
+    "description": "对比财报、预期和管理层说明，分开事实与判断。",
+    "categories": ["finance", "research"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/financial-services/blob/3e32c2287dcb637c184c01cc0ad82d6af7e9bb0f/plugins/vertical-plugins/equity-research/skills/earnings-analysis/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要用户提供可核验的财务资料；实时/付费数据库需另行接入。",
+      "依赖助手的搜索和文件处理能力；不提供交易执行或收益承诺。"
+    ],
+    "example": "使用 earnings-analysis，根据我提供的资料完成财报分析，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/financial-services",
+      "revision": "3e32c2287dcb637c184c01cc0ad82d6af7e9bb0f",
+      "directory": "plugins/vertical-plugins/equity-research/skills/earnings-analysis",
+      "sha256": "4db857c27a53141b6ebc38ec9ee7f0020dec59cab084ae6753e53366d118c8ee"
+    }
+  },
+  {
+    "id": "skill-anthropics-dd-checklist",
+    "kind": "skill",
+    "name": "尽调问题清单",
+    "originalName": "dd-checklist",
+    "description": "按财务、经营和业务维度组织尽调资料需求。",
+    "categories": ["finance", "research"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/financial-services/blob/3e32c2287dcb637c184c01cc0ad82d6af7e9bb0f/plugins/vertical-plugins/private-equity/skills/dd-checklist/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要用户提供可核验的财务资料；实时/付费数据库需另行接入。",
+      "依赖助手的搜索和文件处理能力；不提供交易执行或收益承诺。"
+    ],
+    "example": "使用 dd-checklist，根据我提供的资料完成尽调问题清单，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/financial-services",
+      "revision": "3e32c2287dcb637c184c01cc0ad82d6af7e9bb0f",
+      "directory": "plugins/vertical-plugins/private-equity/skills/dd-checklist",
+      "sha256": "f2a8210587b7595fa642e8457b197ede9fa2ce4eb9f71bb25a26e7d707eddf8c"
+    }
+  },
+  {
+    "id": "skill-anthropics-unit-economics",
+    "kind": "skill",
+    "name": "单位经济模型分析",
+    "originalName": "unit-economics",
+    "description": "研究收入、获客与留存等单位经济指标。",
+    "categories": ["finance", "research"],
+    "author": "anthropics",
+    "source": "https://github.com/anthropics/financial-services/blob/3e32c2287dcb637c184c01cc0ad82d6af7e9bb0f/plugins/vertical-plugins/private-equity/skills/unit-economics/SKILL.md",
+    "license": "以来源目录 LICENSE / LICENSE.txt 为准",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已下载固定提交归档并核对 SKILL.md；未代表目标模型的任务效果已验收。",
+    "requirements": [
+      "需要用户提供可核验的财务资料；实时/付费数据库需另行接入。",
+      "依赖助手的搜索和文件处理能力；不提供交易执行或收益承诺。"
+    ],
+    "example": "使用 unit-economics，根据我提供的资料完成单位经济模型分析，先核对输入和交付格式。",
+    "skill": {
+      "repo": "anthropics/financial-services",
+      "revision": "3e32c2287dcb637c184c01cc0ad82d6af7e9bb0f",
+      "directory": "plugins/vertical-plugins/private-equity/skills/unit-economics",
+      "sha256": "e2d1493ca6d312723eb60132ec0ab155d8c763761fd47a5af79ca93a701d6ac3"
+    }
+  },
+  {
+    "id": "mcp-playwright",
+    "kind": "mcp",
+    "name": "Playwright 浏览器",
+    "originalName": "@playwright/mcp",
+    "description": "让助手浏览网页、检查页面与执行交互。",
+    "categories": ["automation", "development"],
+    "author": "microsoft",
+    "source": "https://github.com/microsoft/playwright-mcp",
+    "license": "Apache-2.0",
+    "checkedAt": "2026-11-29",
+    "verification": "protocol",
+    "verificationNote": "macOS 隔离环境已启动固定版本，initialize 与 tools/list 通过（25 个工具）。未执行完整业务任务。其他操作系统与目标客户端仍需验证。",
+    "requirements": [
+      "需要 Node.js >=20 和 npx。",
+      "使用前需安装兼容浏览器；仅操作你授权的网页。"
+    ],
+    "example": "使用 Playwright 浏览器，先列出可用能力，再执行我指定的任务。",
+    "featured": true,
+    "mcp": {
+      "package": "@playwright/mcp",
+      "version": "0.0.86",
+      "env": [],
+      "directory": false,
+      "node": ">=20"
+    }
+  },
+  {
+    "id": "mcp-filesystem",
+    "kind": "mcp",
+    "name": "指定目录文件管理",
+    "originalName": "@modelcontextprotocol/server-filesystem",
+    "description": "读取与整理你明确授权的本地目录。",
+    "categories": ["office", "automation"],
+    "author": "modelcontextprotocol",
+    "source": "https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem",
+    "license": "SEE LICENSE IN LICENSE",
+    "checkedAt": "2026-11-29",
+    "verification": "protocol",
+    "verificationNote": "macOS 隔离环境已启动固定版本，initialize 与 tools/list 通过（16 个工具）。本地合成基础调用通过。其他操作系统与目标客户端仍需验证。",
+    "requirements": [
+      "需要 Node.js >=24 和 npx。",
+      "必须选择允许访问的绝对目录；该目录内可能有写入/删除能力。"
+    ],
+    "example": "使用 指定目录文件管理，先列出可用能力，再执行我指定的任务。",
+    "featured": false,
+    "mcp": {
+      "package": "@modelcontextprotocol/server-filesystem",
+      "version": "2.4.1",
+      "env": [],
+      "directory": true,
+      "node": ">=24"
+    }
+  },
+  {
+    "id": "mcp-memory",
+    "kind": "mcp",
+    "name": "知识记忆图谱",
+    "originalName": "@modelcontextprotocol/server-memory",
+    "description": "保存结构化实体、关系和观察记录。",
+    "categories": ["research", "office"],
+    "author": "modelcontextprotocol",
+    "source": "https://github.com/modelcontextprotocol/servers/tree/main/src/memory",
+    "license": "SEE LICENSE IN LICENSE",
+    "checkedAt": "2026-11-29",
+    "verification": "protocol",
+    "verificationNote": "macOS 隔离环境已启动固定版本，initialize 与 tools/list 通过（9 个工具）。本地合成基础调用通过。其他操作系统与目标客户端仍需验证。",
+    "requirements": ["需要 Node.js >=24 和 npx。"],
+    "example": "使用 知识记忆图谱，先列出可用能力，再执行我指定的任务。",
+    "featured": false,
+    "mcp": {
+      "package": "@modelcontextprotocol/server-memory",
+      "version": "2.2.2",
+      "env": [],
+      "directory": false,
+      "node": ">=24"
+    }
+  },
+  {
+    "id": "mcp-sequential-thinking",
+    "kind": "mcp",
+    "name": "分步思考工具",
+    "originalName": "@modelcontextprotocol/server-sequential-thinking",
+    "description": "辅助组织、修正复杂问题的推理步骤。",
+    "categories": ["research", "development"],
+    "author": "modelcontextprotocol",
+    "source": "https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking",
+    "license": "SEE LICENSE IN LICENSE",
+    "checkedAt": "2026-11-29",
+    "verification": "protocol",
+    "verificationNote": "macOS 隔离环境已启动固定版本，initialize 与 tools/list 通过（1 个工具）。本地合成基础调用通过。其他操作系统与目标客户端仍需验证。",
+    "requirements": ["需要 Node.js >=24 和 npx。"],
+    "example": "使用 分步思考工具，先列出可用能力，再执行我指定的任务。",
+    "featured": false,
+    "mcp": {
+      "package": "@modelcontextprotocol/server-sequential-thinking",
+      "version": "2.2.0",
+      "env": [],
+      "directory": false,
+      "node": ">=24"
+    }
+  },
+  {
+    "id": "mcp-tavily",
+    "kind": "mcp",
+    "name": "Tavily 搜索研究",
+    "originalName": "tavily-mcp",
+    "description": "检索网页并提取研究资料。",
+    "categories": ["research", "finance"],
+    "author": "tavily-ai",
+    "source": "https://github.com/tavily-ai/tavily-mcp",
+    "license": "MIT",
+    "checkedAt": "2026-11-29",
+    "verification": "source",
+    "verificationNote": "已核对作者说明与 npm 发布元数据；业务调用尚未验收。",
+    "requirements": [
+      "需要 Node.js 20 或以上（按作者文档） 和 npx。",
+      "需要服务商 API Key；可能按用量收费。密钥仅交给所选工具的现有 MCP 配置，不用于广场统计。"
+    ],
+    "example": "使用 Tavily 搜索研究，先列出可用能力，再执行我指定的任务。",
+    "featured": false,
+    "mcp": {
+      "package": "tavily-mcp",
+      "version": "0.2.22",
+      "env": ["TAVILY_API_KEY"],
+      "directory": false,
+      "node": ">=20"
+    }
+  },
+  {
+    "id": "mcp-firecrawl",
+    "kind": "mcp",
+    "name": "Firecrawl 网页采集",
+    "originalName": "firecrawl-mcp",
+    "description": "提取网页正文，辅助竞品和市场资料整理。",
+    "categories": ["research", "ecommerce"],
+    "author": "firecrawl",
+    "source": "https://github.com/firecrawl/firecrawl-mcp-server",
+    "license": "MIT",
+    "checkedAt": "2026-11-29",
+    "verification": "source",
+    "verificationNote": "已核对作者说明与 npm 发布元数据；业务调用尚未验收。",
+    "requirements": [
+      "需要 Node.js >=22.0.0 和 npx。",
+      "需要服务商 API Key；可能按用量收费。密钥仅交给所选工具的现有 MCP 配置，不用于广场统计。"
+    ],
+    "example": "使用 Firecrawl 网页采集，先列出可用能力，再执行我指定的任务。",
+    "featured": false,
+    "mcp": {
+      "package": "firecrawl-mcp",
+      "version": "3.42.0",
+      "env": ["FIRECRAWL_API_KEY"],
+      "directory": false,
+      "node": ">=22.0.0"
+    }
+  },
+  {
+    "id": "mcp-apify",
+    "kind": "mcp",
+    "name": "Apify 数据采集",
+    "originalName": "@apify/actors-mcp-server",
+    "description": "连接采集任务，获取商品、市场和公开网站数据。",
+    "categories": ["ecommerce", "research"],
+    "author": "apify",
+    "source": "https://github.com/apify/apify-mcp-server",
+    "license": "MIT",
+    "checkedAt": "2026-11-29",
+    "verification": "source",
+    "verificationNote": "已核对作者说明与 npm 发布元数据；业务调用尚未验收。",
+    "requirements": [
+      "需要 Node.js >=22.0.0 和 npx。",
+      "需要服务商 API Key；可能按用量收费。密钥仅交给所选工具的现有 MCP 配置，不用于广场统计。"
+    ],
+    "example": "使用 Apify 数据采集，先列出可用能力，再执行我指定的任务。",
+    "featured": false,
+    "mcp": {
+      "package": "@apify/actors-mcp-server",
+      "version": "0.23.0",
+      "env": ["APIFY_TOKEN"],
+      "directory": false,
+      "node": ">=22.0.0"
+    }
+  },
+  {
+    "id": "mcp-resend",
+    "kind": "mcp",
+    "name": "Resend 邮件工作流",
+    "originalName": "resend-mcp",
+    "description": "连接邮件服务；发送前应核对收件人与内容。",
+    "categories": ["marketing", "automation"],
+    "author": "resend",
+    "source": "https://github.com/resend/resend-mcp",
+    "license": "MIT",
+    "checkedAt": "2026-11-29",
+    "verification": "source",
+    "verificationNote": "已核对作者说明与 npm 发布元数据；业务调用尚未验收。",
+    "requirements": [
+      "需要 Node.js >=22 和 npx。",
+      "需要服务商 API Key；可能按用量收费。密钥仅交给所选工具的现有 MCP 配置，不用于广场统计。"
+    ],
+    "example": "使用 Resend 邮件工作流，先列出可用能力，再执行我指定的任务。",
+    "featured": false,
+    "mcp": {
+      "package": "resend-mcp",
+      "version": "2.31.0",
+      "env": ["RESEND_API_KEY"],
+      "directory": false,
+      "node": ">=22"
+    }
+  },
+  {
+    "id": "skill-heygen-com-hyperframes",
+    "kind": "skill",
+    "name": "HyperFrames 网页动画视频",
+    "originalName": "hyperframes",
+    "description": "用 HTML 和时间轴制作产品宣传、图表讲解、标题动画及视频，保留可编辑工程。",
+    "categories": ["video", "ecommerce"],
+    "author": "heygen-com",
+    "source": "https://github.com/heygen-com/hyperframes/blob/09f8f06277172107ca400c21bf4c5128fed81397/skills/hyperframes/SKILL.md",
+    "license": "Apache-2.0（仓库）；服务与媒体另按来源条款",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对固定提交的技能文件与相对引用；安装验证范围见记录。未代表目标模型的成片效果已验收。",
+    "requirements": [
+      "需要 Node.js 22+、FFmpeg、HyperFrames CLI 和渲染浏览器；本次只安装技能文件。",
+      "核心技能可独立安装；涉及媒体生成、注册表素材等高级流程时需按作者指南配置配套技能与服务。",
+      "作者技能包含使用统计提示；使用时可明确拒绝。云渲染、数字人及部分媒体服务可能需要账户和额度。"
+    ],
+    "example": "使用 hyperframes，用现有图片和文案做 10 秒产品宣传片，仅使用本地素材，不发送使用统计，先预览再导出 MP4。",
+    "video": {
+      "useCases": ["product", "article", "editing"],
+      "execution": "local"
+    },
+    "skill": {
+      "repo": "heygen-com/hyperframes",
+      "revision": "09f8f06277172107ca400c21bf4c5128fed81397",
+      "directory": "skills/hyperframes",
+      "sha256": "6c67ce2bea9d0078b80aeebbf9fdf10f261b541d4e18d04eef9622db81aa9c8e"
+    }
+  },
+  {
+    "id": "skill-fal-ai-community-fal-script-writer",
+    "kind": "skill",
+    "name": "fal 短片脚本与分镜",
+    "originalName": "fal-script-writer",
+    "description": "为广告和短片编写带时长的镜头表、旁白字数预算及连续性说明。",
+    "categories": ["video", "ecommerce"],
+    "author": "fal-ai-community",
+    "source": "https://github.com/fal-ai-community/skills/blob/ca79376d624d244e601f9182fa80b5bf66efec9c/skills/fal-script-writer/SKILL.md",
+    "license": "MIT",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对固定提交的技能文件与相对引用；安装验证范围见记录。未代表目标模型的成片效果已验收。",
+    "requirements": [
+      "本技能只输出文字脚本与分镜，不直接调用视频模型。",
+      "实际生成视频需另配模型服务，脚本生成效果仍取决于目标助手。"
+    ],
+    "example": "使用 fal-script-writer，把我的产品文案拆成 15 秒广告分镜，逐镜列时长、画面、旁白和连续性要求。",
+    "video": {
+      "useCases": ["product", "article", "generation"],
+      "execution": "writing"
+    },
+    "skill": {
+      "repo": "fal-ai-community/skills",
+      "revision": "ca79376d624d244e601f9182fa80b5bf66efec9c",
+      "directory": "skills/fal-script-writer",
+      "sha256": "4106935729914c38c21b235badc62b6363162218f1cef562329c7dadbf94a02d"
+    }
+  },
+  {
+    "id": "skill-fal-ai-community-fal-shot-craft",
+    "kind": "skill",
+    "name": "fal 镜头提示词设计",
+    "originalName": "fal-shot-craft",
+    "description": "优化单个镜头的主体动作、运镜与人物连续性，输出用于视频模型的提示词。",
+    "categories": ["video", "ecommerce"],
+    "author": "fal-ai-community",
+    "source": "https://github.com/fal-ai-community/skills/blob/ca79376d624d244e601f9182fa80b5bf66efec9c/skills/fal-shot-craft/SKILL.md",
+    "license": "MIT",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对固定提交的技能文件与相对引用；安装验证范围见记录。未代表目标模型的成片效果已验收。",
+    "requirements": [
+      "本技能只编写/改进镜头提示词，不提交模型任务。",
+      "成片生成需单独配置模型服务；不会因安装技能获得视频额度。"
+    ],
+    "example": "使用 fal-shot-craft，改进这个商品镜头的动作与运镜描述，保留产品外观，仅输出提示词。",
+    "video": {
+      "useCases": ["product", "generation"],
+      "execution": "writing"
+    },
+    "skill": {
+      "repo": "fal-ai-community/skills",
+      "revision": "ca79376d624d244e601f9182fa80b5bf66efec9c",
+      "directory": "skills/fal-shot-craft",
+      "sha256": "79bb1c67c4d5149dd95f3b1a86ab3bcdaa0d80890bea939fa08fab3c7b7ea3ff"
+    }
+  },
+  {
+    "id": "skill-fal-ai-community-fal-video-generation",
+    "kind": "skill",
+    "name": "fal AI 视频生成",
+    "originalName": "fal-video-generation",
+    "description": "按任务选择图生视频、参考视频、延长、风格变换或放大流程，并核对参数与费用。",
+    "categories": ["video"],
+    "author": "fal-ai-community",
+    "source": "https://github.com/fal-ai-community/skills/blob/ca79376d624d244e601f9182fa80b5bf66efec9c/skills/fal-video-generation/SKILL.md",
+    "license": "MIT",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对固定提交的技能文件与相对引用；安装验证范围见记录。未代表目标模型的成片效果已验收。",
+    "requirements": [
+      "运行目标助手本身需要模型；技能文件不包含视频生成额度。",
+      "真正生成素材需配置 fal 账户/API Key 和 genmedia CLI 或兼容 fal MCP；调用按服务计费，先确认预算。",
+      "作者指南包含特定宿主工具名，需映射到实际可用工具；未验证付费调用。"
+    ],
+    "example": "使用 fal-video-generation，把我提供的商品图规划为 5 秒视频；先核对可用模型、参数与报价，确认后再提交任务。",
+    "video": {
+      "useCases": ["generation"],
+      "execution": "service"
+    },
+    "skill": {
+      "repo": "fal-ai-community/skills",
+      "revision": "ca79376d624d244e601f9182fa80b5bf66efec9c",
+      "directory": "skills/fal-video-generation",
+      "sha256": "7dfdad1952b2c25c3fa295fb5ec80f674aa8da4e7b5061f3b1ea0a10e26c3a53"
+    }
+  },
+  {
+    "id": "skill-fal-ai-community-video-compositing",
+    "kind": "skill",
+    "name": "fal 视频合成与字幕流程",
+    "originalName": "video-compositing",
+    "description": "组织已有片段、字幕、叠加元素与音轨的合成步骤，检查时长和输出。",
+    "categories": ["video"],
+    "author": "fal-ai-community",
+    "source": "https://github.com/fal-ai-community/skills/blob/ca79376d624d244e601f9182fa80b5bf66efec9c/skills/video-compositing/SKILL.md",
+    "license": "MIT",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对固定提交的技能文件与相对引用；安装验证范围见记录。未代表目标模型的成片效果已验收。",
+    "requirements": [
+      "需要本地 FFmpeg / ffprobe、Python 或等价媒体执行工具；部分指南引用宿主工具，需按环境映射。",
+      "已有素材可做本地合成；新增模型素材、自动转写或配音需另配服务及预算。",
+      "本轮只核对技能文件和安装，不声称完整成片工作流已验收。"
+    ],
+    "example": "使用 video-compositing，把我提供的片段与现成字幕合成竖屏视频，保留原声，先核对素材、输出尺寸和时长。",
+    "video": {
+      "useCases": ["editing"],
+      "execution": "local"
+    },
+    "skill": {
+      "repo": "fal-ai-community/skills",
+      "revision": "ca79376d624d244e601f9182fa80b5bf66efec9c",
+      "directory": "skills/video-compositing",
+      "sha256": "49e543d1c1e2ec771d6ecea1b5f8d5fc39a68f07264a5a14090274782438a71e"
+    }
+  },
+  {
+    "id": "skill-liangdabiao-sketch-story-remotion",
+    "kind": "skill",
+    "name": "手绘故事与知识讲解",
+    "originalName": "sketch-story-remotion",
+    "description": "把文章或脚本改成手绘风格的故事、人物对话和知识讲解视频。",
+    "categories": ["video", "ecommerce"],
+    "author": "liangdabiao",
+    "source": "https://github.com/liangdabiao/video-skills-toolkit/blob/aa6b0478ed356c06572d6b2e7ccae705f252b291/skills/sketch-story-remotion/SKILL.md",
+    "license": "MIT（代码）；字体与音效按随附来源许可",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对固定文件、通过模板类型检查，并实际导出 1 秒无配音样片；完整故事与配音效果未验收。",
+    "requirements": [
+      "需要 Node.js、React / Remotion、渲染浏览器及中文字体。",
+      "无配音模板可本地预览；作者的多角色配音流程需要另配 TTS 服务与额度。"
+    ],
+    "example": "使用 sketch-story-remotion，把我的文章改成三场手绘讲解，先输出分镜，再用本地模板预览，无需调用配音服务。",
+    "video": {
+      "useCases": ["article", "product"],
+      "execution": "local"
+    },
+    "skill": {
+      "repo": "liangdabiao/video-skills-toolkit",
+      "revision": "aa6b0478ed356c06572d6b2e7ccae705f252b291",
+      "directory": "skills/sketch-story-remotion",
+      "sha256": "90c4faa3bca689a86ce272263087df0a2bdaf76db246af25e120c69d563a9b39"
+    }
+  },
+  {
+    "id": "skill-liangdabiao-paper-cutout-remotion",
+    "kind": "skill",
+    "name": "纸片分层动画",
+    "originalName": "paper-cutout-remotion",
+    "description": "把分镜拆成背景、人物与前景图层，制作纸片风宣传或科普动画。",
+    "categories": ["video", "ecommerce"],
+    "author": "liangdabiao",
+    "source": "https://github.com/liangdabiao/video-skills-toolkit/blob/aa6b0478ed356c06572d6b2e7ccae705f252b291/skills/paper-cutout-remotion/SKILL.md",
+    "license": "MIT（代码）；字体与音效按随附来源许可",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对固定文件并通过模板类型检查；素材生成、配音与完整渲染未验收。",
+    "requirements": [
+      "需要 Node.js、Remotion、Python/Pillow/NumPy、FFmpeg 和图层图片。",
+      "作者素材与配音流程使用 apiz 和 MiniMax，需单独配置凭证与付费额度；本次不会自动配置。",
+      "模板含图片和旁白占位引用，必须先准备素材；直接渲染空模板会缺文件。"
+    ],
+    "example": "使用 paper-cutout-remotion，把我的分镜拆成四层素材清单，先用我已有的 PNG 设计静态布局，再安排动画。",
+    "video": {
+      "useCases": ["product", "article"],
+      "execution": "local"
+    },
+    "skill": {
+      "repo": "liangdabiao/video-skills-toolkit",
+      "revision": "aa6b0478ed356c06572d6b2e7ccae705f252b291",
+      "directory": "skills/paper-cutout-remotion",
+      "sha256": "1b1fd20facdd8cf39ef31638a8048d0711bc8c2f4cd5c7c98960ce4458e5971c"
+    }
+  },
+  {
+    "id": "skill-liangdabiao-talking-head-remotion",
+    "kind": "skill",
+    "name": "口播与文章讲解视频",
+    "originalName": "talking-head-remotion",
+    "description": "使用文章脚本、现有口播、录屏或截图，编排知识讲解视频与字幕。",
+    "categories": ["video"],
+    "author": "liangdabiao",
+    "source": "https://github.com/liangdabiao/video-skills-toolkit/blob/aa6b0478ed356c06572d6b2e7ccae705f252b291/skills/talking-head-remotion/SKILL.md",
+    "license": "MIT（代码）；字体与音效按随附来源许可",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对文件并通过实际脚手架生成后的类型检查；真实口播与整片渲染未验收。",
+    "requirements": [
+      "需要 Python 3.10+、Node.js、Remotion 和 FFmpeg；先使用附带脚手架创建项目，不能直接渲染带占位符的模板。",
+      "可使用已有口播和音频；自动配音与转写需另配服务，安装不会上传素材。",
+      "包含作者素材库，字体与音效许可见各自 SOURCES.md；需按实际素材调整时间轴。"
+    ],
+    "example": "使用 talking-head-remotion，把我提供的文章、录音和截图编成讲解视频，先核对时长与素材，只使用现有音频。",
+    "video": {
+      "useCases": ["article", "editing"],
+      "execution": "local"
+    },
+    "skill": {
+      "repo": "liangdabiao/video-skills-toolkit",
+      "revision": "aa6b0478ed356c06572d6b2e7ccae705f252b291",
+      "directory": "skills/talking-head-remotion",
+      "sha256": "800d078a9bd4cb20bd969fbf4cd85e0c3b89c7d0d5e0fd389aaf49a186869d00"
+    }
+  }
+]
