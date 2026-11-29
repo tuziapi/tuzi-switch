@@ -1,0 +1,47 @@
+{
+  "checkedAt": "2026-11-29T09:09:07.731855+00:00",
+  "page": "https://tuziapi.github.io/tuzi-switch/",
+  "method": "in-app browser actual platform and format selections; visible DOM href inspection",
+  "version": "v1.6.7",
+  "downloads": [
+    {
+      "platform": "macOS ARM64",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-macos-arm64.dmg",
+      "status": "passed"
+    },
+    {
+      "platform": "macOS Intel",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-macos-x64.dmg",
+      "status": "passed"
+    },
+    {
+      "platform": "Windows EXE",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-windows-x64.exe",
+      "status": "passed"
+    },
+    {
+      "platform": "Windows MSI",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-windows-x64.msi",
+      "status": "passed"
+    },
+    {
+      "platform": "Linux DEB",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-linux-x64.deb",
+      "status": "passed"
+    },
+    {
+      "platform": "Linux RPM",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-linux-x64.rpm",
+      "status": "passed"
+    },
+    {
+      "platform": "Linux AppImage",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-linux-x64.AppImage",
+      "status": "passed"
+    }
+  ],
+  "faq": "Expanded v1.6.7 FAQ; verified marketplaces, Skill retry, direction categories, image viewer, saving and canvas insertion text.",
+  "macInstaller": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.7.sh",
+  "restoredSelection": "macOS ARM64",
+  "status": "passed"
+}

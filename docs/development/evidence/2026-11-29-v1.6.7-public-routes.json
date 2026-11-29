@@ -1,0 +1,394 @@
+{
+  "checkedAt": "2026-11-29T09:04:05.084Z",
+  "repository": "tuziapi/tuzi-switch",
+  "tag": "v1.6.7",
+  "releaseId": 462210757,
+  "sourceCommit": "5b20f2dfcd4f66d62851f1a82ba91b092d0f57fd",
+  "candidateRunId": "46235866633",
+  "checkerCommit": "9ba10c0d1adcf6b914c678d51cc63c4f1a4f66bd",
+  "pageSourceCommit": "a6557ae39fa598f4026a283fa7f41cf704a3360d",
+  "latestUpdater": {
+    "url": "https://github.com/tuziapi/tuzi-switch/releases/latest/download/latest.json",
+    "sha256": "3676c03fa8ec4dfccf88811dc5728f9019ab129abf1d47fc78909d2f3137d93f",
+    "status": "passed"
+  },
+  "files": [
+    {
+      "file": "SHA256SUMS",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/SHA256SUMS",
+      "size": 2137,
+      "checkedBytes": 2137,
+      "sha256": "ba3a83b1f773b303a2cf9db9e1931b21dfddf7456f8c633fd98342ce8e8a2551",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "file": "latest.json",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/latest.json",
+      "size": 6281,
+      "checkedBytes": 6281,
+      "sha256": "3676c03fa8ec4dfccf88811dc5728f9019ab129abf1d47fc78909d2f3137d93f",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "file": "manifest-linux-x64.json",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/manifest-linux-x64.json",
+      "size": 906,
+      "checkedBytes": 906,
+      "sha256": "bc1dcf1b64c540fc2bb78fc6bf9de89dfe938bcd762a84d6218c7e66b191e712",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "file": "manifest-macos-arm64.json",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/manifest-macos-arm64.json",
+      "size": 562,
+      "checkedBytes": 562,
+      "sha256": "15d93222cedc4e5fd53c2d9b02397ee6e885ed4f77df08c4d8db20ecfb6d7214",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "file": "manifest-macos-x64.json",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/manifest-macos-x64.json",
+      "size": 559,
+      "checkedBytes": 559,
+      "sha256": "c3926b92019aa81c65efaf4ead651379ee85cb0f5f6f77362dbf6e8e32b6d82b",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "file": "manifest-windows-x64.json",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/manifest-windows-x64.json",
+      "size": 758,
+      "checkedBytes": 758,
+      "sha256": "d706caf68d34134d2030bc9c30ca3d4c49d5edad6c349c91d9a9e18a60f2be8f",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-linux-x64.AppImage",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-linux-x64.AppImage",
+      "size": 177572344,
+      "checkedBytes": 64,
+      "sha256": "ebf63e5ea2b38f4ddcb0441e3a20c9b99f68a89c08cb317bf23d7e7056358625",
+      "method": "github-full-digest-and-anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-linux-x64.AppImage.sig",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-linux-x64.AppImage.sig",
+      "size": 424,
+      "checkedBytes": 424,
+      "sha256": "240508cb43b4ff402406e1ea96e5c63b1d35a11024699adf76187fed62f2af73",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-linux-x64.deb",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-linux-x64.deb",
+      "size": 105566204,
+      "checkedBytes": 64,
+      "sha256": "89e96f25f2acebab5f0a67760ef195ee0daee8e87a4d6581333e83c720c5360f",
+      "method": "github-full-digest-and-anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-linux-x64.deb.sig",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-linux-x64.deb.sig",
+      "size": 420,
+      "checkedBytes": 420,
+      "sha256": "02ca5c814eccfa1b7d06d5cf7fbeb794c7cac3b3f4ccff0c9fcbed11a00b411e",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-linux-x64.rpm",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-linux-x64.rpm",
+      "size": 105556234,
+      "checkedBytes": 64,
+      "sha256": "766e68e02e8f599231960c6a805fd2447dc71f73b49dd72eadca2060970bc566",
+      "method": "github-full-digest-and-anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-linux-x64.rpm.sig",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-linux-x64.rpm.sig",
+      "size": 420,
+      "checkedBytes": 420,
+      "sha256": "87f0b0a3b4627b3116fa6c55ec2661fce3b3b7c91e53c34988d4427e60dbb880",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-macos-arm64.app.tar.gz",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-macos-arm64.app.tar.gz",
+      "size": 95472692,
+      "checkedBytes": 64,
+      "sha256": "b1d11b1d055caca72d6c6c95aaba774f3bb2f8baba6370f2432f8ab7d1f17b9a",
+      "method": "github-full-digest-and-anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-macos-arm64.app.tar.gz.sig",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-macos-arm64.app.tar.gz.sig",
+      "size": 432,
+      "checkedBytes": 432,
+      "sha256": "f0d53864eea770211dcd53a9d96afde5092e107f10165da3906a937e9dd53d54",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-macos-arm64.dmg",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-macos-arm64.dmg",
+      "size": 93987168,
+      "checkedBytes": 64,
+      "sha256": "6fd6e4a5b547535492d41001da6a015e1debbdfbb83b0531ae4b504d0ceb23cb",
+      "method": "github-full-digest-and-anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-macos-x64.app.tar.gz",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-macos-x64.app.tar.gz",
+      "size": 99328511,
+      "checkedBytes": 64,
+      "sha256": "effe3484033ac555d9ad555e938d0503c7f4b1daf2085a01aa4b9c92f3c8fc82",
+      "method": "github-full-digest-and-anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-macos-x64.app.tar.gz.sig",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-macos-x64.app.tar.gz.sig",
+      "size": 428,
+      "checkedBytes": 428,
+      "sha256": "c0cd62974610ee2ce1364f76a23aa14ca51b3b9bc20bb9924dec848db7589b9a",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-macos-x64.dmg",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-macos-x64.dmg",
+      "size": 98336163,
+      "checkedBytes": 64,
+      "sha256": "fe6aecd005913f17875ec7b6d31740cef8148204a0c4857de71d6a42a93a3aea",
+      "method": "github-full-digest-and-anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-source.tar.gz",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-source.tar.gz",
+      "size": 35019298,
+      "checkedBytes": 64,
+      "sha256": "4e57f81d37148ab704f7fee8d210e83af7f7cf7974e02513fd8360337826ac8e",
+      "method": "github-full-digest-and-anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-windows-x64.exe",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-windows-x64.exe",
+      "size": 71990088,
+      "checkedBytes": 64,
+      "sha256": "6b08e7007889efb1e8a9ed494c888ab8e7e15ade3788c45129d4251ba30a5d24",
+      "method": "github-full-digest-and-anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-windows-x64.exe.sig",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-windows-x64.exe.sig",
+      "size": 420,
+      "checkedBytes": 420,
+      "sha256": "c6523e5fea40e72823267fac27cbe2e5456f9386c166df02a3be0c1f2141aa6f",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-windows-x64.msi",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-windows-x64.msi",
+      "size": 90464256,
+      "checkedBytes": 64,
+      "sha256": "7a9b18f3ce4e10364b7714e239fd9f90b1ef25176bf29edca8a51144386d883a",
+      "method": "github-full-digest-and-anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-windows-x64.msi.sig",
+      "url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-windows-x64.msi.sig",
+      "size": 420,
+      "checkedBytes": 420,
+      "sha256": "cf2f41059f3d606c674c145646cb28a47334f44ab30804e1ad79a56c7df958bb",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    }
+  ],
+  "page": [
+    {
+      "file": "index.html",
+      "url": "https://tuziapi.github.io/tuzi-switch/index.html",
+      "bytes": 605,
+      "sha256": "b5ec5f900ebba15dc150da7a5251c0cf5fe4deb04d051d98095ab3fad42b0e19",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-switch.html",
+      "url": "https://tuziapi.github.io/tuzi-switch/tuzi-switch.html",
+      "bytes": 605,
+      "sha256": "b5ec5f900ebba15dc150da7a5251c0cf5fe4deb04d051d98095ab3fad42b0e19",
+      "status": "passed"
+    },
+    {
+      "file": "release.json",
+      "url": "https://tuziapi.github.io/tuzi-switch/release.json",
+      "bytes": 2925,
+      "sha256": "1ad245a24e0ca5be885377b667a570a86146f49388dda086d3af995d1964f95a",
+      "status": "passed"
+    },
+    {
+      "file": "install.sh",
+      "url": "https://tuziapi.github.io/tuzi-switch/install.sh",
+      "bytes": 2776,
+      "sha256": "4869dc641b524d5e0aa98678915ffa9af488d0e8adb55f9e7729e7d01bae62e0",
+      "status": "passed"
+    },
+    {
+      "file": "download-SOURCE.json",
+      "url": "https://tuziapi.github.io/tuzi-switch/download-SOURCE.json",
+      "bytes": 2853,
+      "sha256": "a1b696b7a3fcd3e80ae5ceccff707d2b8e0166aa51d124ca066f394f9c6f5b2b",
+      "status": "passed"
+    },
+    {
+      "file": "LICENSE.txt",
+      "url": "https://tuziapi.github.io/tuzi-switch/LICENSE.txt",
+      "bytes": 34523,
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-download-analytics.html",
+      "url": "https://tuziapi.github.io/tuzi-switch/tuzi-download-analytics.html",
+      "bytes": 1416,
+      "sha256": "8d3ef99572f00d8826c49630c9ade6d082c8e3cb261d81f3dc458cd01460d389",
+      "status": "passed"
+    },
+    {
+      "file": "assets/tuzi-switch-BoehZcfZ.js",
+      "url": "https://tuziapi.github.io/tuzi-switch/assets/tuzi-switch-BoehZcfZ.js",
+      "bytes": 174765,
+      "sha256": "bdc5217d2db249d1f7e468467fe9702ff3767ac26d466a0d9bcbb08f8b8ad17f",
+      "status": "passed"
+    },
+    {
+      "file": "assets/tuzi-switch-D32FSEU9.css",
+      "url": "https://tuziapi.github.io/tuzi-switch/assets/tuzi-switch-D32FSEU9.css",
+      "bytes": 18880,
+      "sha256": "36e7c6fd79dbdb4186ba7b6af9235ac66141c1019df68297791a8ded64df1082",
+      "status": "passed"
+    },
+    {
+      "file": "install-macos-v1.5.5.sh",
+      "url": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.5.5.sh",
+      "bytes": 9541,
+      "sha256": "4384f7885226c6cb7c1ea8b797141ad5e7ee542f09cc74ddb9c6d4fb0f7e4b49",
+      "status": "passed"
+    },
+    {
+      "file": "install-macos-v1.5.6.sh",
+      "url": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.5.6.sh",
+      "bytes": 9541,
+      "sha256": "06c4932d60768acc2bb8f9e7a0929f3c8884b2e054874a154856ca01082b80f6",
+      "status": "passed"
+    },
+    {
+      "file": "install-macos-v1.5.7.sh",
+      "url": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.5.7.sh",
+      "bytes": 9541,
+      "sha256": "d961d779546e20aa088f0b8b505c1c2b617a1357007dacbb60ae2f4d839a95d8",
+      "status": "passed"
+    },
+    {
+      "file": "install-macos-v1.6.0.sh",
+      "url": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.0.sh",
+      "bytes": 9541,
+      "sha256": "8b815171738be8417163a50cc85e59d59c959275ccc86779b7631e746fe625c3",
+      "status": "passed"
+    },
+    {
+      "file": "install-macos-v1.6.1.sh",
+      "url": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.1.sh",
+      "bytes": 9541,
+      "sha256": "a1cfe907c72f4a5fedb82142d4b204c1eedbb72b884616911fa0f7ff3d388ecf",
+      "status": "passed"
+    },
+    {
+      "file": "install-macos-v1.6.2.sh",
+      "url": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.2.sh",
+      "bytes": 9541,
+      "sha256": "7bf1dc2fc7d4dcbcc7f5345823339f71c5ba73b2a69c1cd48991464ca0d9fb21",
+      "status": "passed"
+    },
+    {
+      "file": "install-macos-v1.6.3.sh",
+      "url": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.3.sh",
+      "bytes": 9541,
+      "sha256": "751f67c81c0c5a3de8135216c155f3aadb5e473c37664487da8735d7c08a6be8",
+      "status": "passed"
+    },
+    {
+      "file": "install-macos-v1.6.4.sh",
+      "url": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.4.sh",
+      "bytes": 9541,
+      "sha256": "4c77e510261179671a58cbb86ee19c9c98207c08cb576046195affcdd4b8a3de",
+      "status": "passed"
+    },
+    {
+      "file": "install-macos-v1.6.5.sh",
+      "url": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.5.sh",
+      "bytes": 9541,
+      "sha256": "479b21d8a2e0ba3907ba42b48573dcf7e1a2f09fdd1b090b2e7b1bed9ded6976",
+      "status": "passed"
+    },
+    {
+      "file": "install-macos-v1.6.6.sh",
+      "url": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.6.sh",
+      "bytes": 9541,
+      "sha256": "c956f016eb6b58e8f6afac3671c1541512e92d7114e975c17c702f0c51deb47c",
+      "status": "passed"
+    },
+    {
+      "file": "install-macos-v1.6.7.sh",
+      "url": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.7.sh",
+      "bytes": 9541,
+      "sha256": "79ccc9424dcb347f1c6ae134f099b6b606f514cb1f2a60af1fb8782d9d97d9ad",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-assets/configuration.png",
+      "url": "https://tuziapi.github.io/tuzi-switch/tuzi-assistant-assets/configuration.png",
+      "bytes": 95500,
+      "sha256": "57f28915982f499f9e089ada427c76bedb5eeda97eedcee5e70648a1a0b0b2b1",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-assets/icon.png",
+      "url": "https://tuziapi.github.io/tuzi-switch/tuzi-assistant-assets/icon.png",
+      "bytes": 123307,
+      "sha256": "0ac46b55e71b60d46874ca24ded5a98228967753e9dc9333d52f4faa157cf9bc",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-assets/projects.png",
+      "url": "https://tuziapi.github.io/tuzi-switch/tuzi-assistant-assets/projects.png",
+      "bytes": 53433,
+      "sha256": "e2de881f14cd73fe8d7066a3ff84744d697a5e3c5fc2d4efb9353451959c4caa",
+      "status": "passed"
+    },
+    {
+      "file": "tuzi-assistant-assets/tools.png",
+      "url": "https://tuziapi.github.io/tuzi-switch/tuzi-assistant-assets/tools.png",
+      "bytes": 78751,
+      "sha256": "5bde352fcb30dac958ba4f130d2511d533bb5c53d01548db5cdea985e2e1feb9",
+      "status": "passed"
+    }
+  ]
+}
