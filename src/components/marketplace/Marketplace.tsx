@@ -113,7 +113,7 @@ export function MarketplaceTabs({
       <Button
         variant="ghost"
         size="sm"
-        className={`h-8 min-w-[104px] rounded-lg px-4 text-sm transition-colors ${!active ? "bg-background font-semibold text-foreground shadow-sm ring-1 ring-border/60 hover:bg-background" : "text-muted-foreground hover:text-foreground"}`}
+        className={`h-[34px] min-w-[128px] rounded-lg px-5 text-[15px] transition-colors ${!active ? "bg-background font-semibold text-foreground shadow-sm ring-1 ring-border/60 hover:bg-background" : "text-muted-foreground hover:text-foreground"}`}
         aria-pressed={!active}
         onClick={() => onChange(false)}
       >
@@ -122,11 +122,11 @@ export function MarketplaceTabs({
       <Button
         variant="ghost"
         size="sm"
-        className={`h-8 min-w-[104px] rounded-lg px-4 text-sm transition-colors ${active ? "bg-background font-semibold text-primary shadow-sm ring-1 ring-border/60 hover:bg-background" : "text-muted-foreground hover:text-foreground"}`}
+        className={`h-[34px] min-w-[128px] rounded-lg px-5 text-[15px] transition-colors ${active ? "bg-background font-semibold text-primary shadow-sm ring-1 ring-border/60 hover:bg-background" : "text-muted-foreground hover:text-foreground"}`}
         aria-pressed={active}
         onClick={() => onChange(true)}
       >
-        <Sparkles size={15} className="mr-2" />
+        <Sparkles size={17} className="mr-2" />
         {titles[kind]}
       </Button>
     </div>
