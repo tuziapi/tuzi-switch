@@ -61,6 +61,7 @@ import {
 import { createEcommerceExecutor } from "./ecommerce-executor";
 import { ecommerceImageBrief } from "./ecommerce-image-brief";
 import { EcommerceBatchPanel } from "./EcommerceBatchPanel";
+import { EcommerceImagePreview, imageDirection } from "./EcommerceImagePreview";
 import { ecommerceVideos, type VideoExecutor } from "./ecommerce-video-jobs";
 import { getVideoModelConfig } from "../upstream/packages/drawnix/src/constants/video-model-config";
 import {
@@ -358,25 +359,6 @@ export const DETAIL_PAGE_MODULES = [
   { id: "after-sale", label: "售后保障图", hint: "说明质保退换政策" },
   { id: "usage", label: "使用建议图", hint: "提供正确使用建议" },
 ] as const;
-
-const previewTemplates: Record<
-  "product-set" | "detail-page",
-  Array<{ id: string; label: string; caption: string }>
-> = {
-  "product-set": [
-    { id: "original", label: "商品原图", caption: "上传素材" },
-    { id: "hero", label: "主图", caption: "首图主视觉" },
-    { id: "selling-point", label: "卖点解析", caption: "信息表达" },
-    { id: "detail", label: "细节特写", caption: "材质做工" },
-    { id: "spec", label: "商品规格", caption: "规格信息" },
-  ],
-  "detail-page": [
-    { id: "product", label: "产品图", caption: "主体展示" },
-    { id: "long-image", label: "电商长图", caption: "详情页结构" },
-    { id: "platform", label: "平台规范图", caption: "尺寸适配" },
-    { id: "template", label: "示例模板", caption: "模块组合" },
-  ],
-};
 
 export type EcommerceModuleCounts = {
   whiteBackground: number;
@@ -909,7 +891,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     sellingPoint: 3,
     other: 1,
   });
-  const [activeTemplate, setActiveTemplate] = useState("original");
+  const [previewGroup, setPreviewGroup] = useState("all");
   const [assistBusy, setAssistBusy] = useState(false);
   const [videoMode, setVideoMode] = useState("商品替换优先");
   const discoveredImageModels = useSelectableModels("image");
@@ -1051,7 +1033,6 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     () => () => imageUrls.forEach((url) => URL.revokeObjectURL(url)),
     [imageUrls],
   );
-  const resultUrls = resultKind === "image" ? imageUrls : videoResultUrls;
   useEffect(() => {
     void ecommerceJobs.load();
     void ecommerceVideos.load();
@@ -1073,6 +1054,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
       }
     }
     setActiveResult(0);
+    setPreviewGroup("all");
   }, [batch?.id]);
   const [activeResult, setActiveResult] = useState(0);
   useEffect(() => {
@@ -1318,10 +1300,6 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 (videoConfig.imageUpload.required && !files.length
                   ? "当前视频模型需要商品参考图。"
                   : "");
-  const templates =
-    tool === "product-set" || tool === "detail-page"
-      ? previewTemplates[tool]
-      : [];
   const selectedQuickLabels = quickOptions[tool]
     .filter(
       (option) =>
@@ -1646,9 +1624,8 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     }
   };
 
-  const queueCanvasInsert = async () => {
+  const queueCanvasInsert = async (blob: Blob) => {
     if (resultKind !== "image") return;
-    const blob = imageBlobs[activeResult];
     if (!blob) return;
     const url = await readEcommerceImage(
       new File([blob], "ecommerce.png", { type: blob.type }),
@@ -1665,7 +1642,8 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     setReferenceVideo(null);
     setSelectedVideoId("");
     setSelectedBatchId(null);
-    setActiveTemplate("original");
+    setPreviewGroup("all");
+    setActiveResult(0);
     setError("");
   };
   const changeTool = (next: ToolId) => {
@@ -1675,7 +1653,8 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     setReferenceVideo(null);
     setSelectedVideoId("");
     setSelectedBatchId(null);
-    setActiveTemplate(next === "detail-page" ? "product" : "original");
+    setPreviewGroup("all");
+    setActiveResult(0);
     setError("");
   };
 
@@ -1772,140 +1751,108 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 ))}
               </div>
             </div>
-            {templates.length > 0 && (
-              <div className="ecommerce-template-row" aria-label="结果模板预览">
-                {templates.map((template) => (
-                  <button
-                    key={template.id}
-                    className={
-                      activeTemplate === template.id ? "is-active" : ""
-                    }
-                    onClick={() => setActiveTemplate(template.id)}
-                    type="button"
-                  >
-                    {template.label}
-                    <span>{template.caption}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="ecommerce-preview" ref={resultPreview}>
-              <div className="ecommerce-preview__strip">
-                {previews.map((src, index) => (
-                  <div className="ecommerce-preview__source" key={src}>
-                    <img src={src} alt={`上传素材 ${index + 1}`} />
-                    <button
-                      aria-label="移除素材"
-                      onClick={() =>
-                        setFiles((current) =>
-                          current.filter((_, i) => i !== index),
-                        )
-                      }
-                    >
-                      <X size={13} />
-                    </button>
+            <div className="ec-preview-region" ref={resultPreview}>
+              {resultKind === "image" ? (
+                <EcommerceImagePreview
+                  key={tool + ":" + (batch?.id || "draft")}
+                  images={
+                    batch?.items
+                      .filter((item) => item.image)
+                      .map((item, index) => ({
+                        id: item.id,
+                        label: item.label,
+                        blob: item.image!,
+                        url: imageUrls[index],
+                      })) || []
+                  }
+                  originals={files}
+                  originalUrls={previews}
+                  planned={batch?.items || imagePlan}
+                  group={previewGroup}
+                  onGroupChange={setPreviewGroup}
+                  activeIndex={activeResult}
+                  onSelect={setActiveResult}
+                  maxOriginals={maxProductImages}
+                  onUpload={() => imageInput.current?.click()}
+                  onRemove={(index) =>
+                    setFiles((current) => current.filter((_, i) => i !== index))
+                  }
+                  onInsert={(blob) =>
+                    void queueCanvasInsert(blob).catch(() =>
+                      setError("图片插入失败，请重试。"),
+                    )
+                  }
+                  onSave={(image) =>
+                    void saveImage(image.blob, "opentu-" + image.label + ".png")
+                  }
+                  busy={busy}
+                  status={generationStatus}
+                />
+              ) : (
+                <div className="ecommerce-preview">
+                  <div className="ecommerce-preview__strip">
+                    {previews.map((src, index) => (
+                      <div className="ecommerce-preview__source" key={src}>
+                        <img src={src} alt={"上传素材 " + (index + 1)} />
+                        <button
+                          aria-label="移除素材"
+                          onClick={() =>
+                            setFiles((current) =>
+                              current.filter((_, i) => i !== index),
+                            )
+                          }
+                        >
+                          <X size={13} />
+                        </button>
+                      </div>
+                    ))}
+                    {files.length < maxProductImages && (
+                      <button
+                        type="button"
+                        className="ecommerce-preview__empty"
+                        aria-label={
+                          files.length
+                            ? "继续添加商品原图"
+                            : "从预览区上传商品原图"
+                        }
+                        onClick={() => imageInput.current?.click()}
+                      >
+                        <ImagePlus size={24} />
+                        <span>
+                          {files.length ? "添加商品原图" : "上传商品原图"}
+                        </span>
+                        <small>
+                          {files.length}/{maxProductImages} 张
+                        </small>
+                      </button>
+                    )}
                   </div>
-                ))}
-                {files.length < 3 && (
-                  <button
-                    type="button"
-                    className={`ecommerce-preview__empty${files.length ? " ecommerce-preview__empty--add" : ""}`}
-                    onClick={() => imageInput.current?.click()}
-                    aria-label={
-                      files.length ? "继续添加商品原图" : "从预览区上传商品原图"
-                    }
-                  >
-                    <ImagePlus size={24} />
-                    <span>
-                      {files.length ? "添加商品原图" : "上传商品原图"}
-                    </span>
-                    <small>
-                      {files.length
-                        ? `${files.length}/${maxProductImages} 张`
-                        : `商品原图 · 最多 ${maxProductImages} 张`}
-                    </small>
-                  </button>
-                )}
-              </div>
-              <div className="ecommerce-preview__canvas">
-                {resultUrls.length ? (
-                  <>
-                    <div className="ecommerce-preview__media">
-                      {resultKind === "video" ? (
+                  <div className="ecommerce-preview__canvas">
+                    {videoResultUrls.length ? (
+                      <div className="ecommerce-preview__media">
                         <video
-                          src={resultUrls[activeResult]}
+                          src={videoResultUrls[0]}
                           controls
                           playsInline
                           aria-label="生成视频"
                         />
-                      ) : (
-                        <img src={resultUrls[activeResult]} alt="生成结果" />
-                      )}
-                    </div>
-                    <div className="ecommerce-result-nav">
-                      <button
-                        disabled={activeResult === 0}
-                        onClick={() => setActiveResult((index) => index - 1)}
-                      >
-                        上一张
-                      </button>
-                      <span>
-                        {activeResult + 1} / {resultUrls.length}
-                      </span>
-                      <button
-                        disabled={activeResult === resultUrls.length - 1}
-                        onClick={() => setActiveResult((index) => index + 1)}
-                      >
-                        下一张
-                      </button>
-                      {resultKind === "image" && (
-                        <button
-                          onClick={() =>
-                            void queueCanvasInsert().catch(() =>
-                              setError("图片插入失败，请重试。"),
-                            )
-                          }
-                        >
-                          插入画布
-                        </button>
-                      )}
-                    </div>
-                  </>
-                ) : templates.length > 0 ? (
-                  <div
-                    className={`ecommerce-template-mock ecommerce-template-mock--${activeTemplate}`}
-                  >
-                    <div className="ecommerce-template-mock__topline" />
-                    <div className="ecommerce-template-mock__image" />
-                    <div className="ecommerce-template-mock__copy">
-                      <i />
-                      <i />
-                      <i />
-                    </div>
-                    <strong>
-                      {
-                        templates.find((item) => item.id === activeTemplate)
-                          ?.label
-                      }
-                    </strong>
-                    <span>
-                      {busy ? generationStatus : "先预览结构，再上传素材生成"}
-                    </span>
+                      </div>
+                    ) : (
+                      <div>
+                        <Sparkles size={34} />
+                        <strong>
+                          {busy ? generationStatus : "生成结果将在这里展示"}
+                        </strong>
+                        <span>
+                          {busy
+                            ? "生成通常需要数分钟，请勿重复提交"
+                            : "添加素材和创作要求，完成的作品会保存在这里"}
+                        </span>
+                      </div>
+                    )}
                   </div>
-                ) : (
-                  <div>
-                    <Sparkles size={34} />
-                    <strong>
-                      {busy ? generationStatus : "生成结果将在这里展示"}
-                    </strong>
-                    <span>
-                      {busy
-                        ? "生成通常需要数分钟，请勿重复提交"
-                        : "添加素材和创作要求，完成的作品会保存在这里"}
-                    </span>
-                  </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
             {resultKind === "image" && batch && (
               <EcommerceBatchPanel
@@ -1922,13 +1869,21 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                     .map((item, i) => [item.id, imageUrls[i]]),
                 )}
                 selectedItemId={
-                  batch.items.filter((item) => item.image)[activeResult]?.id
+                  batch.items
+                    .filter((item) => item.image)
+                    .find(
+                      (item, index) =>
+                        index === activeResult &&
+                        (previewGroup === "all" ||
+                          imageDirection(item.label) === previewGroup),
+                    )?.id
                 }
                 onPreview={(id) => {
                   const index = batch.items
                     .filter((item) => item.image)
                     .findIndex((item) => item.id === id);
                   if (index >= 0) {
+                    setPreviewGroup("all");
                     setActiveResult(index);
                     resultPreview.current?.scrollIntoView?.({
                       block: "nearest",
