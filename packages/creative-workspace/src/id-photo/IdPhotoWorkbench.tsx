@@ -5,9 +5,13 @@ import {
   useState,
   useSyncExternalStore,
   type SetStateAction,
+  type CSSProperties,
 } from "react";
 import {
   ContactRound,
+  GripVertical,
+  PanelLeftClose,
+  PanelLeftOpen,
   Upload,
   Sparkles,
   Download,
@@ -24,6 +28,7 @@ import {
   LoaderCircle,
   Settings2,
 } from "lucide-react";
+import { useEcommerceSidebar } from "../useEcommerceSidebar";
 import type { CreativeAccountBridge } from "../bridge-types";
 import { useSelectableModels } from "../../upstream/packages/drawnix/src/hooks/use-runtime-models";
 import { getActiveInvocationPreset } from "../../upstream/packages/drawnix/src/utils/settings-manager";
@@ -171,6 +176,7 @@ export function IdPhotoWorkbench({
   accountBridge?: CreativeAccountBridge;
   onOpenSettings?: () => void;
 }) {
+  const sidebar = useEcommerceSidebar<HTMLDivElement>();
   const state = useSyncExternalStore(
     idPhotoJobs.subscribe,
     idPhotoJobs.getSnapshot,
@@ -549,477 +555,534 @@ export function IdPhotoWorkbench({
           </button>
         </div>
       )}
-      <div className="idp-layout">
+      <div
+        className="idp-layout"
+        ref={sidebar.rootRef}
+        data-sidebar={sidebar.collapsed ? "collapsed" : "open"}
+        data-resizing={sidebar.resizing || undefined}
+        style={{ "--ec-sidebar-width": `${sidebar.width}px` } as CSSProperties}
+      >
         <aside className="idp-controls" aria-label="制作设置">
-          <div className="idp-scroll">
-            <section className="idp-section">
-              <h2>
-                <span>01</span> 上传人物照片
-              </h2>
-              <div
-                className={`idp-upload ${source ? "has-photo" : ""}`}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  importFiles(Array.from(e.dataTransfer.files));
-                }}
-              >
-                {source ? (
-                  <>
-                    <img src={sourceUrl} alt="当前人物原图" />
-                    <div>
-                      <strong>人物原图</strong>
-                      <p>单张参考 · 已移除位置元数据</p>
-                      <button
-                        disabled={working || !loaded}
-                        onClick={() => uploadRef.current?.click()}
-                      >
-                        更换照片
-                      </button>
-                      <button
-                        className="idp-danger-text"
-                        disabled={working || !loaded}
-                        onClick={() => {
-                          setSource(undefined);
-                          setSelected("original");
-                        }}
-                      >
-                        移除
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <button
-                    className="idp-upload-button"
-                    disabled={working || !loaded}
-                    onClick={() => uploadRef.current?.click()}
-                  >
-                    <Upload size={25} />
-                    <strong>点击上传或拖入照片</strong>
-                    <small>JPG / PNG / WebP · 支持粘贴</small>
-                  </button>
-                )}
-                <input
-                  ref={uploadRef}
-                  className="idp-hidden"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  aria-label="上传人物照片"
-                  onChange={(e) => {
-                    const files = Array.from(e.target.files || []);
-                    e.target.value = "";
-                    if (files.length) importFiles(files);
+          <div className="idp-sidebar-heading">
+            <span>制作设置</span>
+            <button
+              type="button"
+              className="idp-text-button"
+              onClick={sidebar.toggle}
+              aria-label={sidebar.collapsed ? "展开制作设置" : "收起制作设置"}
+              aria-expanded={!sidebar.collapsed}
+              aria-controls="idp-sidebar-content"
+              title={sidebar.collapsed ? "展开制作设置" : "收起制作设置"}
+            >
+              {sidebar.collapsed ? (
+                <PanelLeftOpen size={18} />
+              ) : (
+                <PanelLeftClose size={18} />
+              )}
+            </button>
+          </div>
+          <div
+            id="idp-sidebar-content"
+            className="idp-sidebar-content"
+            hidden={sidebar.collapsed}
+          >
+            <div className="idp-scroll">
+              <section className="idp-section">
+                <h2>
+                  <span>01</span> 上传人物照片
+                </h2>
+                <div
+                  className={`idp-upload ${source ? "has-photo" : ""}`}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    importFiles(Array.from(e.dataTransfer.files));
                   }}
-                />
-              </div>
-              <p className="idp-hint">
-                建议正面、平视、光线均匀，头发与双肩完整。请自行确认照片中只有一人。
-              </p>
-            </section>
-            <section className="idp-section">
-              <h2>
-                <span>02</span> 用途与尺寸
-              </h2>
-              <label>
-                照片用途
-                <select
-                  value={recipe.purpose}
-                  onChange={(e) =>
-                    patch({
-                      purpose: e.target.value,
-                      ...(e.target.value === "child"
-                        ? { age: "child" as const }
-                        : {}),
-                    })
-                  }
                 >
-                  {PURPOSES.map((p) => (
-                    <option value={p.id} key={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <p
-                className={`idp-hint ${purpose.strict ? "idp-rule-note" : ""}`}
-              >
-                {purpose.note}
-              </p>
-              <input
-                className="idp-search"
-                aria-label="搜索照片尺寸"
-                placeholder="搜索寸照或毫米尺寸…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              <div className="idp-size-grid" role="group" aria-label="常用尺寸">
-                {PHOTO_SIZES.filter((s) =>
-                  `${s.name} ${s.width} ${s.height}`.includes(query),
-                ).map((s) => (
-                  <button
-                    key={s.id}
-                    aria-pressed={recipe.sizeId === s.id}
-                    onClick={() => chooseSize(s.id)}
-                  >
-                    <strong>{s.name}</strong>
-                    <small>
-                      {s.id === "custom"
-                        ? "毫米 / 像素"
-                        : `${s.width} × ${s.height} mm`}
-                    </small>
-                  </button>
-                ))}
-              </div>
-              <div className="idp-three">
-                <label>
-                  宽
+                  {source ? (
+                    <>
+                      <img src={sourceUrl} alt="当前人物原图" />
+                      <div>
+                        <strong>人物原图</strong>
+                        <p>单张参考 · 已移除位置元数据</p>
+                        <button
+                          disabled={working || !loaded}
+                          onClick={() => uploadRef.current?.click()}
+                        >
+                          更换照片
+                        </button>
+                        <button
+                          className="idp-danger-text"
+                          disabled={working || !loaded}
+                          onClick={() => {
+                            setSource(undefined);
+                            setSelected("original");
+                          }}
+                        >
+                          移除
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <button
+                      className="idp-upload-button"
+                      disabled={working || !loaded}
+                      onClick={() => uploadRef.current?.click()}
+                    >
+                      <Upload size={25} />
+                      <strong>点击上传或拖入照片</strong>
+                      <small>JPG / PNG / WebP · 支持粘贴</small>
+                    </button>
+                  )}
                   <input
-                    aria-label="照片宽度"
-                    type="number"
-                    min="1"
-                    value={recipe.width}
-                    onChange={(e) =>
-                      patch({ width: Number(e.target.value), sizeId: "custom" })
-                    }
+                    ref={uploadRef}
+                    className="idp-hidden"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    aria-label="上传人物照片"
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files || []);
+                      e.target.value = "";
+                      if (files.length) importFiles(files);
+                    }}
                   />
-                </label>
+                </div>
+                <p className="idp-hint">
+                  建议正面、平视、光线均匀，头发与双肩完整。请自行确认照片中只有一人。
+                </p>
+              </section>
+              <section className="idp-section">
+                <h2>
+                  <span>02</span> 用途与尺寸
+                </h2>
                 <label>
-                  高
-                  <input
-                    aria-label="照片高度"
-                    type="number"
-                    min="1"
-                    value={recipe.height}
+                  照片用途
+                  <select
+                    value={recipe.purpose}
                     onChange={(e) =>
                       patch({
-                        height: Number(e.target.value),
-                        sizeId: "custom",
+                        purpose: e.target.value,
+                        ...(e.target.value === "child"
+                          ? { age: "child" as const }
+                          : {}),
                       })
                     }
-                  />
-                </label>
-                <label>
-                  单位
-                  <select
-                    aria-label="尺寸单位"
-                    value={recipe.unit}
-                    onChange={(e) => {
-                      const v = e.target.value as "mm" | "px";
-                      const d =
-                        v === "px"
-                          ? photoDimensions(recipe)
-                          : photoMillimeters(recipe);
-                      patch({
-                        unit: v,
-                        width: Math.round(d.width * 100) / 100,
-                        height: Math.round(d.height * 100) / 100,
-                        sizeId: "custom",
-                      });
-                    }}
                   >
-                    <option value="mm">毫米</option>
-                    <option value="px">像素</option>
+                    {PURPOSES.map((p) => (
+                      <option value={p.id} key={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
                   </select>
                 </label>
-              </div>
-              <label>
-                分辨率 DPI
-                <select
-                  value={recipe.dpi}
-                  onChange={(e) => patch({ dpi: Number(e.target.value) })}
+                <p
+                  className={`idp-hint ${purpose.strict ? "idp-rule-note" : ""}`}
                 >
-                  {[72, 150, 300, 600].map((v) => (
-                    <option key={v} value={v}>
-                      {v} DPI
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <p className="idp-hint">
-                {photoDimensions(recipe).width} ×{" "}
-                {photoDimensions(recipe).height} px ·
-                寸照为通用参考，以接收方实际要求为准。
-              </p>
-            </section>
-            <section className="idp-section">
-              <h2>
-                <span>03</span> 背景与服装
-              </h2>
-              <p className="idp-hint">
-                用于下一次 AI 生成；选择颜色或服装不会直接修改原图及已有结果。
-              </p>
-              <div className="idp-swatches" role="group" aria-label="背景颜色">
-                {BACKGROUNDS.map((bg) => (
-                  <button
-                    key={bg.value}
-                    aria-label={`${bg.name}背景`}
-                    aria-pressed={recipe.background === bg.value}
-                    onClick={() => patch({ background: bg.value })}
-                  >
-                    <span style={{ background: bg.value }}>
-                      {recipe.background === bg.value && <Check size={15} />}
-                    </span>
-                    <small>{bg.name}</small>
-                  </button>
-                ))}
-                <label className="idp-custom-color">
-                  <input
-                    type="color"
-                    aria-label="自定义背景颜色"
-                    value={recipe.background}
-                    onChange={(e) => patch({ background: e.target.value })}
-                  />
-                  <small>自定义</small>
-                </label>
-              </div>
-              <label>
-                <span>
-                  <Shirt size={14} /> 服装样式
-                </span>
-                <select
-                  value={recipe.outfit}
-                  onChange={(e) => patch({ outfit: e.target.value })}
+                  {purpose.note}
+                </p>
+                <input
+                  className="idp-search"
+                  aria-label="搜索照片尺寸"
+                  placeholder="搜索寸照或毫米尺寸…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                <div
+                  className="idp-size-grid"
+                  role="group"
+                  aria-label="常用尺寸"
                 >
-                  {OUTFITS.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {recipe.outfit !== "original" && (
-                <>
-                  <label>
-                    服装颜色
-                    <select
-                      value={recipe.clothingColor}
-                      onChange={(e) => patch({ clothingColor: e.target.value })}
+                  {PHOTO_SIZES.filter((s) =>
+                    `${s.name} ${s.width} ${s.height}`.includes(query),
+                  ).map((s) => (
+                    <button
+                      key={s.id}
+                      aria-pressed={recipe.sizeId === s.id}
+                      onClick={() => chooseSize(s.id)}
                     >
-                      {[
-                        "深蓝",
-                        "黑色",
-                        "深灰",
-                        "白色",
-                        "米色",
-                        "浅蓝",
-                        "保留原有配色",
-                      ].map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
-                    </select>
-                  </label>
+                      <strong>{s.name}</strong>
+                      <small>
+                        {s.id === "custom"
+                          ? "毫米 / 像素"
+                          : `${s.width} × ${s.height} mm`}
+                      </small>
+                    </button>
+                  ))}
+                </div>
+                <div className="idp-three">
                   <label>
-                    衣领 / 领带 / 服装细节
+                    宽
                     <input
-                      maxLength={200}
-                      placeholder="例如：白衬衫、细领带，不添加胸针"
-                      value={recipe.clothingDetail}
+                      aria-label="照片宽度"
+                      type="number"
+                      min="1"
+                      value={recipe.width}
                       onChange={(e) =>
-                        patch({ clothingDetail: e.target.value })
+                        patch({
+                          width: Number(e.target.value),
+                          sizeId: "custom",
+                        })
                       }
                     />
                   </label>
-                  <p className="idp-hint">
-                    AI
-                    换装可能改变颈部或脸部细节，请对照原图。证件用途须确认是否允许编辑。
-                  </p>
-                </>
-              )}
-            </section>
-            <details className="idp-section">
-              <summary>
-                <ScanFace size={15} /> 人像与构图
-              </summary>
-              <div className="idp-two">
+                  <label>
+                    高
+                    <input
+                      aria-label="照片高度"
+                      type="number"
+                      min="1"
+                      value={recipe.height}
+                      onChange={(e) =>
+                        patch({
+                          height: Number(e.target.value),
+                          sizeId: "custom",
+                        })
+                      }
+                    />
+                  </label>
+                  <label>
+                    单位
+                    <select
+                      aria-label="尺寸单位"
+                      value={recipe.unit}
+                      onChange={(e) => {
+                        const v = e.target.value as "mm" | "px";
+                        const d =
+                          v === "px"
+                            ? photoDimensions(recipe)
+                            : photoMillimeters(recipe);
+                        patch({
+                          unit: v,
+                          width: Math.round(d.width * 100) / 100,
+                          height: Math.round(d.height * 100) / 100,
+                          sizeId: "custom",
+                        });
+                      }}
+                    >
+                      <option value="mm">毫米</option>
+                      <option value="px">像素</option>
+                    </select>
+                  </label>
+                </div>
                 <label>
-                  年龄
+                  分辨率 DPI
                   <select
-                    value={recipe.age}
-                    onChange={(e) =>
-                      patch({ age: e.target.value as PhotoRecipe["age"] })
-                    }
+                    value={recipe.dpi}
+                    onChange={(e) => patch({ dpi: Number(e.target.value) })}
                   >
-                    <option value="original">保留真实年龄</option>
-                    <option value="child">儿童</option>
-                    <option value="infant">婴幼儿</option>
+                    {[72, 150, 300, 600].map((v) => (
+                      <option key={v} value={v}>
+                        {v} DPI
+                      </option>
+                    ))}
                   </select>
                 </label>
+                <p className="idp-hint">
+                  {photoDimensions(recipe).width} ×{" "}
+                  {photoDimensions(recipe).height} px ·
+                  寸照为通用参考，以接收方实际要求为准。
+                </p>
+              </section>
+              <section className="idp-section">
+                <h2>
+                  <span>03</span> 背景与服装
+                </h2>
+                <p className="idp-hint">
+                  用于下一次 AI 生成；选择颜色或服装不会直接修改原图及已有结果。
+                </p>
+                <div
+                  className="idp-swatches"
+                  role="group"
+                  aria-label="背景颜色"
+                >
+                  {BACKGROUNDS.map((bg) => (
+                    <button
+                      key={bg.value}
+                      aria-label={`${bg.name}背景`}
+                      aria-pressed={recipe.background === bg.value}
+                      onClick={() => patch({ background: bg.value })}
+                    >
+                      <span style={{ background: bg.value }}>
+                        {recipe.background === bg.value && <Check size={15} />}
+                      </span>
+                      <small>{bg.name}</small>
+                    </button>
+                  ))}
+                  <label className="idp-custom-color">
+                    <input
+                      type="color"
+                      aria-label="自定义背景颜色"
+                      value={recipe.background}
+                      onChange={(e) => patch({ background: e.target.value })}
+                    />
+                    <small>自定义</small>
+                  </label>
+                </div>
                 <label>
-                  表情
+                  <span>
+                    <Shirt size={14} /> 服装样式
+                  </span>
                   <select
-                    value={recipe.expression}
+                    value={recipe.outfit}
+                    onChange={(e) => patch({ outfit: e.target.value })}
+                  >
+                    {OUTFITS.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {recipe.outfit !== "original" && (
+                  <>
+                    <label>
+                      服装颜色
+                      <select
+                        value={recipe.clothingColor}
+                        onChange={(e) =>
+                          patch({ clothingColor: e.target.value })
+                        }
+                      >
+                        {[
+                          "深蓝",
+                          "黑色",
+                          "深灰",
+                          "白色",
+                          "米色",
+                          "浅蓝",
+                          "保留原有配色",
+                        ].map((c) => (
+                          <option key={c}>{c}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      衣领 / 领带 / 服装细节
+                      <input
+                        maxLength={200}
+                        placeholder="例如：白衬衫、细领带，不添加胸针"
+                        value={recipe.clothingDetail}
+                        onChange={(e) =>
+                          patch({ clothingDetail: e.target.value })
+                        }
+                      />
+                    </label>
+                    <p className="idp-hint">
+                      AI
+                      换装可能改变颈部或脸部细节，请对照原图。证件用途须确认是否允许编辑。
+                    </p>
+                  </>
+                )}
+              </section>
+              <details className="idp-section">
+                <summary>
+                  <ScanFace size={15} /> 人像与构图
+                </summary>
+                <div className="idp-two">
+                  <label>
+                    年龄
+                    <select
+                      value={recipe.age}
+                      onChange={(e) =>
+                        patch({ age: e.target.value as PhotoRecipe["age"] })
+                      }
+                    >
+                      <option value="original">保留真实年龄</option>
+                      <option value="child">儿童</option>
+                      <option value="infant">婴幼儿</option>
+                    </select>
+                  </label>
+                  <label>
+                    表情
+                    <select
+                      value={recipe.expression}
+                      onChange={(e) =>
+                        patch({
+                          expression: e.target
+                            .value as PhotoRecipe["expression"],
+                        })
+                      }
+                    >
+                      <option value="neutral">自然闭嘴</option>
+                      <option value="soft">轻微微笑</option>
+                    </select>
+                  </label>
+                </div>
+                <label>
+                  修饰
+                  <select
+                    value={recipe.retouch}
                     onChange={(e) =>
                       patch({
-                        expression: e.target.value as PhotoRecipe["expression"],
+                        retouch: e.target.value as PhotoRecipe["retouch"],
                       })
                     }
                   >
-                    <option value="neutral">自然闭嘴</option>
-                    <option value="soft">轻微微笑</option>
+                    <option value="none">保留真实肤质</option>
+                    <option value="natural">自然光线 / 肤质优化</option>
                   </select>
                 </label>
-              </div>
-              <label>
-                修饰
-                <select
-                  value={recipe.retouch}
-                  onChange={(e) =>
-                    patch({ retouch: e.target.value as PhotoRecipe["retouch"] })
-                  }
-                >
-                  <option value="none">保留真实肤质</option>
-                  <option value="natural">自然光线 / 肤质优化</option>
-                </select>
-              </label>
-              <label>
-                头部高度占比 <output>{recipe.headPercent}%</output>
-                <input
-                  type="range"
-                  min="45"
-                  max="75"
-                  value={recipe.headPercent}
-                  onChange={(e) =>
-                    patch({ headPercent: Number(e.target.value) })
-                  }
-                />
-              </label>
-              <label>
-                头顶留白 <output>{recipe.topPercent}%</output>
-                <input
-                  type="range"
-                  min="3"
-                  max="15"
-                  value={recipe.topPercent}
-                  onChange={(e) =>
-                    patch({ topPercent: Number(e.target.value) })
-                  }
-                />
-              </label>
-              <p className="idp-hint">
-                比例是生成指导，模型未必精确遵循；生成后对照辅助线手动裁切。
-              </p>
-              <label>
-                补充要求
-                <textarea
-                  maxLength={1500}
-                  rows={3}
-                  placeholder="填写实际衣着、背景、构图要求；不要填写证件号码。"
-                  value={recipe.notes}
-                  onChange={(e) => patch({ notes: e.target.value })}
-                />
-              </label>
-            </details>
-            <section className="idp-section">
-              <h2>
-                <span>04</span> 生成模型
-              </h2>
-              <label>
-                图片模型
-                <select
-                  aria-label="证件照生成模型"
-                  value={
-                    selectedModel
-                      ? ecommerceModelSelectionKey(selectedModel)
-                      : ""
-                  }
-                  onChange={(e) => {
-                    setModel(e.target.value);
-                    setParameters({});
-                  }}
-                >
-                  <option value="" disabled>
-                    {model ? "原模型不可用，请重新选择" : "选择图片模型"}
-                  </option>
-                  {models.map((m) => (
-                    <option
-                      key={ecommerceModelSelectionKey(m)}
-                      value={ecommerceModelSelectionKey(m)}
-                    >
-                      {m.label}
-                      {m.sourceProfileName ? ` · ${m.sourceProfileName}` : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <p className="idp-hint">
-                使用创作配置中的图片模型与 Key。请选择支持参考人物图编辑的模型。
-              </p>
-              <button className="idp-text-button" onClick={onOpenSettings}>
-                <Settings2 size={13} />
-                打开创作配置
-              </button>
-              <details className="idp-model-details">
-                <summary>模型生成参数</summary>
-                {modelParameters.map((p) => (
-                  <label key={p.id}>
-                    {p.label}
-                    <select
-                      value={generationParams[p.id] || ""}
-                      onChange={(e) =>
-                        setParameters((v) => ({ ...v, [p.id]: e.target.value }))
-                      }
-                    >
-                      {p.options?.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ))}
+                <label>
+                  头部高度占比 <output>{recipe.headPercent}%</output>
+                  <input
+                    type="range"
+                    min="45"
+                    max="75"
+                    value={recipe.headPercent}
+                    onChange={(e) =>
+                      patch({ headPercent: Number(e.target.value) })
+                    }
+                  />
+                </label>
+                <label>
+                  头顶留白 <output>{recipe.topPercent}%</output>
+                  <input
+                    type="range"
+                    min="3"
+                    max="15"
+                    value={recipe.topPercent}
+                    onChange={(e) =>
+                      patch({ topPercent: Number(e.target.value) })
+                    }
+                  />
+                </label>
                 <p className="idp-hint">
-                  模型生成尺寸与最终证件照导出尺寸分别设置。
+                  比例是生成指导，模型未必精确遵循；生成后对照辅助线手动裁切。
                 </p>
+                <label>
+                  补充要求
+                  <textarea
+                    maxLength={1500}
+                    rows={3}
+                    placeholder="填写实际衣着、背景、构图要求；不要填写证件号码。"
+                    value={recipe.notes}
+                    onChange={(e) => patch({ notes: e.target.value })}
+                  />
+                </label>
               </details>
-              <label>
-                候选张数
-                <select
-                  value={count}
-                  onChange={(e) => setCount(Number(e.target.value))}
-                >
-                  {[1, 2, 3, 4].map((n) => (
-                    <option key={n} value={n}>
-                      {n} 张 · 逐张生成
+              <section className="idp-section">
+                <h2>
+                  <span>04</span> 生成模型
+                </h2>
+                <label>
+                  图片模型
+                  <select
+                    aria-label="证件照生成模型"
+                    value={
+                      selectedModel
+                        ? ecommerceModelSelectionKey(selectedModel)
+                        : ""
+                    }
+                    onChange={(e) => {
+                      setModel(e.target.value);
+                      setParameters({});
+                    }}
+                  >
+                    <option value="" disabled>
+                      {model ? "原模型不可用，请重新选择" : "选择图片模型"}
                     </option>
+                    {models.map((m) => (
+                      <option
+                        key={ecommerceModelSelectionKey(m)}
+                        value={ecommerceModelSelectionKey(m)}
+                      >
+                        {m.label}
+                        {m.sourceProfileName ? ` · ${m.sourceProfileName}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="idp-hint">
+                  使用创作配置中的图片模型与
+                  Key。请选择支持参考人物图编辑的模型。
+                </p>
+                <button className="idp-text-button" onClick={onOpenSettings}>
+                  <Settings2 size={13} />
+                  打开创作配置
+                </button>
+                <details className="idp-model-details">
+                  <summary>模型生成参数</summary>
+                  {modelParameters.map((p) => (
+                    <label key={p.id}>
+                      {p.label}
+                      <select
+                        value={generationParams[p.id] || ""}
+                        onChange={(e) =>
+                          setParameters((v) => ({
+                            ...v,
+                            [p.id]: e.target.value,
+                          }))
+                        }
+                      >
+                        {p.options?.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   ))}
-                </select>
-              </label>
-            </section>
-          </div>
-          <footer className="idp-generate">
-            <p>点击生成会将照片发送到所选模型服务，按配置计费。</p>
-            {validation[0] && <p className="idp-invalid">{validation[0]}</p>}
-            <button
-              className="idp-primary"
-              disabled={
-                !loaded ||
-                !source ||
-                working ||
-                !!state.activeId ||
-                !!draftError ||
-                !!state.storageError ||
-                !!validation.length ||
-                !plan
-              }
-              onClick={generate}
-            >
-              {working ? (
-                <LoaderCircle size={16} className="idp-spin" />
-              ) : (
-                <Sparkles size={16} />
-              )}
-              生成 {count} 张证件照
-            </button>
-            {state.activeId && (
+                  <p className="idp-hint">
+                    模型生成尺寸与最终证件照导出尺寸分别设置。
+                  </p>
+                </details>
+                <label>
+                  候选张数
+                  <select
+                    value={count}
+                    onChange={(e) => setCount(Number(e.target.value))}
+                  >
+                    {[1, 2, 3, 4].map((n) => (
+                      <option key={n} value={n}>
+                        {n} 张 · 逐张生成
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </section>
+            </div>
+            <footer className="idp-generate">
+              <p>点击生成会将照片发送到所选模型服务，按配置计费。</p>
+              {validation[0] && <p className="idp-invalid">{validation[0]}</p>}
               <button
-                className="idp-text-button"
-                onClick={() => idPhotoJobs.pause()}
+                className="idp-primary"
+                disabled={
+                  !loaded ||
+                  !source ||
+                  working ||
+                  !!state.activeId ||
+                  !!draftError ||
+                  !!state.storageError ||
+                  !!validation.length ||
+                  !plan
+                }
+                onClick={generate}
               >
-                停止等待 / 暂停后续生成
+                {working ? (
+                  <LoaderCircle size={16} className="idp-spin" />
+                ) : (
+                  <Sparkles size={16} />
+                )}
+                生成 {count} 张证件照
               </button>
-            )}
-            {state.activeId && <p>已提交请求仍可能计费；暂停不会自动退款。</p>}
-          </footer>
+              {state.activeId && (
+                <button
+                  className="idp-text-button"
+                  onClick={() => idPhotoJobs.pause()}
+                >
+                  停止等待 / 暂停后续生成
+                </button>
+              )}
+              {state.activeId && (
+                <p>已提交请求仍可能计费；暂停不会自动退款。</p>
+              )}
+            </footer>
+          </div>
+          <div className="idp-sidebar-resizer" {...sidebar.separatorProps}>
+            <span className="idp-sidebar-grip" aria-hidden="true">
+              <GripVertical size={16} />
+            </span>
+          </div>
         </aside>
         <main className="idp-main">
           <div className="idp-preview-bar">

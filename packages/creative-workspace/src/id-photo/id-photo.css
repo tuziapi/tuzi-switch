@@ -181,11 +181,15 @@
 }
 .idp-layout {
   display: grid;
-  grid-template-columns: 304px minmax(300px, 1fr) 260px;
+  --ec-sidebar-default-width: 304;
+  --ec-sidebar-reserved-width: 620;
+  grid-template-columns: var(--ec-sidebar-width, 304px) minmax(300px, 1fr) 260px;
   min-height: 0;
   flex: 1;
 }
 .idp-controls {
+  position: relative;
+  min-width: 0;
   background: var(--ip-panel);
   border-right: 1px solid var(--ip-line);
   display: flex;
@@ -785,7 +789,12 @@
 }
 @media (min-width: 1500px) {
   .idp-layout {
-    grid-template-columns: 330px minmax(400px, 1fr) 290px;
+    --ec-sidebar-default-width: 330;
+    --ec-sidebar-reserved-width: 690;
+    grid-template-columns: var(--ec-sidebar-width, 330px) minmax(
+        400px,
+        1fr
+      ) 290px;
   }
   .idp-photo {
     width: 330px;
@@ -797,7 +806,9 @@
 }
 @media (max-width: 1100px) {
   .idp-layout {
-    grid-template-columns: 275px minmax(280px, 1fr);
+    --ec-sidebar-default-width: 280;
+    --ec-sidebar-reserved-width: 360;
+    grid-template-columns: var(--ec-sidebar-width, 280px) minmax(280px, 1fr);
   }
   .idp-export {
     grid-column: 2;
@@ -927,5 +938,96 @@
   }
   .idp-stage {
     min-height: 400px;
+  }
+}
+
+/* Keep controls mounted so resizing never resets uploads or in-progress edits. */
+.idp-sidebar-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.idp-sidebar-content[hidden] {
+  display: none;
+}
+.idp-sidebar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--ip-line);
+  font-size: 12px;
+}
+.idp-layout[data-sidebar="collapsed"] .idp-sidebar-heading > span {
+  display: none;
+}
+.idp-layout[data-sidebar="collapsed"] .idp-sidebar-heading {
+  justify-content: center;
+  padding: 10px 8px;
+}
+.idp-sidebar-resizer {
+  position: absolute;
+  right: -6px;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  z-index: 3;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+.idp-sidebar-resizer::before {
+  content: "";
+  position: absolute;
+  inset: 0 5px;
+}
+.idp-sidebar-grip {
+  position: absolute;
+  top: 44%;
+  left: -2px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 34px;
+  border: 1px solid var(--ip-line);
+  border-radius: 7px;
+  background: var(--ip-panel);
+  color: var(--ip-muted);
+}
+.idp-sidebar-resizer:hover::before,
+.idp-sidebar-resizer:focus-visible::before,
+.idp-layout[data-resizing] .idp-sidebar-resizer::before {
+  background: var(--ip-accent);
+}
+.idp-sidebar-resizer:hover .idp-sidebar-grip,
+.idp-sidebar-resizer:focus-visible .idp-sidebar-grip {
+  color: var(--ip-accent);
+  border-color: var(--ip-accent);
+}
+.idp-layout[data-resizing],
+.idp-layout[data-resizing] * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+@media (min-width: 651px) and (max-width: 1100px) {
+  .idp-controls {
+    height: calc(100vh - 130px);
+  }
+}
+@media (max-width: 650px) {
+  .idp-sidebar-resizer {
+    display: none;
+  }
+  .idp-sidebar-content {
+    flex: none;
+  }
+  .idp-layout[data-sidebar="collapsed"] .idp-sidebar-heading > span {
+    display: inline;
+  }
+  .idp-layout[data-sidebar="collapsed"] .idp-sidebar-heading {
+    justify-content: space-between;
+    padding: 10px 16px;
   }
 }

@@ -116,6 +116,20 @@ describe("ID photo workbench integration", () => {
       target: { value: "3" },
     });
     fireEvent.click(screen.getByRole("button", { name: "二寸 35 × 49 mm" }));
+    const sidebar = screen.getByRole("separator", { name: "调整配置侧栏宽度" });
+    fireEvent.keyDown(sidebar, { key: "End" });
+    fireEvent.keyDown(sidebar, { key: "Home" });
+    expect(sidebar.getAttribute("aria-valuenow")).toBe("64");
+    expect(
+      screen.queryByRole("button", { name: "生成 3 张证件照" }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "展开制作设置" }));
+    expect((screen.getByLabelText(/服装样式/) as HTMLSelectElement).value).toBe(
+      "suit-tie",
+    );
+    expect((screen.getByLabelText("候选张数") as HTMLSelectElement).value).toBe(
+      "3",
+    );
     fireEvent.click(screen.getByRole("button", { name: "生成 3 张证件照" }));
     await waitFor(() => expect(m.start).toHaveBeenCalledTimes(1));
     const input = m.start.mock.calls[0][0];
