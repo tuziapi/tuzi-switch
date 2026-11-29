@@ -38,5 +38,10 @@
     "tag": "v1.6.4",
     "href": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.4.sh",
     "sha256": "4c77e510261179671a58cbb86ee19c9c98207c08cb576046195affcdd4b8a3de"
+  },
+  {
+    "tag": "v1.6.5",
+    "href": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.5.sh",
+    "sha256": "479b21d8a2e0ba3907ba42b48573dcf7e1a2f09fdd1b090b2e7b1bed9ded6976"
   }
 ]
