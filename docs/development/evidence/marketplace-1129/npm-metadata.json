@@ -1,0 +1,161 @@
+[
+  {
+    "package": "@playwright/mcp",
+    "version": "0.0.86",
+    "license": "Apache-2.0",
+    "engines": {
+      "node": ">=20"
+    },
+    "repository": {
+      "url": "git+https://github.com/microsoft/playwright-mcp.git",
+      "type": "git"
+    },
+    "integrity": "sha512-4SL9OSINmik3+EObCYJIxH8BkhcqqGU6CM8XIgztW015iBVR9WR6Q0xF180Ery+xuEVyyK5r6nC2bOg3zjgCoA=="
+  },
+  {
+    "package": "@upstash/context7-mcp",
+    "version": "4.9.1",
+    "license": "MIT",
+    "engines": {
+      "node": ">=20.18.1"
+    },
+    "repository": {
+      "url": "git+https://github.com/upstash/context7.git",
+      "type": "git",
+      "directory": "packages/mcp"
+    },
+    "integrity": "sha512-SQ5LZJV+RnzwGNqm7DbGtZMAUZgiW8BW2WRboetGnzHm55M0uODHOxB61L3m9voJuON1tfiHWbn6mRVH05Lm4w=="
+  },
+  {
+    "package": "@modelcontextprotocol/server-memory",
+    "version": "2.2.2",
+    "license": "SEE LICENSE IN LICENSE",
+    "engines": {
+      "node": ">=24"
+    },
+    "repository": {
+      "url": "git+https://github.com/modelcontextprotocol/servers.git",
+      "type": "git"
+    },
+    "integrity": "sha512-7t7Gwt7LTbYSaT1jtNXKnKEPAieo63qHKoHlfLcTmQroNZnOFpd/IpGN0milAmDdLOUBpesVmMzJhIwAipu8Ug=="
+  },
+  {
+    "package": "@modelcontextprotocol/server-sequential-thinking",
+    "version": "2.2.0",
+    "license": "SEE LICENSE IN LICENSE",
+    "engines": {
+      "node": ">=24"
+    },
+    "repository": {
+      "url": "git+https://github.com/modelcontextprotocol/servers.git",
+      "type": "git"
+    },
+    "integrity": "sha512-Tv3AniI/gc+X2J4YjJmZ0BCP/82clUTvOt7Z9z8PWHEdE4/123iHUyJJk0dRMCE/mlskmOuBAgHv+pDq6KvBDA=="
+  },
+  {
+    "package": "@modelcontextprotocol/server-filesystem",
+    "version": "2.4.1",
+    "license": "SEE LICENSE IN LICENSE",
+    "engines": {
+      "node": ">=24"
+    },
+    "repository": {
+      "url": "git+https://github.com/modelcontextprotocol/servers.git",
+      "type": "git"
+    },
+    "integrity": "sha512-77Az42zbdj97BPS+3d0gGc74BoYxhR/tY1SodV7VjhZRbJt8PTeQtZfPOZncXXOVuUc8rY+BdFgIeaFwo8IzZg=="
+  },
+  {
+    "package": "@modelcontextprotocol/server-everything",
+    "version": "2.4.0",
+    "license": "SEE LICENSE IN LICENSE",
+    "engines": {
+      "node": ">=24"
+    },
+    "repository": {
+      "url": "git+https://github.com/modelcontextprotocol/servers.git",
+      "type": "git"
+    },
+    "integrity": "sha512-UmDlgGHtETDRXDlnOGZtBCLkfY8Gjq45RsyJ0i3qMbfculso+nK33n5bJahAzL68Gi80BZqdhzE/lCiUG3HCBA=="
+  },
+  {
+    "package": "@shopify/dev-mcp",
+    "version": "1.19.1",
+    "license": "ISC",
+    "engines": null,
+    "repository": null,
+    "integrity": "sha512-xtVwEJEcR4j0ChVZZaRKmm21q869dzZ3gW2tRE5PpbaqI3DiymODt2UBDu6saO82Mp9P2jzlkT8xZsZwSRPghQ=="
+  },
+  {
+    "package": "tavily-mcp",
+    "version": "0.2.22",
+    "license": "MIT",
+    "engines": null,
+    "repository": {
+      "url": "git+https://github.com/tavily-ai/tavily-mcp.git",
+      "type": "git"
+    },
+    "integrity": "sha512-w2pmmmn/JKcNavylDoiNtNPflWt6SK2G1SVUvg0VvdvFJQUaOzEdanAm1VUWBOhUCqmVoBYVPstGcOoWvh8RQQ=="
+  },
+  {
+    "package": "firecrawl-mcp",
+    "version": "3.42.0",
+    "license": "MIT",
+    "engines": {
+      "node": ">=22.0.0"
+    },
+    "repository": {
+      "url": "git+https://github.com/firecrawl/firecrawl-mcp-server.git",
+      "type": "git"
+    },
+    "integrity": "sha512-GKRTN9jbSB8K84Z+77057Uovz5A803rEnG7DBNpGAGa/9tg5PbGDcPI+/exp2erTVcwqGcEKCCN/bVh+5dLf/g=="
+  },
+  {
+    "package": "@apify/actors-mcp-server",
+    "version": "0.23.0",
+    "license": "MIT",
+    "engines": {
+      "node": ">=22.0.0"
+    },
+    "repository": {
+      "url": "https://github.com/apify/apify-mcp-server.git",
+      "type": "git"
+    },
+    "integrity": "sha512-2Bmb7xbzw9MDihz0OZ7E0l78R5bYlHyLnSG4SwXzdbyjlWfEwbU+Z/Q+9LTD4uaXLLJ1lhD+YdH268pw8Il/kg=="
+  },
+  {
+    "package": "resend-mcp",
+    "version": "2.31.0",
+    "license": "MIT",
+    "engines": {
+      "node": ">=22"
+    },
+    "repository": {
+      "url": "git+https://github.com/resend/resend-mcp.git",
+      "type": "git"
+    },
+    "integrity": "sha512-8DpfNB2gV69h7JYEAOhmXfcO1NWVGzceQMFQmVzCA9blDaJ9EkQYfFye+uI0t9Fa6FEIT4MR+5piWz7Dd1FfDg=="
+  },
+  {
+    "package": "@stripe/mcp",
+    "version": "0.3.4",
+    "license": "MIT",
+    "engines": {
+      "node": ">=18"
+    },
+    "repository": {
+      "url": "git+https://github.com/stripe/ai.git",
+      "type": "git",
+      "directory": "tools/modelcontextprotocol"
+    },
+    "integrity": "sha512-wR1nyL7AQwjgMv2UBi0/4XMQ6IruCC1WmBDHjVHAbrhDk4U6XTmaShw6qr+XXm/DBL8oKoXmqLHTjSgCwWjDzg=="
+  },
+  {
+    "package": "@gongrzhe/server-pdf",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "package": "@chroma-core/chroma-mcp",
+    "error": "HTTP Error 404: Not Found"
+  }
+]

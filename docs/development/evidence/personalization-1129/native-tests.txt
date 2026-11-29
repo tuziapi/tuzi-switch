@@ -1,0 +1,9 @@
+running 6 tests
+test both_enable_paths_reject_templates_before_any_file_or_db_change ... ok
+test curated_catalog_installs_into_isolated_codex_directory ... ignored, Downloads fixed public skill archives; run explicitly for catalog acceptance
+test curated_skills_refuse_unmanaged_target_files ... ok
+test personalization_drafts_preserve_live_rules_until_explicit_enable ... ok
+test save_edit_delete_templates_never_touch_existing_rules ... ok
+test saving_personalization_draft_does_not_create_a_live_rule_file ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.09s

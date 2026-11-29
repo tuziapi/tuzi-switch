@@ -41,6 +41,24 @@ pub async fn validate_mcp_command(cmd: String) -> Result<bool, String> {
     claude_mcp::validate_command_in_path(&cmd).map_err(|e| e.to_string())
 }
 
+/// Read the local Node version without executing catalog content or downloading packages.
+#[tauri::command]
+pub async fn marketplace_node_version() -> Result<String, String> {
+    let mut command = tokio::process::Command::new("node");
+    command.arg("--version").kill_on_drop(true);
+    #[cfg(windows)]
+    command.creation_flags(0x08000000);
+    let output = tokio::time::timeout(std::time::Duration::from_secs(5), command.output())
+        .await
+        .map_err(|_| "Node.js version check timed out".to_string())?
+        .map_err(|_| "Node.js unavailable".to_string())?;
+    let version = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    if !output.status.success() || !version.starts_with('v') || version.len() > 40 {
+        return Err("Node.js version unavailable".into());
+    }
+    Ok(version)
+}
+
 #[derive(Serialize)]
 pub struct McpConfigResponse {
     pub config_path: String,

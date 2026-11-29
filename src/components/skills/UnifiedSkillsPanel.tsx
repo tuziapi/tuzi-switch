@@ -1,3 +1,7 @@
+import {
+  Marketplace,
+  MarketplaceTabs,
+} from "@/components/marketplace/Marketplace";
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -70,6 +74,7 @@ const UnifiedSkillsPanel = React.forwardRef<
   UnifiedSkillsPanelProps
 >(({ onOpenDiscovery, currentApp }, ref) => {
   const { t } = useTranslation();
+  const [showMarket, setShowMarket] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<{
     isOpen: boolean;
     title: string;
@@ -173,6 +178,7 @@ const UnifiedSkillsPanel = React.forwardRef<
   };
 
   const handleOpenImport = async () => {
+    setShowMarket(false);
     try {
       const result = await scanUnmanaged();
       if (!result.data || result.data.length === 0) {
@@ -198,6 +204,7 @@ const UnifiedSkillsPanel = React.forwardRef<
   };
 
   const handleInstallFromZip = async () => {
+    setShowMarket(false);
     try {
       const filePath = await skillsApi.openZipFileDialog();
       if (!filePath) return;
@@ -230,6 +237,7 @@ const UnifiedSkillsPanel = React.forwardRef<
   };
 
   const handleCheckUpdates = async () => {
+    setShowMarket(false);
     try {
       const result = await checkUpdates();
       const updates = result.data || [];
@@ -279,6 +287,7 @@ const UnifiedSkillsPanel = React.forwardRef<
   };
 
   const handleOpenRestoreFromBackup = async () => {
+    setShowMarket(false);
     setRestoreDialogOpen(true);
     try {
       await refetchSkillBackups();
@@ -346,8 +355,17 @@ const UnifiedSkillsPanel = React.forwardRef<
     checkUpdates: handleCheckUpdates,
   }));
 
+  if (showMarket)
+    return (
+      <div className="px-6 flex flex-col flex-1 min-h-0 overflow-hidden">
+        <MarketplaceTabs kind="skill" active onChange={setShowMarket} />
+        <Marketplace kind="skill" currentApp={currentApp} />
+      </div>
+    );
+
   return (
     <div className="px-6 flex flex-col flex-1 min-h-0 overflow-hidden">
+      <MarketplaceTabs kind="skill" active={false} onChange={setShowMarket} />
       <div className="workspace-skills-summary flex flex-wrap items-start justify-between gap-3">
         <AppCountBar
           totalLabel={t("skills.installed", { count: skills?.length || 0 })}
