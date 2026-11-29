@@ -19,7 +19,8 @@ import {
   savePersonalizationDraft,
 } from "@/lib/marketplace/install";
 import { marketplaceCatalog } from "@/config/marketplace";
-import { APP_ICON_MAP } from "@/config/appConfig";
+import { WORKSPACE_TOOL_NAMES } from "@/config/workspace";
+import { marketplaceTargets } from "@/lib/marketplace/targets";
 import type { AppId } from "@/lib/api/types";
 import type { Prompt } from "@/lib/api/prompts";
 export function UseTemplateDialog({
@@ -39,18 +40,20 @@ export function UseTemplateDialog({
   const [content, setContent] = useState(prompt.content);
   const [values, setValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [target, setTarget] = useState<AppId>(appId);
+  const [savedTargets, setSavedTargets] = useState<AppId[]>([]);
+  const saved = savedTargets.includes(target);
   const [error, setError] = useState("");
   async function saveDraft() {
     if (!entry || saving) return;
     setSaving(true);
     setError("");
     try {
-      await savePersonalizationDraft(entry, appId, prompt.name, content);
-      setSaved(true);
+      await savePersonalizationDraft(entry, target, prompt.name, content);
+      setSavedTargets((previous) => [...previous, target]);
       await client.invalidateQueries({ queryKey: ["marketplace", "prompts"] });
       window.dispatchEvent(
-        new CustomEvent("prompt-imported", { detail: { app: appId } }),
+        new CustomEvent("prompt-imported", { detail: { app: target } }),
       );
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "";
@@ -99,10 +102,31 @@ export function UseTemplateDialog({
             />
           )}
           {personal && (
-            <p className="mt-3 text-xs leading-6 text-muted-foreground">
-              规则草稿保存到 {APP_ICON_MAP[appId].label}{" "}
-              的“我的提示词”，默认未启用。启用会替换该工具当前规则，请先检查并合并原有内容。
-            </p>
+            <div className="mt-5 space-y-2 rounded-xl bg-muted/30 p-4">
+              <label className="flex flex-wrap items-center gap-3 text-sm">
+                保存到 Agent
+                <select
+                  aria-label="目标工具"
+                  className="h-10 rounded-md border border-input bg-background px-3"
+                  value={target}
+                  disabled={saving}
+                  onChange={(event) => {
+                    setTarget(event.target.value as AppId);
+                    setError("");
+                  }}
+                >
+                  {marketplaceTargets("prompt").map((id) => (
+                    <option key={id} value={id}>
+                      {WORKSPACE_TOOL_NAMES[id]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="text-xs leading-6 text-muted-foreground">
+                规则草稿保存到 {WORKSPACE_TOOL_NAMES[target]}{" "}
+                的“我的提示词”，默认未启用。启用会替换该工具当前规则，请先检查并合并原有内容。
+              </p>
+            </div>
           )}
           {saved && (
             <p role="status" className="mt-3 text-sm">

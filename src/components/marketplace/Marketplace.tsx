@@ -45,12 +45,15 @@ import { mcpApi } from "@/lib/api/mcp";
 import { skillsApi } from "@/lib/api/skills";
 import { promptsApi } from "@/lib/api/prompts";
 import { settingsApi } from "@/lib/api/settings";
-import { SKILLS_APP_IDS, APP_ICON_MAP } from "@/config/appConfig";
+import { APP_ICON_MAP } from "@/config/appConfig";
+import { WORKSPACE_TOOL_NAMES, type WorkspaceTool } from "@/config/workspace";
+import { marketplaceTargets } from "@/lib/marketplace/targets";
 import type { AppId } from "@/lib/api/types";
 import {
   findInstalledMcp,
   findInstalledSkill,
   installCatalogEntry,
+  enableCatalogMcp,
   TEMPLATE_PREFIX,
   fillTemplate,
   savePersonalizationDraft,
@@ -127,7 +130,10 @@ export function Marketplace({
   const [personalizedContent, setPersonalizedContent] = useState("");
   const [simpleOnly, setSimpleOnly] = useState(false);
   const [selected, setSelected] = useState<CatalogEntry | null>(null);
-  const [target, setTarget] = useState<AppId>(currentApp);
+  const targets = marketplaceTargets(kind);
+  const [target, setTarget] = useState<WorkspaceTool>(
+    targets.includes(currentApp) ? currentApp : targets[0],
+  );
   const [alias, setAlias] = useState("");
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
@@ -145,7 +151,7 @@ export function Marketplace({
   });
   const prompts = useQuery({
     queryKey: ["marketplace", "prompts", target],
-    queryFn: () => promptsApi.getPrompts(target),
+    queryFn: () => promptsApi.getPrompts(target as AppId),
     enabled: kind === "prompt",
   });
   const status = kind === "mcp" ? mcp : kind === "skill" ? skills : prompts;
@@ -188,7 +194,7 @@ export function Marketplace({
   }
   function enabledHere(e: CatalogEntry) {
     if (e.skill)
-      return !!findInstalledSkill(e, skills.data || [])?.apps[target];
+      return !!findInstalledSkill(e, skills.data || [])?.apps[target as AppId];
     if (e.mcp) return !!findInstalledMcp(e, mcp.data || {})?.apps[target];
     return installed(e);
   }
@@ -225,15 +231,17 @@ export function Marketplace({
             () =>
               "已保存为未启用的规则草稿。请到“我的提示词”审阅后启用；启用会替换该工具当前规则，请先检查并合并原有内容。",
           )
-        : await installCatalogEntry(
-            selected,
-            target,
-            alias,
-            inputs,
-            personalizedContent,
-          );
+        : selected.mcp && configured
+          ? await enableCatalogMcp(selected, target)
+          : await installCatalogEntry(
+              selected,
+              target,
+              alias,
+              inputs,
+              personalizedContent,
+            );
       if (kind === "mcp") setInputs({});
-      setMessage(result);
+      setMessage(`${WORKSPACE_TOOL_NAMES[target]}：${result}`);
       if (kind === "prompt")
         window.dispatchEvent(
           new CustomEvent("prompt-imported", { detail: { app: target } }),
@@ -242,7 +250,7 @@ export function Marketplace({
       const detail = cause instanceof Error ? cause.message : "";
       // Never display native command errors that may contain a credential or config payload.
       setError(
-        /^(请填写|请选择|请安装|目录包含|未找到 npx|已存在同来源|模板已添加|规则草稿已存在)/.test(
+        /^(请填写|请选择|请安装|目录包含|未找到 npx|已存在同来源|模板已添加|规则草稿已存在|所选 Agent)/.test(
           detail,
         )
           ? detail
@@ -299,6 +307,10 @@ export function Marketplace({
           <span>{entries.length} 项精选</span>
           <span>{availableCategories.length} 类场景</span>
           <span>来源与验证范围可查看</span>
+          <span>
+            当前{kind === "prompt" ? "保存" : "配置"}目标：
+            {WORKSPACE_TOOL_NAMES[target]} · 详情中可切换
+          </span>
         </div>
       </section>
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -525,7 +537,7 @@ export function Marketplace({
       >
         {selected && (
           <DialogContent
-            className="w-[calc(100%-2rem)] max-w-2xl rounded-2xl sm:rounded-2xl"
+            className="w-[calc(100%-2rem)] max-w-[920px] rounded-2xl sm:rounded-2xl"
             onCloseAutoFocus={(event) => {
               event.preventDefault();
               opener.current?.focus();
@@ -536,7 +548,7 @@ export function Marketplace({
           >
             <DialogHeader className="space-y-1 px-5 py-4 text-left sm:px-6">
               <div className="flex items-center justify-between gap-4">
-                <DialogTitle className="text-lg leading-7">
+                <DialogTitle className="text-xl leading-8">
                   {selected.name}
                 </DialogTitle>
                 <Button
@@ -552,289 +564,344 @@ export function Marketplace({
                   <X size={18} />
                 </Button>
               </div>
+              <p className="text-xs font-medium text-primary">
+                {personal
+                  ? "个性化指令 · 跨助手复制使用"
+                  : kind === "prompt"
+                    ? "任务模板 · 跨助手复制使用"
+                    : `${titles[kind]} · 多 Agent 配置`}
+              </p>
               <DialogDescription className="pr-8 text-sm leading-6">
                 {selected.description}
               </DialogDescription>
             </DialogHeader>
-            <div className="min-h-0 space-y-4 overflow-y-auto px-5 py-4 text-sm sm:px-6">
-              {personal && (
-                <PersonalizationEditor
-                  content={personalizedContent}
-                  onChange={setPersonalizedContent}
-                  disabled={pending}
-                />
-              )}
-              {selected.video && (
-                <p className="text-sm font-medium">
-                  {videoExecutionLabels[selected.video.execution]}
-                </p>
-              )}
-              {!personal && (
-                <div className="rounded-lg bg-muted/40 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
-                  {kind === "prompt"
-                    ? "填写资料 → 复制提示词 → 粘贴到助手对话，也可保存为模板。"
-                    : `安装到 ${APP_ICON_MAP[target].label} → 重新打开工具 → 发送下方指令。`}
-                  {configured && !enabled && kind === "mcp" && (
-                    <p className="mt-1 font-medium text-foreground">
-                      此 MCP 已添加，请到“我的 MCP”开启{" "}
-                      {APP_ICON_MAP[target].label}，现有配置会保留。
+            <div className="min-h-0 overflow-y-auto text-sm">
+              <div className="grid items-start md:grid-cols-[minmax(0,1fr)_260px]">
+                <div className="min-w-0 space-y-5 p-5 sm:p-6">
+                  {personal && (
+                    <PersonalizationEditor
+                      content={personalizedContent}
+                      onChange={setPersonalizedContent}
+                      disabled={pending}
+                    />
+                  )}
+                  {selected.video && (
+                    <p className="text-sm font-medium">
+                      {videoExecutionLabels[selected.video.execution]}
                     </p>
                   )}
-                </div>
-              )}
-              {!personal && (
-                <>
-                  <div>
-                    <h4 className="mb-2 font-medium">使用前准备</h4>
-                    <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
-                      {selected.requirements.map((r) => (
-                        <li key={r}>{r}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </>
-              )}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="space-y-2">
-                  <span>{personal ? "本地草稿所属工具" : "目标工具"}</span>
-                  <select
-                    aria-label="目标工具"
-                    className="h-10 w-full rounded-md border border-input bg-background px-3"
-                    disabled={pending || kind !== "mcp"}
-                    value={target}
-                    onChange={(e) => {
-                      setTarget(e.target.value as AppId);
-                      setMessage("");
-                    }}
-                  >
-                    {(kind === "mcp" ? SKILLS_APP_IDS : [currentApp]).map(
-                      (id) => (
-                        <option key={id} value={id}>
-                          {APP_ICON_MAP[id].label}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                </label>
-                <label className="space-y-2">
-                  <span>显示名称 / 别名</span>
-                  <Input
-                    aria-label="显示名称 / 别名"
-                    maxLength={80}
-                    disabled={pending || configured}
-                    value={alias}
-                    onChange={(e) => setAlias(e.target.value)}
-                  />
-                </label>
-              </div>
-              {!!selected.mcp?.env?.length &&
-                selected.mcp.env.map((key) => (
-                  <label key={key} className="block space-y-2">
-                    <span>{key}</span>
-                    <Input
-                      type="password"
-                      autoComplete="off"
-                      spellCheck={false}
-                      aria-label={key}
-                      disabled={pending || configured}
-                      value={inputs[key] || ""}
-                      onChange={(e) =>
-                        setInputs({ ...inputs, [key]: e.target.value })
-                      }
-                      placeholder="填写服务商密钥"
-                    />
-                  </label>
-                ))}
-              {selected.mcp?.directory && (
-                <label className="block space-y-2">
-                  <span>允许访问的目录</span>
-                  <Input
-                    aria-label="允许访问的目录"
-                    disabled={pending || configured}
-                    value={inputs.directory || ""}
-                    onChange={(e) =>
-                      setInputs({ ...inputs, directory: e.target.value })
-                    }
-                    placeholder="填写绝对路径，例如 /Users/me/Documents/project"
-                  />
-                </label>
-              )}
-              {personal ? (
-                <details className="group rounded-lg border border-border/60 px-3 py-2.5">
-                  <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
-                    适用建议与试用示例
-                  </summary>
-                  <div className="mt-3 space-y-4">
-                    <div>
-                      <h4 className="mb-2 font-medium">适合谁 / 如何选择</h4>
-                      <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
-                        {selected.requirements.map((r) => (
-                          <li key={r}>{r}</li>
-                        ))}
-                      </ul>
+                  {!personal && (
+                    <div className="rounded-lg bg-muted/40 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
+                      {kind === "prompt"
+                        ? "填写资料 → 复制提示词 → 粘贴到助手对话，也可保存为模板。"
+                        : `安装到 ${APP_ICON_MAP[target].label} → 重新打开工具 → 发送下方指令。`}
+                      {configured && !enabled && kind === "mcp" && (
+                        <p className="mt-1 font-medium text-foreground">
+                          此 MCP 已添加，可直接为 {WORKSPACE_TOOL_NAMES[target]}{" "}
+                          启用，保留现有配置。
+                        </p>
+                      )}
                     </div>
-                    <div className="space-y-2">
-                      <h4 className="font-medium">保存后，试着问一句</h4>
-                      <p className="rounded-lg bg-muted/40 p-3 leading-6 text-muted-foreground">
+                  )}
+                  {!personal && (
+                    <>
+                      <div>
+                        <h4 className="mb-2 font-medium">使用前准备</h4>
+                        <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
+                          {selected.requirements.map((r) => (
+                            <li key={r}>{r}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </>
+                  )}
+                  {personal ? (
+                    <details className="group rounded-lg border border-border/60 px-3 py-2.5">
+                      <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+                        适用建议与试用示例
+                      </summary>
+                      <div className="mt-3 space-y-4">
+                        <div>
+                          <h4 className="mb-2 font-medium">
+                            适合谁 / 如何选择
+                          </h4>
+                          <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
+                            {selected.requirements.map((r) => (
+                              <li key={r}>{r}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div className="space-y-2">
+                          <h4 className="font-medium">保存后，试着问一句</h4>
+                          <p className="rounded-lg bg-muted/40 p-3 leading-6 text-muted-foreground">
+                            {usageInstruction}
+                          </p>
+                          <p className="text-xs leading-6 text-muted-foreground">
+                            检查回答：{selected.prompt?.testCriteria}
+                            （这是自测建议，不是已通过的模型测试。）
+                          </p>
+                        </div>
+                      </div>
+                    </details>
+                  ) : (
+                    <div>
+                      <div className="mb-2 flex items-center justify-between gap-3">
+                        <h4 className="font-medium">
+                          {kind === "prompt" ? "适用任务" : "发送给助手的指令"}
+                        </h4>
+                        {kind !== "prompt" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              void navigator.clipboard
+                                .writeText(usageInstruction)
+                                .then(() =>
+                                  toast.success(
+                                    "使用指令已复制，请粘贴到目标工具的新对话",
+                                  ),
+                                )
+                                .catch(() =>
+                                  toast.error("复制失败，请手动选取下方指令"),
+                                )
+                            }
+                          >
+                            <Copy size={14} className="mr-2" />
+                            复制使用指令
+                          </Button>
+                        )}
+                      </div>
+                      <p className="rounded-lg border border-border p-3 leading-6 text-muted-foreground">
                         {usageInstruction}
                       </p>
-                      <p className="text-xs leading-6 text-muted-foreground">
-                        检查回答：{selected.prompt?.testCriteria}
-                        （这是自测建议，不是已通过的模型测试。）
-                      </p>
                     </div>
-                  </div>
-                </details>
-              ) : (
-                <div>
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <h4 className="font-medium">
-                      {kind === "prompt" ? "适用任务" : "发送给助手的指令"}
-                    </h4>
-                    {kind !== "prompt" && (
+                  )}
+                  {selected.prompt && !personal && (
+                    <>
+                      <TemplateFields
+                        content={selected.prompt.content}
+                        values={inputs}
+                        onChange={setInputs}
+                      />
                       <Button
-                        size="sm"
                         variant="outline"
                         onClick={() =>
                           void navigator.clipboard
-                            .writeText(usageInstruction)
-                            .then(() =>
-                              toast.success(
-                                "使用指令已复制，请粘贴到目标工具的新对话",
-                              ),
+                            .writeText(
+                              fillTemplate(selected.prompt!.content, inputs),
                             )
+                            .then(() => toast.success("提示词已复制"))
                             .catch(() =>
-                              toast.error("复制失败，请手动选取下方指令"),
+                              toast.error("复制失败，请手动选取内容"),
                             )
                         }
                       >
                         <Copy size={14} className="mr-2" />
-                        复制使用指令
+                        复制填写后的提示词
                       </Button>
-                    )}
-                  </div>
-                  <p className="rounded-lg border border-border p-3 leading-6 text-muted-foreground">
-                    {usageInstruction}
-                  </p>
-                </div>
-              )}
-              {selected.prompt && !personal && (
-                <>
-                  <TemplateFields
-                    content={selected.prompt.content}
-                    values={inputs}
-                    onChange={setInputs}
-                  />
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      void navigator.clipboard
-                        .writeText(
-                          fillTemplate(selected.prompt!.content, inputs),
-                        )
-                        .then(() => toast.success("提示词已复制"))
-                        .catch(() => toast.error("复制失败，请手动选取内容"))
-                    }
-                  >
-                    <Copy size={14} className="mr-2" />
-                    复制填写后的提示词
-                  </Button>
-                </>
-              )}
-              {message && (
-                <p
-                  role="status"
-                  className="rounded-lg border border-green-500/30 bg-green-500/10 p-3 leading-6"
-                >
-                  {message}
-                </p>
-              )}
-              <details className="rounded-lg border border-border/60 px-3 py-2.5">
-                <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
-                  来源与验证记录
-                </summary>
-                <div className="mt-3 space-y-3">
-                  {selected.source && (
-                    <div className="flex flex-wrap items-center gap-3">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          void settingsApi
-                            .openExternal(selected.source)
-                            .catch(() => toast.error("无法打开来源页面"))
-                        }
-                      >
-                        查看作者原文
-                        <ArrowUpRight size={13} className="ml-1" />
-                      </Button>
-                      <span className="text-xs text-muted-foreground">
-                        {selected.license}
-                      </span>
-                    </div>
+                    </>
                   )}
-                  {!!selected.references?.length && (
-                    <section className="space-y-3" aria-label="参考来源">
-                      <h4 className="font-medium">
-                        参考来源 · 正文由兔子助手独立编写
-                      </h4>
-                      {selected.references.map((reference) => (
-                        <div
-                          key={reference.url}
-                          className="rounded-lg border p-3"
-                        >
+                  <details className="rounded-lg border border-border/60 px-3 py-2.5">
+                    <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+                      来源与验证记录
+                    </summary>
+                    <div className="mt-3 space-y-3">
+                      {selected.source && (
+                        <div className="flex flex-wrap items-center gap-3">
                           <Button
-                            variant="link"
-                            className="h-auto whitespace-normal p-0 text-left"
+                            variant="outline"
+                            size="sm"
                             onClick={() =>
                               void settingsApi
-                                .openExternal(reference.url)
+                                .openExternal(selected.source)
                                 .catch(() => toast.error("无法打开来源页面"))
                             }
                           >
-                            {reference.title}
-                            <ArrowUpRight size={13} className="ml-1 shrink-0" />
+                            查看作者原文
+                            <ArrowUpRight size={13} className="ml-1" />
                           </Button>
-                          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                            {reference.note}
-                          </p>
+                          <span className="text-xs text-muted-foreground">
+                            {selected.license}
+                          </span>
                         </div>
-                      ))}
-                    </section>
+                      )}
+                      {!!selected.references?.length && (
+                        <section className="space-y-3" aria-label="参考来源">
+                          <h4 className="font-medium">
+                            参考来源 · 正文由兔子助手独立编写
+                          </h4>
+                          {selected.references.map((reference) => (
+                            <div
+                              key={reference.url}
+                              className="rounded-lg border p-3"
+                            >
+                              <Button
+                                variant="link"
+                                className="h-auto whitespace-normal p-0 text-left"
+                                onClick={() =>
+                                  void settingsApi
+                                    .openExternal(reference.url)
+                                    .catch(() =>
+                                      toast.error("无法打开来源页面"),
+                                    )
+                                }
+                              >
+                                {reference.title}
+                                <ArrowUpRight
+                                  size={13}
+                                  className="ml-1 shrink-0"
+                                />
+                              </Button>
+                              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                {reference.note}
+                              </p>
+                            </div>
+                          ))}
+                        </section>
+                      )}
+
+                      <p className="font-medium">
+                        {verificationLabels[selected.verification]} ·{" "}
+                        {selected.checkedAt}
+                      </p>
+                      <p className="mt-2 leading-6 text-muted-foreground">
+                        {selected.verificationNote}
+                      </p>
+                      <p className="mt-2 break-all text-xs text-muted-foreground">
+                        {selected.mcp
+                          ? `版本 ${selected.mcp.version}`
+                          : selected.skill
+                            ? `固定提交 ${selected.skill.revision.slice(0, 12)}`
+                            : selected.license}
+                      </p>
+                    </div>
+                  </details>
+                </div>
+                <aside
+                  className="space-y-5 border-t border-border bg-muted/25 p-5 md:sticky md:top-0 md:border-l md:border-t-0 sm:p-6"
+                  aria-label="使用设置"
+                >
+                  <div>
+                    <h4 className="font-semibold">
+                      {kind === "prompt" ? "保存与复用" : "安装设置"}
+                    </h4>
+                    <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                      {kind === "prompt"
+                        ? "复制可用于其他助手；保存则归入所选 Agent 的“我的提示词”。"
+                        : "选择已适配的 Agent，安装后刷新目标工具。"}
+                    </p>
+                  </div>
+                  <div className="space-y-4">
+                    <label className="block space-y-2">
+                      <span>
+                        {kind === "prompt" ? "保存到 Agent" : "安装到 Agent"}
+                      </span>
+                      <select
+                        aria-label="目标工具"
+                        className="h-10 w-full rounded-md border border-input bg-background px-3"
+                        disabled={pending}
+                        value={target}
+                        onChange={(e) => {
+                          setTarget(e.target.value as WorkspaceTool);
+                          setError("");
+                          setMessage("");
+                        }}
+                      >
+                        {targets.map((id) => (
+                          <option key={id} value={id}>
+                            {WORKSPACE_TOOL_NAMES[id]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block space-y-2">
+                      <span>显示名称 / 别名</span>
+                      <Input
+                        aria-label="显示名称 / 别名"
+                        maxLength={80}
+                        disabled={pending || configured}
+                        value={
+                          kind === "prompt" && configured
+                            ? prompts.data?.[TEMPLATE_PREFIX + selected.id]
+                                ?.name || alias
+                            : alias
+                        }
+                        onChange={(e) => setAlias(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                  {!!selected.mcp?.env?.length &&
+                    selected.mcp.env.map((key) => (
+                      <label key={key} className="block space-y-2">
+                        <span>{key}</span>
+                        <Input
+                          type="password"
+                          autoComplete="off"
+                          spellCheck={false}
+                          aria-label={key}
+                          disabled={pending || configured}
+                          value={inputs[key] || ""}
+                          onChange={(e) =>
+                            setInputs({ ...inputs, [key]: e.target.value })
+                          }
+                          placeholder="填写服务商密钥"
+                        />
+                      </label>
+                    ))}
+                  {selected.mcp?.directory && (
+                    <label className="block space-y-2">
+                      <span>允许访问的目录</span>
+                      <Input
+                        aria-label="允许访问的目录"
+                        disabled={pending || configured}
+                        value={inputs.directory || ""}
+                        onChange={(e) =>
+                          setInputs({ ...inputs, directory: e.target.value })
+                        }
+                        placeholder="填写绝对路径，例如 /Users/me/Documents/project"
+                      />
+                    </label>
                   )}
 
-                  <p className="font-medium">
-                    {verificationLabels[selected.verification]} ·{" "}
-                    {selected.checkedAt}
+                  <p className="text-xs leading-5 text-muted-foreground">
+                    {kind === "prompt"
+                      ? "切换 Agent 只改变保存位置，保留当前编辑内容。规则草稿默认不启用。"
+                      : "可分别配置给多个 Agent；每次操作仅针对当前选择。具体执行仍需满足条目的环境要求。"}
                   </p>
-                  <p className="mt-2 leading-6 text-muted-foreground">
-                    {selected.verificationNote}
+                </aside>
+              </div>
+              <div className="px-5 sm:px-6">
+                {message && (
+                  <p
+                    role="status"
+                    className="rounded-lg border border-green-500/30 bg-green-500/10 p-3 leading-6"
+                  >
+                    {message}
                   </p>
-                  <p className="mt-2 break-all text-xs text-muted-foreground">
-                    {selected.mcp
-                      ? `版本 ${selected.mcp.version}`
-                      : selected.skill
-                        ? `固定提交 ${selected.skill.revision.slice(0, 12)}`
-                        : selected.license}
+                )}
+                {error && (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 leading-6"
+                  >
+                    {error}
                   </p>
-                </div>
-              </details>
-              {error && (
-                <p
-                  role="alert"
-                  className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 leading-6"
-                >
-                  {error}
-                </p>
-              )}
+                )}
+              </div>
             </div>
-            <DialogFooter className="flex-col gap-3 px-5 py-3 sm:flex-wrap sm:px-6">
-              <span className="w-full text-xs leading-5 text-muted-foreground">
+            <DialogFooter className="gap-3 px-5 py-4 sm:px-6">
+              <span className="mr-auto text-xs leading-5 text-muted-foreground">
+                <span className="block font-medium text-foreground">
+                  {kind === "prompt" ? "保存到" : "配置到"}{" "}
+                  {WORKSPACE_TOOL_NAMES[target]}
+                </span>
                 {personal
                   ? "仅保存草稿；启用前请检查并合并原有规则"
-                  : configured
-                    ? "已有内容不会被重新安装覆盖"
-                    : "安装不等于已完成目标工具验证"}
+                  : kind === "prompt"
+                    ? "保存为模板，按需复制到对话使用"
+                    : configured
+                      ? "已有内容不会被重新安装覆盖"
+                      : "安装后请刷新 Agent 并验证调用"}
               </span>
               {personal && (
                 <Button
@@ -858,7 +925,7 @@ export function Marketplace({
                   pending ||
                   status.isPending ||
                   status.isError ||
-                  (configured && (kind !== "skill" || enabled)) ||
+                  (configured && (kind === "prompt" || enabled)) ||
                   (!configured && missingInput)
                 }
                 onClick={() => void install()}
@@ -871,7 +938,7 @@ export function Marketplace({
                 {pending
                   ? "正在处理…"
                   : configured
-                    ? kind === "skill"
+                    ? kind !== "prompt"
                       ? enabled
                         ? "已在此工具启用"
                         : "在此工具启用"

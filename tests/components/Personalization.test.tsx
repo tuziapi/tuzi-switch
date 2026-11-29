@@ -117,6 +117,49 @@ describe("personalization presets", () => {
     );
     expect(promptsApi.enablePrompt).not.toHaveBeenCalled();
   });
+  it("saves edited text to the chosen Agent and scopes existing drafts per Agent", async () => {
+    const id = RULE_DRAFT_PREFIX + preset.id;
+    vi.mocked(promptsApi.getPrompts).mockImplementation(async (app) =>
+      app === "codex"
+        ? {
+            [id]: { id, name: "旧草稿", content: "保留旧内容", enabled: false },
+          }
+        : {},
+    );
+    const user = userEvent.setup();
+    mount();
+    await user.click(
+      screen.getByRole("button", { name: `查看 ${preset.name} 详情` }),
+    );
+    await screen.findByRole("button", { name: "规则草稿已保存" });
+    fireEvent.change(screen.getByLabelText("个性化指令正文"), {
+      target: { value: "请给出明确结论和理由。" },
+    });
+    await user.selectOptions(screen.getByLabelText("目标工具"), "claude");
+    expect(screen.getByLabelText("个性化指令正文")).toHaveValue(
+      "请给出明确结论和理由。",
+    );
+    expect(promptsApi.upsertPrompt).not.toHaveBeenCalled();
+    const save = screen.getByRole("button", { name: "保存为工具规则草稿" });
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+    await screen.findByRole("status");
+    expect(promptsApi.upsertPrompt).toHaveBeenCalledWith(
+      "claude",
+      id,
+      expect.objectContaining({
+        content: "请给出明确结论和理由。",
+        enabled: false,
+      }),
+    );
+    expect(promptsApi.enablePrompt).not.toHaveBeenCalled();
+    await user.selectOptions(screen.getByLabelText("目标工具"), "codex");
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "规则草稿已保存" }),
+      ).toBeDisabled(),
+    );
+  });
   it("saves edited personalization as a protected template, leaving task templates unchanged", async () => {
     await installCatalogEntry(preset, "codex", "偏好", {}, "我的自定义正文");
     expect(promptsApi.upsertPrompt).toHaveBeenLastCalledWith(
@@ -192,6 +235,35 @@ describe("personalization presets", () => {
         enabled: false,
       }),
     );
+  });
+  it("allows a saved template to create a draft in another Agent", async () => {
+    const user = userEvent.setup();
+    mount(
+      <UseTemplateDialog
+        appId="codex"
+        prompt={{
+          id: TEMPLATE_PREFIX + preset.id,
+          name: "收藏",
+          content: "用户保存的偏好",
+          enabled: false,
+        }}
+        onClose={vi.fn()}
+      />,
+    );
+    await user.selectOptions(screen.getByLabelText("目标工具"), "hermes");
+    await user.click(
+      screen.getByRole("button", { name: "保存为工具规则草稿" }),
+    );
+    await screen.findByRole("status");
+    expect(promptsApi.upsertPrompt).toHaveBeenCalledWith(
+      "hermes",
+      RULE_DRAFT_PREFIX + preset.id,
+      expect.objectContaining({ content: "用户保存的偏好", enabled: false }),
+    );
+    await user.selectOptions(screen.getByLabelText("目标工具"), "codex");
+    expect(
+      screen.getByRole("button", { name: "保存为工具规则草稿" }),
+    ).toBeEnabled();
   });
   it("allows recovery after a failed save without revealing raw native errors", async () => {
     vi.mocked(promptsApi.upsertPrompt).mockRejectedValueOnce(

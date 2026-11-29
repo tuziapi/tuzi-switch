@@ -31,6 +31,10 @@ mockIPC((cmd, raw) => {
     records.skills.push(s);
     return s;
   }
+  if (cmd === "toggle_mcp_app") {
+    records.mcp[args.serverId].apps[args.app] = args.enabled;
+    return;
+  }
   if (cmd === "toggle_skill_app") return true;
   if (cmd === "upsert_prompt") {
     records.prompts[args.app] ||= {};

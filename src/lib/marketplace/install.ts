@@ -4,6 +4,8 @@ import { skillsApi, type InstalledSkill } from "@/lib/api/skills";
 import { promptsApi } from "@/lib/api/prompts";
 import type { AppId } from "@/lib/api/types";
 import type { McpServer } from "@/types";
+import type { WorkspaceTool } from "@/config/workspace";
+import { assertMarketplaceTarget } from "./targets";
 import { isWindows } from "@/lib/platform";
 
 export const TEMPLATE_PREFIX = "market-template:";
@@ -48,11 +50,12 @@ export function findInstalledMcp(
 }
 export function buildMcpServer(
   entry: CatalogEntry,
-  app: AppId,
+  app: WorkspaceTool,
   alias: string,
   inputs: Record<string, string>,
   windows = isWindows(),
 ): McpServer {
+  assertMarketplaceTarget("mcp", app);
   const spec = entry.mcp;
   if (!spec) throw new Error("该条目不是 MCP");
   const env: Record<string, string> = {};
@@ -106,11 +109,12 @@ export function satisfiesNodeMinimum(version: string, minimum: string) {
 }
 export async function installCatalogEntry(
   entry: CatalogEntry,
-  app: AppId,
+  app: WorkspaceTool,
   alias: string,
   inputs: Record<string, string>,
   personalizedContent?: string,
 ): Promise<string> {
+  assertMarketplaceTarget(entry.kind, app);
   if (entry.mcp) {
     const server = buildMcpServer(entry, app, alias, inputs);
     if (findInstalledMcp(entry, await mcpApi.getAllServers()))
@@ -147,17 +151,17 @@ export async function installCatalogEntry(
         repoBranch: spec.revision,
         readmeUrl: entry.source,
       },
-      app,
+      app as AppId,
     );
     if (existing) return "已为目标工具启用现有技能；保留原版本与别名。";
     return "技能文件已安装；刷新目标工具后按示例使用，任务效果需由目标模型验证。";
   }
   if (entry.prompt) {
     const id = TEMPLATE_PREFIX + entry.id;
-    if ((await promptsApi.getPrompts(app))[id])
+    if ((await promptsApi.getPrompts(app as AppId))[id])
       throw new Error("模板已添加，请在“我的”中使用或编辑。");
     const now = Math.floor(Date.now() / 1000);
-    await promptsApi.upsertPrompt(app, id, {
+    await promptsApi.upsertPrompt(app as AppId, id, {
       id,
       name: alias.trim() || entry.name,
       description: entry.description,
@@ -187,18 +191,19 @@ export function validatePersonalizationContent(content: string) {
 // Existing drafts are edited through My Prompts instead of silently overwritten.
 export async function savePersonalizationDraft(
   entry: CatalogEntry,
-  app: AppId,
+  app: WorkspaceTool,
   alias: string,
   content: string,
 ): Promise<void> {
   if (entry.prompt?.purpose !== "personalization")
     throw new Error("只能将个性化指令保存为规则草稿");
+  assertMarketplaceTarget("prompt", app);
   const validated = validatePersonalizationContent(content);
   const id = RULE_DRAFT_PREFIX + entry.id;
-  if ((await promptsApi.getPrompts(app))[id])
+  if ((await promptsApi.getPrompts(app as AppId))[id])
     throw new Error("规则草稿已存在，请到“我的提示词”编辑或启用");
   const now = Math.floor(Date.now() / 1000);
-  await promptsApi.upsertPrompt(app, id, {
+  await promptsApi.upsertPrompt(app as AppId, id, {
     id,
     name: alias.trim() || entry.name,
     description: `个性化规则草稿 · ${entry.description}`,
@@ -207,4 +212,18 @@ export async function savePersonalizationDraft(
     createdAt: now,
     updatedAt: now,
   });
+}
+
+// Toggle the existing record through the transactional native API. Never rebuild
+// its config from the catalog: that would discard user keys, args and aliases.
+export async function enableCatalogMcp(
+  entry: CatalogEntry,
+  app: WorkspaceTool,
+) {
+  assertMarketplaceTarget("mcp", app);
+  const existing = findInstalledMcp(entry, await mcpApi.getAllServers());
+  if (!existing)
+    throw new Error("已存在同来源 MCP 的状态已变化，请重新打开详情后重试。");
+  if (!existing.apps[app]) await mcpApi.toggleApp(existing.id, app, true);
+  return "已为目标 Agent 启用现有 MCP；原有密钥、参数、别名及其他 Agent 配置均保留。请刷新目标 Agent 后使用。";
 }

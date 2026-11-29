@@ -16,12 +16,14 @@ import {
 } from "@/config/marketplace";
 import {
   buildMcpServer,
+  enableCatalogMcp,
   fillTemplate,
   findInstalledMcp,
   findInstalledSkill,
   installCatalogEntry,
   TEMPLATE_PREFIX,
 } from "@/lib/marketplace/install";
+import { marketplaceTargets } from "@/lib/marketplace/targets";
 import { mcpApi } from "@/lib/api/mcp";
 import { skillsApi } from "@/lib/api/skills";
 import { promptsApi } from "@/lib/api/prompts";
@@ -31,6 +33,7 @@ vi.mock("@/lib/api/mcp", () => ({
     validateCommand: vi.fn(),
     nodeVersion: vi.fn(),
     upsertUnifiedServer: vi.fn(),
+    toggleApp: vi.fn(),
   },
 }));
 vi.mock("@/lib/api/skills", () => ({
@@ -68,6 +71,84 @@ function mount(kind: "mcp" | "skill" | "prompt") {
   );
 }
 describe("curated marketplace", () => {
+  it("offers the workspace adapters and blocks unsupported writes", async () => {
+    expect(marketplaceTargets("skill")).toEqual([
+      "claude",
+      "codex",
+      "gemini",
+      "opencode",
+      "hermes",
+    ]);
+    expect(marketplaceTargets("prompt")).toHaveLength(7);
+    expect(marketplaceTargets("mcp")).toHaveLength(9);
+    for (const app of marketplaceTargets("mcp")) {
+      const config = buildMcpServer(
+        entry("mcp-memory"),
+        app,
+        "alias",
+        {},
+        false,
+      );
+      expect(config.apps[app]).toBe(true);
+      expect(Object.values(config.apps).filter(Boolean)).toHaveLength(1);
+    }
+    await expect(
+      installCatalogEntry(entry("skill-anthropics-pptx"), "pi", "", {}),
+    ).rejects.toThrow("暂不支持");
+    expect(skillsApi.installUnified).not.toHaveBeenCalled();
+  });
+  it("selects another skill Agent and enables the existing version there", async () => {
+    const user = userEvent.setup();
+    mount("skill");
+    await user.click(
+      screen.getByRole("button", { name: "查看 PPT 生成与编辑 详情" }),
+    );
+    await user.selectOptions(screen.getByLabelText("目标工具"), "gemini");
+    expect(skillsApi.installUnified).not.toHaveBeenCalled();
+    const install = screen.getByRole("button", { name: "确认安装" });
+    await waitFor(() => expect(install).toBeEnabled());
+    await user.click(install);
+    await screen.findByRole("status");
+    expect(skillsApi.installUnified).toHaveBeenCalledWith(
+      expect.objectContaining({
+        repoBranch: entry("skill-anthropics-pptx").skill!.revision,
+      }),
+      "gemini",
+    );
+  });
+  it("enables an existing MCP for another Agent without rebuilding its config", async () => {
+    const existing = buildMcpServer(
+      entry("mcp-memory"),
+      "codex",
+      "用户别名",
+      {},
+      false,
+    );
+    existing.server.args = ["custom", "--user-option"];
+    vi.mocked(mcpApi.getAllServers).mockResolvedValue({
+      [existing.id]: existing,
+    });
+    const user = userEvent.setup();
+    mount("mcp");
+    await user.click(
+      screen.getByRole("button", { name: "查看 知识记忆图谱 详情" }),
+    );
+    await user.selectOptions(screen.getByLabelText("目标工具"), "pi");
+    expect(screen.getByLabelText("显示名称 / 别名")).toHaveValue("用户别名");
+    const enable = screen.getByRole("button", { name: "在此工具启用" });
+    await user.click(enable);
+    await screen.findByRole("status");
+    expect(mcpApi.toggleApp).toHaveBeenCalledWith(existing.id, "pi", true);
+    expect(mcpApi.upsertUnifiedServer).not.toHaveBeenCalled();
+    expect(existing.server.args).toEqual(["custom", "--user-option"]);
+    expect(existing.apps.codex).toBe(true);
+  });
+  it("rechecks existing MCP state before enabling and refuses missing records", async () => {
+    await expect(
+      enableCatalogMcp(entry("mcp-memory"), "claude"),
+    ).rejects.toThrow("状态已变化");
+    expect(mcpApi.toggleApp).not.toHaveBeenCalled();
+  });
   it("has unique complete entries and immutable skill revisions", () => {
     expect(new Set(marketplaceCatalog.map((e) => e.id)).size).toBe(
       marketplaceCatalog.length,

@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { Copy, ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,12 +15,37 @@ export function PersonalizationEditor({
   disabled?: boolean;
 }) {
   const length = Array.from(content).length;
+  const editor = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const field = editor.current;
+    if (!field) return;
+    const fit = () => {
+      field.style.height = "auto";
+      field.style.height = `${field.scrollHeight + 2}px`;
+    };
+    fit();
+    let width = field.clientWidth;
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? undefined
+        : new ResizeObserver(() => {
+            if (field.clientWidth !== width) {
+              width = field.clientWidth;
+              fit();
+            }
+          });
+    observer?.observe(field);
+    return () => observer?.disconnect();
+  }, [content]);
   return (
     <section className="space-y-3" aria-label="个性化正文编辑器">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-xs text-muted-foreground">
-          可直接编辑 · {length} 字符
-        </span>
+        <div>
+          <h4 className="font-semibold">指令正文</h4>
+          <p className="mt-1 text-xs text-muted-foreground">
+            可直接编辑 · {length} 字符
+          </p>
+        </div>
         <Button
           size="sm"
           disabled={!content.trim() || disabled}
@@ -39,13 +65,17 @@ export function PersonalizationEditor({
       <label className="block space-y-2">
         <span className="sr-only">个性化指令正文（可直接编辑）</span>
         <textarea
+          ref={editor}
           aria-label="个性化指令正文"
           value={content}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
-          className="h-64 min-h-40 max-h-[50vh] w-full resize-y rounded-xl border border-input bg-muted/20 p-4 text-sm leading-7 focus:outline-none focus:ring-2 focus:ring-ring"
+          className="min-h-48 w-full resize-none overflow-hidden rounded-xl border border-input bg-background p-4 text-sm leading-7 focus:outline-none focus:ring-2 focus:ring-ring"
         />
       </label>
+      <p className="text-xs leading-5 text-muted-foreground">
+        复制到助手对话即可使用；长期偏好请放入该助手的自定义指令或规则设置。
+      </p>
       <details className="text-xs leading-5 text-muted-foreground">
         <summary className="cursor-pointer">如何使用个性化指令</summary>
         <div className="mt-2 space-y-2">
