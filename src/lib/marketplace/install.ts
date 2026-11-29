@@ -6,6 +6,7 @@ import type { AppId } from "@/lib/api/types";
 import type { McpServer } from "@/types";
 import type { WorkspaceTool } from "@/config/workspace";
 import { assertMarketplaceTarget } from "./targets";
+import { marketplaceRuntimeApi } from "@/lib/api/marketplaceRuntime";
 import { isWindows } from "@/lib/platform";
 
 export const TEMPLATE_PREFIX = "market-template:";
@@ -119,20 +120,40 @@ export async function installCatalogEntry(
     const server = buildMcpServer(entry, app, alias, inputs);
     if (findInstalledMcp(entry, await mcpApi.getAllServers()))
       throw new Error("已存在同来源 MCP，请在“我的”中配置目标工具，避免覆盖。");
-    if (!(await mcpApi.validateCommand("npx")))
-      throw new Error(
-        "未找到 npx，请先安装符合条目要求的 Node.js，然后重启助手。",
-      );
-    let version: string;
-    try {
-      version = await mcpApi.nodeVersion();
-    } catch {
-      throw new Error("请安装可用的 Node.js 并重启助手后重试。");
+    const runtime = await marketplaceRuntimeApi.status();
+    if (runtime.ready) {
+      if (
+        !runtime.command ||
+        !runtime.envPath ||
+        !runtime.argsPrefix.length ||
+        !satisfiesNodeMinimum(runtime.version, entry.mcp.node)
+      ) {
+        throw new Error("请安装符合条目要求的独立运行环境。");
+      }
+      // Execute Node directly, including on Windows: no cmd quoting and no dependency
+      // on the target Agent inheriting the assistant's PATH.
+      const args = isWindows()
+        ? server.server.args!.slice(2)
+        : server.server.args!;
+      server.server.command = runtime.command;
+      server.server.args = [...runtime.argsPrefix, ...args];
+      server.server.env = { ...server.server.env, PATH: runtime.envPath };
+    } else {
+      if (!(await mcpApi.validateCommand("npx")))
+        throw new Error(
+          "未找到 npx，请点击上方“一键安装运行环境”，完成后再确认安装 MCP。",
+        );
+      let version: string;
+      try {
+        version = await mcpApi.nodeVersion();
+      } catch {
+        throw new Error("请安装可用的 Node.js，或点击上方“一键安装运行环境”。");
+      }
+      if (!satisfiesNodeMinimum(version, entry.mcp.node))
+        throw new Error(
+          `请安装 Node.js ${entry.mcp.node}；当前版本 ${version}。可点击上方“一键安装运行环境”。`,
+        );
     }
-    if (!satisfiesNodeMinimum(version, entry.mcp.node))
-      throw new Error(
-        `请安装 Node.js ${entry.mcp.node}；当前版本 ${version}。`,
-      );
     await mcpApi.upsertUnifiedServer(server);
     return "配置已写入；请重启或刷新目标工具，并完成授权与实际调用验证。";
   }

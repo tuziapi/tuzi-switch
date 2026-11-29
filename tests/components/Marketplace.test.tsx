@@ -28,6 +28,10 @@ import {
   TEMPLATE_PREFIX,
 } from "@/lib/marketplace/install";
 import { marketplaceTargets } from "@/lib/marketplace/targets";
+import { marketplaceRuntimeApi } from "@/lib/api/marketplaceRuntime";
+vi.mock("@/lib/api/marketplaceRuntime", () => ({
+  marketplaceRuntimeApi: { status: vi.fn(), install: vi.fn() },
+}));
 import { mcpApi } from "@/lib/api/mcp";
 import { skillsApi } from "@/lib/api/skills";
 import { promptsApi } from "@/lib/api/prompts";
@@ -52,6 +56,14 @@ vi.mock("@/lib/api/prompts", () => ({
 }));
 const entry = (id: string) => marketplaceCatalog.find((e) => e.id === id)!;
 beforeEach(() => {
+  vi.mocked(marketplaceRuntimeApi.status).mockResolvedValue({
+    ready: false,
+    supported: true,
+    version: "v24.22.3",
+    command: null,
+    argsPrefix: [],
+    envPath: null,
+  });
   vi.mocked(mcpApi.getAllServers).mockResolvedValue({});
   vi.mocked(mcpApi.validateCommand).mockResolvedValue(true);
   vi.mocked(mcpApi.nodeVersion).mockReset().mockResolvedValue("v24.14.0");
@@ -176,7 +188,7 @@ describe("curated marketplace", () => {
     expect(screen.getByLabelText("显示名称 / 别名")).toHaveValue("用户别名");
     const enable = screen.getByRole("button", { name: "在此工具启用" });
     await user.click(enable);
-    await screen.findByRole("status");
+    await screen.findByText(/已为目标 Agent 启用现有 MCP/);
     expect(mcpApi.toggleApp).toHaveBeenCalledWith(existing.id, "pi", true);
     expect(mcpApi.upsertUnifiedServer).not.toHaveBeenCalled();
     expect(existing.server.args).toEqual(["custom", "--user-option"]);
@@ -384,6 +396,41 @@ describe("curated marketplace", () => {
     await expect(
       installCatalogEntry(entry("mcp-memory"), "codex", "new", {}),
     ).rejects.toThrow("已存在");
+    expect(mcpApi.upsertUnifiedServer).not.toHaveBeenCalled();
+  });
+  it("uses managed Node and npx without depending on system PATH", async () => {
+    vi.mocked(mcpApi.validateCommand).mockResolvedValue(false);
+    vi.mocked(marketplaceRuntimeApi.status).mockResolvedValue({
+      ready: true,
+      supported: true,
+      version: "v24.22.3",
+      command: "/User Data/runtime/bin/node",
+      argsPrefix: ["/User Data/runtime/lib/node_modules/npm/bin/npx-cli.js"],
+      envPath: "/User Data/runtime/bin:/usr/bin",
+    });
+    await installCatalogEntry(entry("mcp-memory"), "codex", "memory", {});
+    expect(mcpApi.validateCommand).not.toHaveBeenCalled();
+    expect(mcpApi.upsertUnifiedServer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        server: expect.objectContaining({
+          command: "/User Data/runtime/bin/node",
+          args: [
+            "/User Data/runtime/lib/node_modules/npm/bin/npx-cli.js",
+            "-y",
+            "@modelcontextprotocol/server-memory@2.2.2",
+          ],
+          env: { PATH: "/User Data/runtime/bin:/usr/bin" },
+        }),
+      }),
+    );
+  });
+  it("does not write configuration when managed environment inspection fails", async () => {
+    vi.mocked(marketplaceRuntimeApi.status).mockRejectedValue(
+      new Error("synthetic inspection failure"),
+    );
+    await expect(
+      installCatalogEntry(entry("mcp-memory"), "codex", "", {}),
+    ).rejects.toThrow();
     expect(mcpApi.upsertUnifiedServer).not.toHaveBeenCalled();
   });
   it("does not save MCP when npx is unavailable", async () => {

@@ -31,6 +31,7 @@ import {
   type CatalogEntry,
   type MarketplaceKind,
 } from "@/config/marketplace";
+import { RuntimeInstaller } from "./RuntimeInstaller";
 import { PersonalizationEditor } from "./PersonalizationEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -636,6 +637,14 @@ export function Marketplace({
                             <li key={r}>{r}</li>
                           ))}
                         </ul>
+                        {selected.mcp && (
+                          <RuntimeInstaller
+                            key={selected.id}
+                            disabled={pending}
+                            onBusyChange={setPending}
+                            onReady={() => { setError(""); setMessage("运行环境已就绪，请点击确认安装以配置 MCP。"); }}
+                          />
+                        )}
                       </div>
                     </>
                   )}
