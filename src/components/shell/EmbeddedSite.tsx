@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { ArrowLeft, ExternalLink, RefreshCw } from "lucide-react";
 import { settingsApi } from "@/lib/api/settings";
+import "./embedded-site.css";
 
 export type Website = "direct" | "shop";
 const urls = {
@@ -19,7 +20,13 @@ export function syncSite(args: Record<string, unknown>) {
   return next;
 }
 
-export function EmbeddedSite({ site }: { site: Website | null }) {
+export function EmbeddedSite({
+  site,
+  navigation,
+}: {
+  site: Website | null;
+  navigation?: ReactNode;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -121,71 +128,76 @@ export function EmbeddedSite({ site }: { site: Website | null }) {
   };
   return (
     <section
-      className="flex min-h-0 flex-1 flex-col bg-background"
+      className="tuzi-website-workspace flex min-h-0 min-w-0 flex-1 bg-background"
       aria-label={site === "direct" ? "直连站页面" : "兔小店页面"}
     >
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b px-5 text-xs text-muted-foreground">
-        <button
-          aria-label="网页后退"
-          className="rounded-md p-2 hover:bg-muted"
-          disabled={!native}
-          onClick={() => action("back")}
-        >
-          <ArrowLeft size={15} />
-        </button>
-        <button
-          aria-label="刷新网页"
-          className="rounded-md p-2 hover:bg-muted"
-          disabled={!native}
-          onClick={() => action("reload")}
-        >
-          <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
-        </button>
-        <span className="min-w-0 truncate">{new URL(urls[site]).hostname}</span>
-        <span className="ml-auto hidden whitespace-nowrap sm:inline">
-          {loading
-            ? "正在加载…"
-            : site === "shop"
-              ? "登录时勾选“保持会话”"
-              : "登录状态保存在本机"}
-        </span>
-        <button
-          className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md p-2 hover:bg-muted sm:ml-0"
-          onClick={() =>
-            void settingsApi
-              .openExternal(urls[site])
-              .catch(() => setError("无法打开浏览器。"))
-          }
-        >
-          <ExternalLink size={14} />
-          浏览器打开
-        </button>
-      </div>
-      {error && (
-        <div
-          role="status"
-          className="flex items-center gap-3 bg-muted px-5 py-2 text-sm"
-        >
-          {error}
+      {navigation}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex h-11 shrink-0 items-center gap-2 border-b px-5 text-xs text-muted-foreground">
           <button
-            className="underline"
-            onClick={() => setRetry((value) => value + 1)}
+            aria-label="网页后退"
+            className="rounded-md p-2 hover:bg-muted"
+            disabled={!native}
+            onClick={() => action("back")}
           >
-            重试
+            <ArrowLeft size={15} />
+          </button>
+          <button
+            aria-label="刷新网页"
+            className="rounded-md p-2 hover:bg-muted"
+            disabled={!native}
+            onClick={() => action("reload")}
+          >
+            <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+          </button>
+          <span className="min-w-0 truncate">
+            {new URL(urls[site]).hostname}
+          </span>
+          <span className="ml-auto hidden whitespace-nowrap sm:inline">
+            {loading
+              ? "正在加载…"
+              : site === "shop"
+                ? "登录时勾选“保持会话”"
+                : "登录状态保存在本机"}
+          </span>
+          <button
+            className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md p-2 hover:bg-muted sm:ml-0"
+            onClick={() =>
+              void settingsApi
+                .openExternal(urls[site])
+                .catch(() => setError("无法打开浏览器。"))
+            }
+          >
+            <ExternalLink size={14} />
+            浏览器打开
           </button>
         </div>
-      )}
-      <div ref={host} className="min-h-0 flex-1">
-        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-          {!native
-            ? "请在兔子助手桌面应用中使用内嵌网站"
-            : covered
-              ? "关闭菜单或弹窗后继续浏览"
-              : error
-                ? "网站暂不可用"
-                : loading
-                  ? "正在加载网站…"
-                  : "网站视图"}
+        {error && (
+          <div
+            role="status"
+            className="flex items-center gap-3 bg-muted px-5 py-2 text-sm"
+          >
+            {error}
+            <button
+              className="underline"
+              onClick={() => setRetry((value) => value + 1)}
+            >
+              重试
+            </button>
+          </div>
+        )}
+        <div ref={host} className="min-h-0 flex-1">
+          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+            {!native
+              ? "请在兔子助手桌面应用中使用内嵌网站"
+              : covered
+                ? "关闭菜单或弹窗后继续浏览"
+                : error
+                  ? "网站暂不可用"
+                  : loading
+                    ? "正在加载网站…"
+                    : "网站视图"}
+          </div>
         </div>
       </div>
     </section>

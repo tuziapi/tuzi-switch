@@ -5,7 +5,7 @@ use tauri::{
     Emitter, Manager, Webview, WebviewUrl,
 };
 
-#[derive(Clone, Copy, Deserialize, Serialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum EmbeddedSite {
     Direct,
@@ -110,7 +110,12 @@ pub async fn sync_embedded_site(
 ) -> Result<(), String> {
     authorize(&caller)?;
     let app = caller.app_handle();
+    // Resize the active view in place. Hiding it on every bounds update makes
+    // navigation expansion and window resizing flash an empty page.
     for candidate in [EmbeddedSite::Direct, EmbeddedSite::Shop] {
+        if Some(candidate) == site {
+            continue;
+        }
         if let Some(view) = app.get_webview(candidate.label()) {
             view.hide().map_err(|e| e.to_string())?;
         }

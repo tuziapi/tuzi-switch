@@ -367,7 +367,7 @@ describe("App integration with MSW", () => {
       renderApp(App);
       await openNavigation(true);
       for (const view of ["account.title", "nav-direct", "nav-shop"]) {
-        fireEvent.click(within(screen.getByRole("dialog")).getByText(view));
+        fireEvent.click(within(screen.getByTestId("app-switcher")).getByText(view));
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         const header = screen.getByRole("banner").firstElementChild;
         expect(header).toHaveStyle({ paddingInlineStart: "96px" });
@@ -404,7 +404,7 @@ describe("App integration with MSW", () => {
     expect(await screen.findByRole("region", { name: label })).toBeVisible();
     expect(screen.getByText("请在兔子助手桌面应用中使用内嵌网站")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "兔子助手导航" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByText("nav-creative"));
+    fireEvent.click(within(screen.getByTestId("app-switcher")).getByText("nav-creative"));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(await screen.findByTestId("creative-workspace")).toBeVisible();
     expect(screen.queryByRole("region", { name: label })).not.toBeInTheDocument();

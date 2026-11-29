@@ -1,0 +1,23 @@
+.tuzi-website-navigation {
+  display: flex;
+  flex: 0 0 260px;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid hsl(var(--border));
+}
+
+/* Keep the website usable at narrow widths without an overlapping native view. */
+@media (max-width: 760px) {
+  .tuzi-website-workspace {
+    flex-direction: column;
+  }
+  .tuzi-website-navigation {
+    flex: 0 0 min(360px, 45vh);
+    overflow-y: auto;
+    border-right: 0;
+    border-bottom: 1px solid hsl(var(--border));
+  }
+  .tuzi-website-navigation > aside {
+    min-height: 620px;
+  }
+}

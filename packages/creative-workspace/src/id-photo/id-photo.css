@@ -436,7 +436,9 @@
   background: var(--ip-soft);
 }
 .idp-stage {
-  flex: 1;
+  /* Keep the photo's intrinsic height; a short window scrolls the main pane
+     instead of shrinking this stage underneath its centered canvas. */
+  flex: 1 0 auto;
   min-height: 310px;
   display: flex;
   align-items: center;
@@ -545,6 +547,7 @@
 }
 .idp-crop-controls {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 14px;
   padding: 12px 24px;
