@@ -8,7 +8,11 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Marketplace } from "@/components/marketplace/Marketplace";
-import { marketplaceCatalog } from "@/config/marketplace";
+import {
+  marketplaceCatalog,
+  videoUseCases,
+  videoExecutionLabels,
+} from "@/config/marketplace";
 import {
   buildMcpServer,
   fillTemplate,
@@ -76,12 +80,60 @@ describe("curated marketplace", () => {
         expect(e.skill.sha256).toMatch(/^[a-f0-9]{64}$/);
         expect(e.source).toContain(e.skill.revision);
       }
+      if (e.kind === "skill" && e.categories.includes("video")) {
+        expect(e.video?.useCases.length).toBeGreaterThan(0);
+        expect(videoExecutionLabels[e.video!.execution]).toBeTruthy();
+        for (const useCase of e.video!.useCases)
+          expect(videoUseCases[useCase]).toBeTruthy();
+      }
       if (e.mcp) expect(e.mcp.version).toMatch(/^\d+\.\d+\.\d+/);
       if (e.prompt)
         expect(
           [...e.prompt.content.matchAll(/\{\{([^}]+)\}\}/g)].map((m) => m[1]),
         ).toEqual(e.prompt.variables);
     }
+  });
+  it("filters video use cases and resets the subfilter when leaving video", () => {
+    mount("skill");
+    fireEvent.click(screen.getByRole("button", { name: "视频制作" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI 镜头生成" }));
+    expect(
+      screen.getByRole("heading", { name: "fal AI 视频生成" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "手绘故事与知识讲解" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getAllByText("外部服务 · 需配置与额度").length,
+    ).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "文章转视频" }));
+    expect(
+      screen.getByRole("heading", { name: "口播与文章讲解视频" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "fal AI 视频生成" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "全部" }));
+    expect(
+      screen.queryByRole("region", { name: "视频用途" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "PPT 生成与编辑" }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "视频制作" }));
+    expect(screen.getByRole("button", { name: "全部视频" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+  it("searches video purposes and surfaces setup requirements", () => {
+    mount("skill");
+    fireEvent.change(screen.getByRole("textbox", { name: "搜索广场" }), {
+      target: { value: "HyperFrames" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "查看与安装" }));
+    expect(screen.getByText(/需要 Node.js 22/)).toBeVisible();
+    expect(screen.getByText(/作者技能包含使用统计/)).toBeVisible();
   });
   it("does not recursively interpret user supplied template variables", () => {
     expect(

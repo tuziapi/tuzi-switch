@@ -1,0 +1,12 @@
+{
+  "name": "hyperframes",
+  "version": "0.9.104",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "hyperframes": "bin/hyperframes.mjs",
+    "hyperframes-localize-fonts": "bin/hyperframes-localize-fonts.mjs"
+  },
+  "license": "Apache-2.0"
+}

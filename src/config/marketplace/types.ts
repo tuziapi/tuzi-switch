@@ -22,6 +22,17 @@ export const categories: Record<Category, string> = {
   development: "编程开发",
   automation: "自动化",
 };
+export const videoUseCases = {
+  product: "商品宣传",
+  article: "文章转视频",
+  editing: "字幕与剪辑",
+  generation: "AI 镜头生成",
+} as const;
+export const videoExecutionLabels = {
+  local: "本地制作 · 需运行环境",
+  service: "外部服务 · 需配置与额度",
+  writing: "脚本与分镜 · 不直接生成视频",
+} as const;
 export interface CatalogEntry {
   id: string;
   kind: MarketplaceKind;
@@ -38,6 +49,10 @@ export interface CatalogEntry {
   requirements: string[];
   example: string;
   featured?: boolean;
+  video?: {
+    useCases: (keyof typeof videoUseCases)[];
+    execution: keyof typeof videoExecutionLabels;
+  };
   mcp?: {
     package: string;
     version: string;

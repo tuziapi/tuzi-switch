@@ -16,6 +16,8 @@ import { toast } from "sonner";
 import {
   marketplaceCatalog,
   categories,
+  videoUseCases,
+  videoExecutionLabels,
   type CatalogEntry,
   type MarketplaceKind,
 } from "@/config/marketplace";
@@ -95,6 +97,7 @@ export function Marketplace({
   const client = useQueryClient();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
+  const [videoUseCase, setVideoUseCase] = useState("all");
   const [simpleOnly, setSimpleOnly] = useState(false);
   const [selected, setSelected] = useState<CatalogEntry | null>(null);
   const [target, setTarget] = useState<AppId>(currentApp);
@@ -125,6 +128,12 @@ export function Marketplace({
     (e) =>
       (category === "all" ||
         e.categories.includes(category as keyof typeof categories)) &&
+      (kind !== "skill" ||
+        category !== "video" ||
+        videoUseCase === "all" ||
+        e.video?.useCases.includes(
+          videoUseCase as keyof typeof videoUseCases,
+        )) &&
       (!simpleOnly || !e.mcp?.env?.length) &&
       (!query ||
         [
@@ -133,6 +142,7 @@ export function Marketplace({
           e.description,
           e.author,
           ...e.categories.map((c) => categories[c]),
+          ...(e.video?.useCases.map((c) => videoUseCases[c]) || []),
         ]
           .join(" ")
           .toLowerCase()
@@ -253,12 +263,40 @@ export function Marketplace({
             key={id}
             aria-pressed={category === id}
             className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${category === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-muted-foreground hover:bg-muted"}`}
-            onClick={() => setCategory(id)}
+            onClick={() => {
+              setCategory(id);
+              setVideoUseCase("all");
+            }}
           >
             {label}
           </button>
         ))}
       </div>
+      {kind === "skill" && category === "video" && (
+        <section
+          className="mb-5 rounded-xl border border-border bg-muted/30 p-4"
+          aria-label="视频用途"
+        >
+          <p className="mb-3 text-sm text-muted-foreground">
+            按制作目标选择。技能文件安装后，本地渲染环境或外部模型服务仍需按条目要求配置。
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {[["all", "全部视频"], ...Object.entries(videoUseCases)].map(
+              ([id, label]) => (
+                <Button
+                  key={id}
+                  size="sm"
+                  variant={videoUseCase === id ? "secondary" : "ghost"}
+                  aria-pressed={videoUseCase === id}
+                  onClick={() => setVideoUseCase(id)}
+                >
+                  {label}
+                </Button>
+              ),
+            )}
+          </div>
+        </section>
+      )}
       {status.isError && (
         <div role="alert" className="mb-4 rounded-xl border p-3 text-sm">
           暂时无法读取安装状态。
@@ -300,6 +338,11 @@ export function Marketplace({
               <p className="mb-4 mt-3 text-sm leading-6 text-muted-foreground">
                 {entry.description}
               </p>
+              {entry.video && (
+                <p className="mb-3 text-xs font-medium text-orange-700 dark:text-orange-300">
+                  {videoExecutionLabels[entry.video.execution]}
+                </p>
+              )}
               <div className="mb-4 mt-auto flex flex-wrap gap-1.5">
                 {entry.categories.map((c) => (
                   <span
@@ -388,6 +431,11 @@ export function Marketplace({
                       : selected.license}
                 </p>
               </div>
+              {selected.video && (
+                <p className="text-sm font-medium">
+                  {videoExecutionLabels[selected.video.execution]}
+                </p>
+              )}
               <div>
                 <h4 className="mb-2 font-medium">使用前准备</h4>
                 <ul className="list-disc space-y-2 pl-5 text-muted-foreground">

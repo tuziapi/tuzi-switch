@@ -341,6 +341,10 @@
       "revision": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
       "directory": "skills/slack-gif-creator",
       "sha256": "2efca615ce55a3edd8fc05c779068a8085816617991987e446606403cd3abb22"
+    },
+    "video": {
+      "useCases": ["editing"],
+      "execution": "local"
     }
   },
   {
@@ -786,7 +790,7 @@
     "kind": "skill",
     "name": "Remotion 视频制作",
     "originalName": "remotion-best-practices",
-    "description": "用 React 制作商品介绍、字幕、动画与视频，并导出作品。",
+    "description": "完整 Remotion 视频技能包，涵盖商品宣传、文章讲解、字幕、动画、剪辑与 MP4 导出。",
     "categories": ["video", "ecommerce"],
     "author": "remotion-dev",
     "source": "https://github.com/remotion-dev/skills/blob/a3f4098a2afd0e13f6a6f8c8760e275f75457ea9/skills/remotion-best-practices/SKILL.md",
@@ -797,14 +801,19 @@
     "requirements": [
       "需要 Node.js、React / Remotion 项目和渲染浏览器。",
       "这是程序化视频制作技能；不包含付费 AI 视频生成额度。",
-      "商业用途与渲染需遵守 Remotion 许可。"
+      "商业用途与渲染需遵守 Remotion 许可。",
+      "综合包已包含创建、字幕、预览、渲染等配套指南，无需重复安装专项技能。"
     ],
-    "example": "使用 remotion-best-practices，根据我提供的资料完成Remotion 视频制作，先核对输入和交付格式。",
+    "example": "使用 remotion-best-practices，把我提供的产品资料制作成 15 秒宣传视频：先给分镜，使用现有素材，预览后导出 MP4。",
     "skill": {
       "repo": "remotion-dev/skills",
       "revision": "a3f4098a2afd0e13f6a6f8c8760e275f75457ea9",
       "directory": "skills/remotion-best-practices",
       "sha256": "b65ec262485151a7d105dd73e4ecea9e27e058c2d2d97be0f68531fbda75cb29"
+    },
+    "video": {
+      "useCases": ["product", "article", "editing"],
+      "execution": "local"
     }
   },
   {
@@ -1115,6 +1124,243 @@
       "env": ["RESEND_API_KEY"],
       "directory": false,
       "node": ">=22"
+    }
+  },
+  {
+    "id": "skill-heygen-com-hyperframes",
+    "kind": "skill",
+    "name": "HyperFrames 网页动画视频",
+    "originalName": "hyperframes",
+    "description": "用 HTML 和时间轴制作产品宣传、图表讲解、标题动画及视频，保留可编辑工程。",
+    "categories": ["video", "ecommerce"],
+    "author": "heygen-com",
+    "source": "https://github.com/heygen-com/hyperframes/blob/09f8f06277172107ca400c21bf4c5128fed81397/skills/hyperframes/SKILL.md",
+    "license": "Apache-2.0（仓库）；服务与媒体另按来源条款",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对固定提交的技能文件与相对引用；安装验证范围见记录。未代表目标模型的成片效果已验收。",
+    "requirements": [
+      "需要 Node.js 22+、FFmpeg、HyperFrames CLI 和渲染浏览器；本次只安装技能文件。",
+      "核心技能可独立安装；涉及媒体生成、注册表素材等高级流程时需按作者指南配置配套技能与服务。",
+      "作者技能包含使用统计提示；使用时可明确拒绝。云渲染、数字人及部分媒体服务可能需要账户和额度。"
+    ],
+    "example": "使用 hyperframes，用现有图片和文案做 10 秒产品宣传片，仅使用本地素材，不发送使用统计，先预览再导出 MP4。",
+    "video": {
+      "useCases": ["product", "article", "editing"],
+      "execution": "local"
+    },
+    "skill": {
+      "repo": "heygen-com/hyperframes",
+      "revision": "09f8f06277172107ca400c21bf4c5128fed81397",
+      "directory": "skills/hyperframes",
+      "sha256": "6c67ce2bea9d0078b80aeebbf9fdf10f261b541d4e18d04eef9622db81aa9c8e"
+    }
+  },
+  {
+    "id": "skill-fal-ai-community-fal-script-writer",
+    "kind": "skill",
+    "name": "fal 短片脚本与分镜",
+    "originalName": "fal-script-writer",
+    "description": "为广告和短片编写带时长的镜头表、旁白字数预算及连续性说明。",
+    "categories": ["video", "ecommerce"],
+    "author": "fal-ai-community",
+    "source": "https://github.com/fal-ai-community/skills/blob/ca79376d624d244e601f9182fa80b5bf66efec9c/skills/fal-script-writer/SKILL.md",
+    "license": "MIT",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对固定提交的技能文件与相对引用；安装验证范围见记录。未代表目标模型的成片效果已验收。",
+    "requirements": [
+      "本技能只输出文字脚本与分镜，不直接调用视频模型。",
+      "实际生成视频需另配模型服务，脚本生成效果仍取决于目标助手。"
+    ],
+    "example": "使用 fal-script-writer，把我的产品文案拆成 15 秒广告分镜，逐镜列时长、画面、旁白和连续性要求。",
+    "video": {
+      "useCases": ["product", "article", "generation"],
+      "execution": "writing"
+    },
+    "skill": {
+      "repo": "fal-ai-community/skills",
+      "revision": "ca79376d624d244e601f9182fa80b5bf66efec9c",
+      "directory": "skills/fal-script-writer",
+      "sha256": "4106935729914c38c21b235badc62b6363162218f1cef562329c7dadbf94a02d"
+    }
+  },
+  {
+    "id": "skill-fal-ai-community-fal-shot-craft",
+    "kind": "skill",
+    "name": "fal 镜头提示词设计",
+    "originalName": "fal-shot-craft",
+    "description": "优化单个镜头的主体动作、运镜与人物连续性，输出用于视频模型的提示词。",
+    "categories": ["video", "ecommerce"],
+    "author": "fal-ai-community",
+    "source": "https://github.com/fal-ai-community/skills/blob/ca79376d624d244e601f9182fa80b5bf66efec9c/skills/fal-shot-craft/SKILL.md",
+    "license": "MIT",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对固定提交的技能文件与相对引用；安装验证范围见记录。未代表目标模型的成片效果已验收。",
+    "requirements": [
+      "本技能只编写/改进镜头提示词，不提交模型任务。",
+      "成片生成需单独配置模型服务；不会因安装技能获得视频额度。"
+    ],
+    "example": "使用 fal-shot-craft，改进这个商品镜头的动作与运镜描述，保留产品外观，仅输出提示词。",
+    "video": {
+      "useCases": ["product", "generation"],
+      "execution": "writing"
+    },
+    "skill": {
+      "repo": "fal-ai-community/skills",
+      "revision": "ca79376d624d244e601f9182fa80b5bf66efec9c",
+      "directory": "skills/fal-shot-craft",
+      "sha256": "79bb1c67c4d5149dd95f3b1a86ab3bcdaa0d80890bea939fa08fab3c7b7ea3ff"
+    }
+  },
+  {
+    "id": "skill-fal-ai-community-fal-video-generation",
+    "kind": "skill",
+    "name": "fal AI 视频生成",
+    "originalName": "fal-video-generation",
+    "description": "按任务选择图生视频、参考视频、延长、风格变换或放大流程，并核对参数与费用。",
+    "categories": ["video"],
+    "author": "fal-ai-community",
+    "source": "https://github.com/fal-ai-community/skills/blob/ca79376d624d244e601f9182fa80b5bf66efec9c/skills/fal-video-generation/SKILL.md",
+    "license": "MIT",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对固定提交的技能文件与相对引用；安装验证范围见记录。未代表目标模型的成片效果已验收。",
+    "requirements": [
+      "运行目标助手本身需要模型；技能文件不包含视频生成额度。",
+      "真正生成素材需配置 fal 账户/API Key 和 genmedia CLI 或兼容 fal MCP；调用按服务计费，先确认预算。",
+      "作者指南包含特定宿主工具名，需映射到实际可用工具；未验证付费调用。"
+    ],
+    "example": "使用 fal-video-generation，把我提供的商品图规划为 5 秒视频；先核对可用模型、参数与报价，确认后再提交任务。",
+    "video": {
+      "useCases": ["generation"],
+      "execution": "service"
+    },
+    "skill": {
+      "repo": "fal-ai-community/skills",
+      "revision": "ca79376d624d244e601f9182fa80b5bf66efec9c",
+      "directory": "skills/fal-video-generation",
+      "sha256": "7dfdad1952b2c25c3fa295fb5ec80f674aa8da4e7b5061f3b1ea0a10e26c3a53"
+    }
+  },
+  {
+    "id": "skill-fal-ai-community-video-compositing",
+    "kind": "skill",
+    "name": "fal 视频合成与字幕流程",
+    "originalName": "video-compositing",
+    "description": "组织已有片段、字幕、叠加元素与音轨的合成步骤，检查时长和输出。",
+    "categories": ["video"],
+    "author": "fal-ai-community",
+    "source": "https://github.com/fal-ai-community/skills/blob/ca79376d624d244e601f9182fa80b5bf66efec9c/skills/video-compositing/SKILL.md",
+    "license": "MIT",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对固定提交的技能文件与相对引用；安装验证范围见记录。未代表目标模型的成片效果已验收。",
+    "requirements": [
+      "需要本地 FFmpeg / ffprobe、Python 或等价媒体执行工具；部分指南引用宿主工具，需按环境映射。",
+      "已有素材可做本地合成；新增模型素材、自动转写或配音需另配服务及预算。",
+      "本轮只核对技能文件和安装，不声称完整成片工作流已验收。"
+    ],
+    "example": "使用 video-compositing，把我提供的片段与现成字幕合成竖屏视频，保留原声，先核对素材、输出尺寸和时长。",
+    "video": {
+      "useCases": ["editing"],
+      "execution": "local"
+    },
+    "skill": {
+      "repo": "fal-ai-community/skills",
+      "revision": "ca79376d624d244e601f9182fa80b5bf66efec9c",
+      "directory": "skills/video-compositing",
+      "sha256": "49e543d1c1e2ec771d6ecea1b5f8d5fc39a68f07264a5a14090274782438a71e"
+    }
+  },
+  {
+    "id": "skill-liangdabiao-sketch-story-remotion",
+    "kind": "skill",
+    "name": "手绘故事与知识讲解",
+    "originalName": "sketch-story-remotion",
+    "description": "把文章或脚本改成手绘风格的故事、人物对话和知识讲解视频。",
+    "categories": ["video", "ecommerce"],
+    "author": "liangdabiao",
+    "source": "https://github.com/liangdabiao/video-skills-toolkit/blob/aa6b0478ed356c06572d6b2e7ccae705f252b291/skills/sketch-story-remotion/SKILL.md",
+    "license": "MIT（代码）；字体与音效按随附来源许可",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对固定文件、通过模板类型检查，并实际导出 1 秒无配音样片；完整故事与配音效果未验收。",
+    "requirements": [
+      "需要 Node.js、React / Remotion、渲染浏览器及中文字体。",
+      "无配音模板可本地预览；作者的多角色配音流程需要另配 TTS 服务与额度。"
+    ],
+    "example": "使用 sketch-story-remotion，把我的文章改成三场手绘讲解，先输出分镜，再用本地模板预览，无需调用配音服务。",
+    "video": {
+      "useCases": ["article", "product"],
+      "execution": "local"
+    },
+    "skill": {
+      "repo": "liangdabiao/video-skills-toolkit",
+      "revision": "aa6b0478ed356c06572d6b2e7ccae705f252b291",
+      "directory": "skills/sketch-story-remotion",
+      "sha256": "90c4faa3bca689a86ce272263087df0a2bdaf76db246af25e120c69d563a9b39"
+    }
+  },
+  {
+    "id": "skill-liangdabiao-paper-cutout-remotion",
+    "kind": "skill",
+    "name": "纸片分层动画",
+    "originalName": "paper-cutout-remotion",
+    "description": "把分镜拆成背景、人物与前景图层，制作纸片风宣传或科普动画。",
+    "categories": ["video", "ecommerce"],
+    "author": "liangdabiao",
+    "source": "https://github.com/liangdabiao/video-skills-toolkit/blob/aa6b0478ed356c06572d6b2e7ccae705f252b291/skills/paper-cutout-remotion/SKILL.md",
+    "license": "MIT（代码）；字体与音效按随附来源许可",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对固定文件并通过模板类型检查；素材生成、配音与完整渲染未验收。",
+    "requirements": [
+      "需要 Node.js、Remotion、Python/Pillow/NumPy、FFmpeg 和图层图片。",
+      "作者素材与配音流程使用 apiz 和 MiniMax，需单独配置凭证与付费额度；本次不会自动配置。",
+      "模板含图片和旁白占位引用，必须先准备素材；直接渲染空模板会缺文件。"
+    ],
+    "example": "使用 paper-cutout-remotion，把我的分镜拆成四层素材清单，先用我已有的 PNG 设计静态布局，再安排动画。",
+    "video": {
+      "useCases": ["product", "article"],
+      "execution": "local"
+    },
+    "skill": {
+      "repo": "liangdabiao/video-skills-toolkit",
+      "revision": "aa6b0478ed356c06572d6b2e7ccae705f252b291",
+      "directory": "skills/paper-cutout-remotion",
+      "sha256": "1b1fd20facdd8cf39ef31638a8048d0711bc8c2f4cd5c7c98960ce4458e5971c"
+    }
+  },
+  {
+    "id": "skill-liangdabiao-talking-head-remotion",
+    "kind": "skill",
+    "name": "口播与文章讲解视频",
+    "originalName": "talking-head-remotion",
+    "description": "使用文章脚本、现有口播、录屏或截图，编排知识讲解视频与字幕。",
+    "categories": ["video"],
+    "author": "liangdabiao",
+    "source": "https://github.com/liangdabiao/video-skills-toolkit/blob/aa6b0478ed356c06572d6b2e7ccae705f252b291/skills/talking-head-remotion/SKILL.md",
+    "license": "MIT（代码）；字体与音效按随附来源许可",
+    "checkedAt": "2026-11-29",
+    "verification": "package",
+    "verificationNote": "已核对文件并通过实际脚手架生成后的类型检查；真实口播与整片渲染未验收。",
+    "requirements": [
+      "需要 Python 3.10+、Node.js、Remotion 和 FFmpeg；先使用附带脚手架创建项目，不能直接渲染带占位符的模板。",
+      "可使用已有口播和音频；自动配音与转写需另配服务，安装不会上传素材。",
+      "包含作者素材库，字体与音效许可见各自 SOURCES.md；需按实际素材调整时间轴。"
+    ],
+    "example": "使用 talking-head-remotion，把我提供的文章、录音和截图编成讲解视频，先核对时长与素材，只使用现有音频。",
+    "video": {
+      "useCases": ["article", "editing"],
+      "execution": "local"
+    },
+    "skill": {
+      "repo": "liangdabiao/video-skills-toolkit",
+      "revision": "aa6b0478ed356c06572d6b2e7ccae705f252b291",
+      "directory": "skills/talking-head-remotion",
+      "sha256": "800d078a9bd4cb20bd969fbf4cd85e0c3b89c7d0d5e0fd389aaf49a186869d00"
     }
   }
 ]
