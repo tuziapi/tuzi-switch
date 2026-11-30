@@ -146,9 +146,20 @@ export type DetailModule = {
   hint: string;
   defaultSelected?: boolean;
 };
+// Keep stable choice IDs while changing both visible direction and submitted brief.
+const categoryModules: Record<string, Record<string, [string, string]>> = {
+  seafood: { size: ["净含量与规格图", "已知重量 · 实际售卖形态"], packaging: ["冷鲜包装陈列", "原包装 · 不虚构保冷承诺"] },
+  food: { size: ["份量规格图", "真实份量 · 已知净含量"], packaging: ["食品包装陈列", "原包装 · 实际组合"] },
+  produce: { texture: ["果皮果肉特写", "自然纹理 · 有依据才展示切面"], scene: ["鲜果餐桌场景", "自然日光 · 实际售卖状态"], size: ["果品规格图", "已知果径 · 不估算等级"], ingredient: ["品种特点图", "已知品种 · 不虚构甜度"], usage: ["储存食用建议", "已确认方法 · 不编造保鲜期限"] },
+  beauty: { texture: ["瓶身膏体特写", "标签与质地 · 不猜测成分"], scene: ["个护使用场景", "梳妆台陈列 · 实际使用方式"], size: ["容量色号图", "已知容量 · 真实色号"], ingredient: ["已知成分展示", "资料依据 · 不暗示医学功效"], usage: ["使用步骤图", "已确认步骤 · 不编造功效"] },
+  home: { texture: ["家居材质特写", "纹理与接缝 · 真实材质"], scene: ["家居空间场景", "合理比例 · 家居搭配"], ingredient: ["材质信息图", "已知材质 · 不虚构环保认证"], size: ["空间尺寸图", "已知尺寸 · 不从照片估算"] },
+  electronics: { texture: ["接口按键特写", "真实接口 · 保持结构"], scene: ["设备使用场景", "实际用途 · 不增加功能"], ingredient: ["功能信息图", "已知功能 · 不造内部结构"], craft: ["机身工艺展示", "可见接缝 · 金属玻璃质感"], usage: ["连接使用建议", "已知接口 · 正确连接方式"] },
+  apparel: { texture: ["面料走线特写", "真实纹理 · 保留颜色"], scene: ["穿搭展示场景", "实际款式 · 合理版型"], ingredient: ["面料材质图", "已知成分 · 不猜测比例"], size: ["尺码版型图", "已知尺码 · 不编造量体数据"] },
+  pet: { texture: ["用品材质特写", "可见质感 · 真实结构"], scene: ["日常陪伴场景", "实际对象 · 正确使用方式"], ingredient: ["用品信息图", "实际属性 · 不猜测适用年龄"], usage: ["使用清洁建议", "说明书依据 · 不编造安全承诺"] },
+};
 export function detailModules(category: string): DetailModule[] {
   const food = ["seafood", "food", "produce"].includes(category);
-  return [
+  const modules: DetailModule[] = [
     {
       id: "hero",
       label: "首屏主视觉",
@@ -178,7 +189,7 @@ export function detailModules(category: string): DetailModule[] {
     { id: "comparison", label: "效果对比图", hint: "真实依据 · 中性对照" },
     { id: "size", label: "尺寸尺码图", hint: "已知尺寸 · 不估算数字" },
     { id: "accessories", label: "配件/赠品图", hint: "实际包含 · 清晰陈列" },
-    { id: "ingredient", label: "商品成分图", hint: "已知配料 · 不猜测成分" },
+    { id: "ingredient", label: food ? "商品成分图" : "材质信息图", hint: "已知资料 · 不猜测成分" },
     ...(food
       ? [
           {
@@ -202,7 +213,7 @@ export function detailModules(category: string): DetailModule[] {
         ]),
     {
       id: "packaging",
-      label: "礼盒包装陈列",
+      label: "商品包装陈列",
       hint: "保持包装 · 仅展示实际包含物",
     },
     { id: "series", label: "规格选购指南", hint: "真实 SKU · 清楚对照" },
@@ -219,4 +230,16 @@ export function detailModules(category: string): DetailModule[] {
     },
     { id: "after-sale", label: "售后保障图", hint: "只展示已提供政策" },
   ];
+  return modules.map((module) => {
+    const override = categoryModules[category]?.[module.id];
+    return override ? { ...module, label: override[0], hint: override[1] } : module;
+  });
+}
+export function productSetModules(category: string): DetailModule[] {
+  const modules = detailModules(category);
+  return ["hero", "selling-point", "scene", "angle", "texture", "size"].map((id, index) => ({
+    ...modules.find((m) => m.id === id)!,
+    id: id === "texture" ? "detail" : id,
+    defaultSelected: index < 4,
+  }));
 }

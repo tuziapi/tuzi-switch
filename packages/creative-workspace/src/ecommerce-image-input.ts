@@ -1,4 +1,11 @@
 import type { ClipboardEvent, DragEvent } from "react";
+export const MAX_PRODUCT_IMAGES = 9;
+// Base64 expands by ~4/3; leave room for prompts below the native 64 MB body limit.
+export function imagePayloadError(files: File[]): string {
+  return files.reduce((bytes, file) => bytes + file.size, 0) > 40 * 1024 * 1024
+    ? "原图与参考图合计不能超过 40 MB，请压缩图片后重试。"
+    : "";
+}
 export function mergeProductImages(
   existing: File[],
   incoming: File[],

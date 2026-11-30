@@ -3,6 +3,7 @@ import {
   artDirectionPrompt,
   DEFAULT_ART_DIRECTION,
   detailModules,
+  productSetModules,
   PRODUCT_CATEGORIES,
   readArtDirection,
 } from "../src/ecommerce-art-direction";
@@ -104,4 +105,14 @@ describe("category art direction", () => {
     expect(artDirectionPrompt(artDirection)).toContain("画面不生成新增文字");
     expect(artDirectionPrompt(artDirection)).toContain("不虚构成分浓度");
   });
+});
+
+it("uses category-specific directions in quick generation and detail prompts", () => {
+  for (const [category, label] of [["electronics", "接口按键特写"], ["apparel", "面料走线特写"], ["beauty", "瓶身膏体特写"], ["produce", "果皮果肉特写"]]) {
+    expect(productSetModules(category).find(m => m.id === "detail")?.label).toBe(label);
+    expect(detailModules(category).find(m => m.id === "texture")?.label).toBe(label);
+    expect(productSetModules(category).filter(m => m.defaultSelected)).toHaveLength(4);
+  }
+  expect(detailModules("electronics").some(m => m.label === "商品成分图")).toBe(false);
+  expect(detailModules("home").find(m => m.id === "packaging")?.label).toBe("商品包装陈列");
 });

@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { useSelectableModels } from "../upstream/packages/drawnix/src/hooks/use-runtime-models";
+import { useConfiguredSelectableModels } from "../upstream/packages/drawnix/src/hooks/use-runtime-models";
 import { ecommerceModelSelectionKey } from "./ecommerce-model-capabilities";
+import { imagePayloadError } from "./ecommerce-image-input";
 import {
   designPlannerPrompt,
+  expandDesignDirection,
   parseDesignPlan,
   type DesignDirection,
   type DesignPlan,
 } from "./ecommerce-ai-plan";
 import { getActiveInvocationPreset } from "../upstream/packages/drawnix/src/utils/settings-manager";
+import { resolveInvocationPlanFromRoute } from "../upstream/packages/drawnix/src/services/provider-routing";
+import { ASSISTANT_OPEN_SETTINGS } from "../upstream/packages/drawnix/src/services/assistant-account";
 import {
   readEcommerceImage,
   waitForEcommerceRequest,
@@ -35,7 +39,9 @@ export function EcommerceDesignPlanner({
     } | null,
   ) => void;
 }) {
-  const models = useSelectableModels("text");
+  const models = useConfiguredSelectableModels("text").filter((m) =>
+    resolveInvocationPlanFromRoute("text", { profileId: m.sourceProfileId || null, modelId: m.id }),
+  );
   const [selected, setSelected] = useState("");
   const preset = getActiveInvocationPreset()?.text.defaultModelRef;
   const preferred = models.find(
@@ -50,12 +56,18 @@ export function EcommerceDesignPlanner({
   const [plan, setPlan] = useState<DesignPlan | null>(null);
   const [planContext, setPlanContext] = useState("");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   const [includeImages, setIncludeImages] = useState(true);
+  const [openModules, setOpenModules] = useState<Record<string, boolean>>({});
   const controller = useRef<AbortController>();
   useEffect(() => () => controller.current?.abort(), []);
   const generate = async () => {
     if (controller.current || !model) return;
+    if (includeImages && imagePayloadError(files)) {
+      setError(imagePayloadError(files));
+      return;
+    }
     if (includeImages && !files.length) {
       setError("请先上传商品原图；若只需要文字策划，请主动取消原图分析。");
       return;
@@ -67,6 +79,7 @@ export function EcommerceDesignPlanner({
     const abort = new AbortController();
     controller.current = abort;
     setBusy(true);
+    setProgress(includeImages ? `正在读取 ${files.length} 张商品原图…` : "正在准备商品资料…");
     setError("");
     const timer = window.setTimeout(() => abort.abort(), 120000);
     try {
@@ -79,6 +92,7 @@ export function EcommerceDesignPlanner({
         "../upstream/packages/drawnix/src/services/media-executor"
       );
       abort.signal.throwIfAborted();
+      setProgress(includeImages ? "正在理解商品原图并策划多套方案…" : "正在根据商品资料策划多套方案…");
       const result = await waitForEcommerceRequest(
         executorFactory.getFallbackExecutor().generateText(
           {
@@ -135,7 +149,8 @@ export function EcommerceDesignPlanner({
           <select
             aria-label="策划文字模型"
             value={model ? ecommerceModelSelectionKey(model) : selected}
-            onChange={(e) => setSelected(e.target.value)}
+            disabled={busy}
+            onChange={(e) => { setSelected(e.target.value); setError(""); }}
           >
             <option value="" disabled>
               请选择可用文字模型
@@ -181,6 +196,8 @@ export function EcommerceDesignPlanner({
       >
         {busy ? "正在策划设计方向…" : "AI 帮我设计"}
       </button>
+      {busy && <p role="status" className="ec-ai-progress">{progress}</p>}
+      {error && <div role="alert" className="ec-ai-error"><strong>本次策划未完成</strong><p>{error}</p><button type="button" onClick={() => window.dispatchEvent(new CustomEvent(ASSISTANT_OPEN_SETTINGS))}>检查模型配置</button></div>}
       {busy && (
         <button type="button" onClick={() => controller.current?.abort()}>
           停止策划
@@ -188,7 +205,6 @@ export function EcommerceDesignPlanner({
       )}
       <small>调用已配置的文字模型，可能计费；选择方案后再点击生成图片。</small>
       {!model && <p>请在创作配置中添加文字模型。生图模型不能代替策划模型。</p>}
-      {error && <p role="alert">{error}</p>}
       {plan && (
         <>
           {!!plan.imageObservations.length && (
@@ -256,6 +272,7 @@ export function EcommerceDesignPlanner({
             已选 {value.direction.modules.filter((m) => m.selected).length}{" "}
             个模块，共 {total} 张。使用策划时的商品资料；资料变更请重新策划。
           </p>
+          <small>每张提示词均可修改，修改自动保存在本机，并用于下一次生成；已经提交的任务不受影响。</small>
           <div className="ec-ai-bulk">
             <label>每模块方案数
               <select aria-label="统一方案数" value={new Set(value.direction.modules.map(m => m.count)).size === 1 ? value.direction.modules[0]?.count : ""}
@@ -266,11 +283,14 @@ export function EcommerceDesignPlanner({
             </label>
             <button type="button" onClick={() => update({ modules: value.direction.modules.map(m => ({ ...m, selected: true })) })}>全选模块</button>
             <button type="button" onClick={() => update({ modules: value.direction.modules.map((m, i) => ({ ...m, selected: i === 0 })) })}>仅选首图</button>
+            <button type="button" onClick={() => setOpenModules(Object.fromEntries(value.direction.modules.map(m => [m.id, true])))}>展开全部提示词</button>
+            <button type="button" onClick={() => setOpenModules(Object.fromEntries(value.direction.modules.map(m => [m.id, false])))}>收起全部</button>
           </div>
           {value.direction.modules.map((m, index) => (
-            <details key={m.id} className="ec-ai-module">
+            <details key={m.id} className="ec-ai-module" open={openModules[m.id] ?? index === 0}
+              onToggle={event => { const open = event.currentTarget.open; setOpenModules(current => current[m.id] === open ? current : { ...current, [m.id]: open }); }}>
               <summary>
-                {m.selected ? "✓" : "○"} {m.label} · {m.count} 张
+                <span>{m.selected ? "✓" : "○"} {m.label} · {m.count} 张</span><span className="ec-ai-module__action">查看 / 编辑提示词</span>
               </summary>
               <label className="ec-ai-check">
                 <input
@@ -315,6 +335,7 @@ export function EcommerceDesignPlanner({
                     }[key]
                   }
                   <textarea
+                    aria-label={`${m.label} · ${{ title: "标题", subtitle: "副标题", prompt: "提示词" }[key]}`}
                     value={m[key]}
                     maxLength={
                       key === "prompt" ? 4000 : key === "title" ? 100 : 240
@@ -329,6 +350,13 @@ export function EcommerceDesignPlanner({
                   />
                 </label>
               ))}
+              <details className="ec-ai-final-prompt">
+                <summary>查看实际发送的完整提示词</summary>
+                <small>包含商品资料、统一风格、当前模块内容与文字模式。上方编辑后，这里同步更新。</small>
+                {m.prompt.trim() ? expandDesignDirection({ ...value.direction, modules: [{ ...m, selected: true }] }, value.context, value.editable).map((item, i) => (
+                  <label key={i}>{item.label}<textarea aria-label={`${m.label} · 完整提示词 ${i + 1}`} value={item.prompt} readOnly rows={8} /></label>
+                )) : <p>请先填写本张提示词。</p>}
+              </details>
             </details>
           ))}
         </>

@@ -703,6 +703,16 @@
   background: #fff;
   color: #333;
 }
+.ecommerce-preview__source button:not(.ecommerce-preview__source-open) {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  line-height: 1;
+}
+.ecommerce-preview__source button:not(.ecommerce-preview__source-open) svg {
+  display: block;
+  margin: 0;
+}
 .ecommerce-preview__empty {
   display: grid;
   place-items: center;
@@ -1756,21 +1766,37 @@
 .ec-ai-planner small, .ec-ai-planner p { color: var(--ec-text-secondary, #777); font-size: 12px; line-height: 1.6; margin: 0; }
 .ec-ai-planner select, .ec-ai-planner textarea, .ec-poster-editor select, .ec-poster-editor textarea { width: 100%; box-sizing: border-box; padding: 9px; border: 1px solid #8885; border-radius: 8px; color: inherit; background: transparent; }
 .ec-ai-planner textarea { min-height: 80px; resize: vertical; }
-.ec-ai-planner button, .ec-poster-editor button, .ec-model-cards button { border: 1px solid #8884; border-radius: 9px; padding: 9px 12px; background: transparent; color: inherit; cursor: pointer; }
+.ec-ai-planner button, .ec-poster-editor button { border: 1px solid #8884; border-radius: 9px; padding: 9px 12px; background: transparent; color: inherit; cursor: pointer; }
 .ec-ai-planner button:disabled { opacity: .5; cursor: wait; }
 .ec-ai-planner .ec-ai-primary { background: #222; color: white; }
 .ec-ai-directions { display: grid; gap: 8px; }
 .ec-ai-directions button { display: grid; grid-template-columns: 24px 1fr; gap: 6px 10px; text-align: left; }
 .ec-ai-directions i { width: 24px; height: 24px; border-radius: 7px; grid-row: span 2; }
 .ec-ai-directions span { font-size: 12px; opacity: .7; line-height: 1.5; }
-.ec-ai-directions button[aria-pressed=true], .ec-model-cards button[aria-pressed=true] { border-color: currentColor; box-shadow: 0 0 0 1px currentColor; }
+.ec-ai-directions button[aria-pressed=true] { border-color: currentColor; box-shadow: 0 0 0 1px currentColor; }
 .ec-ai-module { border: 1px solid #8883; border-radius: 10px; padding: 10px; }
 .ec-ai-module summary { cursor: pointer; font-size: 13px; }
+.ec-ai-module > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ec-ai-module__action { color: var(--ec-muted); font-size: 11px; font-weight: 400; }
+.ec-ai-final-prompt textarea { font-size: 12px; line-height: 1.6; }
 .ec-ai-module[open] > * + * { margin-top: 10px; }
-.ec-model-cards { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.ec-model-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .ec-model-cards:empty { display: none; }
-.ec-model-cards button { display: grid; gap: 5px; text-align: left; overflow-wrap: anywhere; }
-.ec-model-cards span, .ec-model-cards small { font-size: 11px; opacity: .7; }
+.ec-model-cards .ec-model-card { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px solid var(--ec-border); border-radius: 10px; background: var(--ec-surface); color: var(--ec-text); text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
+.ec-model-card__heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; }
+.ec-model-card__heading strong { font-size: 11px; line-height: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.ec-model-card__check { flex-shrink: 0; display: grid; place-items: center; width: 13px; height: 13px; border: 1px solid var(--ec-border); border-radius: 50%; }
+.ec-model-card__variant { color: var(--ec-muted); font-size: 10px; line-height: 14px; }
+.ec-model-card__description { color: var(--ec-muted); font-size: 11px; line-height: 16px; }
+.ec-model-cards .ec-model-card:hover { background: var(--ec-accent-soft); border-color: var(--ec-muted); }
+.ec-model-cards .ec-model-card[aria-pressed=true] { background: var(--ec-accent-soft); border-color: var(--ec-muted); }
+.ec-model-card[aria-pressed=true] .ec-model-card__check { background: var(--ec-accent); border-color: var(--ec-accent); color: var(--ec-on-accent); }
+.ec-model-cards .ec-model-card:focus-visible { outline: 2px solid var(--ec-accent); outline-offset: 2px; }
+.ec-ai-planner .ec-ai-error { padding: 12px; border: 1px solid #dc606066; border-radius: 9px; background: #dc60600d; }
+.ec-ai-planner .ec-ai-error strong { display: block; font-size: 12px; margin-bottom: 5px; color: #c94343; }
+.ec-ai-planner .ec-ai-error p { color: var(--ec-text); }
+.ec-ai-planner .ec-ai-error button { margin-top: 9px; font-size: 12px; }
+.ec-ai-planner .ec-ai-progress { color: var(--ec-text); }
 .ec-drag-active { outline: 2px dashed #4185e8 !important; outline-offset: -3px; background: #4185e815 !important; }
 .ec-copy-notice { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 90; max-width: 80vw; padding: 12px 18px; border-radius: 12px; background: #242424; color: white; box-shadow: 0 6px 30px #0003; }
 .ec-copy-notice button { margin-left: 14px; background: transparent; color: inherit; border: 0; }

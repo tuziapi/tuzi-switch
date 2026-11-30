@@ -1,3 +1,5 @@
+import { EcommerceModelCard } from "./EcommerceModelCard";
+import { dismissedInputs, dismissInput } from "./ecommerce-dismissed-inputs";
 import { EcommerceDesignPlanner } from "./EcommerceDesignPlanner";
 import { EcommercePosterEditor } from "./EcommercePosterEditor";
 import {
@@ -6,7 +8,7 @@ import {
   expandDesignDirection,
   type DesignDirection,
 } from "./ecommerce-ai-plan";
-import { imageInputEvents, mergeProductImages } from "./ecommerce-image-input";
+import { imageInputEvents, mergeProductImages, MAX_PRODUCT_IMAGES, imagePayloadError } from "./ecommerce-image-input";
 import { copyEcommerceImage } from "./ecommerce-clipboard";
 import { EcommerceArtDirection } from "./EcommerceArtDirection";
 import { EcommerceDetailExport } from "./EcommerceDetailExport";
@@ -14,6 +16,7 @@ import {
   DEFAULT_ART_DIRECTION,
   artDirectionPrompt,
   detailModules,
+  productSetModules,
   type ArtDirection,
 } from "./ecommerce-art-direction";
 import {
@@ -984,7 +987,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
           new Set(
             (id === "detail-page"
               ? detailModules(artDirection.category)
-              : options
+              : id === "product-set" ? productSetModules(artDirection.category) : options
             )
               .filter((option) =>
                 savedPreferences.quickSelections?.[id]
@@ -1083,9 +1086,10 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   }, []);
   useEffect(() => {
     if (batch) {
+      const dismissed = dismissedInputs(batch.id);
       setFiles(
         batch.references.filter(
-          (_, index) => batch.referenceRoles?.[index] !== "style",
+          (_, index) => batch.referenceRoles?.[index] !== "style" && !dismissed.has(index),
         ),
       );
       if (referenceKinds[batch.tool as ToolId]) {
@@ -1246,6 +1250,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
       },
     }));
   const imageInputError =
+    imagePayloadError([...files, ...styleFiles]) || (
     imageParams.background === "transparent" &&
     imageParams.output_format === "jpeg"
       ? "透明背景不能使用 JPEG，请选择 PNG 或 WebP。"
@@ -1253,7 +1258,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
         ? "当前主图方案需要不透明白底，请修改图片背景或图片用途。"
         : tool === "viral-replicate" && !styleFiles.length
           ? "请添加一张爆款参考图，用于复刻构图与风格。"
-          : "";
+          : "");
   const videoConfig = getVideoModelConfig(selectedModel as any);
   const viduContract = getViduVideoContract(selectedModel);
   const viduMix = selectedModel.toLowerCase() === VIDU_MIX_MODEL;
@@ -1291,7 +1296,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   );
   const videoDurations = viduInput.durations || videoConfig.durationOptions;
   const maxProductImages =
-    currentTool.media === "video" ? videoConfig.imageUpload.maxCount : 3;
+    currentTool.media === "video" ? videoConfig.imageUpload.maxCount : MAX_PRODUCT_IMAGES;
   const selectedVideoDuration = videoDurations.some(
     (option) => option.value === videoDuration,
   )
@@ -1355,7 +1360,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   const activeQuickOptions =
     tool === "detail-page"
       ? detailModules(artDirection.category)
-      : quickOptions[tool];
+      : tool === "product-set" ? productSetModules(artDirection.category) : quickOptions[tool];
   const selectedQuickLabels = activeQuickOptions
     .filter(
       (option) =>
@@ -1513,6 +1518,12 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     const next = mergeProductImages(files, incoming, maxProductImages);
     setFiles(next.files);
     setError(next.message);
+  };
+  const removeProductFile = (index: number) => {
+    const removed = files[index];
+    if (batch && removed && !dismissInput(batch.id, batch.references.indexOf(removed)))
+      setError("图片已从本次输入移除，但本地偏好保存失败，重新打开后可能恢复。请检查本地存储空间。");
+    setFiles((current) => current.filter((_, i) => i !== index));
   };
   const selectFiles = (event: React.ChangeEvent<HTMLInputElement>) => {
     addProductFiles(Array.from(event.currentTarget.files || []));
@@ -1888,9 +1899,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                     batch && setEditingItem({ batchId: batch.id, itemId: id })
                   }
                   onUpload={() => imageInput.current?.click()}
-                  onRemove={(index) =>
-                    setFiles((current) => current.filter((_, i) => i !== index))
-                  }
+                  onRemove={removeProductFile}
                   onInsert={(blob) =>
                     void queueCanvasInsert(blob).catch(() =>
                       setError("图片插入失败，请重试。"),
@@ -1910,11 +1919,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                         <img src={src} alt={"上传素材 " + (index + 1)} />
                         <button
                           aria-label="移除素材"
-                          onClick={() =>
-                            setFiles((current) =>
-                              current.filter((_, i) => i !== index),
-                            )
-                          }
+                          onClick={() => removeProductFile(index)}
                         >
                           <X size={13} />
                         </button>
@@ -2211,30 +2216,16 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
             {currentTool.media === "image" && (
               <div className="ec-model-cards" aria-label="常用生图模型">
                 {recommendedImageModels.map((m) => (
-                    <button
-                      type="button"
+                    <EcommerceModelCard
                       key={ecommerceModelSelectionKey(m)}
-                      title={`选择 ${m.id}`}
-                      aria-pressed={
-                        ecommerceModelSelectionKey(selectedModelConfig) ===
-                        ecommerceModelSelectionKey(m)
-                      }
-                      onClick={() => {
+                      modelId={m.id}
+                      providerName={m.sourceProfileName}
+                      selected={ecommerceModelSelectionKey(selectedModelConfig) === ecommerceModelSelectionKey(m)}
+                      onSelect={() => {
                         explicitModelSelection.current.image = true;
-                        setSelectedModels((c) => ({
-                          ...c,
-                          image: ecommerceModelSelectionKey(m),
-                        }));
+                        setSelectedModels((c) => ({ ...c, image: ecommerceModelSelectionKey(m) }));
                       }}
-                    >
-                      <strong>{m.id}</strong>
-                      <span>{m.sourceProfileName || "当前供应商"}</span>
-                      <small>
-                        {m.id === "gpt-image-2.5"
-                          ? "已有商品图实测 · 成图需核对"
-                          : "已配置可选 · 效果待实测"}
-                      </small>
-                    </button>
+                    />
                   ))}
               </div>
             )}
@@ -2504,8 +2495,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 detail={tool === "detail-page"}
                 onChange={(next) => {
                   if (
-                    next.category !== artDirection.category &&
-                    tool === "detail-page"
+                    next.category !== artDirection.category
                   ) {
                     setQuickSelections((current) => ({
                       ...current,
