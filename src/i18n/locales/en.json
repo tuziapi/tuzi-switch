@@ -3387,6 +3387,7 @@
     "manageModels": "Manage models"
   },
   "officialMcp": {
+    "connectionDetails": "Connection details and authorization",
     "title": "Tuzi official MCP",
     "description": "Read API documentation, integration guides and account usage; run approved business operations.",
     "steps": "Connect → confirm your Tuzi account and permissions in the browser → return for automatic verification. No tokens or client secrets to fill in.",
@@ -3394,8 +3395,8 @@
     "authorizedAccount": "MCP account: {{name}}",
     "mismatch": "The MCP account differs from your assistant account. Check the account and authorize again if needed. The association has not been confirmed.",
     "connect": "Connect desktop Codex",
-    "desktopTarget": "Target: Codex on this computer (view configuration path)",
-    "isolatedTarget": "Target: isolated test profile (not desktop Codex)",
+    "desktopTarget": "Connection details · Local Codex",
+    "isolatedTarget": "Connection details · Isolated test environment (not local Codex)",
     "desktopReady": "Configuration and authorization verified. Start a new desktop Codex chat and ask Tuzi MCP to read your account usage. Reopen Codex if the tools have not loaded.",
     "reauthorize": "Authorize again",
     "check": "Check connection",

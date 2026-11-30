@@ -3380,6 +3380,7 @@
     "manageModels": "モデルを管理"
   },
   "officialMcp": {
+    "connectionDetails": "接続の詳細と認可について",
     "title": "兔子公式 MCP",
     "description": "API ドキュメント、接続ガイド、アカウント使用量の照会と、承認済みの操作。",
     "steps": "接続 → ブラウザーで兔子アカウントと権限を確認 → 戻ると自動検証。トークンやクライアントシークレットの入力は不要です。",
@@ -3387,8 +3388,8 @@
     "authorizedAccount": "MCP の認証アカウント：{{name}}",
     "mismatch": "MCP とアシスタントのアカウントが異なります。アカウントを確認し、必要なら再認証してください。連携は未確認です。",
     "connect": "デスクトップ Codex に接続",
-    "desktopTarget": "接続先：この端末の Codex（設定場所を表示）",
-    "isolatedTarget": "接続先：隔離テスト環境（本機の Codex ではありません）",
+    "desktopTarget": "接続の詳細 · ローカル Codex",
+    "isolatedTarget": "接続の詳細 · 隔離テスト環境（ローカル Codex には接続しません）",
     "desktopReady": "設定と認証を検証しました。デスクトップ Codex で新しい会話を開き、兔子 MCP にアカウント使用量を照会してください。ツールが読み込まれない場合は Codex を開き直してください。",
     "reauthorize": "再認証",
     "check": "接続を確認",

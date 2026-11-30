@@ -3387,6 +3387,7 @@
     "manageModels": "管理模型"
   },
   "officialMcp": {
+    "connectionDetails": "连接详情与授权说明",
     "title": "兔子官方 MCP",
     "description": "查询接口文档、接入指南和账户用量，执行经确认的业务操作。",
     "steps": "点击连接 → 在浏览器确认兔子账号和授权 → 返回后自动检查。无需填写令牌或客户端密钥。",
@@ -3394,9 +3395,9 @@
     "authorizedAccount": "MCP 授权账号：{{name}}",
     "mismatch": "MCP 授权账号与助手当前账号不同。请核对账号，必要时重新授权；尚未确认关联成功。",
     "connect": "连接到桌面 Codex",
-    "desktopTarget": "连接目标：本机 Codex（查看配置位置）",
-    "isolatedTarget": "连接目标：隔离测试环境（不会连接本机 Codex）",
-    "desktopReady": "配置与授权已验证。请在桌面 Codex 新建对话，发送“通过兔子 MCP 查询我的账户用量”。若尚未加载，请重新打开 Codex。",
+    "desktopTarget": "连接详情 · 本机 Codex",
+    "isolatedTarget": "连接详情 · 隔离测试环境（不会连接本机 Codex）",
+    "desktopReady": "在 Codex 新建对话，试试“通过兔子 MCP 查询我的账户用量”。若未加载，请重新打开 Codex。",
     "reauthorize": "重新授权",
     "check": "检查连接",
     "cancel": "取消等待",
