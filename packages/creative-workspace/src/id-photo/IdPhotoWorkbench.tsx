@@ -201,6 +201,7 @@ export function IdPhotoWorkbench({
   const [plans, setPlans] = useState<PhotoPlan[]>([]);
   const [editingPlanId, setEditingPlanId] = useState("");
   const [selected, setSelected] = useState("original");
+  const [historyBatchId, setHistoryBatchId] = useState("");
   const [originalCrop, setOriginalCrop] = useState<PhotoCrop>({
     ...DEFAULT_CROP,
   });
@@ -263,6 +264,8 @@ export function IdPhotoWorkbench({
   const selectedBatch = batches.find((b) =>
     b.items.some((i) => i.id === selected),
   );
+  const historyBatch =
+    selectedBatch || batches.find((b) => b.id === historyBatchId) || batches[0];
   const selectedItem = selectedBatch?.items.find((i) => i.id === selected);
   const output = selectedItem?.image;
   const previewSource = selected === "original" ? source : output;
@@ -572,7 +575,7 @@ export function IdPhotoWorkbench({
           </span>
           <div>
             <h1>证件照</h1>
-            <p>一张好照片，从合适的规格开始</p>
+            <p>选好规格，轻松制作一张好照片</p>
           </div>
         </div>
         <div className="idp-header-note">
@@ -1236,18 +1239,31 @@ export function IdPhotoWorkbench({
             ) : (
               <div className="idp-empty">
                 {selectedItem?.status === "running" ? (
-                  <>
-                    <LoaderCircle size={36} className="idp-spin" />
-                    <h2>正在制作这张照片</h2>
-                    <p>
-                      {
-                        imageStageLabels[
-                          selectedItem.attempts.at(-1)?.stage || "preparing"
-                        ]
-                      }
-                    </p>
-                    <p>可以切换页面，任务会继续执行。</p>
-                  </>
+                  <div className="idp-making" role="status" aria-live="polite">
+                    <div className="idp-making-portrait">
+                      {originalUrl && (
+                        <img src={originalUrl} alt="本次制作的参考照片" />
+                      )}
+                      <span>
+                        <LoaderCircle size={15} className="idp-spin" /> 制作中
+                      </span>
+                    </div>
+                    <div className="idp-making-copy">
+                      <span className="idp-eyebrow">AI 证件照</span>
+                      <h2>正在制作证件照</h2>
+                      <p>
+                        {
+                          imageStageLabels[
+                            selectedItem.attempts.at(-1)?.stage || "preparing"
+                          ]
+                        }
+                      </p>
+                      <div className="idp-making-line" aria-hidden="true">
+                        <i />
+                      </div>
+                      <small>完成后自动保存，可先去其他页面。</small>
+                    </div>
+                  </div>
                 ) : (
                   <>
                     <div className="idp-empty-card">
@@ -1344,10 +1360,39 @@ export function IdPhotoWorkbench({
             </div>
           )}
           <section className="idp-history" aria-label="证件照历史">
-            <h2>
-              <History size={15} />
-              制作记录 <small>当前账户 · 本机保存</small>
-            </h2>
+            <div className="idp-history-heading">
+              <h2>
+                <History size={15} />
+                制作记录 <small>{batches.length} 组 · 本机保存</small>
+              </h2>
+              {batches.length > 0 && (
+                <select
+                  aria-label="切换制作记录"
+                  value={historyBatch?.id || ""}
+                  onChange={(event) => {
+                    setHistoryBatchId(event.target.value);
+                    const batch = batches.find(
+                      (b) => b.id === event.target.value,
+                    );
+                    if (batch?.items[0]) setSelected(batch.items[0].id);
+                  }}
+                >
+                  {batches.map((batch, index) => (
+                    <option key={batch.id} value={batch.id}>
+                      {index === 0
+                        ? "最近制作"
+                        : new Date(batch.createdAt).toLocaleString("zh-CN", {
+                            month: "numeric",
+                            day: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}{" "}
+                      · {batch.items.length} 张
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
             <div className="idp-history-list">
               {source && (
                 <button
@@ -1364,12 +1409,16 @@ export function IdPhotoWorkbench({
                   生成结果会显示在这里。关闭应用后保留，未完成任务不会自动重新计费生成。
                 </p>
               )}
-              {batches.map((batch) => (
+              {(historyBatch ? [historyBatch] : []).map((batch) => (
                 <div key={batch.id} className="idp-batch">
                   <div className="idp-batch-heading">
                     <small>
-                      {batch.title} ·{" "}
-                      {new Date(batch.createdAt).toLocaleDateString("zh-CN")}
+                      已完成{" "}
+                      {
+                        batch.items.filter((item) => item.status === "complete")
+                          .length
+                      }{" "}
+                      / {batch.items.length}
                     </small>
                     <button
                       disabled={!!state.activeId || working}
@@ -1380,15 +1429,30 @@ export function IdPhotoWorkbench({
                     </button>
                   </div>
                   <div className="idp-batch-items">
-                    {batch.items.map((item) => (
+                    {batch.items.map((item, index) => (
                       <div key={item.id}>
                         <button
                           className="idp-history-thumb"
                           aria-pressed={selected === item.id}
                           onClick={() => setSelected(item.id)}
                         >
-                          <Thumb blob={item.image} label={item.label} />
-                          <span>{item.label}</span>
+                          {item.image ? (
+                            <Thumb blob={item.image} label={item.label} />
+                          ) : (
+                            <div
+                              className={`idp-pending-thumb is-${item.status}`}
+                              aria-hidden="true"
+                            >
+                              {item.status === "running" ? (
+                                <LoaderCircle size={22} className="idp-spin" />
+                              ) : (
+                                <span>
+                                  {String(index + 1).padStart(2, "0")}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <span title={item.label}>{item.label}</span>
                           <small>
                             {
                               {
@@ -1558,39 +1622,49 @@ export function IdPhotoWorkbench({
               <option value="png">PNG · 无损图片</option>
             </select>
           </label>
-          <div className="idp-two">
-            <label>
-              最小 KB
-              <input
-                type="number"
-                min="0"
-                value={exportRecipe.minKB}
-                onChange={(e) =>
-                  selected === "original"
-                    ? patch({ minKB: Number(e.target.value) })
-                    : patchExport({ minKB: Number(e.target.value) })
-                }
-              />
-            </label>
-            <label>
-              最大 KB
-              <input
-                type="number"
-                min="0"
-                value={exportRecipe.maxKB}
-                onChange={(e) =>
-                  selected === "original"
-                    ? patch({ maxKB: Number(e.target.value) })
-                    : patchExport({ maxKB: Number(e.target.value) })
-                }
-              />
-            </label>
-          </div>
-          <p className="idp-hint">
-            0 表示不限。JPG 会在画质下限内压缩；无法满足时明确提示。
-          </p>
-          <div className="idp-review">
-            <h3>导出前，核对一下</h3>
+          <details className="idp-export-extra">
+            <summary>
+              文件大小限制{" "}
+              <small>
+                {exportRecipe.minKB || exportRecipe.maxKB ? "已设置" : "不限"}
+              </small>
+            </summary>
+            <div className="idp-two">
+              <label>
+                最小 KB
+                <input
+                  type="number"
+                  min="0"
+                  value={exportRecipe.minKB}
+                  onChange={(e) =>
+                    selected === "original"
+                      ? patch({ minKB: Number(e.target.value) })
+                      : patchExport({ minKB: Number(e.target.value) })
+                  }
+                />
+              </label>
+              <label>
+                最大 KB
+                <input
+                  type="number"
+                  min="0"
+                  value={exportRecipe.maxKB}
+                  onChange={(e) =>
+                    selected === "original"
+                      ? patch({ maxKB: Number(e.target.value) })
+                      : patchExport({ maxKB: Number(e.target.value) })
+                  }
+                />
+              </label>
+            </div>
+            <p className="idp-hint">
+              0 表示不限。JPG 会在画质下限内压缩；无法满足时明确提示。
+            </p>
+          </details>
+          <details className="idp-review">
+            <summary>
+              导出前检查 <small>{review.length}/4</small>
+            </summary>
             {[
               "五官、年龄与本人一致",
               "头顶、下巴与双肩完整",
@@ -1613,7 +1687,7 @@ export function IdPhotoWorkbench({
               </label>
             ))}
             <p className="idp-hint">人工核对清单，非自动检测或官方审核。</p>
-          </div>
+          </details>
           {exportErrors[0] && <p className="idp-invalid">{exportErrors[0]}</p>}
           <button
             className="idp-primary"
@@ -1628,7 +1702,7 @@ export function IdPhotoWorkbench({
             <Download size={15} />
             导出电子照
           </button>
-          <details className="idp-print" open>
+          <details className="idp-print">
             <summary>
               <Printer size={14} />
               打印排版

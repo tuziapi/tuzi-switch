@@ -292,3 +292,46 @@ it("restores each result's own export size, falling back to the batch for old re
     ),
   );
 });
+
+it("switches compact history groups without losing access to older results", async () => {
+  m.snapshot.batches = ["recent", "older"].map((id, index) => ({
+    id,
+    owner: null,
+    title: id,
+    createdAt: index + 1,
+    modelRef: { modelId: "synthetic", profileId: null },
+    references: [],
+    photoRecipe: DEFAULT_RECIPE,
+    items: [
+      {
+        id: `${id}-photo`,
+        label: `${id} photo`,
+        status: "complete",
+        image: new Blob(["synthetic"], { type: "image/png" }),
+        attempts: [],
+      },
+    ],
+  }));
+  render(React.createElement(IdPhotoWorkbench));
+  await waitFor(() => expect(m.save).toHaveBeenCalled());
+  expect(screen.queryByRole("button", { name: /older photo/ })).toBeNull();
+  fireEvent.change(screen.getByLabelText("切换制作记录"), {
+    target: { value: "older" },
+  });
+  await waitFor(() =>
+    expect(
+      screen
+        .getByRole("button", { name: /older photo/ })
+        .getAttribute("aria-pressed"),
+    ).toBe("true"),
+  );
+  expect(screen.queryByRole("button", { name: /recent photo/ })).toBeNull();
+  fireEvent.change(screen.getByLabelText("切换制作记录"), {
+    target: { value: "recent" },
+  });
+  expect(
+    screen
+      .getByRole("button", { name: /recent photo/ })
+      .getAttribute("aria-pressed"),
+  ).toBe("true");
+});
