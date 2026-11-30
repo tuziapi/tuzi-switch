@@ -1,3 +1,11 @@
+import { EcommerceArtDirection } from "./EcommerceArtDirection";
+import { EcommerceDetailExport } from "./EcommerceDetailExport";
+import {
+  DEFAULT_ART_DIRECTION,
+  artDirectionPrompt,
+  detailModules,
+  type ArtDirection,
+} from "./ecommerce-art-direction";
 import {
   useEffect,
   useMemo,
@@ -857,6 +865,9 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     image: Boolean(savedPreferences.selectedModels?.image),
     video: Boolean(savedPreferences.selectedModels?.video),
   });
+  const [artDirection, setArtDirection] = useState<ArtDirection>(
+    () => savedPreferences.artDirection || { ...DEFAULT_ART_DIRECTION },
+  );
   const [category, setCategory] = useState<Category>("product");
   const [tool, setTool] = useState<ToolId>("product-set");
   const sidebar = useEcommerceSidebar();
@@ -943,7 +954,10 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
         Object.entries(quickOptions).map(([id, options]) => [
           id,
           new Set(
-            options
+            (id === "detail-page"
+              ? detailModules(artDirection.category)
+              : options
+            )
               .filter((option) =>
                 savedPreferences.quickSelections?.[id]
                   ? savedPreferences.quickSelections[id].includes(option.id)
@@ -973,6 +987,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   useEffect(() => {
     saveEcommercePreferences({
       selectedModels,
+      artDirection,
       prompt,
       videoDuration,
       videoSize,
@@ -986,6 +1001,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
       ),
     });
   }, [
+    artDirection,
     selectedModels,
     prompt,
     quickSelections,
@@ -1300,7 +1316,11 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 (videoConfig.imageUpload.required && !files.length
                   ? "当前视频模型需要商品参考图。"
                   : "");
-  const selectedQuickLabels = quickOptions[tool]
+  const activeQuickOptions =
+    tool === "detail-page"
+      ? detailModules(artDirection.category)
+      : quickOptions[tool];
+  const selectedQuickLabels = activeQuickOptions
     .filter(
       (option) =>
         (quickSelections[tool].has(option.id) ||
@@ -1318,7 +1338,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     labels: selectedQuickLabels,
     apparelTypes: tool === "apparel-set" ? selectedQuickLabels : [],
     counts: customCounts,
-    prompt: `${currentTool.title}。${platformGuide.prompt}。市场：${market}。语言：${language}。${referenceRolePrompt(files.length, styleFiles.length, category === "apparel")}。${prompt.trim() || "保持商品外观、材质和结构准确，画面自然且适合商业投放"}。${separateOutputs ? "按本张指定方向处理，其他方向不要混入本张。" : `整体要求：${selectedQuickLabels.join("、")}`}`,
+    prompt: `${currentTool.title}。${platformGuide.prompt}。市场：${market}。语言：${language}。${referenceRolePrompt(files.length, styleFiles.length, category === "apparel")}。${artDirectionPrompt(artDirection, tool === "detail-page")}。${prompt.trim() || "保持商品外观、材质和结构准确，画面自然且适合商业投放"}。${separateOutputs ? "按本张指定方向处理，其他方向不要混入本张。" : `整体要求：${selectedQuickLabels.join("、")}`}`,
     outputMode,
   };
   const baseImagePlan = planEcommerceImages(planInput);
@@ -1478,7 +1498,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     setQuickSelections((current) => ({
       ...current,
       [tool]: new Set(
-        quickOptions[tool]
+        activeQuickOptions
           .filter((option) => option.defaultSelected)
           .map((option) => option.id),
       ),
@@ -1854,6 +1874,25 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 </div>
               )}
             </div>
+            {resultKind === "image" && batch?.tool === "detail-page" && (
+              <EcommerceDetailExport
+                key={batch.id}
+                batch={batch}
+                batches={batches}
+                onSave={async (blob, name) => {
+                  if (accountBridge?.imageAction)
+                    await accountBridge.imageAction("save", blob, name);
+                  else {
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = name;
+                    link.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+                  }
+                }}
+              />
+            )}
             {resultKind === "image" && batch && (
               <EcommerceBatchPanel
                 onRegenerate={regenerateItem}
@@ -2328,6 +2367,28 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 建议会写入生成要求；上架前仍需按站点与品类检查成图。
               </small>
             </div>
+            {currentTool.media === "image" && (
+              <EcommerceArtDirection
+                value={artDirection}
+                detail={tool === "detail-page"}
+                onChange={(next) => {
+                  if (
+                    next.category !== artDirection.category &&
+                    tool === "detail-page"
+                  ) {
+                    setQuickSelections((current) => ({
+                      ...current,
+                      "detail-page": new Set(
+                        detailModules(next.category)
+                          .filter((option) => option.defaultSelected)
+                          .map((option) => option.id),
+                      ),
+                    }));
+                  }
+                  setArtDirection(next);
+                }}
+              />
+            )}
             <label className="ecommerce-prompt">
               <span className="ecommerce-prompt__label">
                 {currentTool.media === "video"
@@ -2411,7 +2472,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 </button>
               </div>
               <div className="ecommerce-modules__grid">
-                {quickOptions[tool]
+                {activeQuickOptions
                   .filter(
                     (option) => !["variation", "platform"].includes(option.id),
                   )

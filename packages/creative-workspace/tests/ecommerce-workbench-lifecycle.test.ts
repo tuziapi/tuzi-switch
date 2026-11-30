@@ -435,9 +435,14 @@ describe("sequential image workbench", () => {
     }) as HTMLSelectElement;
     const chosen = model.options[1].value;
     fireEvent.change(model, { target: { value: chosen } });
-    fireEvent.change(screen.getByRole("textbox"), {
-      target: { value: "Synthetic retained brief" },
-    });
+    fireEvent.change(
+      screen.getByPlaceholderText(
+        "例如：突出材质、核心卖点、使用场景和画面风格",
+      ),
+      {
+        target: { value: "Synthetic retained brief" },
+      },
+    );
     const quick = ui.container.querySelector(
       '.ecommerce-modules__grid button[aria-pressed="true"]',
     )!;
@@ -456,9 +461,13 @@ describe("sequential image workbench", () => {
       (screen.getByRole("combobox", { name: "生成模型" }) as HTMLSelectElement)
         .value,
     ).toBe(chosen);
-    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
-      "Synthetic retained brief",
-    );
+    expect(
+      (
+        screen.getByPlaceholderText(
+          "例如：突出材质、核心卖点、使用场景和画面风格",
+        ) as HTMLTextAreaElement
+      ).value,
+    ).toBe("Synthetic retained brief");
     const restoredQuick = [
       ...restored.container.querySelectorAll(".ecommerce-modules__grid button"),
     ].find((button) => button.textContent === quickName)!;
