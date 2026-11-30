@@ -183,7 +183,7 @@ export function mergeReleaseHistory(
     typeof __APP_VERSION__ === "string" ? `v${__APP_VERSION__}` : "";
   const notes =
     typeof __APP_RELEASE_NOTES__ === "string" ? __APP_RELEASE_NOTES__ : "";
-  if (VERSION.test(version) && notes && !releases.has(version)) {
+  if (/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version) && notes && !releases.has(version)) {
     releases.set(version, {
       version,
       publishedAt: "",

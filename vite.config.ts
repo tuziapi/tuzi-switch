@@ -20,7 +20,7 @@ const releaseNotesPath = path.resolve(
 const appReleaseNotes = fs.existsSync(releaseNotesPath)
   ? fs.readFileSync(releaseNotesPath, "utf8").trim()
   : "";
-if (/^\d+\.\d+\.\d+$/.test(packageJson.version) && !appReleaseNotes)
+if (/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(packageJson.version) && !appReleaseNotes)
   throw new Error(`Missing release notes: ${releaseNotesPath}`);
 
 export default defineConfig(({ command }) => ({
