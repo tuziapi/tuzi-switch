@@ -53,6 +53,9 @@ export function EcommerceDesignPlanner({
     ? models.find((m) => ecommerceModelSelectionKey(m) === selected)
     : preferred || models[0];
   const [count, setCount] = useState(8);
+  const [editable, setEditable] = useState(value?.editable ?? true);
+  const [planEditable, setPlanEditable] = useState(true);
+  useEffect(() => { if (value) setEditable(value.editable); }, [value?.editable]);
   const [plan, setPlan] = useState<DesignPlan | null>(null);
   const [planContext, setPlanContext] = useState("");
   const [busy, setBusy] = useState(false);
@@ -101,7 +104,7 @@ export function EcommerceDesignPlanner({
               profileId: model.sourceProfileId || null,
               modelId: model.id,
             },
-            prompt: designPlannerPrompt({ facts, context, moduleCount: count, imageCount: references?.length || 0 }),
+            prompt: designPlannerPrompt({ facts, context, moduleCount: count, imageCount: references?.length || 0, editable }),
             referenceImages: references,
           },
           { signal: abort.signal },
@@ -113,6 +116,7 @@ export function EcommerceDesignPlanner({
       if (includeImages && !parsed.imageObservations.length)
         throw new Error("策划未返回原图理解，请确认文字模型支持识图后重试；未提交生图任务。");
       setPlan(parsed);
+      setPlanEditable(editable);
       setPlanContext(`${context}\n用户商品资料：${facts || "未提供，不得补造"}\n原图观察（仅外观参考，未经用户核实的参数不得用于宣传）：${parsed.imageObservations.join("；")}\n待核对、不得视为已知事实：${parsed.missingFacts.join("；")}`);
       // Retain an existing selection until the user explicitly selects a replacement.
     } catch (cause) {
@@ -179,6 +183,19 @@ export function EcommerceDesignPlanner({
           </select>
         </label>
       </div>
+      <label>
+        文字方式
+        <select aria-label="文字方式" value={editable ? "editable" : "direct"} disabled={busy}
+          onChange={(e) => {
+            const next = e.target.value === "editable";
+            setEditable(next);
+            if (value) onChange({ ...value, editable: next });
+          }}>
+          <option value="editable">可编辑文字排版</option>
+          <option value="direct">模型整图直出</option>
+        </select>
+      </label>
+      <small>{editable ? "准确文字与简洁排版；复杂广告可选择模型整图直出。" : "将字体、卖点与商品一起策划生成；成图文字需核对。已有方案切换模式后建议重新策划。"}</small>
       <label className="ec-ai-check">
         <input
           type="checkbox"
@@ -225,7 +242,7 @@ export function EcommerceDesignPlanner({
                 onClick={() =>
                   onChange({
                     direction: d,
-                    editable: true,
+                    editable: planEditable,
                     context: planContext,
                   })
                 }
@@ -256,18 +273,6 @@ export function EcommerceDesignPlanner({
               返回手动规划
             </button>
           </div>
-          <label>
-            文字方式
-            <select
-              value={value.editable ? "editable" : "direct"}
-              onChange={(e) =>
-                onChange({ ...value, editable: e.target.value === "editable" })
-              }
-            >
-              <option value="editable">可编辑文字排版</option>
-              <option value="direct">模型整图直出</option>
-            </select>
-          </label>
           <p>
             已选 {value.direction.modules.filter((m) => m.selected).length}{" "}
             个模块，共 {total} 张。使用策划时的商品资料；资料变更请重新策划。

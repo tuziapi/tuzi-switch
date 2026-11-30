@@ -889,10 +889,15 @@ it("requires a product image for the default image-led planner and never silentl
   expect(await screen.findByText(/请先上传商品原图；/)).toBeTruthy();
   expect(mocks.plan).not.toHaveBeenCalled();
   fireEvent.click(screen.getByLabelText("基于商品原图理解与资料策划（需模型支持识图）"));
+  fireEvent.change(screen.getByLabelText("文字方式"), { target: { value: "direct" } });
   mocks.plan.mockResolvedValue({ content: JSON.stringify({ missingFacts: [], directions: [{ name: "文字策划", description: "仅文字", palette: "#123456", modules: [{ label: "首图", prompt: "蓝色商品包装", title: "商品", subtitle: "" }] }] }) });
   fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
   expect(await screen.findByRole("button", { name: /文字策划 仅文字/ })).toBeTruthy();
   expect(mocks.plan.mock.calls[0][0].referenceImages).toBeUndefined();
+  expect(mocks.plan.mock.calls[0][0].prompt).toContain("当前为模型整图直出");
+  expect(mocks.plan.mock.calls[0][0].prompt).not.toContain("当前为可编辑文字排版");
+  fireEvent.click(screen.getByRole("button", { name: /文字策划 仅文字/ }));
+  expect((screen.getByLabelText("文字方式") as HTMLSelectElement).value).toBe("direct");
 });
 it("rejects image-led planning responses that omit image observations", async () => {
   mocks.plan.mockResolvedValue({ content: JSON.stringify({ missingFacts: [], directions: [{ name: "未识图", description: "无依据", palette: "#123456", modules: [{ label: "首图", prompt: "商品", title: "商品", subtitle: "" }] }] }) });
