@@ -429,7 +429,7 @@ fn needs_gateway_route(provider: &crate::provider::Provider) -> bool {
         && matches!(crate::claude_desktop_config::provider_mode(provider), crate::provider::ClaudeDesktopMode::Proxy)
 }
 
-fn configure_gateway_process(command: &mut std::process::Command, profile_dir: Option<&std::path::Path>) {
+fn configure_gateway_process(command: &mut std::process::Command, profile_dir: Option<&std::path::Path>, prefer_chinese: bool) {
     for name in ["NODE_EXTRA_CA_CERTS", "NODE_TLS_REJECT_UNAUTHORIZED", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"] {
         command.env_remove(name);
     }
@@ -437,9 +437,9 @@ fn configure_gateway_process(command: &mut std::process::Command, profile_dir: O
         configure_gateway_profile(command, profile_dir, std::env::consts::OS);
     }
     // Request the native Claude locale while keeping the certificate-free
-    // gateway path. The profile locale is the persisted preference; this
+    // gateway path. config.json holds the persisted UI preference; this
     // switch also covers Electron's initial locale selection.
-    command.arg("--lang=zh-CN");
+    if prefer_chinese { command.arg("--lang=zh-CN"); }
 }
 
 fn configure_gateway_profile(command: &mut std::process::Command, profile_dir: &std::path::Path, platform: &str) {
@@ -458,7 +458,7 @@ fn configure_gateway_profile(command: &mut std::process::Command, profile_dir: &
     }
 }
 
-async fn prepare_gateway_connection(app: tauri::AppHandle, provider_id: String, launch: bool) -> Result<(), String> {
+async fn prepare_gateway_connection(app: tauri::AppHandle, provider_id: String, launch: bool, prefer_chinese: bool) -> Result<(), String> {
     let preflight_app = app.clone();
     let selected = provider_id.clone();
     let needs_route = tauri::async_runtime::spawn_blocking(move || -> Result<bool, String> {
@@ -490,10 +490,10 @@ async fn prepare_gateway_connection(app: tauri::AppHandle, provider_id: String, 
         }
         let source = claude_local::desktop::source_app(std::time::Instant::now() + std::time::Duration::from_secs(15))
             .map_err(|error| error.to_string())?;
-        crate::claude_desktop_config::apply_provider(state.db.as_ref(), &provider).map_err(|error| error.to_string())?;
+        crate::claude_desktop_config::apply_provider_for_launch(state.db.as_ref(), &provider, prefer_chinese).map_err(|error| error.to_string())?;
         if launch {
             let profile_dir = crate::claude_desktop_config::gateway_launch_profile_dir().map_err(|error| error.to_string())?;
-            claude_local::launch_claude(&source, |command| configure_gateway_process(command, profile_dir.as_deref())).map_err(|error| error.to_string())?;
+            claude_local::launch_claude(&source, |command| configure_gateway_process(command, profile_dir.as_deref(), prefer_chinese)).map_err(|error| error.to_string())?;
         }
         Ok(())
     }).await.map_err(|error| error.to_string())?
@@ -505,6 +505,7 @@ pub async fn claude_local_action(
     state: tauri::State<'_, AppState>,
     action: String,
     provider_id: Option<String>,
+    prefer_chinese: Option<bool>,
 ) -> Result<LocalStatus, String> {
     let _guard = OPERATION.try_lock().map_err(|_| "兼容服务操作正在进行")?;
     if SHUTTING_DOWN.load(std::sync::atomic::Ordering::SeqCst) {
@@ -523,7 +524,7 @@ pub async fn claude_local_action(
         }
         GatewayAction::Cleanup => {}
         GatewayAction::PrepareConnection | GatewayAction::Launch => {
-            prepare_gateway_connection(app_handle, provider_id.ok_or("请先选择线路")?, action == "launch").await?;
+            prepare_gateway_connection(app_handle, provider_id.ok_or("请先选择线路")?, action == "launch", prefer_chinese.unwrap_or(true)).await?;
             return get_claude_local_status().await;
         }
     }
@@ -555,10 +556,17 @@ mod tests {
         for name in ["NODE_EXTRA_CA_CERTS", "NODE_TLS_REJECT_UNAUTHORIZED", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"] {
             command.env(name, "synthetic-legacy-value");
         }
-        configure_gateway_process(&mut command, None);
+        configure_gateway_process(&mut command, None, true);
         assert!(command.get_envs().all(|(_, value)| value.is_none()));
         assert_eq!(command.get_envs().count(), 5);
         assert_eq!(command.get_args().collect::<Vec<_>>(), vec![std::ffi::OsStr::new("--lang=zh-CN")]);
+    }
+
+    #[test]
+    fn local_gateway_language_opt_out_omits_language_argument() {
+        let mut command = std::process::Command::new("synthetic-claude");
+        configure_gateway_process(&mut command, None, false);
+        assert_eq!(command.get_args().count(), 0);
     }
 
     #[test]
@@ -566,7 +574,7 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let profile = temp.path().join("Synthetic 验收/Claude");
         let mut command = std::process::Command::new("synthetic-claude");
-        configure_gateway_process(&mut command, Some(&profile));
+        configure_gateway_process(&mut command, Some(&profile), true);
         let mut expected = std::ffi::OsString::from("--user-data-dir=");
         expected.push(&profile);
         assert_eq!(command.get_args().collect::<Vec<_>>(), vec![expected.as_os_str(), std::ffi::OsStr::new("--lang=zh-CN")]);

@@ -812,7 +812,7 @@ it("keeps exactly one detail exporter when a new detail batch replaces the prior
 });
 
 it("turns a selected AI direction into sixteen independently queued image prompts", async () => {
-  mocks.plan.mockResolvedValue({ content: JSON.stringify({ missingFacts: [], directions: [{ name: "测试设计方向", description: "统一蓝色", palette: "#123456", modules: Array.from({ length: 8 }, (_, i) => ({ label: `模块${i}`, prompt: `独立画面${i}`, title: `标题${i}`, subtitle: "" })) }] }) });
+  mocks.plan.mockResolvedValue({ content: JSON.stringify({ imageObservations: ["蓝色包装"], missingFacts: [], directions: [{ name: "测试设计方向", description: "统一蓝色", palette: "#123456", modules: Array.from({ length: 8 }, (_, i) => ({ label: `模块${i}`, prompt: `独立画面${i}`, title: `标题${i}`, subtitle: "" })) }] }) });
   mocks.generate.mockImplementation(() => new Promise(() => {}));
   render(React.createElement(EcommerceWorkbench));
   await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
@@ -820,6 +820,8 @@ it("turns a selected AI direction into sixteen independently queued image prompt
   fireEvent.change(screen.getByPlaceholderText("例如：突出材质、核心卖点、使用场景和画面风格"), { target: { value: "蓝色包装鲍鱼，用户提供的商品资料" } });
   fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
   await waitFor(() => expect(mocks.plan).toHaveBeenCalledOnce());
+  expect(mocks.plan.mock.calls[0][0].referenceImages).toHaveLength(1);
+  expect(mocks.plan.mock.calls[0][0].referenceImages[0]).toMatch(/^data:image\/png/);
   fireEvent.click(await screen.findByRole("button", { name: /测试设计方向 统一蓝色/ }));
   fireEvent.change(screen.getByLabelText("文字方式"), { target: { value: "direct" } });
   fireEvent.change(screen.getByLabelText("统一方案数"), { target: { value: "2" } });
@@ -864,4 +866,25 @@ it("does not recommend static fallback or manually entered model IDs", () => {
   ] };
   render(React.createElement(EcommerceWorkbench));
   expect(within(screen.getByLabelText("常用生图模型")).queryAllByRole("button")).toHaveLength(0);
+});
+
+it("requires a product image for the default image-led planner and never silently drops it", async () => {
+  render(React.createElement(EcommerceWorkbench));
+  fireEvent.change(screen.getByLabelText("商品卖点与要求"), { target: { value: "蓝色包装" } });
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  expect(await screen.findByText(/请先上传商品原图；/)).toBeTruthy();
+  expect(mocks.plan).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByLabelText("基于商品原图理解与资料策划（需模型支持识图）"));
+  mocks.plan.mockResolvedValue({ content: JSON.stringify({ missingFacts: [], directions: [{ name: "文字策划", description: "仅文字", palette: "#123456", modules: [{ label: "首图", prompt: "蓝色商品包装", title: "商品", subtitle: "" }] }] }) });
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  expect(await screen.findByRole("button", { name: /文字策划 仅文字/ })).toBeTruthy();
+  expect(mocks.plan.mock.calls[0][0].referenceImages).toBeUndefined();
+});
+it("rejects image-led planning responses that omit image observations", async () => {
+  mocks.plan.mockResolvedValue({ content: JSON.stringify({ missingFacts: [], directions: [{ name: "未识图", description: "无依据", palette: "#123456", modules: [{ label: "首图", prompt: "商品", title: "商品", subtitle: "" }] }] }) });
+  render(React.createElement(EcommerceWorkbench));
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["image"], "product.png", { type: "image/png" })] } });
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  expect(await screen.findByText(/策划未返回原图理解/)).toBeTruthy();
+  expect(mocks.generate).not.toHaveBeenCalled();
 });

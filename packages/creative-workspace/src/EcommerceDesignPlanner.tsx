@@ -51,12 +51,16 @@ export function EcommerceDesignPlanner({
   const [planContext, setPlanContext] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [includeImages, setIncludeImages] = useState(false);
+  const [includeImages, setIncludeImages] = useState(true);
   const controller = useRef<AbortController>();
   useEffect(() => () => controller.current?.abort(), []);
   const generate = async () => {
     if (controller.current || !model) return;
-    if (!facts.trim()) {
+    if (includeImages && !files.length) {
+      setError("请先上传商品原图；若只需要文字策划，请主动取消原图分析。");
+      return;
+    }
+    if (!facts.trim() && !includeImages) {
       setError("请先填写商品介绍和已知卖点，避免策划凭空补充商品信息。");
       return;
     }
@@ -83,7 +87,7 @@ export function EcommerceDesignPlanner({
               profileId: model.sourceProfileId || null,
               modelId: model.id,
             },
-            prompt: designPlannerPrompt({ facts, context, moduleCount: count }),
+            prompt: designPlannerPrompt({ facts, context, moduleCount: count, imageCount: references?.length || 0 }),
             referenceImages: references,
           },
           { signal: abort.signal },
@@ -91,8 +95,11 @@ export function EcommerceDesignPlanner({
         abort.signal,
       );
       abort.signal.throwIfAborted();
-      setPlan(parseDesignPlan(result.content));
-      setPlanContext(`${context}\n商品资料：${facts}`);
+      const parsed = parseDesignPlan(result.content);
+      if (includeImages && !parsed.imageObservations.length)
+        throw new Error("策划未返回原图理解，请确认文字模型支持识图后重试；未提交生图任务。");
+      setPlan(parsed);
+      setPlanContext(`${context}\n用户商品资料：${facts || "未提供，不得补造"}\n原图观察（仅外观参考，未经用户核实的参数不得用于宣传）：${parsed.imageObservations.join("；")}\n待核对、不得视为已知事实：${parsed.missingFacts.join("；")}`);
       // Retain an existing selection until the user explicitly selects a replacement.
     } catch (cause) {
       if (abort.signal.aborted)
@@ -163,8 +170,9 @@ export function EcommerceDesignPlanner({
           checked={includeImages}
           onChange={(e) => setIncludeImages(e.target.checked)}
         />
-        同时分析商品图（需文字模型支持识图）
+        基于商品原图理解与资料策划（需模型支持识图）
       </label>
+      <small>{includeImages ? `将发送 ${files.length} 张商品原图和商品资料；不会把风格参考图当作商品事实。` : "仅依据文字资料策划，不分析商品原图。"}</small>
       <button
         type="button"
         className="ec-ai-primary"
@@ -183,6 +191,12 @@ export function EcommerceDesignPlanner({
       {error && <p role="alert">{error}</p>}
       {plan && (
         <>
+          {!!plan.imageObservations.length && (
+            <details open className="ec-ai-observations">
+              <summary>原图理解 · 请先核对</summary>
+              <ul>{plan.imageObservations.map((text, index) => <li key={index}>{text}</li>)}</ul>
+            </details>
+          )}
           <div className="ec-ai-directions">
             {plan.directions.map((d) => (
               <button

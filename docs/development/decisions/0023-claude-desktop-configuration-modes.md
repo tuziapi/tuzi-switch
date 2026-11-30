@@ -29,3 +29,13 @@ beta.4（8388123aa682dfe00eac8dd8d8ffe6ec2f796d20）将旧向导替换为安装�
 - 浏览器合成预览验证了两种模式切换、刷新记忆、线路保留、功能限制说明、启动反馈及运行后禁用再次启动。合成预览不代表 Windows 原生启动或真实模型联调。
 - `scripts/check-preview-gateway.py` 通过，旧 TLS 代理脚本和证书生成脚本未恢复。
 - 未进行 Windows 实机启动/对话、未发布新包；当前公开 beta.4 不包含本次修改。
+
+## 2026-11-30 追加：真实支持状态与中文偏好
+
+用户明确选择 A：保留免证书模式，完善真实支持状态。不恢复旧 TLS/注入能力。语音显示“暂未接入”，电脑控制/Cowork 显示“由客户端管理”，不展示固定关闭的假开关。
+
+“优先使用中文界面”首次默认开启，以 `claude-desktop-prefer-chinese` 保存布尔偏好；客户端运行或状态未知时不可修改。IPC 新增可选 `preferChinese`，旧调用缺省为 true。检查线路/启动时原生层在已有写入保护及回滚事务内合并两个客户端目录的 `config.json` 的 `locale: zh-Hans`，保留其他字段；关闭时不改客户端语言、不传中文启动参数。异常 JSON 拒绝操作并回滚。写入路径与快照范围同步补齐。
+
+原因证据：本机已安装 Claude.app 的只读 ASAR 检查表明 DesktopIntl 从 userData/config.json 读取 locale；网关 profile 的 locale 和 `--lang` 不等同于此偏好。该客户端包含 zh-Hans 翻译资源；未修改客户端安装文件。结论适用于检查到的版本，不宣称所有版本/平台的完整翻译已验收。
+
+验证：23 项原生配置专项（含字段保留、语言关闭、异常配置完整回滚）和 22 项向导 UI 测试通过；浏览器合成预览实际检查默认开启、关闭后刷新保留、重新开启和三项状态文案。截图 `tuzi-switch-artifacts/ecommerce-ai-1130/claude-locale-support.jpg`。另用本机 Claude 7.37095.0、全新独立临时 user-data-dir、合成 config.json 和同样的中文启动参数进行真实启动：菜单与登录页均为中文，截图 claude-native-chinese-login.png，未登录或调用模型。最终助手包完整线路联调及其他平台仍未验收。
