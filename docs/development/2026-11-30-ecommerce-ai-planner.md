@@ -48,3 +48,12 @@
 - 创作全量首轮 3355 通过、3 项在构建并发时超时（图片压缩两项、Vidu 表单一项）；不修改断言或超时阈值，两个文件串行复跑 40 项全部通过。记录 `/tmp/tuzi-beta3-creative.log`、`/tmp/tuzi-beta3-rerun.log`。
 - 中文默认、偏好保存与三项功能状态合成 UI 实点通过。本机 Claude 7.37095.0 使用新建隔离配置真实启动，菜单与登录页显示中文，未登录、未调用模型；不能据此认定供应商对话或 Windows/Linux 已验收。
 - 版本 1.6.8-beta.3 已同步宿主、Rust、构建/收集/发布脚本、工作流及两份随包版本说明。完整 Mac ARM 包构建中。
+
+### beta.3 final local acceptance
+
+- Source 16074fb244947ec0d581827c4909c1da63a9124d was pushed to the fork test branch only. No production release.
+- Full Mac ARM bundle completed; version, isolated identity, deep strict ad-hoc codesign, Node 24.22.3 probe and ZIP integrity passed.
+- ZIP: /Users/sdy09/Documents/tuzi-switch-artifacts/ecommerce-ai-1130/Tuzi-Assistant-Test-1.6.8-beta.3-macos-arm64.zip
+- Bytes: 93564224. SHA256: fe6570c8ef8f8284f8bb166e6f32dec1f99160c5839cf9b4fc86e2f3f9f6c9ad. Adjacent manifest records validation.
+- Native cold launch confirmed Chinese preference enabled, accurate optional-feature states, original-image analysis enabled with one reference, four fetched model cards and previous image records restored. Screenshots: beta3-native-claude-options.png and beta3-native-ecommerce.png in the artifact directory. No paid generation requested.
+- Superseded beta.2 cloud build cancelled. beta.3 run 46384998617 submitted against the implementation commit; last checked pending. Local Mac completion does not imply five-platform cloud completion.
