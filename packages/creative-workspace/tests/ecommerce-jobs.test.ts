@@ -1,3 +1,4 @@
+import { Blob as NodeBlob } from "node:buffer";
 import { describe, expect, it, vi } from "vitest";
 import {
   EcommerceJobStore,
@@ -324,4 +325,24 @@ describe("durable sequential ecommerce images", () => {
     expect(generate).toHaveBeenCalledTimes(1);
     expect(download).toHaveBeenCalledTimes(1);
   });
+});
+
+it("saves editable text without losing the original or rebilling and restores it on reload", async () => {
+  vi.stubGlobal("Blob", NodeBlob);
+  const storage = memory(); const store = new EcommerceJobStore(storage);
+  const generate = vi.fn(async () => "synthetic-result");
+  const id = await store.start(input() as any, { generate, download: async () => image() }); await waitIdle(store);
+  const original = store.getSnapshot().batches[0].items[0].image;
+  const itemId = store.getSnapshot().batches[0].items[0].id;
+  const layout = { title: "用户标题", subtitle: "", color: "#ffffff", background: "#123456", position: "top" as const, align: "left" as const, scale: 1 };
+  await expect(store.savePoster(id, itemId, layout, image(), "other-account")).rejects.toThrow();
+  await store.savePoster(id, itemId, layout, new Blob(["edited"]), null);
+  expect(store.getSnapshot().batches[0].items[0].originalImage).toBe(original);
+  await store.savePoster(id, itemId, { ...layout, title: "第二次" }, new Blob(["edited-again"]), null);
+  expect(store.getSnapshot().batches[0].items[0].originalImage).toBe(original);
+  const restored = new EcommerceJobStore(storage); await restored.load();
+  expect(restored.getSnapshot().batches[0].items[0].posterLayout?.title).toBe("第二次");
+  expect(restored.getSnapshot().batches[0].items[0].originalImage?.size).toBe(original?.size);
+  expect(generate).toHaveBeenCalledTimes(2);
+  vi.unstubAllGlobals();
 });

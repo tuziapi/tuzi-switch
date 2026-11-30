@@ -7,16 +7,19 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   generate: vi.fn(),
+  plan: vi.fn(),
   videoGenerate: vi.fn(),
   store: null as any,
   videoStore: null as any,
   models: null as Record<string, any[]> | null,
 }));
 vi.mock("../upstream/packages/drawnix/src/hooks/use-runtime-models", () => ({
+  useConfiguredSelectableModels: (type: string) => mocks.models?.[type] || [],
   useSelectableModels: (type: string) =>
     mocks.models?.[type] || [
       { id: "synthetic-image", label: "Synthetic image" },
@@ -35,6 +38,7 @@ vi.mock("../upstream/packages/drawnix/src/services/provider-routing", () => ({
     binding: { submitPath: "/images/generations" },
   }),
 }));
+vi.mock("../upstream/packages/drawnix/src/services/media-executor", () => ({ executorFactory: { getFallbackExecutor: () => ({ generateText: mocks.plan }) } }));
 vi.mock("../src/ecommerce-generation", () => ({
   generateEcommerceVideo: mocks.videoGenerate,
   supportsEcommerceVideoReference: () => false,
@@ -85,6 +89,7 @@ beforeEach(() => {
   localStorage.clear();
   let objectUrlId = 0;
   mocks.generate.mockReset();
+  mocks.plan.mockReset();
   mocks.videoGenerate.mockReset();
   mocks.models = null;
   const videoRecords = new Map<string, any>();
@@ -157,7 +162,7 @@ describe("sequential image workbench", () => {
         target: { value: `[null,"${id}"]` },
       });
     selectModel("viduq4-preview");
-    expect(screen.getByText("点击添加图片，最多 15 张")).toBeTruthy();
+    expect(screen.getByText("点击、拖入或聚焦后粘贴图片，最多 15 张")).toBeTruthy();
     expect(
       (
         screen.getByRole("button", {
@@ -565,7 +570,7 @@ describe("sequential image workbench", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "移除素材" })[1]);
     choose([new File(["video"], "clip.mp4", { type: "video/mp4" })]);
     expect(screen.getAllByAltText(/上传素材/)).toHaveLength(2);
-    expect(screen.getByText("请选择图片文件。")).toBeTruthy();
+    expect(screen.getByText("仅支持 PNG、JPEG、WebP 图片。")).toBeTruthy();
     choose([second]);
     expect(input.value).toBe("");
     fireEvent.click(screen.getAllByRole("button", { name: "移除素材" })[0]);
@@ -804,4 +809,59 @@ it("keeps exactly one detail exporter when a new detail batch replaces the prior
   expect(
     screen.getAllByRole("region", { name: "详情页整页导出", exact: true }),
   ).toHaveLength(1);
+});
+
+it("turns a selected AI direction into sixteen independently queued image prompts", async () => {
+  mocks.plan.mockResolvedValue({ content: JSON.stringify({ missingFacts: [], directions: [{ name: "测试设计方向", description: "统一蓝色", palette: "#123456", modules: Array.from({ length: 8 }, (_, i) => ({ label: `模块${i}`, prompt: `独立画面${i}`, title: `标题${i}`, subtitle: "" })) }] }) });
+  mocks.generate.mockImplementation(() => new Promise(() => {}));
+  render(React.createElement(EcommerceWorkbench));
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["image"], "product.png", { type: "image/png" })] } });
+  fireEvent.change(screen.getByPlaceholderText("例如：突出材质、核心卖点、使用场景和画面风格"), { target: { value: "蓝色包装鲍鱼，用户提供的商品资料" } });
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  await waitFor(() => expect(mocks.plan).toHaveBeenCalledOnce());
+  fireEvent.click(await screen.findByRole("button", { name: /测试设计方向 统一蓝色/ }));
+  fireEvent.change(screen.getByLabelText("文字方式"), { target: { value: "direct" } });
+  fireEvent.change(screen.getByLabelText("统一方案数"), { target: { value: "2" } });
+  fireEvent.click(screen.getByRole("button", { name: "仅选首图" }));
+  expect(screen.getByRole("button", { name: "生成 2 张图片" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "全选模块" }));
+  fireEvent.click(screen.getByRole("button", { name: "生成 16 张图片" }));
+  await waitFor(() => expect(mocks.generate).toHaveBeenCalledOnce());
+  const items = mocks.store.getSnapshot().batches[0].items;
+  expect(items).toHaveLength(16);
+  expect(new Set(items.map((i: any) => i.prompt)).size).toBe(16);
+  expect(items[0].prompt).toContain("蓝色包装鲍鱼");
+  expect(items.every((i: any) => !i.posterLayout)).toBe(true);
+});
+
+ it("shows only fetched models without filling missing recommendation slots", () => {
+  mocks.models = { image: [{ id: "gpt-image-2.5-sunburst", label: "GPT", tags: ["runtime"] }] };
+  render(React.createElement(EcommerceWorkbench));
+  const cards = within(screen.getByLabelText("常用生图模型")).getAllByRole("button");
+  expect(cards).toHaveLength(1);
+  expect(cards.filter(b => !(b as HTMLButtonElement).disabled)).toHaveLength(1);
+  expect(cards[0].textContent).toContain("gpt-image-2.5-sunburst");
+ });
+ it("lets four configured recommendations select their exact model", () => {
+  const ids = ["gpt-image-2.5", "gpt-image-2.5-sunburst", "gpt-image-2.6-flare", "gpt-image-2.6-sunburst", "gpt-image-2.5-1k"];
+  mocks.models = { image: ids.map(id => ({ id, label: id, tags: ["runtime"] })) };
+  render(React.createElement(EcommerceWorkbench));
+  const cards = within(screen.getByLabelText("常用生图模型")).getAllByRole("button");
+  expect(cards).toHaveLength(4);
+  for (let i = 0; i < cards.length; i++) {
+    expect((cards[i] as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(cards[i]);
+    expect((screen.getByLabelText("生成模型") as HTMLSelectElement).value).toBe(JSON.stringify([null, ids[i]]));
+    expect(cards[i].getAttribute("aria-pressed")).toBe("true");
+  }
+ });
+
+it("does not recommend static fallback or manually entered model IDs", () => {
+  mocks.models = { image: [
+    { id: "gpt-image-2.5", label: "static" },
+    { id: "gpt-image-2.6-flare", label: "manual", tags: ["runtime", "manual"] },
+  ] };
+  render(React.createElement(EcommerceWorkbench));
+  expect(within(screen.getByLabelText("常用生图模型")).queryAllByRole("button")).toHaveLength(0);
 });

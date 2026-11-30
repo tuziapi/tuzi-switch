@@ -1748,3 +1748,46 @@
 .ec-detail-export__actions label { display: grid; gap: 6px; font-size: 12px; }
 .ec-detail-export__actions > button { background: #327c6d; color: white; }
 .ec-art-direction input[type="color"] { height: 32px; width: 100%; padding: 2px; border: 1px solid #8884; border-radius: 6px; background: transparent; }
+
+/* AI planning keeps detailed prompts folded until a module is edited. */
+.ec-ai-planner { display: grid; gap: 12px; padding: 18px 0; border-top: 1px solid var(--ec-border, #e5e5e5); }
+.ec-ai-planner label, .ec-poster-editor label { display: grid; gap: 6px; font-size: 12px; }
+.ec-ai-planner .ec-ai-check { display: flex; align-items: center; gap: 8px; }
+.ec-ai-planner small, .ec-ai-planner p { color: var(--ec-text-secondary, #777); font-size: 12px; line-height: 1.6; margin: 0; }
+.ec-ai-planner select, .ec-ai-planner textarea, .ec-poster-editor select, .ec-poster-editor textarea { width: 100%; box-sizing: border-box; padding: 9px; border: 1px solid #8885; border-radius: 8px; color: inherit; background: transparent; }
+.ec-ai-planner textarea { min-height: 80px; resize: vertical; }
+.ec-ai-planner button, .ec-poster-editor button, .ec-model-cards button { border: 1px solid #8884; border-radius: 9px; padding: 9px 12px; background: transparent; color: inherit; cursor: pointer; }
+.ec-ai-planner button:disabled { opacity: .5; cursor: wait; }
+.ec-ai-planner .ec-ai-primary { background: #222; color: white; }
+.ec-ai-directions { display: grid; gap: 8px; }
+.ec-ai-directions button { display: grid; grid-template-columns: 24px 1fr; gap: 6px 10px; text-align: left; }
+.ec-ai-directions i { width: 24px; height: 24px; border-radius: 7px; grid-row: span 2; }
+.ec-ai-directions span { font-size: 12px; opacity: .7; line-height: 1.5; }
+.ec-ai-directions button[aria-pressed=true], .ec-model-cards button[aria-pressed=true] { border-color: currentColor; box-shadow: 0 0 0 1px currentColor; }
+.ec-ai-module { border: 1px solid #8883; border-radius: 10px; padding: 10px; }
+.ec-ai-module summary { cursor: pointer; font-size: 13px; }
+.ec-ai-module[open] > * + * { margin-top: 10px; }
+.ec-model-cards { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.ec-model-cards:empty { display: none; }
+.ec-model-cards button { display: grid; gap: 5px; text-align: left; overflow-wrap: anywhere; }
+.ec-model-cards span, .ec-model-cards small { font-size: 11px; opacity: .7; }
+.ec-drag-active { outline: 2px dashed #4185e8 !important; outline-offset: -3px; background: #4185e815 !important; }
+.ec-copy-notice { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 90; max-width: 80vw; padding: 12px 18px; border-radius: 12px; background: #242424; color: white; box-shadow: 0 6px 30px #0003; }
+.ec-copy-notice button { margin-left: 14px; background: transparent; color: inherit; border: 0; }
+.ec-poster-backdrop { position: fixed; inset: 0; z-index: 100; background: #0008; display: grid; place-items: center; padding: 24px; }
+.ec-poster-editor { width: min(960px, 95vw); max-height: 90vh; overflow: auto; border-radius: 18px; padding: 22px; background: var(--ec-surface, #fff); color: var(--ec-text, #222); }
+.ec-poster-editor header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.ec-poster-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .7fr); gap: 22px; }
+.ec-poster-body > img { max-width: 100%; max-height: 70vh; object-fit: contain; margin: auto; }
+.ec-poster-body > div { display: grid; gap: 10px; }
+.ec-poster-body p { font-size: 12px; }
+@media (max-width: 720px) { .ec-poster-body { grid-template-columns: 1fr; } .ec-poster-body > img { max-height: 35vh; } }
+
+.ecommerce-modules[hidden] { display: none; }
+.ec-ai-bulk { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.ecommerce-retry-confirm label { display: grid; gap: 6px; width: 100%; }
+.ecommerce-retry-confirm textarea { width: 100%; min-height: 120px; padding: 10px; border: 1px solid var(--ec-border); border-radius: 8px; background: var(--ec-surface); color: var(--ec-text); resize: vertical; }
+
+
+.ec-ai-bulk { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.ec-ai-bulk label { flex: 1; min-width: 120px; }

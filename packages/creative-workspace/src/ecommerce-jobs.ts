@@ -1,3 +1,8 @@
+import {
+  renderPoster,
+  validatePosterLayout,
+  type PosterLayout,
+} from "./ecommerce-poster";
 import localforage from "localforage";
 import type { PhotoRecipe } from "./id-photo/catalog";
 import { OutputMediaError } from "./output-media";
@@ -33,6 +38,8 @@ export type ImageAttempt = {
   taskId?: string;
 };
 export type EcommerceItem = {
+  posterLayout?: PosterLayout;
+  originalImage?: Blob;
   /** Frozen per-result spec for multi-plan ID photos; absent on legacy jobs. */
   photoRecipe?: PhotoRecipe;
   id: string;
@@ -179,6 +186,7 @@ export class EcommerceJobStore {
     controller?: AbortController;
     stopped: boolean;
   };
+  private editing = false;
   private writes: Promise<unknown> = Promise.resolve();
   private snapshot = {
     batches: this.batches,
@@ -222,11 +230,26 @@ export class EcommerceJobStore {
         for (const batch of this.batches) {
           // WebKit may retire IndexedDB backing files when this batch is saved
           // again. Own the bytes before resuming or updating any item.
-          batch.references = await Promise.all(batch.references.map(async (file) =>
-            new File([await readStoredBytes(file)], file.name || "reference.png", { type: file.type }),
-          ));
+          batch.references = await Promise.all(
+            batch.references.map(
+              async (file) =>
+                new File(
+                  [await readStoredBytes(file)],
+                  file.name || "reference.png",
+                  { type: file.type },
+                ),
+            ),
+          );
           for (const item of batch.items) {
-            if (item.image) item.image = new Blob([await readStoredBytes(item.image)], { type: item.image.type });
+            if (item.originalImage)
+              item.originalImage = new Blob(
+                [await readStoredBytes(item.originalImage)],
+                { type: item.originalImage.type },
+              );
+            if (item.image)
+              item.image = new Blob([await readStoredBytes(item.image)], {
+                type: item.image.type,
+              });
           }
           for (const item of batch.items)
             if (item.status === "running") {
@@ -268,15 +291,20 @@ export class EcommerceJobStore {
         label: string;
         prompt: string;
         photoRecipe?: PhotoRecipe;
+        posterLayout?: PosterLayout;
       }>;
     },
     executor: BatchExecutor,
   ) {
     await this.load();
     if (!this.snapshot.ready) throw new Error(this.snapshot.storageError);
-    if (this.active) throw new Error("已有生图任务正在执行，请先等待或暂停。");
+    if (this.active || this.editing)
+      throw new Error("已有生图任务正在执行，请先等待或暂停。");
     if (!input.items.length || input.items.length > 48)
       throw new Error("请选择 1–48 张图片。");
+    input.items.forEach((item) => {
+      if (item.posterLayout) validatePosterLayout(item.posterLayout);
+    });
     const batch: EcommerceBatch = {
       ...input,
       id: crypto.randomUUID(),
@@ -304,7 +332,7 @@ export class EcommerceJobStore {
     owner: string | null,
     itemId?: string,
   ) {
-    if (this.active) throw new Error("已有生图任务正在执行。");
+    if (this.active || this.editing) throw new Error("已有生图任务正在执行。");
     const batch = this.batches.find((b) => b.id === id);
     if (!batch || batch.owner !== owner)
       throw new Error("请切回创建此任务时使用的账户。");
@@ -326,13 +354,51 @@ export class EcommerceJobStore {
     this.active.controller?.abort(new Error("ecommerce_paused"));
   }
   async remove(id: string) {
-    if (this.active) throw new Error("请先等待或暂停当前生成，再删除记录。");
+    if (this.active || this.editing)
+      throw new Error("请先等待或暂停当前生成，再删除记录。");
     if (!this.storage.removeItem) throw new Error("当前存储不支持删除。");
     await this.writes.catch(() => {});
-    if (this.active) throw new Error("有新的生成任务，请稍后再删除。");
+    if (this.active || this.editing)
+      throw new Error("有新的生成任务，请稍后再删除。");
     await this.storage.removeItem(`batch:${id}`);
     this.batches = this.batches.filter((batch) => batch.id !== id);
     this.emit();
+  }
+  async savePoster(
+    id: string,
+    itemId: string,
+    layout: PosterLayout,
+    image: Blob,
+    owner: string | null,
+  ) {
+    if (this.active || this.editing)
+      throw new Error("请等待当前生图任务结束后编辑文字。");
+    this.editing = true;
+    try {
+      validatePosterLayout(layout);
+      const batch = this.batches.find((b) => b.id === id);
+      const item = batch?.items.find(
+        (i) => i.id === itemId && i.status === "complete",
+      );
+      if (!batch || batch.owner !== owner || !item?.image)
+        throw new Error("图片或所属账户不可用。");
+      const updated = {
+        ...item,
+        originalImage: item.originalImage || item.image,
+        posterLayout: { ...layout },
+        image,
+        imageDigest: await ecommerceImageDigest(image),
+      };
+      const next = {
+        ...batch,
+        items: batch.items.map((i) => (i.id === itemId ? updated : i)),
+      };
+      await this.save(next);
+      this.batches = this.batches.map((b) => (b.id === id ? next : b));
+      this.emit();
+    } finally {
+      this.editing = false;
+    }
   }
   /** Explicit paid replacement creates a new record; the original is never discarded. */
   async regenerateItem(
@@ -340,6 +406,7 @@ export class EcommerceJobStore {
     itemId: string,
     executor: BatchExecutor,
     owner: string | null,
+    promptOverride?: string,
   ) {
     const batch = this.batches.find((b) => b.id === id);
     if (!batch || batch.owner !== owner)
@@ -348,6 +415,11 @@ export class EcommerceJobStore {
       (i) => i.id === itemId && i.status === "complete",
     );
     if (!item) throw new Error("请先确认原图片已保存。");
+    if (
+      promptOverride !== undefined &&
+      (!promptOverride.trim() || promptOverride.length > 50000)
+    )
+      throw new Error("重做提示词为空或过长。");
     return this.start(
       {
         title: batch.title,
@@ -362,7 +434,8 @@ export class EcommerceJobStore {
         items: [
           {
             label: item.label,
-            prompt: `${item.prompt}。这是用户主动重新生成的独立方案，保持同一商品身份，重新组织构图并严格体现本张用途：${ecommerceImageBrief(item.label).instruction}`,
+            posterLayout: item.posterLayout,
+            prompt: `${promptOverride?.trim() || item.prompt}。这是用户主动重新生成的独立方案，保持同一商品身份，重新组织构图并严格体现本张用途：${ecommerceImageBrief(item.label).instruction}`,
           },
         ],
       },
@@ -460,6 +533,17 @@ export class EcommerceJobStore {
               item.duplicateOf = other.id;
               break;
             }
+          }
+          if (item.posterLayout && !item.originalImage) {
+            const original = item.image!;
+            const composed = await bounded(
+              renderPoster(original, item.posterLayout),
+              signal,
+            );
+            signal.throwIfAborted();
+            item.originalImage = original;
+            item.image = composed;
+            item.imageDigest = await ecommerceImageDigest(composed);
           }
           signal.throwIfAborted();
           attempt.endedAt = Date.now();

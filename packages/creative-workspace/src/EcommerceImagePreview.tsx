@@ -1,3 +1,4 @@
+import { imageInputEvents } from "./ecommerce-image-input";
 import {
   Component,
   lazy,
@@ -61,6 +62,9 @@ type Props = {
   onSelect: (index: number) => void;
   maxOriginals: number;
   onUpload: () => void;
+  onAddFiles?: (files: File[]) => void;
+  onCopy?: (image: PreviewImage) => void;
+  onEdit?: (id: string) => void;
   onRemove: (index: number) => void;
   onInsert: (blob: Blob) => void;
   onSave: (image: PreviewImage) => void;
@@ -79,6 +83,9 @@ export function EcommerceImagePreview({
   onSelect,
   maxOriginals,
   onUpload,
+  onAddFiles,
+  onCopy,
+  onEdit,
   onRemove,
   onInsert,
   onSave,
@@ -220,6 +227,7 @@ export function EcommerceImagePreview({
             <button
               type="button"
               className={`ecommerce-preview__empty${originals.length ? " ecommerce-preview__empty--add" : ""}`}
+              {...imageInputEvents((files) => onAddFiles?.(files))}
               onClick={onUpload}
               aria-label={
                 originals.length ? "继续添加商品原图" : "从预览区上传商品原图"
@@ -283,6 +291,20 @@ export function EcommerceImagePreview({
                 </button>
                 {!showingOriginal && (
                   <>
+                    {onCopy && (
+                      <button type="button" onClick={() => onCopy(current)}>
+                        复制图片
+                      </button>
+                    )}
+                    {onEdit && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onEdit(current.id)}
+                      >
+                        编辑文字
+                      </button>
+                    )}
                     <button type="button" onClick={() => onSave(current)}>
                       保存当前图片
                     </button>

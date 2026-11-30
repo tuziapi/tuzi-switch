@@ -1,3 +1,4 @@
+import { imageInputEvents, mergeProductImages } from "./ecommerce-image-input";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, Plus, Minus, Upload, X } from "lucide-react";
 import type { ParamConfig } from "../upstream/packages/drawnix/src/constants/model-config";
@@ -43,6 +44,13 @@ export function ReferenceUpload({
   onChange: (files: File[]) => void;
   kind: "viral" | "style" | "person";
 }) {
+  const [notice, setNotice] = useState("");
+  const add = (incoming: File[]) => {
+    const result = mergeProductImages(files, incoming, 2);
+    onChange(result.files);
+    setNotice(result.message);
+    setExpanded(true);
+  };
   const required = kind === "viral";
   const title = required
     ? "爆款参考图"
@@ -59,7 +67,13 @@ export function ReferenceUpload({
     [urls],
   );
   return (
-    <section className="ec-reference-group" aria-label={title}>
+    <section
+      className="ec-reference-group"
+      aria-label={title}
+      tabIndex={0}
+      {...imageInputEvents(add)}
+    >
+      {notice && <p role="alert">{notice}</p>}
       {required ? (
         <div className="ec-section-heading">
           <strong>{title}</strong>
@@ -102,17 +116,14 @@ export function ReferenceUpload({
             {files.length < 2 && (
               <label className="ec-reference-add">
                 <Upload size={16} />
-                <span>添加参考</span>
+                <span>添加 / 拖入 / 粘贴参考</span>
                 <input
                   aria-label={`上传${title}`}
                   type="file"
                   accept="image/*"
                   multiple
                   onChange={(event) => {
-                    const incoming = Array.from(
-                      event.currentTarget.files || [],
-                    ).filter((f) => f.type.startsWith("image/"));
-                    onChange([...files, ...incoming].slice(0, 2));
+                    add(Array.from(event.currentTarget.files || []));
                     event.currentTarget.value = "";
                   }}
                 />
