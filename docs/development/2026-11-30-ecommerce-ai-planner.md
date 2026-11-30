@@ -26,3 +26,12 @@
 ## 实测边界
 
 本轮策划执行器通过隔离模拟响应验证；没有新增付费模型调用。浏览器合成验收不等于真实供应商端到端策划质量验收；旧版真实商品图结果及包装小字偏差见电商视觉效果记录。新增推荐的每个模型未逐一实测，不宣称所有客户环境可直接正式上线。测试发行无正式更新推送。
+
+## 交付追加
+
+- 实现提交 `0b171faf` 已推送测试仓库 `AiW520/tuzi-switch` 的 `codex/ecommerce-ai-planner-1130`；未推送正式仓库。
+- 本地 Mac ARM 测试包已完成，版本 `1.6.8-beta.2`、隔离标识 `com.tuziswitch.desktop.acceptance`；codesign 深度严格校验与 Node 24.22.3 探针通过。
+- 新原生进程中实际显示四个供应商已获取模型：`gpt-image-2.5-sunburst`、`gpt-image-2.5-flare`、`gpt-image-2.6`、`gpt-image-2.6-1k`。实际点击 flare 后卡片、选择器及请求路径更新。原生复制图片成功提示已观察，未将此提示单独算作外部粘贴通过。
+- 旧合成任务在当前账户下编辑被归属保护拒绝，原图未覆盖；此项不能记录为原生编辑保存成功。浏览器同归属保存/重载已通过。后续原生窗口捕获异常，未继续声称其余原生复验完成。
+- 云端测试构建 run `46379326897` 已启动，源码 `0b171faf`；尚未将云端五平台状态记为完成。旧 run `46358225441` 全绿仅适用于 beta.1。
+- 本地 ZIP：`/Users/sdy09/Documents/tuzi-switch-artifacts/ecommerce-ai-1130/Tuzi-Assistant-Test-1.6.8-beta.2-macos-arm64.zip`。四模型原生截图：同目录 `native-four-fetched-models.png`。
