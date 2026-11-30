@@ -791,10 +791,14 @@ it("keeps exactly one detail exporter when a new detail batch replaces the prior
   fireEvent.click(screen.getByRole("button", { name: "生成 5 张图片" }));
   await waitFor(() => expect(mocks.store.getSnapshot().activeId).toBe(""));
   await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(5));
+  await waitFor(() => expect(mocks.store.getSnapshot().activeId).toBe(""));
+  const nextGeneration = await screen.findByRole("button", {
+    name: "生成 5 张图片",
+  });
   expect(
     screen.getAllByRole("region", { name: "详情页整页导出", exact: true }),
   ).toHaveLength(1);
-  fireEvent.click(screen.getByRole("button", { name: "生成 5 张图片" }));
+  fireEvent.click(nextGeneration);
   await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(10));
   await waitFor(() => expect(mocks.store.getSnapshot().activeId).toBe(""));
   expect(
