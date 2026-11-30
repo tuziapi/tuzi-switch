@@ -9,6 +9,7 @@ mod claude_desktop_config;
 mod claude_local_integration;
 mod claude_mcp;
 mod marketplace_runtime;
+mod skill_environment;
 mod claude_plugin;
 mod codex_config;
 mod codex_history_migration;
@@ -1365,6 +1366,7 @@ pub fn run() {
             commands::delete_claude_mcp_server,
             commands::validate_mcp_command,
             commands::marketplace_node_version,
+            skill_environment::check_skill_environment,
             marketplace_runtime::marketplace_runtime_status,
             marketplace_runtime::install_marketplace_runtime,
             // usage query

@@ -31,6 +31,7 @@ import {
   type CatalogEntry,
   type MarketplaceKind,
 } from "@/config/marketplace";
+import { SkillEnvironmentPanel } from "./SkillEnvironmentPanel";
 import { RuntimeInstaller } from "./RuntimeInstaller";
 import { PersonalizationEditor } from "./PersonalizationEditor";
 import { Button } from "@/components/ui/button";
@@ -637,6 +638,10 @@ export function Marketplace({
                             <li key={r}>{r}</li>
                           ))}
                         </ul>
+                        {selected.skill && (
+                          <SkillEnvironmentPanel key={selected.id} entry={selected} installed={configured}
+                            disabled={pending} onBusyChange={setPending} />
+                        )}
                         {selected.mcp && (
                           <RuntimeInstaller
                             key={selected.id}

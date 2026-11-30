@@ -35,3 +35,7 @@
 - 前端类型、调用方、原生 Serialize、合成 UI、单元测试同时补齐。签名更新逻辑未改动。
 
 验证和限制见 [实现记录](../2026-11-29-marketplace-managed-runtime.md)。
+
+## 2026-11-30 Skills 扩展
+
+Skills 的明确 Node 依赖条目复用独立安装器，只标记 Node 基础环境就绪。新增只读依赖探测 IPC、项目待验证清单和路径数据形式的准备指令；不从第三方说明生成可执行安装脚本，不自动安装 Python/媒体或项目依赖。字段、验证与剩余边界见 [Skills 扩展记录](../2026-11-30-skill-environments-development-prompts.md)。

@@ -17,6 +17,10 @@ let managedReady = false;
 let runtimeAttempts = 0;
 mockIPC((cmd, raw) => {
   const args = raw as any;
+  if (cmd === "check_skill_environment") return args.dependencies.map((id: string) => ({
+    id, available: id === "python", path: id === "python" ? "/synthetic/python3" : null,
+    detail: id === "python" ? "合成检查：本机可用，目标项目仍需核对。" : "合成检查：未检测到。",
+  }));
   if (cmd === "get_mcp_servers") return records.mcp;
   if (cmd === "get_installed_skills") return records.skills;
   if (cmd === "get_current_prompt_file_content") return null;

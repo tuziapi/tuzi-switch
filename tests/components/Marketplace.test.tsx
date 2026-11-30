@@ -159,7 +159,7 @@ describe("curated marketplace", () => {
     const install = screen.getByRole("button", { name: "确认安装" });
     await waitFor(() => expect(install).toBeEnabled());
     await user.click(install);
-    await screen.findByRole("status");
+    await screen.findByText(/技能文件已安装/);
     expect(skillsApi.installUnified).toHaveBeenCalledWith(
       expect.objectContaining({
         repoBranch: entry("skill-anthropics-pptx").skill!.revision,
@@ -259,7 +259,7 @@ describe("curated marketplace", () => {
       "true",
     );
   });
-  it("searches video purposes and surfaces setup requirements", () => {
+  it("searches video purposes and surfaces setup requirements", async () => {
     mount("skill");
     fireEvent.change(screen.getByRole("textbox", { name: "搜索广场" }), {
       target: { value: "HyperFrames" },
@@ -267,6 +267,9 @@ describe("curated marketplace", () => {
     fireEvent.click(screen.getByRole("button", { name: /^查看 .+ 详情$/ }));
     expect(screen.getByText(/需要 Node.js 22/)).toBeVisible();
     expect(screen.getByText(/作者技能包含使用统计/)).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByText("正在检查运行环境…")).not.toBeInTheDocument(),
+    );
   });
   it("opens from card content and keyboard without installing; restores focus", async () => {
     const user = userEvent.setup();

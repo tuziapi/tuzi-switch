@@ -17,7 +17,9 @@ export function RuntimeInstaller({
   disabled,
   onBusyChange,
   onReady,
+  purpose = "MCP",
 }: {
+  purpose?: "MCP" | "Skill";
   disabled: boolean;
   onBusyChange: (busy: boolean) => void;
   onReady: () => void;
@@ -72,7 +74,7 @@ export function RuntimeInstaller({
     <div className="mt-3 space-y-2 rounded-lg border bg-muted/30 p-3">
       <p className="text-sm font-medium">助手独立运行环境</p>
       <p className="text-xs text-muted-foreground">
-        一键安装 Node.js 24、npm 和 npx，供广场 MCP 使用，无需修改系统环境。
+        一键安装 Node.js 24、npm 和 npx，供{purpose}使用，无需修改系统环境。
       </p>
       <p role="status" className="text-sm">
         {busy && progress
@@ -80,7 +82,7 @@ export function RuntimeInstaller({
           : checking
             ? "正在检查运行环境…"
             : runtime?.ready
-              ? `环境已就绪 · Node.js ${runtime.version}（npm/npx 已验证）`
+              ? `Node 基础环境已就绪 · Node.js ${runtime.version}（npm/npx 已验证）`
               : runtime?.supported === false
                 ? "当前系统或芯片暂不支持一键安装。"
                 : "尚未安装可用的独立环境；已有合适的系统环境也可继续使用。"}

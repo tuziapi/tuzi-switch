@@ -13,7 +13,17 @@ export interface RuntimeProgress {
   downloaded: number;
   total: number | null;
 }
+export interface SkillDependencyStatus {
+  id: "python" | "pillow" | "numpy" | "ffmpeg" | "ffprobe";
+  available: boolean;
+  path: string | null;
+  detail: string;
+}
 export const marketplaceRuntimeApi = {
+  checkSkill: (dependencies: SkillDependencyStatus["id"][]) =>
+    invoke<SkillDependencyStatus[]>("check_skill_environment", {
+      dependencies,
+    }),
   status: () => invoke<MarketplaceRuntime>("marketplace_runtime_status"),
   install: (onProgress: (progress: RuntimeProgress) => void) => {
     const channel = new Channel<RuntimeProgress>();
