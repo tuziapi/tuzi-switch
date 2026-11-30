@@ -1,6 +1,6 @@
 import { readPhotoPlans, type PhotoPlan, type PhotoOutputMode } from "./plans";
 import localforage from "localforage";
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
 import { EcommerceJobStore } from "../ecommerce-jobs";
 import {
   DEFAULT_CROP,
@@ -15,7 +15,7 @@ const storage = localforage.createInstance({
 });
 export const idPhotoJobs = new EcommerceJobStore(storage);
 // Native quit bypasses beforeunload. Keep this subscription alive across tabs.
-if (isTauri()) {
+if (typeof window !== "undefined" && (window as any).__TAURI_INTERNALS__) {
   let previous: boolean | undefined;
   idPhotoJobs.subscribe(() => {
     const active = Boolean(idPhotoJobs.getSnapshot().activeId);
