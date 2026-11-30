@@ -1876,7 +1876,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
             </div>
             {resultKind === "image" && batch?.tool === "detail-page" && (
               <EcommerceDetailExport
-                key={batch.id}
+                key={`detail-export:${batch.id}`}
                 batch={batch}
                 batches={batches}
                 onSave={async (blob, name) => {

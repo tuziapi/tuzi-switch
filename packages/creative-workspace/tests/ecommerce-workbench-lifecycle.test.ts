@@ -775,3 +775,29 @@ describe("sequential image workbench", () => {
     ).toBeTruthy();
   });
 });
+
+it("keeps exactly one detail exporter when a new detail batch replaces the prior result", async () => {
+  mocks.generate.mockResolvedValue("synthetic-result");
+  render(React.createElement(EcommerceWorkbench));
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  fireEvent.click(
+    screen.getByRole("button", { name: "A+/详情页", exact: true }),
+  );
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), {
+    target: {
+      files: [new File(["synthetic"], "product.png", { type: "image/png" })],
+    },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "生成 5 张图片" }));
+  await waitFor(() => expect(mocks.store.getSnapshot().activeId).toBe(""));
+  await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(5));
+  expect(
+    screen.getAllByRole("region", { name: "详情页整页导出", exact: true }),
+  ).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "生成 5 张图片" }));
+  await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(10));
+  await waitFor(() => expect(mocks.store.getSnapshot().activeId).toBe(""));
+  expect(
+    screen.getAllByRole("region", { name: "详情页整页导出", exact: true }),
+  ).toHaveLength(1);
+});
