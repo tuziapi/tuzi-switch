@@ -46,7 +46,9 @@ async fn run(path: &Path, args: &[&str]) -> bool {
     cmd.creation_flags(0x08000000);
     matches!(tokio::time::timeout(Duration::from_secs(5), cmd.status()).await, Ok(Ok(status)) if status.success())
 }
-async fn python() -> Option<PathBuf> {
+async fn python(minor: u8) -> Option<PathBuf> {
+    let version_check =
+        format!("import sys; sys.exit(0 if sys.version_info >= (3,{minor}) else 1)");
     let names = if cfg!(windows) {
         vec!["python.exe", "python3.exe"]
     } else {
@@ -61,16 +63,7 @@ async fn python() -> Option<PathBuf> {
     };
     for name in names {
         for path in candidates(name) {
-            if run(
-                &path,
-                &[
-                    "-I",
-                    "-c",
-                    "import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)",
-                ],
-            )
-            .await
-            {
+            if run(&path, &["-I", "-c", &version_check]).await {
                 return Some(path);
             }
         }
@@ -89,7 +82,7 @@ async fn check(ids: &[String]) -> Result<Vec<DependencyStatus>, String> {
         || ids.iter().any(|id| {
             !matches!(
                 id.as_str(),
-                "python" | "pillow" | "numpy" | "ffmpeg" | "ffprobe"
+                "python" | "python311" | "pillow" | "numpy" | "ffmpeg" | "ffprobe"
             )
         })
     {
@@ -97,12 +90,21 @@ async fn check(ids: &[String]) -> Result<Vec<DependencyStatus>, String> {
     }
     let needs_python = ids
         .iter()
-        .any(|id| matches!(id.as_str(), "python" | "pillow" | "numpy"));
-    let py = if needs_python { python().await } else { None };
+        .any(|id| matches!(id.as_str(), "python" | "python311" | "pillow" | "numpy"));
+    let minimum = if ids.iter().any(|id| id == "python311") {
+        11
+    } else {
+        10
+    };
+    let py = if needs_python {
+        python(minimum).await
+    } else {
+        None
+    };
     let mut results = Vec::new();
     for id in ids {
         let path = match id.as_str() {
-            "python" => py.clone(),
+            "python" | "python311" => py.clone(),
             "pillow" | "numpy" => {
                 if let Some(path) = &py {
                     run(path, &["-I", "-c", module_probe(id).unwrap()])
@@ -174,6 +176,27 @@ mod tests {
     #[tokio::test]
     async fn missing_binary_is_unavailable() {
         assert!(!run(Path::new("/synthetic-missing-tool"), &["--version"]).await);
+    }
+    #[tokio::test]
+    #[ignore = "Read-only Python 3.11 dependency probe"]
+    async fn actual_host_python311_probe() {
+        let rows = check(&["python311".into()]).await.unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].id, "python311");
+        if let Some(path) = &rows[0].path {
+            assert!(
+                run(
+                    Path::new(path),
+                    &[
+                        "-I",
+                        "-c",
+                        "import sys,tomllib; assert sys.version_info >= (3,11)"
+                    ]
+                )
+                .await
+            );
+        }
+        assert_eq!(rows[0].available, rows[0].path.is_some());
     }
     #[tokio::test]
     #[ignore = "Read-only host dependency probes"]

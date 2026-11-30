@@ -486,6 +486,33 @@ describe("curated marketplace", () => {
     ).rejects.toThrow("已添加");
     expect(promptsApi.upsertPrompt).not.toHaveBeenCalled();
   });
+  it("features the provider image skill and limits installation to Codex", async () => {
+    mount("skill");
+    const cards = await screen.findAllByRole("button", {
+      name: /^查看 .* 详情$/,
+    });
+    expect(cards[0]).toHaveAccessibleName("查看 Codex 供应商生图 详情");
+    await userEvent.click(cards[0]);
+    const target = screen.getByRole("combobox", { name: "目标工具" });
+    expect(within(target).getAllByRole("option")).toHaveLength(1);
+    expect(target).toHaveValue("codex");
+    expect(screen.getAllByText(/需要 Python 3.11/).length).toBeGreaterThan(0);
+  });
+  it("rejects unsupported provider skill targets before writing config", async () => {
+    const e = entry("skill-codex-provider-image");
+    await expect(installCatalogEntry(e, "claude", "", {})).rejects.toThrow(
+      "仅支持 Codex",
+    );
+    expect(skillsApi.installUnified).not.toHaveBeenCalled();
+    await installCatalogEntry(e, "codex", "我的生图", {});
+    expect(skillsApi.installUnified).toHaveBeenCalledWith(
+      expect.objectContaining({
+        directory: "skills/codex-provider-image",
+        repoBranch: e.skill!.revision,
+      }),
+      "codex",
+    );
+  });
   it("installs a skill with an immutable revision and keeps its directory", async () => {
     const e = entry("skill-anthropics-pptx");
     await installCatalogEntry(e, "codex", "演示助手", {});

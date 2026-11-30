@@ -116,6 +116,8 @@ export async function installCatalogEntry(
   personalizedContent?: string,
 ): Promise<string> {
   assertMarketplaceTarget(entry.kind, app);
+  if (entry.supportedTools && !entry.supportedTools.includes(app))
+    throw new Error("该技能目前仅支持 Codex，请选择 Codex 安装");
   if (entry.mcp) {
     const server = buildMcpServer(entry, app, alias, inputs);
     if (findInstalledMcp(entry, await mcpApi.getAllServers()))

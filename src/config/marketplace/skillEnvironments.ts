@@ -1,6 +1,12 @@
 import type { CatalogEntry } from "./types";
 
-export type SkillProbe = "python" | "pillow" | "numpy" | "ffmpeg" | "ffprobe";
+export type SkillProbe =
+  | "python"
+  | "python311"
+  | "pillow"
+  | "numpy"
+  | "ffmpeg"
+  | "ffprobe";
 export interface SkillEnvironment {
   node: boolean;
   probes: SkillProbe[];
@@ -11,6 +17,15 @@ const remotion = [
   "检查与项目 Remotion 版本匹配的渲染浏览器及字体，实际导出短样片后再开始正式任务。",
 ];
 const profiles: Record<string, SkillEnvironment> = {
+  "skill-codex-provider-image": {
+    node: false,
+    probes: ["python311"],
+    project: [
+      "需要 Python 3.11+，脚本仅使用标准库，无需 pip 安装。基础 Python 探测通过后仍需核对版本。",
+      "使用 Codex 当前配置的供应商和 API Key；需支持 OpenAI Images 接口及生图权限，不支持 OAuth 或 coding 专用端点。",
+      "先列出模型；多模型打开本地选择页。用户选择后才生成，失败不自动重发。",
+    ],
+  },
   "skill-liangdabiao-sketch-story-remotion": {
     node: true,
     probes: [],

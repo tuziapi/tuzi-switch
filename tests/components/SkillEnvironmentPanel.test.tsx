@@ -32,6 +32,35 @@ beforeEach(() => {
   });
 });
 describe("Skills environment preparation", () => {
+  it("requires Python 3.11 for provider images and copies its detected interpreter", async () => {
+    vi.mocked(marketplaceRuntimeApi.checkSkill).mockResolvedValue([
+      {
+        id: "python311",
+        available: true,
+        path: "/test/python3.12",
+        detail: "synthetic 3.12 ready",
+      },
+    ]);
+    render(
+      <SkillEnvironmentPanel
+        entry={entry("skill-codex-provider-image")}
+        installed={true}
+        disabled={false}
+        onBusyChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "检查运行环境" }));
+    await screen.findByText("synthetic 3.12 ready");
+    expect(marketplaceRuntimeApi.checkSkill).toHaveBeenCalledWith([
+      "python311",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "复制环境准备指令" }));
+    await waitFor(() =>
+      expect(copy).toHaveBeenCalledWith(
+        expect.stringContaining('python 路径："/test/python3.12"'),
+      ),
+    );
+  });
   it("offers managed Node for all three video skills without claiming full readiness", async () => {
     for (const name of ["sketch-story", "paper-cutout", "talking-head"]) {
       const view = render(

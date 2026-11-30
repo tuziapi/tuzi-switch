@@ -1,5 +1,34 @@
 [
   {
+    "id": "skill-codex-provider-image",
+    "kind": "skill",
+    "name": "Codex 供应商生图",
+    "originalName": "codex-provider-image",
+    "description": "使用 Codex 当前供应商生成或编辑图片。自动发现生图候选模型，多模型弹窗选择，支持参考图及最多四张独立输出。",
+    "categories": ["design", "ecommerce"],
+    "author": "兔子助手",
+    "source": "https://github.com/AiW520/tuzi-switch/blob/590eaf1e42ac370f624e43d9f6629531859b8bb3/skills/codex-provider-image/SKILL.md",
+    "license": "MIT",
+    "checkedAt": "2026-11-30",
+    "verification": "source",
+    "verificationNote": "脚本已通过隔离 HTTP、双图保存、编辑和异常测试；模型选择窗口已实点。尚未覆盖所有真实供应商，生图权限及质量以实际调用为准。",
+    "requirements": [
+      "仅支持 Codex；需要 Python 3.11+，不需要第三方 Python 包或兔子助手常驻。",
+      "当前供应商需提供 API Key、模型查询和 OpenAI Images 兼容接口；不支持 OAuth、代理占位符及 coding 专用端点。",
+      "读取落盘配置或指定 profile；会话临时覆盖需核对。模型列表不代表已获生图权限。",
+      "参考图会发给所选供应商，生成可能计费。多张逐张提交，失败不自动重试。"
+    ],
+    "example": "使用 $codex-provider-image，帮我做两张产品宣传图；先读取当前 Codex 供应商，有多个生图模型时让我选择。",
+    "featured": true,
+    "supportedTools": ["codex"],
+    "skill": {
+      "repo": "AiW520/tuzi-switch",
+      "revision": "590eaf1e42ac370f624e43d9f6629531859b8bb3",
+      "directory": "skills/codex-provider-image",
+      "sha256": "ac9a569f7a2ba4ece2beca288034c329e9feb671a0b837e9fdbce513d3ea0f47"
+    }
+  },
+  {
     "id": "skill-anthropics-pptx",
     "kind": "skill",
     "name": "PPT 生成与编辑",

@@ -14,7 +14,7 @@ export interface RuntimeProgress {
   total: number | null;
 }
 export interface SkillDependencyStatus {
-  id: "python" | "pillow" | "numpy" | "ffmpeg" | "ffprobe";
+  id: "python" | "python311" | "pillow" | "numpy" | "ffmpeg" | "ffprobe";
   available: boolean;
   path: string | null;
   detail: string;

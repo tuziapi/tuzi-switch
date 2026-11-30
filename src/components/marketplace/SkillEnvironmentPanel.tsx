@@ -13,6 +13,7 @@ import { RuntimeInstaller } from "./RuntimeInstaller";
 
 const names = {
   python: "Python 3.10+",
+  python311: "Python 3.11+",
   pillow: "Pillow",
   numpy: "NumPy",
   ffmpeg: "FFmpeg",
@@ -59,9 +60,9 @@ export function SkillEnvironmentPanel({
         if (
           row.available &&
           row.path &&
-          ["python", "ffmpeg", "ffprobe"].includes(row.id)
+          ["python", "python311", "ffmpeg", "ffprobe"].includes(row.id)
         )
-          paths[row.id] = row.path;
+          paths[row.id === "python311" ? "python" : row.id] = row.path;
       await navigator.clipboard.writeText(
         skillEnvironmentInstructions(entry, paths),
       );
