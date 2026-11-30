@@ -901,9 +901,15 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   );
   const imageInput = useRef<HTMLInputElement>(null);
   const [referenceVideo, setReferenceVideo] = useState<File | null>(null);
-  const [platform, setPlatform] = useState("亚马逊");
-  const [market, setMarket] = useState("美国");
-  const [language, setLanguage] = useState("英文");
+  const [platform, setPlatform] = useState<string>(() =>
+    ECOMMERCE_PLATFORMS.find((item) => item === savedPreferences.platform) || "亚马逊",
+  );
+  const [market, setMarket] = useState(() =>
+    ["美国", "中国", "日本"].find((item) => item === savedPreferences.market) || "美国",
+  );
+  const [language, setLanguage] = useState<string>(() =>
+    ECOMMERCE_LANGUAGES.find((item) => item === savedPreferences.language) || "英文",
+  );
   const [prompt, setPrompt] = useState(savedPreferences.prompt ?? "");
   const [structure, setStructure] = useState<"smart" | "custom">("smart");
   const [customCounts, setCustomCounts] = useState({
@@ -1017,6 +1023,9 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   >({});
   useEffect(() => {
     saveEcommercePreferences({
+      platform,
+      market,
+      language,
       selectedModels,
       artDirection,
       prompt,
@@ -1032,6 +1041,9 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
       ),
     });
   }, [
+    platform,
+    market,
+    language,
     artDirection,
     selectedModels,
     prompt,

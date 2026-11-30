@@ -86,6 +86,20 @@ import { EcommerceWorkbench } from "../src/EcommerceWorkbench";
 import { EcommerceJobStore } from "../src/ecommerce-jobs";
 import { EcommerceVideoStore } from "../src/ecommerce-video-jobs";
 
+it("restores platform, market and language after leaving the workbench without submitting", () => {
+  const ui = render(React.createElement(EcommerceWorkbench));
+  fireEvent.change(screen.getByLabelText("上架平台"), { target: { value: "淘宝天猫" } });
+  fireEvent.change(screen.getByLabelText("市场地区"), { target: { value: "中国" } });
+  fireEvent.change(screen.getByLabelText("语言"), { target: { value: "中文" } });
+  ui.unmount();
+  render(React.createElement(EcommerceWorkbench));
+  expect((screen.getByLabelText("上架平台") as HTMLSelectElement).value).toBe("淘宝天猫");
+  expect((screen.getByLabelText("市场地区") as HTMLSelectElement).value).toBe("中国");
+  expect((screen.getByLabelText("语言") as HTMLSelectElement).value).toBe("中文");
+  expect(mocks.generate).not.toHaveBeenCalled();
+  expect(mocks.plan).not.toHaveBeenCalled();
+});
+
 beforeEach(() => {
   localStorage.clear();
   let objectUrlId = 0;
