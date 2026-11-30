@@ -220,6 +220,14 @@ export class EcommerceJobStore {
           )
           .sort((a, b) => b.createdAt - a.createdAt);
         for (const batch of this.batches) {
+          // WebKit may retire IndexedDB backing files when this batch is saved
+          // again. Own the bytes before resuming or updating any item.
+          batch.references = await Promise.all(batch.references.map(async (file) =>
+            new File([await readStoredBytes(file)], file.name || "reference.png", { type: file.type }),
+          ));
+          for (const item of batch.items) {
+            if (item.image) item.image = new Blob([await readStoredBytes(item.image)], { type: item.image.type });
+          }
           for (const item of batch.items)
             if (item.status === "running") {
               item.status = "unknown";
@@ -512,6 +520,16 @@ export class EcommerceJobStore {
       this.emit();
     }
   }
+}
+
+function readStoredBytes(blob: Blob): Promise<ArrayBuffer> {
+  if (typeof blob.arrayBuffer === "function") return blob.arrayBuffer();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(blob);
+  });
 }
 
 export const ecommerceJobs = new EcommerceJobStore(

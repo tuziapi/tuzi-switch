@@ -84,3 +84,36 @@ it("preserves corrupt saved plans instead of silently generating a different pla
   await expect(loadPhotoDraft()).rejects.toThrow("原记录已保留");
   expect(data.get("draft_v1")!.get("current")).toBe(record);
 });
+
+it("detaches restored photo bytes before autosave can invalidate the backing file", async () => {
+  const backing = new Uint8Array([137, 80, 78, 71, 1, 2, 3]);
+  const source = new Blob([backing], { type: "image/png" });
+  const read = vi.fn(async () => backing.buffer);
+  Object.defineProperty(source, "arrayBuffer", { value: read });
+  data.get("draft_v1")!.set("current", {
+    version: 1, recipe: DEFAULT_RECIPE, source, model: "synthetic", count: 1,
+  });
+  const loaded = await loadPhotoDraft();
+  expect(read).toHaveBeenCalledOnce();
+  backing.fill(0); // Emulate replacement of the original disk-backed record.
+  await savePhotoDraft(loaded!);
+  const bytes = await new Promise<Uint8Array>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+    reader.onerror = reject;
+    reader.readAsArrayBuffer(loaded!.source!);
+  });
+  expect([...bytes]).toEqual([137, 80, 78, 71, 1, 2, 3]);
+  expect(loaded!.source!.type).toBe("image/png");
+});
+
+it("preserves the stored draft when its restored photo cannot be read", async () => {
+  const source = new Blob(["synthetic"], { type: "image/png" });
+  Object.defineProperty(source, "arrayBuffer", {
+    value: async () => { throw new Error("synthetic unreadable backing file"); },
+  });
+  const record = { version: 1, recipe: DEFAULT_RECIPE, source, model: "synthetic", count: 1 };
+  data.get("draft_v1")!.set("current", record);
+  await expect(loadPhotoDraft()).rejects.toThrow("unreadable backing file");
+  expect(data.get("draft_v1")!.get("current")).toBe(record);
+});

@@ -1,5 +1,6 @@
 import { readPhotoPlans, type PhotoPlan, type PhotoOutputMode } from "./plans";
 import localforage from "localforage";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { EcommerceJobStore } from "../ecommerce-jobs";
 import {
   DEFAULT_CROP,
@@ -13,6 +14,18 @@ const storage = localforage.createInstance({
   driver: localforage.INDEXEDDB,
 });
 export const idPhotoJobs = new EcommerceJobStore(storage);
+// Native quit bypasses beforeunload. Keep this subscription alive across tabs.
+if (isTauri()) {
+  let previous: boolean | undefined;
+  idPhotoJobs.subscribe(() => {
+    const active = Boolean(idPhotoJobs.getSnapshot().activeId);
+    if (active === previous) return;
+    previous = active;
+    void invoke("creative_photo_activity", { active }).catch(() => {
+      previous = undefined;
+    });
+  });
+}
 const drafts = localforage.createInstance({
   name: "tuzi-id-photo",
   storeName: "draft_v1",
@@ -69,7 +82,10 @@ export async function loadPhotoDraft(): Promise<PhotoDraft | null> {
     recipe: readRecipe(value.recipe)!,
     source:
       value.source instanceof Blob
-        ? new File([value.source], "portrait-reference.png", {
+        // Detach from WebKit's IndexedDB-backed file before autosave replaces
+        // this record. Wrapping the Blob directly retains the old backing file,
+        // which can disappear after the write and break preview/upload/export.
+        ? new File([await value.source.arrayBuffer()], "portrait-reference.png", {
             type: value.source.type,
           })
         : undefined,
