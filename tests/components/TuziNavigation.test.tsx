@@ -1,6 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { TuziNavigation } from "@/components/shell/TuziNavigation";
+import { useState } from "react";
+import {
+  TuziNavigation,
+  WebsiteNavigationPanel,
+} from "@/components/shell/TuziNavigation";
 
 vi.mock("@/components/ProviderIcon", () => ({ ProviderIcon: () => null }));
 const props = {
@@ -24,6 +28,48 @@ const props = {
 };
 
 describe("workspace assistant dropdown", () => {
+  it("uses a layout panel for websites, supports Escape and restores trigger focus", () => {
+    const navigate = vi.fn();
+    function WebsiteShell() {
+      const [open, setOpen] = useState(false);
+      const websiteProps = {
+        ...props,
+        currentView: "direct",
+        onNavigate: navigate,
+      };
+      return (
+        <>
+          <TuziNavigation
+            {...websiteProps}
+            websiteNavigation={{ open, onOpenChange: setOpen }}
+          />
+          {open && (
+            <WebsiteNavigationPanel
+              {...websiteProps}
+              onClose={() => setOpen(false)}
+            />
+          )}
+        </>
+      );
+    }
+    render(<WebsiteShell />);
+    const trigger = screen.getByRole("button", { name: "兔子助手导航" });
+    fireEvent.mouseEnter(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    const home = screen.getByRole("button", { name: "兔子助手，返回首页" });
+    expect(home).toHaveFocus();
+    fireEvent.keyDown(home, { key: "Escape" });
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: "兔小店" }));
+    expect(navigate).toHaveBeenCalledWith("shop");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
   it.each(["account", "creative", "direct", "shop"])(
     "uses full-width dropdown for %s and routes websites locally",
     (currentView) => {
@@ -51,14 +97,29 @@ describe("workspace assistant dropdown", () => {
     fireEvent.click(screen.getByRole("button", { name: "兔子助手导航" }));
     fireEvent.click(screen.getByRole("button", { name: "兔子助手，返回首页" }));
     expect(navigate).toHaveBeenCalledWith("providers");
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    view.rerender(<TuziNavigation {...props} currentView="providers" collapsed={false} onNavigate={navigate} />);
-    expect(screen.getByRole("complementary", { name: "应用导航" })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    view.rerender(
+      <TuziNavigation
+        {...props}
+        currentView="providers"
+        collapsed={false}
+        onNavigate={navigate}
+      />,
+    );
+    expect(
+      screen.getByRole("complementary", { name: "应用导航" }),
+    ).toBeVisible();
     expect(screen.getByRole("button", { name: "Codex" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "兔子助手导航" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "兔子助手导航" }),
+    ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "navigation.account" }));
     expect(navigate).toHaveBeenLastCalledWith("account");
-    view.rerender(<TuziNavigation {...props} currentView="account" onNavigate={navigate} />);
+    view.rerender(
+      <TuziNavigation {...props} currentView="account" onNavigate={navigate} />,
+    );
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "兔子助手导航" })).toBeVisible();
   });

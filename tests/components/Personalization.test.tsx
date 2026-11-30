@@ -43,7 +43,7 @@ beforeEach(() => {
 describe("personalization presets", () => {
   it("provides complete usable defaults, sources and self-check examples", () => {
     expect(personalizationCatalog).toHaveLength(12);
-    expect(promptCatalog).toHaveLength(30);
+    expect(promptCatalog).toHaveLength(42);
     for (const entry of personalizationCatalog) {
       expect(entry.prompt?.purpose).toBe("personalization");
       expect(entry.prompt?.variables).toEqual([]);

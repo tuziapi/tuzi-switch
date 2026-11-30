@@ -7,16 +7,19 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   generate: vi.fn(),
+  plan: vi.fn(),
   videoGenerate: vi.fn(),
   store: null as any,
   videoStore: null as any,
   models: null as Record<string, any[]> | null,
 }));
 vi.mock("../upstream/packages/drawnix/src/hooks/use-runtime-models", () => ({
+  useConfiguredSelectableModels: (type: string) => mocks.models?.[type] || [],
   useSelectableModels: (type: string) =>
     mocks.models?.[type] || [
       { id: "synthetic-image", label: "Synthetic image" },
@@ -35,12 +38,14 @@ vi.mock("../upstream/packages/drawnix/src/services/provider-routing", () => ({
     binding: { submitPath: "/images/generations" },
   }),
 }));
+vi.mock("../upstream/packages/drawnix/src/services/media-executor", () => ({ executorFactory: { getFallbackExecutor: () => ({ generateText: mocks.plan }) } }));
 vi.mock("../src/ecommerce-generation", () => ({
   generateEcommerceVideo: mocks.videoGenerate,
   supportsEcommerceVideoReference: () => false,
   resolveEcommerceModelRef: (modelId: string) => ({ modelId }),
 }));
 vi.mock("../upstream/packages/drawnix/src/services/assistant-account", () => ({
+  ASSISTANT_OPEN_SETTINGS: "tuzi-assistant-open-creative-settings",
   fetchOutputMedia: async () => ({
     ok: true,
     blob: async () =>
@@ -85,8 +90,9 @@ beforeEach(() => {
   localStorage.clear();
   let objectUrlId = 0;
   mocks.generate.mockReset();
+  mocks.plan.mockReset();
   mocks.videoGenerate.mockReset();
-  mocks.models = null;
+  mocks.models = { text: [{ id: "synthetic-text", sourceProfileId: "synthetic-profile" }] };
   const videoRecords = new Map<string, any>();
   mocks.videoStore = new EcommerceVideoStore({
     keys: async () => [...videoRecords.keys()],
@@ -157,7 +163,7 @@ describe("sequential image workbench", () => {
         target: { value: `[null,"${id}"]` },
       });
     selectModel("viduq4-preview");
-    expect(screen.getByText("点击添加图片，最多 15 张")).toBeTruthy();
+    expect(screen.getByText("点击、拖入或聚焦后粘贴图片，最多 15 张")).toBeTruthy();
     expect(
       (
         screen.getByRole("button", {
@@ -435,9 +441,14 @@ describe("sequential image workbench", () => {
     }) as HTMLSelectElement;
     const chosen = model.options[1].value;
     fireEvent.change(model, { target: { value: chosen } });
-    fireEvent.change(screen.getByRole("textbox"), {
-      target: { value: "Synthetic retained brief" },
-    });
+    fireEvent.change(
+      screen.getByPlaceholderText(
+        "例如：突出材质、核心卖点、使用场景和画面风格",
+      ),
+      {
+        target: { value: "Synthetic retained brief" },
+      },
+    );
     const quick = ui.container.querySelector(
       '.ecommerce-modules__grid button[aria-pressed="true"]',
     )!;
@@ -456,9 +467,13 @@ describe("sequential image workbench", () => {
       (screen.getByRole("combobox", { name: "生成模型" }) as HTMLSelectElement)
         .value,
     ).toBe(chosen);
-    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
-      "Synthetic retained brief",
-    );
+    expect(
+      (
+        screen.getByPlaceholderText(
+          "例如：突出材质、核心卖点、使用场景和画面风格",
+        ) as HTMLTextAreaElement
+      ).value,
+    ).toBe("Synthetic retained brief");
     const restoredQuick = [
       ...restored.container.querySelectorAll(".ecommerce-modules__grid button"),
     ].find((button) => button.textContent === quickName)!;
@@ -533,7 +548,7 @@ describe("sequential image workbench", () => {
     choose([first]);
     expect(screen.getByAltText("上传素材 1")).toBeTruthy();
     fireEvent.click(
-      screen.getByRole("button", { name: /已选择 1\/3 张商品原图/ }),
+      screen.getByRole("button", { name: /已选择 1\/9 张商品原图/ }),
     );
     expect(picker).toHaveBeenCalledTimes(2);
     choose([first, second]);
@@ -543,27 +558,21 @@ describe("sequential image workbench", () => {
     choose([]); // Cancelling the picker keeps existing references.
     expect(screen.getAllByAltText(/上传素材/)).toHaveLength(2);
     choose([third, fourth]);
-    expect(screen.getAllByAltText(/上传素材/)).toHaveLength(3);
-    expect(screen.getByText(/多余图片未添加/)).toBeTruthy();
-    expect(
-      screen
-        .getByRole("button", { name: /已选择 3\/3 张商品原图/ })
-        .hasAttribute("disabled"),
-    ).toBe(true);
-    expect(
-      screen.queryByRole("button", { name: "继续添加商品原图" }),
-    ).toBeNull();
+    expect(screen.getAllByAltText(/上传素材/)).toHaveLength(4);
+    expect(screen.queryByText(/多余图片未添加/)).toBeNull();
+    expect(screen.getByRole("button", { name: /已选择 4\/9 张商品原图/ }).hasAttribute("disabled")).toBe(false);
+    expect(screen.getByRole("button", { name: "继续添加商品原图" })).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "移除素材" })[1]);
     choose([new File(["video"], "clip.mp4", { type: "video/mp4" })]);
-    expect(screen.getAllByAltText(/上传素材/)).toHaveLength(2);
-    expect(screen.getByText("请选择图片文件。")).toBeTruthy();
+    expect(screen.getAllByAltText(/上传素材/)).toHaveLength(3);
+    expect(screen.getByText("仅支持 PNG、JPEG、WebP 图片。")).toBeTruthy();
     choose([second]);
     expect(input.value).toBe("");
     fireEvent.click(screen.getAllByRole("button", { name: "移除素材" })[0]);
     fireEvent.click(screen.getByRole("button", { name: "生成 4 张图片" }));
     await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(4));
     for (const [batch] of mocks.generate.mock.calls) {
-      expect(batch.references).toEqual([third, second]);
+      expect(batch.references).toEqual([third, fourth, second]);
     }
   });
 
@@ -765,4 +774,153 @@ describe("sequential image workbench", () => {
       screen.getByRole("button", { name: "继续未发送的图片" }),
     ).toBeTruthy();
   });
+});
+
+it("keeps exactly one detail exporter when a new detail batch replaces the prior result", async () => {
+  mocks.generate.mockResolvedValue("synthetic-result");
+  render(React.createElement(EcommerceWorkbench));
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  fireEvent.click(
+    screen.getByRole("button", { name: "A+/详情页", exact: true }),
+  );
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), {
+    target: {
+      files: [new File(["synthetic"], "product.png", { type: "image/png" })],
+    },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "生成 5 张图片" }));
+  await waitFor(() => expect(mocks.store.getSnapshot().activeId).toBe(""));
+  await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(5));
+  await waitFor(() => expect(mocks.store.getSnapshot().activeId).toBe(""));
+  const nextGeneration = await screen.findByRole("button", {
+    name: "生成 5 张图片",
+  });
+  expect(
+    screen.getAllByRole("region", { name: "详情页整页导出", exact: true }),
+  ).toHaveLength(1);
+  fireEvent.click(nextGeneration);
+  await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(10));
+  await waitFor(() => expect(mocks.store.getSnapshot().activeId).toBe(""));
+  expect(
+    screen.getAllByRole("region", { name: "详情页整页导出", exact: true }),
+  ).toHaveLength(1);
+});
+
+it("turns a selected AI direction into sixteen independently queued image prompts", async () => {
+  mocks.plan.mockResolvedValue({ content: JSON.stringify({ imageObservations: ["蓝色包装"], missingFacts: [], directions: [{ name: "测试设计方向", description: "统一蓝色", palette: "#123456", modules: Array.from({ length: 8 }, (_, i) => ({ label: `模块${i}`, prompt: `独立画面${i}`, title: `标题${i}`, subtitle: "" })) }] }) });
+  mocks.generate.mockImplementation(() => new Promise(() => {}));
+  render(React.createElement(EcommerceWorkbench));
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["image"], "product.png", { type: "image/png" })] } });
+  fireEvent.change(screen.getByPlaceholderText("例如：突出材质、核心卖点、使用场景和画面风格"), { target: { value: "蓝色包装鲍鱼，用户提供的商品资料" } });
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  await waitFor(() => expect(mocks.plan).toHaveBeenCalledOnce());
+  expect(mocks.plan.mock.calls[0][0].referenceImages).toHaveLength(1);
+  expect(mocks.plan.mock.calls[0][0].referenceImages[0]).toMatch(/^data:image\/png/);
+  fireEvent.click(await screen.findByRole("button", { name: /测试设计方向 统一蓝色/ }));
+  fireEvent.change(screen.getByLabelText("模块0 · 提示词"), { target: { value: "用户修改：包装在右后方，前景商品特写" } });
+  expect((screen.getByLabelText("模块0 · 完整提示词 1") as HTMLTextAreaElement).value).toContain("用户修改：包装在右后方");
+  fireEvent.change(screen.getByLabelText("文字方式"), { target: { value: "direct" } });
+  fireEvent.change(screen.getByLabelText("统一方案数"), { target: { value: "2" } });
+  fireEvent.click(screen.getByRole("button", { name: "仅选首图" }));
+  expect(screen.getByRole("button", { name: "生成 2 张图片" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "全选模块" }));
+  fireEvent.click(screen.getByRole("button", { name: "生成 16 张图片" }));
+  await waitFor(() => expect(mocks.generate).toHaveBeenCalledOnce());
+  const items = mocks.store.getSnapshot().batches[0].items;
+  expect(items).toHaveLength(16);
+  expect(new Set(items.map((i: any) => i.prompt)).size).toBe(16);
+  expect(items[0].prompt).toContain("蓝色包装鲍鱼");
+  expect(items[0].prompt).toContain("用户修改：包装在右后方");
+  expect(items.every((i: any) => !i.posterLayout)).toBe(true);
+});
+
+ it("shows only fetched models without filling missing recommendation slots", () => {
+  mocks.models = { image: [{ id: "gpt-image-2.5-sunburst", label: "GPT", tags: ["runtime"] }] };
+  render(React.createElement(EcommerceWorkbench));
+  const cards = within(screen.getByLabelText("常用生图模型")).getAllByRole("button");
+  expect(cards).toHaveLength(1);
+  expect(cards.filter(b => !(b as HTMLButtonElement).disabled)).toHaveLength(1);
+  expect(cards[0].getAttribute("aria-label")).toContain("gpt-image-2.5-sunburst");
+  expect(cards[0].textContent).toContain("精细生成");
+  expect(cards[0].textContent).not.toContain("待实测");
+ });
+ it("lets four configured recommendations select their exact model", () => {
+  const ids = ["gpt-image-2.5", "gpt-image-2.5-sunburst", "gpt-image-2.6-flare", "gpt-image-2.6-sunburst", "gpt-image-2.5-1k"];
+  mocks.models = { image: ids.map(id => ({ id, label: id, tags: ["runtime"] })) };
+  render(React.createElement(EcommerceWorkbench));
+  const cards = within(screen.getByLabelText("常用生图模型")).getAllByRole("button");
+  expect(cards).toHaveLength(4);
+  for (let i = 0; i < cards.length; i++) {
+    expect((cards[i] as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(cards[i]);
+    expect((screen.getByLabelText("生成模型") as HTMLSelectElement).value).toBe(JSON.stringify([null, ids[i]]));
+    expect(cards[i].getAttribute("aria-pressed")).toBe("true");
+  }
+ });
+
+it("does not recommend static fallback or manually entered model IDs", () => {
+  mocks.models = { image: [
+    { id: "gpt-image-2.5", label: "static" },
+    { id: "gpt-image-2.6-flare", label: "manual", tags: ["runtime", "manual"] },
+  ] };
+  render(React.createElement(EcommerceWorkbench));
+  expect(within(screen.getByLabelText("常用生图模型")).queryAllByRole("button")).toHaveLength(0);
+});
+
+it("requires a product image for the default image-led planner and never silently drops it", async () => {
+  render(React.createElement(EcommerceWorkbench));
+  fireEvent.change(screen.getByLabelText("商品卖点与要求"), { target: { value: "蓝色包装" } });
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  expect(await screen.findByText(/请先上传商品原图；/)).toBeTruthy();
+  expect(mocks.plan).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByLabelText("基于商品原图理解与资料策划（需模型支持识图）"));
+  mocks.plan.mockResolvedValue({ content: JSON.stringify({ missingFacts: [], directions: [{ name: "文字策划", description: "仅文字", palette: "#123456", modules: [{ label: "首图", prompt: "蓝色商品包装", title: "商品", subtitle: "" }] }] }) });
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  expect(await screen.findByRole("button", { name: /文字策划 仅文字/ })).toBeTruthy();
+  expect(mocks.plan.mock.calls[0][0].referenceImages).toBeUndefined();
+});
+it("rejects image-led planning responses that omit image observations", async () => {
+  mocks.plan.mockResolvedValue({ content: JSON.stringify({ missingFacts: [], directions: [{ name: "未识图", description: "无依据", palette: "#123456", modules: [{ label: "首图", prompt: "商品", title: "商品", subtitle: "" }] }] }) });
+  render(React.createElement(EcommerceWorkbench));
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["image"], "product.png", { type: "image/png" })] } });
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  expect(await screen.findByText(/策划未返回原图理解/)).toBeTruthy();
+  expect(mocks.generate).not.toHaveBeenCalled();
+});
+
+it("keeps removed originals dismissed after remount without altering retry history", async () => {
+  mocks.generate.mockResolvedValue("synthetic-result");
+  const ui = await setup();
+  await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(4));
+  await waitFor(() => expect(mocks.store.getSnapshot().activeId).toBe(""));
+  expect(screen.getAllByRole("button", { name: "移除素材" })).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "移除素材" }));
+  expect(screen.queryByRole("button", { name: "移除素材" })).toBeNull();
+  expect(mocks.store.getSnapshot().batches[0].references).toHaveLength(1);
+  ui.unmount();
+  render(React.createElement(EcommerceWorkbench));
+  await waitFor(() => expect(screen.getByText("已保存 4 / 4 张")).toBeTruthy());
+  expect(screen.queryByRole("button", { name: "移除素材" })).toBeNull();
+  expect(mocks.store.getSnapshot().batches[0].references).toHaveLength(1);
+});
+
+it("accepts nine original images for planning and generation without dropping references", async () => {
+  mocks.plan.mockRejectedValue(new Error("synthetic provider error"));
+  mocks.generate.mockImplementation(() => new Promise(() => {}));
+  render(React.createElement(EcommerceWorkbench));
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: Array.from({ length: 10 }, (_, i) => new File([`image-${i}`], `product-${i}.png`, { type: "image/png" })) } });
+  expect(screen.getAllByRole("button", { name: "移除素材" })).toHaveLength(9);
+  expect(screen.getByText(/最多上传 9 张图片/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  await waitFor(() => expect(mocks.plan).toHaveBeenCalledOnce());
+  expect(mocks.plan.mock.calls[0][0].referenceImages).toHaveLength(9);
+  expect(mocks.plan.mock.calls[0][0].modelRef).toEqual({ profileId: "synthetic-profile", modelId: "synthetic-text" });
+  expect(await screen.findByText("本次策划未完成")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "检查模型配置" })).toBeTruthy();
+  expect(mocks.generate).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "生成 4 张图片" }));
+  await waitFor(() => expect(mocks.generate).toHaveBeenCalledOnce());
+  expect(mocks.store.getSnapshot().batches[0].references).toHaveLength(9);
 });

@@ -102,9 +102,37 @@ pub fn apply_provider(db: &Database, provider: &Provider) -> Result<(), AppError
     apply_provider_to_paths(db, provider, &paths)
 }
 
+/// Apply the selected route and desktop language as one rollback-protected operation.
+pub(crate) fn apply_provider_for_launch(db: &Database, provider: &Provider, prefer_chinese: bool) -> Result<(), AppError> {
+    let paths = current_platform_paths()?;
+    apply_provider_and_locale_at_paths(db, provider, &paths, prefer_chinese)
+}
+
+fn apply_provider_and_locale_at_paths(db: &Database, provider: &Provider, paths: &ClaudeDesktopPaths, prefer_chinese: bool) -> Result<(), AppError> {
+    with_rollback(paths, |paths| {
+        apply_provider_to_paths(db, provider, paths)?;
+        if prefer_chinese {
+            // DesktopIntl reads config.json, not claude_desktop_config.json or the gateway profile.
+            for path in [paths.normal_config_path.with_file_name("config.json"), paths.threep_config_path.with_file_name("config.json")] {
+                let mut config: Value = if path.exists() { read_json_file(&path)? } else { json!({}) };
+                if !config.is_object() {
+                    return Err(AppError::Message("客户端语言配置不是 JSON 对象，已保留原文件".into()));
+                }
+                config["locale"] = json!("zh-Hans");
+                write_json_file(&path, &config)?;
+            }
+        } else if paths.profile_path.exists() {
+            let mut profile = read_json_or_empty(&paths.profile_path)?;
+            profile.as_object_mut().unwrap().remove("locale");
+            write_json_file(&paths.profile_path, &profile)?;
+        }
+        Ok(())
+    })
+}
+
 pub(crate) fn configuration_write_paths() -> Result<Vec<PathBuf>, AppError> {
     let paths = current_platform_paths()?;
-    Ok(vec![paths.normal_config_path, paths.threep_config_path, paths.profile_path, paths.meta_path])
+    Ok(vec![paths.normal_config_path.with_file_name("config.json"), paths.threep_config_path.with_file_name("config.json"), paths.normal_config_path, paths.threep_config_path, paths.profile_path, paths.meta_path])
 }
 
 pub fn get_status(db: &Database, proxy_running: bool) -> Result<ClaudeDesktopStatus, AppError> {
@@ -789,7 +817,11 @@ fn read_json_or_empty(path: &Path) -> Result<Value, AppError> {
 }
 
 fn snapshot_files(paths: &ClaudeDesktopPaths) -> Result<Vec<FileSnapshot>, AppError> {
+    let normal_locale = paths.normal_config_path.with_file_name("config.json");
+    let threep_locale = paths.threep_config_path.with_file_name("config.json");
     [
+        &normal_locale,
+        &threep_locale,
         &paths.normal_config_path,
         &paths.threep_config_path,
         &paths.profile_path,
@@ -1210,6 +1242,49 @@ mod tests {
             ..Default::default()
         });
         provider
+    }
+
+    #[test]
+    fn claude_desktop_launch_locale_updates_actual_config_and_preserves_other_preferences() {
+        let temp = TempDir::new().unwrap();
+        let paths = test_paths(temp.path());
+        let normal = paths.normal_config_path.with_file_name("config.json");
+        let threep = paths.threep_config_path.with_file_name("config.json");
+        write_json_file(&normal, &json!({"locale":"en-US", "theme":"dark"})).unwrap();
+        write_json_file(&threep, &json!({"locale":"ja-JP", "zoom":1.2})).unwrap();
+        apply_provider_and_locale_at_paths(&test_db(), &direct_provider("synthetic"), &paths, true).unwrap();
+        let n: Value = read_json_file(&normal).unwrap();
+        let t: Value = read_json_file(&threep).unwrap();
+        assert_eq!(n, json!({"locale":"zh-Hans", "theme":"dark"}));
+        assert_eq!(t, json!({"locale":"zh-Hans", "zoom":1.2}));
+    }
+
+    #[test]
+    fn claude_desktop_locale_failure_rolls_back_route_and_language() {
+        let temp = TempDir::new().unwrap();
+        let paths = test_paths(temp.path());
+        let normal = paths.normal_config_path.with_file_name("config.json");
+        let threep = paths.threep_config_path.with_file_name("config.json");
+        write_json_file(&normal, &json!({"locale":"en-US", "theme":"dark"})).unwrap();
+        write_json_file(&threep, &json!(["preserve-invalid-config"])).unwrap();
+        let before = snapshot_files(&paths).unwrap();
+        assert!(apply_provider_and_locale_at_paths(&test_db(), &direct_provider("synthetic"), &paths, true).is_err());
+        let after = snapshot_files(&paths).unwrap();
+        for (old, new) in before.iter().zip(after.iter()) { assert_eq!(old.content, new.content); }
+    }
+
+    #[test]
+    fn claude_desktop_launch_without_chinese_preserves_existing_language() {
+        let temp = TempDir::new().unwrap();
+        let paths = test_paths(temp.path());
+        let normal = paths.normal_config_path.with_file_name("config.json");
+        write_json_file(&normal, &json!({"locale":"ja-JP", "theme":"dark"})).unwrap();
+        apply_provider_and_locale_at_paths(&test_db(), &direct_provider("synthetic"), &paths, false).unwrap();
+        let n: Value = read_json_file(&normal).unwrap();
+        let p: Value = read_json_file(&paths.profile_path).unwrap();
+        assert_eq!(n["locale"], json!("ja-JP"));
+        assert!(p.get("locale").is_none());
+        assert!(!paths.threep_config_path.with_file_name("config.json").exists());
     }
 
     #[test]

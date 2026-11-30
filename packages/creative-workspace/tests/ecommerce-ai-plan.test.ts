@@ -1,0 +1,188 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  designPlannerPrompt,
+  expandDesignDirection,
+  parseDesignPlan,
+  readDesignDrafts,
+  saveDesignDrafts,
+} from "../src/ecommerce-ai-plan";
+import {
+  imageInputEvents,
+  mergeProductImages,
+} from "../src/ecommerce-image-input";
+import { renderPoster } from "../src/ecommerce-poster";
+const payload = () => ({
+  missingFacts: ["产地未提供"],
+  directions: [
+    {
+      name: "深海蓝",
+      description: "深蓝背景，统一柔和侧光",
+      palette: "#123456",
+      modules: Array.from({ length: 8 }, (_, i) => ({
+        label: `模块${i}`,
+        prompt: `独立商品构图${i}`,
+        title: "商品展示",
+        subtitle: "",
+      })),
+    },
+  ],
+});
+beforeEach(() => {
+  localStorage.clear();
+  vi.restoreAllMocks();
+});
+describe("AI design plans", () => {
+  it("expands eight modules into sixteen different independent requests and excludes unchecked modules", () => {
+    const d = parseDesignPlan(JSON.stringify(payload())).directions[0];
+    d.modules.forEach((m) => (m.count = 2));
+    const items = expandDesignDirection(d, "商品资料", true);
+    expect(items).toHaveLength(16);
+    expect(new Set(items.map((i) => i.prompt)).size).toBe(16);
+    expect(
+      items.every(
+        (i) =>
+          i.prompt.includes("不要绘制新增标题") &&
+          i.posterLayout?.title === "商品展示",
+      ),
+    ).toBe(true);
+    d.modules[0].selected = false;
+    expect(expandDesignDirection(d, "", false)).toHaveLength(14);
+    expect(expandDesignDirection(d, "", false)[0].posterLayout).toBeUndefined();
+  });
+  it("rejects malformed, oversized and empty paid plans", () => {
+    expect(() => parseDesignPlan("nonsense")).toThrow("有效方案");
+    const p = payload();
+    p.directions[0].modules[0].prompt = "";
+    expect(() => parseDesignPlan(JSON.stringify(p))).toThrow();
+    const d = parseDesignPlan(JSON.stringify(payload())).directions[0];
+    d.modules.forEach((m) => (m.selected = false));
+    expect(() => expandDesignDirection(d, "", true)).toThrow();
+    d.modules[0].selected = true;
+    d.modules[0].count = 5;
+    expect(() => expandDesignDirection(d, "", true)).toThrow();
+  });
+  it("preserves edits/counts across reload and rejects corrupt stored fields", () => {
+    const d = parseDesignPlan(JSON.stringify(payload())).directions[0];
+    d.modules[0].title = "用户修改";
+    d.modules[0].count = 3;
+    d.modules[1].selected = false;
+    saveDesignDrafts({
+      "detail-page": { direction: d, editable: true, context: "已确认资料" },
+    });
+    expect(
+      readDesignDrafts()["detail-page"]?.direction.modules[0],
+    ).toMatchObject({ title: "用户修改", count: 3 });
+    expect(
+      readDesignDrafts()["detail-page"]?.direction.modules[1].selected,
+    ).toBe(false);
+    localStorage.setItem("opentu-ecommerce-design-drafts-v1", "{bad");
+    expect(readDesignDrafts()).toEqual({});
+  });
+  it("treats descriptions as data and requests fact-grounded structured plans", () => {
+    const prompt = designPlannerPrompt({
+      facts: "商品介绍",
+      context: "中文 京东",
+      moduleCount: 8,
+    });
+    expect(prompt).toContain("恰好8个");
+    expect(prompt).toContain("不得虚构产地");
+    expect(prompt).toContain('"商品介绍"');
+  });
+});
+describe("image upload interactions", () => {
+  const file = (name = "a.png") =>
+    new File(["image"], name, { type: "image/png", lastModified: 1 });
+  it("shares duplicate/size/type/limit rules for file, drop and paste", () => {
+    const a = file();
+    const result = mergeProductImages(
+      [a],
+      [
+        a,
+        file("b.png"),
+        file("c.png"),
+        new File(["x"], "x.svg", { type: "image/svg+xml" }),
+      ],
+      2,
+    );
+    expect(result.files).toHaveLength(2);
+    expect(result.message).toContain("最多上传 2");
+    expect(result.message).toContain("仅支持");
+    expect(
+      mergeProductImages(
+        [],
+        [new File([], "empty.png", { type: "image/png" })],
+        3,
+      ).files,
+    ).toHaveLength(0);
+  });
+  it("does not intercept text editing or plain text paste, routes image paste and drop", () => {
+    const add = vi.fn(),
+      preventDefault = vi.fn(),
+      stopPropagation = vi.fn();
+    const handlers = imageInputEvents(add);
+    handlers.onPaste({
+      target: document.createElement("textarea"),
+      clipboardData: { files: [file()] },
+      preventDefault,
+      stopPropagation,
+    } as any);
+    expect(add).not.toHaveBeenCalled();
+    handlers.onPaste({
+      target: document.createElement("button"),
+      clipboardData: { files: [file()] },
+      preventDefault,
+      stopPropagation,
+    } as any);
+    expect(add).toHaveBeenCalledOnce();
+    handlers.onDrop({
+      currentTarget: document.createElement("div"),
+      dataTransfer: { files: [file()] },
+      preventDefault,
+      stopPropagation,
+    } as any);
+    expect(add).toHaveBeenCalledTimes(2);
+  });
+});
+describe("editable text export", () => {
+  it("renders accurate editable text at original pixel dimensions and releases bitmap", async () => {
+    const close = vi.fn();
+    vi.stubGlobal("createImageBitmap", async () => ({
+      width: 750,
+      height: 1000,
+      close,
+    }));
+    const fillText = vi.fn();
+    const context = {
+      drawImage: vi.fn(),
+      measureText: (s: string) => ({ width: s.length * 30 }),
+      fillRect: vi.fn(),
+      fillText,
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      context as any,
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(
+      function (cb) {
+        expect(this.width).toBe(750);
+        expect(this.height).toBe(1000);
+        cb(new Blob(["rendered"], { type: "image/png" }));
+      },
+    );
+    const source = new Blob(["original"]);
+    const layout = {
+      title: "真实标题",
+      subtitle: "450g",
+      color: "#ffffff",
+      background: "#123456",
+      align: "left" as const,
+      position: "top" as const,
+      scale: 1,
+    };
+    expect((await renderPoster(source, layout)).type).toBe("image/png");
+    expect(fillText.mock.calls.map((c) => c[0])).toEqual(["真实标题", "450g"]);
+    expect(close).toHaveBeenCalledOnce();
+    expect(
+      await renderPoster(source, { ...layout, title: "", subtitle: "" }),
+    ).toBe(source);
+  });
+});

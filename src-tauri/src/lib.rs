@@ -8,6 +8,8 @@ mod claude_desktop_config;
 #[cfg(feature = "claude-desktop-local")]
 mod claude_local_integration;
 mod claude_mcp;
+mod marketplace_runtime;
+mod skill_environment;
 mod claude_plugin;
 mod codex_config;
 mod codex_history_migration;
@@ -16,6 +18,7 @@ mod commands;
 mod renderer_security;
 mod config;
 mod creative_http;
+mod creative_exit;
 mod creative_attribution;
 mod creative_codex;
 mod creative_images;
@@ -342,6 +345,8 @@ pub fn run() {
                 .build(),
         )
         .setup(|app| {
+            #[cfg(target_os = "macos")]
+            creative_exit::install_menu(app.handle())?;
             let _ = rustls::crypto::ring::default_provider().install_default();
 
             // Local ChatGPT Desktop integration. The bridge binds to loopback
@@ -1240,6 +1245,7 @@ pub fn run() {
             commands::get_providers,
             tuzi_account::account_get_state,
             creative_http::creative_manual_request,
+            creative_exit::creative_photo_activity,
             creative_codex::creative_codex_probe,
             creative_codex::creative_codex_chat,
             creative_codex::creative_codex_cancel,
@@ -1360,6 +1366,9 @@ pub fn run() {
             commands::delete_claude_mcp_server,
             commands::validate_mcp_command,
             commands::marketplace_node_version,
+            skill_environment::check_skill_environment,
+            marketplace_runtime::marketplace_runtime_status,
+            marketplace_runtime::install_marketplace_runtime,
             // usage query
             commands::queryProviderUsage,
             commands::testUsageScript,
@@ -1626,6 +1635,12 @@ pub fn run() {
         }
         // 处理退出请求（所有平台）
         if let RunEvent::ExitRequested { api, code, .. } = &event {
+            if let Some(exit_code) = code {
+                if creative_exit::confirm_exit(app_handle, *exit_code) {
+                    api.prevent_exit();
+                    return;
+                }
+            }
             #[cfg(feature = "claude-desktop-local")]
             if code.is_some() && *code != Some(tauri::RESTART_EXIT_CODE) {
                 if let Err(message) = claude_local_integration::begin_shutdown() {

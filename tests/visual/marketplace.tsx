@@ -13,8 +13,14 @@ import i18n from "@/i18n";
 import "@/index.css";
 await i18n.changeLanguage("zh");
 const records: Record<string, any> = { mcp: {}, skills: [], prompts: {} };
+let managedReady = false;
+let runtimeAttempts = 0;
 mockIPC((cmd, raw) => {
   const args = raw as any;
+  if (cmd === "check_skill_environment") return args.dependencies.map((id: string) => ({
+    id, available: id === "python", path: id === "python" ? "/synthetic/python3" : null,
+    detail: id === "python" ? "合成检查：本机可用，目标项目仍需核对。" : "合成检查：未检测到。",
+  }));
   if (cmd === "get_mcp_servers") return records.mcp;
   if (cmd === "get_installed_skills") return records.skills;
   if (cmd === "get_current_prompt_file_content") return null;
@@ -23,6 +29,18 @@ mockIPC((cmd, raw) => {
   if (cmd === "get_prompts") return records.prompts[args.app] || {};
   if (cmd === "validate_mcp_command") return true;
   if (cmd === "marketplace_node_version") return "v24.14.0";
+  if (cmd === "marketplace_runtime_status" || cmd === "install_marketplace_runtime") {
+    if (cmd === "install_marketplace_runtime") {
+      runtimeAttempts += 1;
+      if (new URLSearchParams(location.search).has("runtimeFail") && runtimeAttempts === 1)
+        throw new Error("Synthetic download failure");
+      managedReady = true;
+    }
+    return { ready: managedReady, supported: true, version: "v24.22.3",
+      command: managedReady ? "/synthetic/runtime/bin/node" : null,
+      argsPrefix: managedReady ? ["/synthetic/runtime/lib/node_modules/npm/bin/npx-cli.js"] : [],
+      envPath: managedReady ? "/synthetic/runtime/bin:/usr/bin" : null };
+  }
   if (cmd === "upsert_mcp_server") {
     records.mcp[args.server.id] = args.server;
     return;

@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OfficialTuziMcpCard } from "@/components/mcp/OfficialTuziMcpCard";
@@ -78,6 +84,7 @@ describe("official Tuzi MCP customer setup", () => {
   it("connects with one action and asks for no credentials", async () => {
     show();
     await screen.findByText("officialMcp.assistantAccount: customer");
+    fireEvent.click(screen.getByText("officialMcp.desktopTarget"));
     expect(screen.getByText("https://api.tu-zi.com/mcp")).toBeVisible();
     expect(screen.queryByRole("textbox")).toBeNull();
     fireEvent.click(screen.getByText("officialMcp.connect"));

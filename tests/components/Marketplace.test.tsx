@@ -28,6 +28,10 @@ import {
   TEMPLATE_PREFIX,
 } from "@/lib/marketplace/install";
 import { marketplaceTargets } from "@/lib/marketplace/targets";
+import { marketplaceRuntimeApi } from "@/lib/api/marketplaceRuntime";
+vi.mock("@/lib/api/marketplaceRuntime", () => ({
+  marketplaceRuntimeApi: { status: vi.fn(), install: vi.fn() },
+}));
 import { mcpApi } from "@/lib/api/mcp";
 import { skillsApi } from "@/lib/api/skills";
 import { promptsApi } from "@/lib/api/prompts";
@@ -52,6 +56,14 @@ vi.mock("@/lib/api/prompts", () => ({
 }));
 const entry = (id: string) => marketplaceCatalog.find((e) => e.id === id)!;
 beforeEach(() => {
+  vi.mocked(marketplaceRuntimeApi.status).mockResolvedValue({
+    ready: false,
+    supported: true,
+    version: "v24.22.3",
+    command: null,
+    argsPrefix: [],
+    envPath: null,
+  });
   vi.mocked(mcpApi.getAllServers).mockResolvedValue({});
   vi.mocked(mcpApi.validateCommand).mockResolvedValue(true);
   vi.mocked(mcpApi.nodeVersion).mockReset().mockResolvedValue("v24.14.0");
@@ -147,7 +159,7 @@ describe("curated marketplace", () => {
     const install = screen.getByRole("button", { name: "确认安装" });
     await waitFor(() => expect(install).toBeEnabled());
     await user.click(install);
-    await screen.findByRole("status");
+    await screen.findByText(/技能文件已安装/);
     expect(skillsApi.installUnified).toHaveBeenCalledWith(
       expect.objectContaining({
         repoBranch: entry("skill-anthropics-pptx").skill!.revision,
@@ -176,7 +188,7 @@ describe("curated marketplace", () => {
     expect(screen.getByLabelText("显示名称 / 别名")).toHaveValue("用户别名");
     const enable = screen.getByRole("button", { name: "在此工具启用" });
     await user.click(enable);
-    await screen.findByRole("status");
+    await screen.findByText(/已为目标 Agent 启用现有 MCP/);
     expect(mcpApi.toggleApp).toHaveBeenCalledWith(existing.id, "pi", true);
     expect(mcpApi.upsertUnifiedServer).not.toHaveBeenCalled();
     expect(existing.server.args).toEqual(["custom", "--user-option"]);
@@ -247,7 +259,7 @@ describe("curated marketplace", () => {
       "true",
     );
   });
-  it("searches video purposes and surfaces setup requirements", () => {
+  it("searches video purposes and surfaces setup requirements", async () => {
     mount("skill");
     fireEvent.change(screen.getByRole("textbox", { name: "搜索广场" }), {
       target: { value: "HyperFrames" },
@@ -255,6 +267,9 @@ describe("curated marketplace", () => {
     fireEvent.click(screen.getByRole("button", { name: /^查看 .+ 详情$/ }));
     expect(screen.getByText(/需要 Node.js 22/)).toBeVisible();
     expect(screen.getByText(/作者技能包含使用统计/)).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByText("正在检查运行环境…")).not.toBeInTheDocument(),
+    );
   });
   it("opens from card content and keyboard without installing; restores focus", async () => {
     const user = userEvent.setup();
@@ -386,6 +401,41 @@ describe("curated marketplace", () => {
     ).rejects.toThrow("已存在");
     expect(mcpApi.upsertUnifiedServer).not.toHaveBeenCalled();
   });
+  it("uses managed Node and npx without depending on system PATH", async () => {
+    vi.mocked(mcpApi.validateCommand).mockResolvedValue(false);
+    vi.mocked(marketplaceRuntimeApi.status).mockResolvedValue({
+      ready: true,
+      supported: true,
+      version: "v24.22.3",
+      command: "/User Data/runtime/bin/node",
+      argsPrefix: ["/User Data/runtime/lib/node_modules/npm/bin/npx-cli.js"],
+      envPath: "/User Data/runtime/bin:/usr/bin",
+    });
+    await installCatalogEntry(entry("mcp-memory"), "codex", "memory", {});
+    expect(mcpApi.validateCommand).not.toHaveBeenCalled();
+    expect(mcpApi.upsertUnifiedServer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        server: expect.objectContaining({
+          command: "/User Data/runtime/bin/node",
+          args: [
+            "/User Data/runtime/lib/node_modules/npm/bin/npx-cli.js",
+            "-y",
+            "@modelcontextprotocol/server-memory@2.2.2",
+          ],
+          env: { PATH: "/User Data/runtime/bin:/usr/bin" },
+        }),
+      }),
+    );
+  });
+  it("does not write configuration when managed environment inspection fails", async () => {
+    vi.mocked(marketplaceRuntimeApi.status).mockRejectedValue(
+      new Error("synthetic inspection failure"),
+    );
+    await expect(
+      installCatalogEntry(entry("mcp-memory"), "codex", "", {}),
+    ).rejects.toThrow();
+    expect(mcpApi.upsertUnifiedServer).not.toHaveBeenCalled();
+  });
   it("does not save MCP when npx is unavailable", async () => {
     vi.mocked(mcpApi.validateCommand).mockResolvedValue(false);
     await expect(
@@ -435,6 +485,33 @@ describe("curated marketplace", () => {
       installCatalogEntry(entry("prompt-product-listing"), "codex", "", {}),
     ).rejects.toThrow("已添加");
     expect(promptsApi.upsertPrompt).not.toHaveBeenCalled();
+  });
+  it("features the provider image skill and limits installation to Codex", async () => {
+    mount("skill");
+    const cards = await screen.findAllByRole("button", {
+      name: /^查看 .* 详情$/,
+    });
+    expect(cards[0]).toHaveAccessibleName("查看 Codex 供应商生图 详情");
+    await userEvent.click(cards[0]);
+    const target = screen.getByRole("combobox", { name: "目标工具" });
+    expect(within(target).getAllByRole("option")).toHaveLength(1);
+    expect(target).toHaveValue("codex");
+    expect(screen.getAllByText(/需要 Python 3.11/).length).toBeGreaterThan(0);
+  });
+  it("rejects unsupported provider skill targets before writing config", async () => {
+    const e = entry("skill-codex-provider-image");
+    await expect(installCatalogEntry(e, "claude", "", {})).rejects.toThrow(
+      "仅支持 Codex",
+    );
+    expect(skillsApi.installUnified).not.toHaveBeenCalled();
+    await installCatalogEntry(e, "codex", "我的生图", {});
+    expect(skillsApi.installUnified).toHaveBeenCalledWith(
+      expect.objectContaining({
+        directory: "skills/codex-provider-image",
+        repoBranch: e.skill!.revision,
+      }),
+      "codex",
+    );
   });
   it("installs a skill with an immutable revision and keeps its directory", async () => {
     const e = entry("skill-anthropics-pptx");

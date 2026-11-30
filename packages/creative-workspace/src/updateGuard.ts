@@ -2,6 +2,7 @@ import { textChatRuntime } from "../upstream/packages/drawnix/src/services/text-
 import { hasActiveLLMTasks } from "../upstream/packages/drawnix/src/utils/active-tasks";
 import { workspaceService } from "../upstream/packages/drawnix/src/services/workspace-service";
 import { ecommerceJobs } from "./ecommerce-jobs";
+import { idPhotoJobs, flushPhotoDraft } from "./id-photo/store";
 let runtimeReady = false;
 export function setCreativeRuntimeReady(ready: boolean) {
   runtimeReady = ready;
@@ -14,6 +15,9 @@ export function registerEditorUpdateGuard(guard: () => Promise<void>) {
   };
 }
 export async function prepareCreativeUpdate() {
+  if (idPhotoJobs.getSnapshot().activeId)
+    throw Error("证件照正在生成或保存，请暂停或等待完成后再更新。");
+  await flushPhotoDraft();
   if (ecommerceJobs.getSnapshot().activeId)
     throw Error("电商图片正在生成或保存，请暂停或等待完成后再更新。");
   if (!runtimeReady) throw Error("创作任务仍在恢复，请稍后重试更新。");
@@ -22,6 +26,9 @@ export async function prepareCreativeUpdate() {
   for (const guard of [...editorGuards]) await guard();
   await textChatRuntime.flush();
   await workspaceService.flushForAppUpdate();
+  if (idPhotoJobs.getSnapshot().activeId)
+    throw Error("证件照正在生成，请稍后更新。");
+  await flushPhotoDraft();
   if (ecommerceJobs.getSnapshot().activeId)
     throw Error("电商图片正在生成，请稍后更新。");
   if (textChatRuntime.getSnapshot().running.size || (await hasActiveLLMTasks()))

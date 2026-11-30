@@ -9,13 +9,20 @@ import {
 import { afterEach, expect, it, vi } from "vitest";
 import { useEcommerceSidebar } from "../src/useEcommerceSidebar";
 
-function Sidebar() {
+function Sidebar({ reserved = 0 }: { reserved?: number }) {
   const sidebar = useEcommerceSidebar();
   return React.createElement(
     "section",
-    { ref: sidebar.rootRef, "data-resizing": sidebar.resizing },
+    {
+      ref: sidebar.rootRef,
+      "data-resizing": sidebar.resizing,
+      style: { "--ec-sidebar-reserved-width": reserved } as React.CSSProperties,
+    },
     React.createElement("div", sidebar.separatorProps),
-    React.createElement("input", { "aria-label": "草稿", defaultValue: "保留内容" }),
+    React.createElement("input", {
+      "aria-label": "草稿",
+      defaultValue: "保留内容",
+    }),
   );
 }
 afterEach(() => {
@@ -88,4 +95,19 @@ it("limits width to the container and supports keyboard resizing and reset", () 
   expect(handle.getAttribute("aria-valuenow")).toBe("416");
   fireEvent.keyDown(handle, { key: "Enter" });
   expect(handle.getAttribute("aria-valuenow")).toBe("352");
+});
+
+it("reserves export-panel space and remeasures when the photo layout changes", () => {
+  let available = 1200;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+    () => ({ width: available }) as DOMRect,
+  );
+  const { rerender } = render(React.createElement(Sidebar, { reserved: 620 }));
+  const handle = screen.getByRole("separator");
+  fireEvent.keyDown(handle, { key: "End" });
+  expect(handle.getAttribute("aria-valuenow")).toBe("580");
+  available = 900;
+  rerender(React.createElement(Sidebar, { reserved: 360 }));
+  act(() => window.dispatchEvent(new Event("resize")));
+  expect(handle.getAttribute("aria-valuenow")).toBe("540");
 });

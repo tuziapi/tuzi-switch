@@ -30,6 +30,48 @@ beforeEach(() => {
   } as DOMRect);
 });
 describe("embedded website lifecycle", () => {
+  it("keeps the active website visible when a navigation region reserves space", async () => {
+    const view = render(<EmbeddedSite site="direct" />);
+    await waitFor(() =>
+      expect(api.invoke.mock.calls.at(-1)?.[1].site).toBe("direct"),
+    );
+    api.invoke.mockClear();
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockReturnValue({
+      x: 260,
+      y: 88,
+      width: 740,
+      height: 600,
+    } as DOMRect);
+    view.rerender(
+      <EmbeddedSite site="direct" navigation={<aside>网站导航</aside>} />,
+    );
+    await waitFor(() =>
+      expect(api.invoke).toHaveBeenLastCalledWith("sync_embedded_site", {
+        site: "direct",
+        bounds: { x: 260, y: 88, width: 740, height: 600 },
+      }),
+    );
+    expect(
+      api.invoke.mock.calls.every((call) => call[1].site === "direct"),
+    ).toBe(true);
+    expect(
+      screen.queryByText("关闭菜单或弹窗后继续浏览"),
+    ).not.toBeInTheDocument();
+    // Narrow-window layout moves the website below navigation, still visible.
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockReturnValue({
+      x: 0,
+      y: 388,
+      width: 600,
+      height: 300,
+    } as DOMRect);
+    fireEvent(window, new Event("resize"));
+    await waitFor(() =>
+      expect(api.invoke).toHaveBeenLastCalledWith("sync_embedded_site", {
+        site: "direct",
+        bounds: { x: 0, y: 388, width: 600, height: 300 },
+      }),
+    );
+  });
   it("hides native content under assistant overlays and restores the same site", async () => {
     const view = render(<EmbeddedSite site="direct" />);
     await waitFor(() =>

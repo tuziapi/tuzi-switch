@@ -1,3 +1,4 @@
+import { Blob as NodeBlob } from "node:buffer";
 import { describe, expect, it, vi } from "vitest";
 import {
   EcommerceJobStore,
@@ -8,12 +9,18 @@ import {
 
 function memory() {
   const data = new Map<string, any>();
+  // Node's structuredClone cannot clone jsdom Blob objects. IndexedDB can;
+  // preserve immutable Blob values while cloning the surrounding records.
+  const clone = (value: any): any => value instanceof Blob ? value
+    : Array.isArray(value) ? value.map(clone)
+    : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, clone(item)]))
+    : value;
   return {
     data,
     keys: async () => [...data.keys()],
     getItem: async <T>(key: string) => data.get(key) as T,
     setItem: async <T>(key: string, value: T) => {
-      data.set(key, structuredClone(value));
+      data.set(key, clone(value));
       return value;
     },
   };
@@ -35,6 +42,41 @@ const waitIdle = async (store: EcommerceJobStore) =>
   vi.waitFor(() => expect(store.getSnapshot().activeId).toBe(""));
 
 describe("durable sequential ecommerce images", () => {
+  it("owns restored reference and result bytes before a resumed batch overwrites its backing files", async () => {
+    const storage = memory();
+    const backing = new Uint8Array([1, 2, 3]);
+    const reference = new File([backing], "synthetic.png", { type: "image/png" });
+    const result = new Blob([backing], { type: "image/png" });
+    Object.defineProperty(reference, "arrayBuffer", { value: async () => backing.buffer });
+    Object.defineProperty(result, "arrayBuffer", { value: async () => backing.buffer });
+    storage.data.set("batch:restored", {
+      ...input(), id: "restored", version: 1, createdAt: 1, references: [reference],
+      items: [
+        { id: "saved", label: "saved", prompt: "", status: "complete", attempts: [], image: result },
+        { id: "pending", label: "pending", prompt: "", status: "pending", attempts: [] },
+      ],
+    });
+    const store = new EcommerceJobStore(storage);
+    await store.load();
+    backing.fill(0);
+    const read = (blob: Blob) => new Promise<number[]>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve([...new Uint8Array(reader.result as ArrayBuffer)]);
+      reader.onerror = reject;
+      reader.readAsArrayBuffer(blob);
+    });
+    const batch = store.getSnapshot().batches[0];
+    expect(await read(batch.references[0])).toEqual([1, 2, 3]);
+    expect(await read(batch.items[0].image!)).toEqual([1, 2, 3]);
+    const generate = vi.fn(async (loaded: EcommerceBatch) => {
+      expect(await read(loaded.references[0])).toEqual([1, 2, 3]);
+      return "synthetic-result";
+    });
+    await store.resume("restored", { generate, download: async () => image() }, null);
+    await waitIdle(store);
+    expect(generate).toHaveBeenCalledOnce();
+    expect(store.getSnapshot().batches[0].items[1].status).toBe("complete");
+  });
   it("grounds commercial claims and avoids fabricated before/after degradation", () => {
     const plan = planEcommerceImages({
       tool: "detail-page",
@@ -283,4 +325,24 @@ describe("durable sequential ecommerce images", () => {
     expect(generate).toHaveBeenCalledTimes(1);
     expect(download).toHaveBeenCalledTimes(1);
   });
+});
+
+it("saves editable text without losing the original or rebilling and restores it on reload", async () => {
+  vi.stubGlobal("Blob", NodeBlob);
+  const storage = memory(); const store = new EcommerceJobStore(storage);
+  const generate = vi.fn(async () => "synthetic-result");
+  const id = await store.start(input() as any, { generate, download: async () => image() }); await waitIdle(store);
+  const original = store.getSnapshot().batches[0].items[0].image;
+  const itemId = store.getSnapshot().batches[0].items[0].id;
+  const layout = { title: "用户标题", subtitle: "", color: "#ffffff", background: "#123456", position: "top" as const, align: "left" as const, scale: 1 };
+  await expect(store.savePoster(id, itemId, layout, image(), "other-account")).rejects.toThrow();
+  await store.savePoster(id, itemId, layout, new Blob(["edited"]), null);
+  expect(store.getSnapshot().batches[0].items[0].originalImage).toBe(original);
+  await store.savePoster(id, itemId, { ...layout, title: "第二次" }, new Blob(["edited-again"]), null);
+  expect(store.getSnapshot().batches[0].items[0].originalImage).toBe(original);
+  const restored = new EcommerceJobStore(storage); await restored.load();
+  expect(restored.getSnapshot().batches[0].items[0].posterLayout?.title).toBe("第二次");
+  expect(restored.getSnapshot().batches[0].items[0].originalImage?.size).toBe(original?.size);
+  expect(generate).toHaveBeenCalledTimes(2);
+  vi.unstubAllGlobals();
 });

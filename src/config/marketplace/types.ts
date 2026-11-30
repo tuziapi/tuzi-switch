@@ -1,3 +1,5 @@
+import type { WorkspaceTool } from "@/config/workspace";
+
 export type MarketplaceKind = "mcp" | "skill" | "prompt";
 export type Category =
   | "ecommerce"
@@ -50,6 +52,7 @@ export interface CatalogEntry {
   requirements: string[];
   example: string;
   featured?: boolean;
+  supportedTools?: WorkspaceTool[];
   video?: {
     useCases: (keyof typeof videoUseCases)[];
     execution: keyof typeof videoExecutionLabels;

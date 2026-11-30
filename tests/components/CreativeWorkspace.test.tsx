@@ -8,6 +8,20 @@ vi.mock("@tuzi/creative-workspace", () => ({
 vi.mock("@tuzi/creative-workspace/style.css", () => ({}));
 
 describe("creative host navigation", () => {
+  it("opens the ID photo tab after ecommerce and restores it", async () => {
+    sessionStorage.setItem("tuzi-creative-page", "id-photo");
+    render(<CreativeWorkspace />);
+    expect(await screen.findByText("Editor: id-photo")).toBeInTheDocument();
+    const tabs = screen.getByRole("navigation", { name: "创作导航" });
+    expect(
+      Array.from(tabs.querySelectorAll("button")).map((button) =>
+        button.getAttribute("aria-label"),
+      ),
+    ).toEqual(["我的项目", "自由画布", "电商生图", "证件照"]);
+    fireEvent.click(screen.getByRole("button", { name: "自由画布" }));
+    fireEvent.click(screen.getByRole("button", { name: "证件照" }));
+    expect(sessionStorage.getItem("tuzi-creative-page")).toBe("id-photo");
+  });
   it("mounts the update notice only on the visible canvas", async () => {
     sessionStorage.setItem("tuzi-creative-page", "canvas");
     const notice = <span>更新入口测试</span>;

@@ -31,6 +31,8 @@ import {
   type CatalogEntry,
   type MarketplaceKind,
 } from "@/config/marketplace";
+import { SkillEnvironmentPanel } from "./SkillEnvironmentPanel";
+import { RuntimeInstaller } from "./RuntimeInstaller";
 import { PersonalizationEditor } from "./PersonalizationEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -154,7 +156,9 @@ export function Marketplace({
   const [personalizedContent, setPersonalizedContent] = useState("");
   const [simpleOnly, setSimpleOnly] = useState(false);
   const [selected, setSelected] = useState<CatalogEntry | null>(null);
-  const targets = marketplaceTargets(kind);
+  const targets = marketplaceTargets(kind).filter(
+    (app) => !selected?.supportedTools || selected.supportedTools.includes(app),
+  );
   const [target, setTarget] = useState<WorkspaceTool>(
     targets.includes(currentApp) ? currentApp : targets[0],
   );
@@ -179,7 +183,9 @@ export function Marketplace({
     enabled: kind === "prompt",
   });
   const status = kind === "mcp" ? mcp : kind === "skill" ? skills : prompts;
-  const entries = marketplaceCatalog.filter((e) => e.kind === kind);
+  const entries = marketplaceCatalog
+    .filter((e) => e.kind === kind)
+    .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
   const query = search.trim().toLowerCase();
   const filtered = entries.filter(
     (e) =>
@@ -224,6 +230,8 @@ export function Marketplace({
   }
   function open(entry: CatalogEntry) {
     setSelected(entry);
+    if (entry.supportedTools && !entry.supportedTools.includes(target))
+      setTarget(entry.supportedTools[0]);
     setPersonalizedContent(
       prompts.data?.[TEMPLATE_PREFIX + entry.id]?.content ??
         entry.prompt?.content ??
@@ -476,7 +484,17 @@ export function Marketplace({
                     {verificationLabels[entry.verification]}
                   </span>
                 </div>
-                <h3 className="font-semibold leading-6">{entry.name}</h3>
+                <h3
+                  aria-label={entry.name}
+                  className="flex items-center gap-2 font-semibold leading-6"
+                >
+                  {entry.name}
+                  {entry.featured && (
+                    <span className="shrink-0 rounded bg-orange-500/10 px-2 py-0.5 text-xs font-medium text-orange-700 dark:text-orange-300">
+                      推荐
+                    </span>
+                  )}
+                </h3>
                 <p
                   className="mt-1 truncate text-xs text-muted-foreground"
                   title={entry.originalName}
@@ -593,7 +611,7 @@ export function Marketplace({
                   ? "个性化指令 · 跨助手复制使用"
                   : kind === "prompt"
                     ? "任务模板 · 跨助手复制使用"
-                    : `${titles[kind]} · 多 Agent 配置`}
+                    : `${titles[kind]} · ${selected.supportedTools?.length === 1 ? "Codex 专用" : "多 Agent 配置"}`}
               </p>
               <DialogDescription className="pr-8 text-sm leading-6">
                 {selected.description}
@@ -636,6 +654,28 @@ export function Marketplace({
                             <li key={r}>{r}</li>
                           ))}
                         </ul>
+                        {selected.skill && (
+                          <SkillEnvironmentPanel
+                            key={selected.id}
+                            entry={selected}
+                            installed={configured}
+                            disabled={pending}
+                            onBusyChange={setPending}
+                          />
+                        )}
+                        {selected.mcp && (
+                          <RuntimeInstaller
+                            key={selected.id}
+                            disabled={pending}
+                            onBusyChange={setPending}
+                            onReady={() => {
+                              setError("");
+                              setMessage(
+                                "运行环境已就绪，请点击确认安装以配置 MCP。",
+                              );
+                            }}
+                          />
+                        )}
                       </div>
                     </>
                   )}
@@ -890,7 +930,9 @@ export function Marketplace({
                   <p className="text-xs leading-5 text-muted-foreground">
                     {kind === "prompt"
                       ? "切换 Agent 只改变保存位置，保留当前编辑内容。规则草稿默认不启用。"
-                      : "可分别配置给多个 Agent；每次操作仅针对当前选择。具体执行仍需满足条目的环境要求。"}
+                      : selected.supportedTools?.length === 1
+                        ? "此技能为 Codex 设计，安装后请刷新 Codex 并检查运行环境。"
+                        : "可分别配置给多个 Agent；每次操作仅针对当前选择。具体执行仍需满足条目的环境要求。"}
                   </p>
                 </aside>
               </div>
