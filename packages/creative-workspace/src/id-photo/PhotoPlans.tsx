@@ -1,4 +1,5 @@
 import { Plus, Pencil, Trash2 } from "lucide-react";
+import { OutputCounter } from "../EcommerceCreationControls";
 import type { PhotoRecipe } from "./catalog";
 import {
   MAX_PHOTO_PLANS,
@@ -61,46 +62,53 @@ export function PhotoPlans({
           多方案分别出图
         </button>
       </div>
-      <label>
-        候选张数
-        <select value={count} onChange={(e) => onCount(Number(e.target.value))}>
-          {[1, 2, 3, 4].map((n) => (
-            <option key={n} value={n}>
-              {n} 张{mode === "separate" ? " / 新增方案" : ""}
-            </option>
-          ))}
-        </select>
-      </label>
+      {mode === "single" && (
+        <label>
+          候选张数
+          <select
+            value={count}
+            onChange={(e) => onCount(Number(e.target.value))}
+          >
+            {[1, 2, 3, 4].map((n) => (
+              <option key={n} value={n}>
+                {n} 张
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {mode === "separate" && (
         <>
-          <p className="idp-hint">
-            将上方尺寸、底色、服装等设置加入方案。勾选的方案分别生成，不会拼成一张图。
-          </p>
-          <div className="idp-plan-actions">
+          <div className="idp-plan-toolbar">
             <button
               type="button"
               className="idp-secondary"
+              aria-label="添加当前设置"
+              title="将当前尺寸、背景和服装添加为独立方案"
               disabled={plans.length >= MAX_PHOTO_PLANS}
               onClick={() => onAdd()}
             >
               <Plus size={14} />
-              添加当前设置
+              添加方案
             </button>
-            {!!editingId && (
-              <button
-                type="button"
-                className="idp-secondary"
-                onClick={onUpdate}
-              >
-                保存到正在编辑的方案
-              </button>
-            )}
+            <OutputCounter
+              label="新增方案张数"
+              value={count}
+              onChange={onCount}
+            />
           </div>
+          {!!editingId && (
+            <button
+              type="button"
+              className="idp-secondary"
+              onClick={onUpdate}
+              aria-label="保存到正在编辑的方案"
+            >
+              保存方案修改
+            </button>
+          )}
           <details className="idp-plan-presets">
-            <summary>快捷添加常用组合</summary>
-            <p className="idp-hint">
-              沿用当前尺寸和人像设置，仅更换以下底色及服装。
-            </p>
+            <summary title="沿用当前尺寸和人像要求">常用组合</summary>
             <div className="idp-plan-actions">
               <button
                 type="button"
@@ -140,53 +148,49 @@ export function PhotoPlans({
                 key={plan.id}
                 className="idp-plan-card"
                 data-editing={editingId === plan.id || undefined}
+                data-selected={plan.enabled || undefined}
               >
                 <label className="idp-plan-select">
                   <input
                     type="checkbox"
+                    aria-label={plan.name}
                     checked={plan.enabled}
                     onChange={(e) =>
                       patch(plan.id, { enabled: e.target.checked })
                     }
                   />
-                  {plan.name}
+                  <span className="idp-plan-copy">
+                    <strong>{plan.name}</strong>
+                    <small>{photoPlanSummary(plan.recipe)}</small>
+                  </span>
                 </label>
-                <p>{photoPlanSummary(plan.recipe)}</p>
-                <div className="idp-plan-row">
-                  <label>
-                    张数
-                    <select
-                      aria-label={`${plan.name}张数`}
-                      value={plan.count}
-                      onChange={(e) =>
-                        patch(plan.id, { count: Number(e.target.value) })
-                      }
-                    >
-                      {[1, 2, 3, 4].map((n) => (
-                        <option key={n} value={n}>
-                          {n} 张
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                {plan.enabled && (
+                  <OutputCounter
+                    label={`${plan.name}张数`}
+                    value={plan.count}
+                    onChange={(count) => patch(plan.id, { count })}
+                  />
+                )}
+                <div className="idp-plan-row" aria-label={`${plan.name}操作`}>
                   <button
                     type="button"
                     className="idp-text-button"
                     aria-label={`编辑${plan.name}`}
+                    title={`编辑${plan.name}`}
                     onClick={() => onEdit(plan)}
                   >
-                    <Pencil size={14} />
-                    编辑
+                    <Pencil size={13} />
                   </button>
                   <button
                     type="button"
                     className="idp-text-button"
                     aria-label={`移除${plan.name}`}
+                    title={`移除${plan.name}`}
                     onClick={() =>
                       onChange(plans.filter((p) => p.id !== plan.id))
                     }
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={13} />
                   </button>
                 </div>
               </div>
@@ -198,8 +202,7 @@ export function PhotoPlans({
             )}
           </div>
           <p className="idp-hint">
-            最多 {MAX_PHOTO_PLANS} 个方案，每个 1–4
-            张；修改上方设置后，需要重新添加或保存到方案。
+            最多 {MAX_PHOTO_PLANS} 个方案 · 每方案 1–4 张
           </p>
         </>
       )}

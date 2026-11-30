@@ -648,7 +648,7 @@ export function IdPhotoWorkbench({
                       <img src={sourceUrl} alt="当前人物原图" />
                       <div>
                         <strong>人物原图</strong>
-                        <p>单张参考 · 已移除位置元数据</p>
+                        <p>已导入</p>
                         <button
                           disabled={working || !loaded}
                           onClick={() => uploadRef.current?.click()}
@@ -691,9 +691,7 @@ export function IdPhotoWorkbench({
                     }}
                   />
                 </div>
-                <p className="idp-hint">
-                  建议正面、平视、光线均匀，头发与双肩完整。请自行确认照片中只有一人。
-                </p>
+                <p className="idp-hint">请使用清晰、完整的单人正面照。</p>
               </section>
               <section className="idp-section">
                 <h2>
@@ -753,74 +751,82 @@ export function IdPhotoWorkbench({
                     </button>
                   ))}
                 </div>
-                <div className="idp-three">
+                <details
+                  className="idp-size-details"
+                  open={recipe.sizeId === "custom" || undefined}
+                >
+                  <summary>
+                    自定义尺寸与分辨率 <small>{recipe.dpi} DPI</small>
+                  </summary>
+                  <div className="idp-three">
+                    <label>
+                      宽
+                      <input
+                        aria-label="照片宽度"
+                        type="number"
+                        min="1"
+                        value={recipe.width}
+                        onChange={(e) =>
+                          patch({
+                            width: Number(e.target.value),
+                            sizeId: "custom",
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      高
+                      <input
+                        aria-label="照片高度"
+                        type="number"
+                        min="1"
+                        value={recipe.height}
+                        onChange={(e) =>
+                          patch({
+                            height: Number(e.target.value),
+                            sizeId: "custom",
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      单位
+                      <select
+                        aria-label="尺寸单位"
+                        value={recipe.unit}
+                        onChange={(e) => {
+                          const v = e.target.value as "mm" | "px";
+                          const d =
+                            v === "px"
+                              ? photoDimensions(recipe)
+                              : photoMillimeters(recipe);
+                          patch({
+                            unit: v,
+                            width: Math.round(d.width * 100) / 100,
+                            height: Math.round(d.height * 100) / 100,
+                            sizeId: "custom",
+                          });
+                        }}
+                      >
+                        <option value="mm">毫米</option>
+                        <option value="px">像素</option>
+                      </select>
+                    </label>
+                  </div>
                   <label>
-                    宽
-                    <input
-                      aria-label="照片宽度"
-                      type="number"
-                      min="1"
-                      value={recipe.width}
-                      onChange={(e) =>
-                        patch({
-                          width: Number(e.target.value),
-                          sizeId: "custom",
-                        })
-                      }
-                    />
-                  </label>
-                  <label>
-                    高
-                    <input
-                      aria-label="照片高度"
-                      type="number"
-                      min="1"
-                      value={recipe.height}
-                      onChange={(e) =>
-                        patch({
-                          height: Number(e.target.value),
-                          sizeId: "custom",
-                        })
-                      }
-                    />
-                  </label>
-                  <label>
-                    单位
+                    分辨率 DPI
                     <select
-                      aria-label="尺寸单位"
-                      value={recipe.unit}
-                      onChange={(e) => {
-                        const v = e.target.value as "mm" | "px";
-                        const d =
-                          v === "px"
-                            ? photoDimensions(recipe)
-                            : photoMillimeters(recipe);
-                        patch({
-                          unit: v,
-                          width: Math.round(d.width * 100) / 100,
-                          height: Math.round(d.height * 100) / 100,
-                          sizeId: "custom",
-                        });
-                      }}
+                      value={recipe.dpi}
+                      onChange={(e) => patch({ dpi: Number(e.target.value) })}
                     >
-                      <option value="mm">毫米</option>
-                      <option value="px">像素</option>
+                      {[72, 150, 300, 600].map((v) => (
+                        <option key={v} value={v}>
+                          {v} DPI
+                        </option>
+                      ))}
                     </select>
                   </label>
-                </div>
-                <label>
-                  分辨率 DPI
-                  <select
-                    value={recipe.dpi}
-                    onChange={(e) => patch({ dpi: Number(e.target.value) })}
-                  >
-                    {[72, 150, 300, 600].map((v) => (
-                      <option key={v} value={v}>
-                        {v} DPI
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                </details>
                 <p className="idp-hint">
                   {photoDimensions(recipe).width} ×{" "}
                   {photoDimensions(recipe).height} px ·
@@ -831,9 +837,7 @@ export function IdPhotoWorkbench({
                 <h2>
                   <span>03</span> 背景与服装
                 </h2>
-                <p className="idp-hint">
-                  用于下一次 AI 生成；选择颜色或服装不会直接修改原图及已有结果。
-                </p>
+                <p className="idp-hint">应用于下次生成，原图及已有结果不变。</p>
                 <div
                   className="idp-swatches"
                   role="group"
@@ -1036,10 +1040,7 @@ export function IdPhotoWorkbench({
                     ))}
                   </select>
                 </label>
-                <p className="idp-hint">
-                  使用创作配置中的图片模型与
-                  Key。请选择支持参考人物图编辑的模型。
-                </p>
+                <p className="idp-hint">请选择支持参考图编辑的图片模型。</p>
                 <button className="idp-text-button" onClick={onOpenSettings}>
                   <Settings2 size={13} />
                   打开创作配置

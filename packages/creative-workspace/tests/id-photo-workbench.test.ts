@@ -213,9 +213,7 @@ it("selects multiple plans with individual counts and only updates an edited pla
   });
   fireEvent.click(screen.getByRole("button", { name: "蓝色背景" }));
   fireEvent.click(screen.getByRole("button", { name: "二寸 35 × 49 mm" }));
-  fireEvent.change(screen.getByLabelText("候选张数"), {
-    target: { value: "3" },
-  });
+  fireEvent.click(screen.getByRole("button", { name: "新增方案张数增加" }));
   fireEvent.click(screen.getByRole("button", { name: "添加当前设置" }));
   fireEvent.click(screen.getByRole("button", { name: "生成 5 张证件照" }));
   await waitFor(() => expect(m.start).toHaveBeenCalledTimes(1));
@@ -334,4 +332,65 @@ it("switches compact history groups without losing access to older results", asy
       .getByRole("button", { name: /recent photo/ })
       .getAttribute("aria-pressed"),
   ).toBe("true");
+});
+
+it("uses bounded per-plan counters and preserves counts when toggling selection", async () => {
+  m.draft = {
+    version: 1,
+    recipe: DEFAULT_RECIPE,
+    model: "",
+    count: 1,
+    outputMode: "separate",
+    plans: [
+      {
+        id: "one",
+        name: "方案 1",
+        enabled: true,
+        count: 1,
+        recipe: DEFAULT_RECIPE,
+      },
+      {
+        id: "two",
+        name: "方案 2",
+        enabled: true,
+        count: 2,
+        recipe: DEFAULT_RECIPE,
+      },
+    ],
+  };
+  render(React.createElement(IdPhotoWorkbench));
+  await waitFor(() => expect(m.save).toHaveBeenCalled());
+  const minus = screen.getByRole("button", {
+    name: "方案 1张数减少",
+  }) as HTMLButtonElement;
+  const plus = screen.getByRole("button", {
+    name: "方案 1张数增加",
+  }) as HTMLButtonElement;
+  expect(minus.disabled).toBe(true);
+  for (let i = 0; i < 3; i++) fireEvent.click(plus);
+  expect(plus.disabled).toBe(true);
+  expect(screen.getByRole("status", { name: "方案 1张数" }).textContent).toBe(
+    "4",
+  );
+  expect(screen.getByRole("status", { name: "方案 2张数" }).textContent).toBe(
+    "2",
+  );
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: "方案 1", exact: true }),
+  );
+  expect(screen.queryByRole("button", { name: "方案 1张数增加" })).toBeNull();
+  expect(screen.getByText("合计 2 张 · 逐张生成并分别计费")).toBeTruthy();
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: "方案 1", exact: true }),
+  );
+  expect(screen.getByRole("status", { name: "方案 1张数" }).textContent).toBe(
+    "4",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "方案 1张数减少" }));
+  expect(screen.getByText("合计 5 张 · 逐张生成并分别计费")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "移除方案 1" }));
+  expect(
+    screen.queryByRole("checkbox", { name: "方案 1", exact: true }),
+  ).toBeNull();
+  expect(screen.getByText("合计 2 张 · 逐张生成并分别计费")).toBeTruthy();
 });
