@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   isPreviewRelease,
   previewDownloadRelease,
@@ -8,6 +9,10 @@ import {
   previewVersion,
   previewTag,
 } from "../src/previewRelease.js";
+test("checked-in download metadata matches the page's pinned preview", () => {
+  const metadata = JSON.parse(readFileSync(new URL("../public/preview-release.json", import.meta.url), "utf8"));
+  assert.equal(isPreviewRelease(metadata), true);
+});
 function fixture() {
   const commit = "a".repeat(40);
   const base = `https://github.com/${previewRepository}/releases/download/${previewTag}/`;
