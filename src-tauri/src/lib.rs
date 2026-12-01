@@ -1347,6 +1347,7 @@ pub fn run() {
             commands::restart_app,
             commands::check_for_updates,
             commands::get_update_build_info,
+            commands::fetch_official_update_manifest,
             capabilities::get_capability_manifest,
             capabilities::invoke_capability,
             web_hot_update::get_web_hot_update_status,

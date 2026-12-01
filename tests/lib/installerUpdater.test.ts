@@ -1,10 +1,10 @@
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
 import {
-  checkInstallerUpdate,
   validateInstallerRelease,
   isNewerInstallerVersion,
   installerUpdateFromRelease,
 } from "@/lib/installerUpdater";
+let checkInstallerUpdate: typeof import("@/lib/installerUpdater").checkInstallerUpdate;
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 function fixture(repo: string) {
@@ -31,7 +31,9 @@ function fixture(repo: string) {
 describe.each(["tuziapi/tuzi-switch", "AiW520/tuzi-switch"])(
   "installer updates: %s",
   (repo) => {
-    beforeEach(() => {
+    beforeEach(async () => {
+      vi.resetModules();
+      ({ checkInstallerUpdate } = await import("@/lib/installerUpdater"));
       invoke.mockReset();
     });
     afterEach(() => vi.unstubAllGlobals());

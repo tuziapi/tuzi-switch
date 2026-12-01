@@ -75,3 +75,6 @@ pub use workbuddy_account::*;
 
 mod embedded_sites;
 pub use embedded_sites::*;
+
+mod update_manifest;
+pub use update_manifest::*;

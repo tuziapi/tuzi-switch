@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { checkForUpdate } from "@/lib/updater";
+let checkForUpdate: typeof import("@/lib/updater").checkForUpdate;
 
 const { check, invoke, getVersion } = vi.hoisted(() => ({
   check: vi.fn(),
@@ -72,7 +72,9 @@ function fixture() {
   return { release, native };
 }
 let data: ReturnType<typeof fixture>;
-beforeEach(() => {
+beforeEach(async () => {
+  vi.resetModules();
+  ({ checkForUpdate } = await import("@/lib/updater"));
   vi.clearAllMocks();
   data = fixture();
   invoke.mockResolvedValue({
@@ -84,12 +86,10 @@ beforeEach(() => {
   check.mockResolvedValue(data.native);
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockImplementation(async () => ({
-        ok: true,
-        json: async () => data.release,
-      })),
+    vi.fn().mockImplementation(async () => ({
+      ok: true,
+      json: async () => data.release,
+    })),
   );
 });
 afterEach(() => {
