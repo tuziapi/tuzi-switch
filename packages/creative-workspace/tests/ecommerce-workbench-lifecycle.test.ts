@@ -1,3 +1,4 @@
+import { ecommercePlannerSessions } from "../src/ecommerce-planner-session";
 import { ecommerceInputSession } from "../src/ecommerce-input-session";
 import React from "react";
 import { Blob as NodeBlob } from "node:buffer";
@@ -102,6 +103,7 @@ it("restores platform, market and language after leaving the workbench without s
 });
 
 beforeEach(() => {
+  ecommercePlannerSessions.reset();
   ecommerceInputSession.current = undefined;
   localStorage.clear();
   let objectUrlId = 0;
@@ -1025,6 +1027,66 @@ function reviewPlan() {
     { name: "生活场景", description: "自然窗光", palette: "#654321", modules: [{ label: "场景图", prompt: "蓝色包装置于窗边", title: "场景展示", subtitle: "" }] },
   ] }) };
 }
+it("continues planning across page unmount and restores all directions, settings and edits", async () => {
+  let complete!: (value: any) => void;
+  mocks.plan.mockImplementation(() => new Promise(resolve => { complete = resolve; }));
+  let ui = renderExpandedWorkbench();
+  fireEvent.change(screen.getByLabelText("每套模块数"), { target: { value: "4" } });
+  fireEvent.click(screen.getByLabelText("允许食品食用场景示意（不改变实际售卖状态）"));
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["p"], "p.png", { type: "image/png" })] } });
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  await waitFor(() => expect(mocks.plan).toHaveBeenCalledOnce());
+  const signal = mocks.plan.mock.calls[0][1].signal;
+  ui.unmount();
+  expect(signal.aborted).toBe(false);
+  ui = renderExpandedWorkbench();
+  expect((screen.getByRole("button", { name: "正在策划设计方向…" }) as HTMLButtonElement).disabled).toBe(true);
+  expect(mocks.plan).toHaveBeenCalledOnce();
+  ui.unmount();
+  await act(async () => complete(reviewPlan()));
+  expect(mocks.generate).not.toHaveBeenCalled();
+  ui = renderExpandedWorkbench();
+  expect(await screen.findByRole("dialog", { name: "确认你的图片方案" })).toBeTruthy();
+  expect(screen.getByText("原图理解 · 请先核对")).toBeTruthy();
+  expect(screen.getByRole("button", { name: /生活场景 自然窗光/ })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("首图 · 提示词"), { target: { value: "离开页面也保留这条编辑" } });
+  fireEvent.click(screen.getByRole("button", { name: "关闭提示词编辑" }));
+  ui.unmount();
+  ui = renderExpandedWorkbench();
+  expect((screen.getByLabelText("每套模块数") as HTMLSelectElement).value).toBe("4");
+  expect((screen.getByLabelText("允许食品食用场景示意（不改变实际售卖状态）") as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "查看并编辑提示词" }));
+  fireEvent.click(screen.getByRole("button", { name: /生活场景 自然窗光/ }));
+  fireEvent.click(screen.getByRole("button", { name: /自然摄影 柔光白底/ }));
+  expect((screen.getByLabelText("首图 · 提示词") as HTMLTextAreaElement).value).toBe("离开页面也保留这条编辑");
+});
+
+it("isolates background plans by tool and lets the returned page stop without accepting late responses", async () => {
+  let complete!: (value: any) => void;
+  mocks.plan.mockImplementation(() => new Promise(resolve => { complete = resolve; }));
+  renderExpandedWorkbench();
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["p"], "p.png", { type: "image/png" })] } });
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  await waitFor(() => expect(mocks.plan).toHaveBeenCalledOnce());
+  const signal = mocks.plan.mock.calls[0][1].signal;
+  fireEvent.click(screen.getByRole("button", { name: "A+/详情页", exact: true }));
+  expect(signal.aborted).toBe(false);
+  expect((screen.getByRole("button", { name: "AI 帮我设计" }) as HTMLButtonElement).disabled).toBe(false);
+  expect(screen.queryByRole("button", { name: "停止策划" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "商品套图", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "停止策划" }));
+  await screen.findByText(/策划已停止或超时/);
+  expect(signal.aborted).toBe(true);
+  await act(async () => complete(reviewPlan()));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(ecommercePlannerSessions.getDrafts()["product-set"]).toBeUndefined();
+  expect(mocks.generate).not.toHaveBeenCalled();
+  mocks.plan.mockResolvedValue(reviewPlan());
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  expect(await screen.findByRole("dialog")).toBeTruthy();
+  expect(mocks.plan).toHaveBeenCalledTimes(2);
+});
+
 it("opens an editable review automatically, retains edits across directions and closing, and submits only on confirmation", async () => {
   mocks.plan.mockResolvedValue(reviewPlan());
   mocks.generate.mockImplementation(() => new Promise(() => {}));

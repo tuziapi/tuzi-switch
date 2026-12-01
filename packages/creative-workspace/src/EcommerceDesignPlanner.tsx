@@ -1,7 +1,8 @@
 import { commercialDesignBrief } from "./ecommerce-commercial-design";
 import type { ArtDirection } from "./ecommerce-art-direction";
 import { EcommerceDesignReview } from "./EcommerceDesignReview";
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
+import { ecommercePlannerSessions, usePlannerSession, plannerField } from "./ecommerce-planner-session";
 import { useConfiguredSelectableModels } from "../upstream/packages/drawnix/src/hooks/use-runtime-models";
 import { ecommerceModelSelectionKey } from "./ecommerce-model-capabilities";
 import { imagePayloadError } from "./ecommerce-image-input";
@@ -10,7 +11,6 @@ import {
   expandDesignDirection,
   parseDesignPlan,
   type DesignDirection,
-  type DesignPlan,
 } from "./ecommerce-ai-plan";
 import { getActiveInvocationPreset } from "../upstream/packages/drawnix/src/utils/settings-manager";
 import { resolveInvocationPlanFromRoute } from "../upstream/packages/drawnix/src/services/provider-routing";
@@ -20,6 +20,7 @@ import {
   waitForEcommerceRequest,
 } from "./ecommerce-request";
 export function EcommerceDesignPlanner({
+  sessionKey,
   active = true,
   onManual,
   facts,
@@ -34,6 +35,7 @@ export function EcommerceDesignPlanner({
   generationError,
   imageModel,
 }: {
+  sessionKey: string;
   active?: boolean;
   onManual?: () => void;
   onGenerate: () => Promise<boolean | void>;
@@ -64,7 +66,8 @@ export function EcommerceDesignPlanner({
       modelId: m.id,
     }),
   );
-  const [selected, setSelected] = useState("");
+  const session = usePlannerSession(sessionKey);
+  const [selected, setSelected] = plannerField(sessionKey, session, "selected");
   const preset = getActiveInvocationPreset()?.text.defaultModelRef;
   const preferred = models.find(
     (m) =>
@@ -74,25 +77,24 @@ export function EcommerceDesignPlanner({
   const model = selected
     ? models.find((m) => ecommerceModelSelectionKey(m) === selected)
     : preferred || models[0];
-  const [count, setCount] = useState(8);
-  const [editable, setEditable] = useState(value?.editable ?? false);
-  const [planEditable, setPlanEditable] = useState(true);
+  const [count, setCount] = plannerField(sessionKey, session, "count");
+  const [editable, setEditable] = plannerField(sessionKey, session, "editable");
+  const [planEditable, setPlanEditable] = plannerField(sessionKey, session, "planEditable");
+  const [plan, setPlan] = plannerField(sessionKey, session, "plan");
+  const [planContext, setPlanContext] = plannerField(sessionKey, session, "planContext");
+  const [progress, setProgress] = plannerField(sessionKey, session, "progress");
+  const [error, setError] = plannerField(sessionKey, session, "error");
+  const [includeImages, setIncludeImages] = plannerField(sessionKey, session, "includeImages");
+  const [allowServingSuggestion, setAllowServingSuggestion] = plannerField(sessionKey, session, "allowServingSuggestion");
+  const [reviewOpen, setReviewOpen] = plannerField(sessionKey, session, "reviewOpen");
+  const [openModules, setOpenModules] = plannerField(sessionKey, session, "openModules");
+  const [settingsOpen, setSettingsOpen] = plannerField(sessionKey, session, "settingsOpen");
+  const busy = session.busy;
   useEffect(() => {
-    if (value) setEditable(value.editable);
+    if (value && value.editable !== editable) setEditable(value.editable);
   }, [value?.editable]);
-  const [plan, setPlan] = useState<DesignPlan | null>(null);
-  const [planContext, setPlanContext] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState("");
-  const [error, setError] = useState("");
-  const [includeImages, setIncludeImages] = useState(true);
-  const [allowServingSuggestion, setAllowServingSuggestion] = useState(false);
-  const [reviewOpen, setReviewOpen] = useState(false);
-  const [openModules, setOpenModules] = useState<Record<string, boolean>>({});
-  const controller = useRef<AbortController>();
-  useEffect(() => () => controller.current?.abort(), []);
   const generate = async () => {
-    if (controller.current || !model) return;
+    if (ecommercePlannerSessions.get(sessionKey).busy || !model) return;
     const productFiles = includeImages ? files : [];
     const planningFiles = [...productFiles, ...styleFiles];
     if (imagePayloadError(planningFiles)) {
@@ -107,9 +109,8 @@ export function EcommerceDesignPlanner({
       setError("请先填写商品介绍和已知卖点，避免策划凭空补充商品信息。");
       return;
     }
-    const abort = new AbortController();
-    controller.current = abort;
-    setBusy(true);
+    const abort = ecommercePlannerSessions.begin(sessionKey);
+    if (!abort) return;
     setProgress(
       includeImages
         ? `正在读取 ${files.length} 张商品原图…`
@@ -171,7 +172,7 @@ export function EcommerceDesignPlanner({
       setPlanEditable(editable);
       const nextContext = `${commercialDesignBrief({ category: artDirection?.category, style: artDirection?.style, allowServingSuggestion })}\n${context}\n风格参考分析（仅视觉方法）：${parsed.styleObservations.join("；")}\n用户商品资料：${facts || "未提供，不得补造"}\n原图观察（仅外观参考，未经用户核实的参数不得用于宣传）：${parsed.imageObservations.join("；")}\n待核对、不得视为已知事实：${parsed.missingFacts.join("；")}`;
       setPlanContext(nextContext);
-      onChange({
+      ecommercePlannerSessions.setDraft(sessionKey, {
         direction: parsed.directions[0],
         editable,
         context: nextContext,
@@ -179,6 +180,7 @@ export function EcommerceDesignPlanner({
       setOpenModules({});
       setReviewOpen(true);
     } catch (cause) {
+      if (!ecommercePlannerSessions.owns(sessionKey, abort)) return;
       if (abort.signal.aborted)
         setError("策划已停止或超时；现有方案保留，可重新发起。");
       else
@@ -189,8 +191,7 @@ export function EcommerceDesignPlanner({
         );
     } finally {
       window.clearTimeout(timer);
-      controller.current = undefined;
-      setBusy(false);
+      ecommercePlannerSessions.finish(sessionKey, abort);
     }
   };
   const update = (patch: Partial<DesignDirection>) =>
@@ -202,7 +203,10 @@ export function EcommerceDesignPlanner({
       .reduce((n, m) => n + m.count, 0) || 0;
   return (
     <section className="ec-ai-planner" aria-label="AI整套策划">
-      <details className="ecommerce-advanced ec-planner-settings">
+      <details className="ecommerce-advanced ec-planner-settings" open={settingsOpen} onToggle={event => {
+        const next = event.currentTarget.open;
+        if (ecommercePlannerSessions.get(sessionKey).settingsOpen !== next) setSettingsOpen(next);
+      }}>
         <summary>策划设置 <span>{count} 张 · {editable ? "可编辑文字" : "商业整图"}</span></summary>
       <div className="ecommerce-fields">
         <label>
@@ -233,6 +237,7 @@ export function EcommerceDesignPlanner({
           每套模块数
           <select
             value={count}
+            disabled={busy}
             onChange={(e) => setCount(Number(e.target.value))}
           >
             {[4, 6, 8, 10, 12].map((n) => (
@@ -268,6 +273,7 @@ export function EcommerceDesignPlanner({
         <input
           type="checkbox"
           checked={includeImages}
+          disabled={busy}
           onChange={(e) => setIncludeImages(e.target.checked)}
         />
         基于商品原图理解与资料策划（需模型支持识图）
@@ -289,6 +295,7 @@ export function EcommerceDesignPlanner({
           <input
             type="checkbox"
             checked={allowServingSuggestion}
+            disabled={busy}
             onChange={(e) => setAllowServingSuggestion(e.target.checked)}
           />
           允许食品食用场景示意（不改变实际售卖状态）
@@ -306,6 +313,7 @@ export function EcommerceDesignPlanner({
       {busy && (
         <p role="status" className="ec-ai-progress">
           {progress}
+          <small>切换页面会继续策划，返回后可查看方案。可主动停止，超过两分钟会提示超时。</small>
         </p>
       )}
       {error && (
@@ -323,7 +331,7 @@ export function EcommerceDesignPlanner({
         </div>
       )}
       {busy && (
-        <button type="button" onClick={() => controller.current?.abort()}>
+        <button type="button" onClick={() => ecommercePlannerSessions.stop(sessionKey)}>
           停止策划
         </button>
       )}

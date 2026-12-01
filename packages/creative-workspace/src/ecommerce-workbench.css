@@ -828,7 +828,18 @@
   border-right: 1px solid var(--ec-border);
   background: var(--ec-surface);
   overflow: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #a7aaa2 transparent;
+  padding-bottom: 28px;
 }
+.ecommerce-workbench__panel::-webkit-scrollbar { width: 8px; }
+.ecommerce-workbench__panel::-webkit-scrollbar-thumb {
+  background: #a7aaa2;
+  border: 2px solid var(--ec-surface);
+  border-radius: 8px;
+}
+.ecommerce-workbench__panel:focus-visible { outline: 2px solid var(--ec-accent); outline-offset: -2px; }
 .ecommerce-panel-title {
   display: flex;
   align-items: baseline;

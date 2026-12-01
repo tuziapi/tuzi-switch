@@ -1,13 +1,11 @@
+import { ecommercePlannerSessions } from "./ecommerce-planner-session";
 import { ecommerceInputSession } from "./ecommerce-input-session";
 import { EcommerceModelCard } from "./EcommerceModelCard";
 import { dismissedInputs, dismissInput } from "./ecommerce-dismissed-inputs";
 import { EcommerceDesignPlanner } from "./EcommerceDesignPlanner";
 import { EcommercePosterEditor } from "./EcommercePosterEditor";
 import {
-  readDesignDrafts,
-  saveDesignDrafts,
   expandDesignDirection,
-  type DesignDirection,
 } from "./ecommerce-ai-plan";
 import { imageInputEvents, mergeProductImages, MAX_PRODUCT_IMAGES, imagePayloadError } from "./ecommerce-image-input";
 import { copyEcommerceImage } from "./ecommerce-clipboard";
@@ -923,19 +921,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     other: 1,
   });
   const [previewGroup, setPreviewGroup] = useState("all");
-  const [designDrafts, setDesignDrafts] = useState<
-    Record<
-      string,
-      {
-        direction: DesignDirection;
-        editable: boolean;
-        context: string;
-      } | null
-    >
-  >(readDesignDrafts);
-  useEffect(() => {
-    saveDesignDrafts(designDrafts);
-  }, [designDrafts]);
+  const designDrafts = useSyncExternalStore(ecommercePlannerSessions.subscribe, ecommercePlannerSessions.getDrafts);
   const [creationModes, setCreationModes] = useState<Partial<Record<ToolId, "ai" | "manual">>>(inputDraft?.creationModes || {});
   const creationMode = creationModes[tool] || "ai";
   const designDraft = creationMode === "ai" ? designDrafts[tool] || null : null;
@@ -2185,7 +2171,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
               </section>
             )}
           </main>
-          <aside className="ecommerce-workbench__panel">
+          <aside className="ecommerce-workbench__panel" aria-label="创作设置（可上下滚动）" tabIndex={0}>
             <div className="ecommerce-panel-title">
               <span>商品素材</span>
               <small>
@@ -2574,6 +2560,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
               <div ref={plannerRef} hidden={creationMode !== "ai"}>
                 <EcommerceDesignPlanner
                   key={tool}
+                  sessionKey={tool}
                   active={creationMode === "ai"}
                   onManual={() => setCreationModes(c => ({ ...c, [tool]: "manual" }))}
                   facts={[artDirection.facts, prompt]
@@ -2589,7 +2576,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   generationError={error || jobState.storageError || ""}
                   onGenerate={generate}
                   onChange={(value) => {
-                    setDesignDrafts((current) => ({ ...current, [tool]: value }));
+                    ecommercePlannerSessions.setDraft(tool, value);
                     if (!value) setCreationModes(c => ({ ...c, [tool]: "manual" }));
                   }}
                 />

@@ -1,0 +1,97 @@
+import { useSyncExternalStore, type SetStateAction } from "react";
+import { readDesignDrafts, saveDesignDrafts, type DesignDraft, type DesignPlan } from "./ecommerce-ai-plan";
+
+type PlannerSession = {
+  selected: string;
+  count: number;
+  editable: boolean;
+  planEditable: boolean;
+  plan: DesignPlan | null;
+  planContext: string;
+  busy: boolean;
+  progress: string;
+  error: string;
+  includeImages: boolean;
+  allowServingSuggestion: boolean;
+  reviewOpen: boolean;
+  settingsOpen: boolean;
+  openModules: Record<string, boolean>;
+};
+
+// Application-session tasks, independent of any mounted page. Only selected
+// drafts use the existing validated v1 persistence; no credentials or image
+// payloads are added to browser persistence. Closing the app stops requests.
+class EcommercePlannerSessions {
+  private sessions = new Map<string, PlannerSession>();
+  private requests = new Map<string, AbortController>();
+  private listeners = new Set<() => void>();
+  private drafts?: Record<string, DesignDraft | null>;
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  };
+  private emit() { this.listeners.forEach(listener => listener()); }
+  getDrafts = () => (this.drafts ??= readDesignDrafts());
+  setDraft(key: string, draft: DesignDraft | null) {
+    this.drafts = { ...this.getDrafts(), [key]: draft };
+    if (!saveDesignDrafts(this.drafts)) {
+      this.patch(key, { error: "方案已保留在当前会话，但本机保存失败；退出应用前请复制提示词。" });
+    }
+    this.emit();
+  }
+  get(key: string): PlannerSession {
+    if (!this.sessions.has(key)) {
+      const draft = this.getDrafts()[key];
+      this.sessions.set(key, {
+        selected: "", count: 8, editable: draft?.editable ?? false,
+        planEditable: draft?.editable ?? false, plan: null, planContext: "",
+        busy: false, progress: "", error: "", includeImages: true,
+        allowServingSuggestion: false, reviewOpen: false, settingsOpen: false,
+        openModules: {},
+      });
+    }
+    return this.sessions.get(key)!;
+  }
+  patch(key: string, patch: Partial<PlannerSession>) {
+    this.sessions.set(key, { ...this.get(key), ...patch });
+    this.emit();
+  }
+  set<K extends keyof PlannerSession>(key: string, field: K, value: SetStateAction<PlannerSession[K]>) {
+    const previous = this.get(key)[field];
+    const next = typeof value === "function"
+      ? (value as (p: PlannerSession[K]) => PlannerSession[K])(previous)
+      : value;
+    this.patch(key, { [field]: next });
+  }
+  begin(key: string) {
+    if (this.requests.has(key)) return;
+    const controller = new AbortController();
+    this.requests.set(key, controller);
+    this.patch(key, { busy: true, error: "" });
+    return controller;
+  }
+  stop(key: string) { this.requests.get(key)?.abort(); }
+  owns(key: string, controller: AbortController) { return this.requests.get(key) === controller; }
+  finish(key: string, controller: AbortController) {
+    if (this.requests.get(key) !== controller) return;
+    this.requests.delete(key);
+    this.patch(key, { busy: false });
+  }
+  reset() {
+    this.requests.forEach(controller => controller.abort());
+    this.requests.clear();
+    this.sessions.clear();
+    this.drafts = undefined;
+  }
+}
+
+export const ecommercePlannerSessions = new EcommercePlannerSessions();
+
+export function usePlannerSession(key: string) {
+  return useSyncExternalStore(ecommercePlannerSessions.subscribe, () => ecommercePlannerSessions.get(key));
+}
+
+export function plannerField<K extends keyof PlannerSession>(key: string, state: PlannerSession, field: K):
+  [PlannerSession[K], (value: SetStateAction<PlannerSession[K]>) => void] {
+  return [state[field], value => ecommercePlannerSessions.set(key, field, value)];
+}
