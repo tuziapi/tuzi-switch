@@ -1,3 +1,4 @@
+import { readArtDirection, type ArtDirection } from "./ecommerce-art-direction";
 /** Local editor preferences only. Never store providers, credentials or media here. */
 export const ECOMMERCE_PREFERENCES_KEY = "opentu-ecommerce-preferences-v1";
 export type CreationPreferences = {
@@ -9,6 +10,10 @@ export type CreationPreferences = {
 };
 
 export type EcommercePreferences = {
+  platform?: string;
+  market?: string;
+  language?: string;
+  artDirection?: ArtDirection;
   selectedModels: { image: string; video: string };
   prompt: string;
   quickSelections: Record<string, string[]>;
@@ -30,6 +35,11 @@ export function readEcommercePreferences(): Partial<EcommercePreferences> {
     const data: unknown = JSON.parse(raw);
     if (!object(data) || data.version !== 1) return {};
     const result: Partial<EcommercePreferences> = {};
+    for (const key of ["platform", "market", "language"] as const) {
+      if (shortText(data[key], 64) && data[key].trim()) result[key] = data[key];
+    }
+    if (object(data.artDirection))
+      result.artDirection = readArtDirection(data.artDirection);
     if (object(data.creation)) {
       const c = data.creation;
       const maps = <T>(
@@ -117,6 +127,9 @@ export function saveEcommercePreferences(value: EcommercePreferences) {
       ECOMMERCE_PREFERENCES_KEY,
       JSON.stringify({
         version: 1,
+        platform: value.platform,
+        market: value.market,
+        language: value.language,
         selectedModels: {
           image: value.selectedModels.image,
           video: value.selectedModels.video,
@@ -127,6 +140,9 @@ export function saveEcommercePreferences(value: EcommercePreferences) {
         videoSize: value.videoSize,
         videoRatio: value.videoRatio,
         creation: value.creation,
+        artDirection: value.artDirection
+          ? readArtDirection(value.artDirection)
+          : undefined,
       }),
     );
   } catch {

@@ -142,7 +142,8 @@ async fn curated_catalog_installs_into_isolated_codex_directory() {
         serde_json::from_str(include_str!("../../src/config/marketplace/catalog.json")).unwrap();
     let service = SkillService::new();
     let video_only = std::env::var("TUZI_MARKETPLACE_TEST_VIDEO_ONLY").as_deref() == Ok("1");
-    let entries: Vec<_> = catalog.iter().filter(|e| e["kind"] == "skill" && (!video_only || e["video"].is_object())).collect();
+    let selected_id = std::env::var("TUZI_MARKETPLACE_TEST_ID").ok();
+    let entries: Vec<_> = catalog.iter().filter(|e| e["kind"] == "skill" && (!video_only || e["video"].is_object()) && selected_id.as_ref().is_none_or(|id| e["id"].as_str() == Some(id.as_str()))).collect();
     assert!(!entries.is_empty());
     let expected = entries.len();
     let mut count = 0;

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex 供应商生图"
+  short_description: "使用 Codex 当前供应商发现生图模型，选择模型后生成或编辑图片并保存"
+  default_prompt: "使用 $codex-provider-image，通过我当前 Codex 供应商生成图片；有多个生图模型时先让我选择。"

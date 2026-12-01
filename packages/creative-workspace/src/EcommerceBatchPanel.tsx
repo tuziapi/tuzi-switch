@@ -17,6 +17,10 @@ export function EcommerceBatchPanel({
   onRetry,
   onRegenerate,
   onSave,
+  onSaveAll,
+  exportBusy,
+  onCopy,
+  onEdit,
   history,
   previewUrls = {},
   selectedItemId,
@@ -26,13 +30,18 @@ export function EcommerceBatchPanel({
   busy: boolean;
   onResume: () => void;
   onRetry: (id: string) => void;
-  onRegenerate?: (id: string) => void;
+  onRegenerate?: (id: string, prompt?: string) => void;
   onSave: (blob: Blob, name: string) => void;
+  onCopy?: (blob: Blob) => void;
+  onEdit?: (id: string) => void;
+  onSaveAll?: () => void;
+  exportBusy?: boolean;
   history?: ReactNode;
   previewUrls?: Record<string, string>;
   selectedItemId?: string;
   onPreview?: (id: string) => void;
 }) {
+  const [redoPrompt, setRedoPrompt] = useState("");
   const [confirmId, setConfirmId] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const completed = batch.items.filter(
@@ -63,6 +72,11 @@ export function EcommerceBatchPanel({
           </span>
         </div>
         {history}
+        {onSaveAll && completed > 0 && (
+          <button type="button" disabled={exportBusy} onClick={onSaveAll}>
+            {exportBusy ? "正在打包…" : `打包下载 ${completed} 张`}
+          </button>
+        )}
         {!busy && batch.items.some((item) => item.status === "pending") && (
           <button onClick={onResume}>继续未发送的图片</button>
         )}
@@ -156,6 +170,20 @@ export function EcommerceBatchPanel({
                       保存图片
                     </button>
                   )}
+                  {item.image && onCopy && (
+                    <button type="button" onClick={() => onCopy(item.image!)}>
+                      复制图片
+                    </button>
+                  )}
+                  {item.image && onEdit && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onEdit(item.id)}
+                    >
+                      编辑文字
+                    </button>
+                  )}
                   {!busy &&
                     (item.status === "failed" || item.status === "unknown") && (
                       <button
@@ -171,7 +199,12 @@ export function EcommerceBatchPanel({
                       </button>
                     )}
                   {!busy && item.status === "complete" && onRegenerate && (
-                    <button onClick={() => setConfirmId(item.id)}>
+                    <button
+                      onClick={() => {
+                        setRedoPrompt(item.prompt || "");
+                        setConfirmId(item.id);
+                      }}
+                    >
                       重做这一张
                     </button>
                   )}
@@ -246,10 +279,22 @@ export function EcommerceBatchPanel({
                   {item.status === "complete"
                     ? "将单独生成一个新方案，产生新的费用；原图保留在生成记录中。"
                     : "将重新请求这一张，可能产生新的费用。若上次超时或中断，请先核对调用明细。"}
+                  {item.status === "complete" && (
+                    <label>
+                      重做提示词
+                      <textarea
+                        value={redoPrompt}
+                        maxLength={50000}
+                        onChange={(e) => setRedoPrompt(e.target.value)}
+                      />
+                    </label>
+                  )}
                   <button
+                    disabled={item.status === "complete" && !redoPrompt.trim()}
                     onClick={() => {
                       setConfirmId("");
-                      if (item.status === "complete") onRegenerate?.(item.id);
+                      if (item.status === "complete")
+                        onRegenerate?.(item.id, redoPrompt);
                       else onRetry(item.id);
                     }}
                   >

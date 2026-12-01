@@ -99,6 +99,7 @@ const readyConnection = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.removeItem("claude-desktop-prefer-chinese");
   localStorage.setItem("claude-desktop-configuration-mode", "normal");
   vi.mocked(claudeDesktopLocal.status).mockResolvedValue(stopped);
   vi.mocked(claudeDesktopLocal.officialInstallation).mockResolvedValue(true);
@@ -169,6 +170,7 @@ describe("Claude Desktop configuration modes", () => {
       expect(claudeDesktopLocal.action).toHaveBeenCalledWith(
         "prepare_connection",
         "synthetic-provider",
+        true,
       ),
     );
     fireEvent.click(
@@ -178,6 +180,7 @@ describe("Claude Desktop configuration modes", () => {
       expect(claudeDesktopLocal.action).toHaveBeenCalledWith(
         "launch",
         "synthetic-provider",
+        true,
       ),
     );
     await waitFor(() =>
@@ -224,10 +227,12 @@ describe("Claude Desktop configuration modes", () => {
   it("leaves optional features visible and unavailable with explanations", async () => {
     mount();
     fireEvent.click(await screen.findByText("claudeLocal.optionalFeatures"));
+    expect(screen.getByText("claudeLocal.notIntegrated")).toBeVisible();
+    expect(screen.getAllByText("claudeLocal.clientManaged")).toHaveLength(2);
     for (const feature of ["voice", "computer", "cowork"]) {
       expect(
-        screen.getByRole("switch", { name: `claudeLocal.${feature}` }),
-      ).toBeDisabled();
+        screen.queryByRole("switch", { name: `claudeLocal.${feature}` }),
+      ).toBeNull();
       expect(
         screen.getByText(`claudeLocal.${feature}GatewayHint`),
       ).toBeVisible();
@@ -340,6 +345,7 @@ describe("Claude Desktop guided setup", () => {
       expect(claudeDesktopLocal.action).toHaveBeenCalledWith(
         "stop",
         "synthetic-provider",
+        true,
       ),
     );
   });
@@ -447,4 +453,32 @@ describe("Claude Desktop guided setup", () => {
       screen.getByRole("button", { name: "claudeLocal.untrust" }),
     ).toBeEnabled();
   });
+});
+
+it("defaults to Chinese and persists an explicit language opt-out", async () => {
+  localStorage.removeItem("claude-desktop-configuration-mode");
+  vi.mocked(providersApi.getClaudeDesktopStatus).mockResolvedValue({
+    ...readyConnection,
+    configured: false,
+  });
+  mount();
+  fireEvent.click(await screen.findByText("claudeLocal.optionalFeatures"));
+  const chinese = screen.getByRole("switch", {
+    name: "claudeLocal.preferChinese",
+  });
+  expect(chinese).toBeChecked();
+  expect(chinese).toBeEnabled();
+  fireEvent.click(chinese);
+  expect(chinese).not.toBeChecked();
+  expect(localStorage.getItem("claude-desktop-prefer-chinese")).toBe("false");
+  fireEvent.click(
+    screen.getByRole("button", { name: "claudeLocal.checkConnection" }),
+  );
+  await waitFor(() =>
+    expect(claudeDesktopLocal.action).toHaveBeenCalledWith(
+      "prepare_connection",
+      "synthetic-provider",
+      false,
+    ),
+  );
 });

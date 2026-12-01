@@ -11,6 +11,9 @@ afterEach(() => vi.restoreAllMocks());
 describe("ecommerce editor preferences", () => {
   it("round-trips the selected provider and empty quick selections without copying credentials", () => {
     const value = {
+      platform: "淘宝天猫",
+      market: "中国",
+      language: "中文",
       selectedModels: {
         image: '["synthetic-profile","image"]',
         video: "MiniMax-H3",
@@ -46,6 +49,9 @@ describe("ecommerce editor preferences", () => {
       ECOMMERCE_PREFERENCES_KEY,
       JSON.stringify({
         version: 1,
+        platform: {},
+        market: "x".repeat(65),
+        language: " ",
         selectedModels: { image: null, video: 12 },
         prompt: "Keep this",
         videoRatio: "adaptive",

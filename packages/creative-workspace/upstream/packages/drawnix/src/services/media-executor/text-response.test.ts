@@ -29,7 +29,9 @@ describe('Tuzi text compatibility', () => {
         '/v1/chat/completions',
         true
       )
-    ).toBe('/v1/responses');
+    ).toBe('/v1/chat/completions');
+    expect(textCompletionPath('https://api.tu-zi.com', '/responses', false)).toBe('/v1/responses');
+    expect(textCompletionPath('https://other.test', '/responses', false)).toBe('/responses');
     expect(textCompletionPath('https://api.tu-zi.com', '/custom')).toBe(
       '/custom'
     );

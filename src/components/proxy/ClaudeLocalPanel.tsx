@@ -51,6 +51,21 @@ export function ClaudeLocalPanel({
       return "guided";
     }
   });
+  const [preferChinese, setPreferChinese] = useState(() => {
+    try {
+      return localStorage.getItem("claude-desktop-prefer-chinese") !== "false";
+    } catch {
+      return true;
+    }
+  });
+  const changeChinese = (value: boolean) => {
+    setPreferChinese(value);
+    try {
+      localStorage.setItem("claude-desktop-prefer-chinese", String(value));
+    } catch {
+      /* Session preference remains usable. */
+    }
+  };
   const query = useQuery({
     queryKey: ["claude-local"],
     queryFn: claudeDesktopLocal.status,
@@ -59,7 +74,7 @@ export function ClaudeLocalPanel({
   });
   const action = useMutation({
     mutationFn: (name: ClaudeLocalAction) =>
-      claudeDesktopLocal.action(name, providerId),
+      claudeDesktopLocal.action(name, providerId, preferChinese),
     onSuccess: (value, name) => {
       client.setQueryData(["claude-local"], value);
       if (name === "launch") toast.success(t("claudeLocal.launchRequested"));
@@ -311,6 +326,8 @@ export function ClaudeLocalPanel({
           desktopRunning={desktopRunning}
           busy={busy}
           working={action.isPending}
+          preferChinese={preferChinese}
+          onPreferChinese={changeChinese}
           onSelectProvider={onSelectProvider}
           onAddProvider={onAddProvider}
           onEditProvider={onEditProvider}

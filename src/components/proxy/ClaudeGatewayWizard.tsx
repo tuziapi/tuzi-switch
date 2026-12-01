@@ -23,6 +23,8 @@ interface ClaudeGatewayWizardProps {
   desktopRunning: boolean | null;
   busy: boolean;
   working: boolean;
+  preferChinese: boolean;
+  onPreferChinese: (value: boolean) => void;
   onSelectProvider?: (id: string) => void;
   onAddProvider?: () => void;
   onEditProvider?: (id: string) => void;
@@ -45,6 +47,8 @@ export function ClaudeGatewayWizard({
   desktopRunning,
   busy,
   working,
+  preferChinese,
+  onPreferChinese,
   onSelectProvider,
   onAddProvider,
   onEditProvider,
@@ -238,6 +242,20 @@ export function ClaudeGatewayWizard({
           {t("claudeLocal.optionalFeatures")}
         </summary>
         <div className="space-y-4 px-6 pb-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-sm">{t("claudeLocal.preferChinese")}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t("claudeLocal.preferChineseHint")}
+              </p>
+            </div>
+            <Switch
+              checked={preferChinese}
+              onCheckedChange={onPreferChinese}
+              disabled={busy || desktopRunning !== false}
+              aria-label={t("claudeLocal.preferChinese")}
+            />
+          </div>
           {["voice", "computer", "cowork"].map((feature) => (
             <div
               key={feature}
@@ -249,11 +267,13 @@ export function ClaudeGatewayWizard({
                   {t(`claudeLocal.${feature}GatewayHint`)}
                 </p>
               </div>
-              <Switch
-                checked={false}
-                disabled
-                aria-label={t(`claudeLocal.${feature}`)}
-              />
+              <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">
+                {t(
+                  feature === "voice"
+                    ? "claudeLocal.notIntegrated"
+                    : "claudeLocal.clientManaged",
+                )}
+              </span>
             </div>
           ))}
         </div>

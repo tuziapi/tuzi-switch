@@ -7,9 +7,11 @@ import { fetchWithTuziClientChannel, withTuziClientChannel } from '../tuzi-clien
 export function textCompletionPath(baseUrl: string, submitPath?: string, multimodal = false): string {
   if (submitPath && !['/chat/completions', '/v1/chat/completions', '/responses', '/v1/responses'].includes(submitPath)) return submitPath;
   const url = new URL(baseUrl);
-  return url.origin === 'https://api.tu-zi.com'
-    ? multimodal ? '/v1/responses' : '/v1/chat/completions'
-    : submitPath || '/chat/completions';
+  if (url.origin !== 'https://api.tu-zi.com') return submitPath || '/chat/completions';
+  // A reference image does not grant access to a different API. Honor the
+  // model's declared binding, including Responses for text-only requests.
+  if (submitPath) return submitPath.startsWith('/v1/') ? submitPath : `/v1${submitPath}`;
+  return multimodal ? '/v1/responses' : '/v1/chat/completions';
 }
 
 export function textRequestBody(path: string, body: { model: string; messages: GeminiMessage[]; stream: boolean; max_tokens?: number; response_format?: unknown; temperature?: number; top_p?: number }) {

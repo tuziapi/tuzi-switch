@@ -72,7 +72,11 @@ import type { TuziTool, TuziProviderDraft } from "@/lib/tuziToolCompatibility";
 import type { DesktopKey, DesktopPricing } from "@/lib/api/desktop";
 import { AccountPage } from "@/components/account/AccountPage";
 import { useAccount } from "@/lib/query/account";
-import { TuziNavigation } from "@/components/shell/TuziNavigation";
+import {
+  TuziNavigation,
+  WebsiteNavigationPanel,
+} from "@/components/shell/TuziNavigation";
+import type { TuziSidebarProps } from "@/components/shell/TuziSidebar";
 import { TuziSidebarTransition } from "@/components/shell/TuziSidebarTransition";
 import { WorkspaceScope } from "@/components/shell/WorkspaceScope";
 import {
@@ -217,6 +221,8 @@ function App() {
   const [activeApp, setActiveApp] = useState<AppId>(getInitialApp);
   const [accountReturnRequest, setAccountReturnRequest] = useState(0);
   const [currentView, setCurrentView] = useState<View>("account");
+  const [websiteNavigationOpen, setWebsiteNavigationOpen] = useState(false);
+  useEffect(() => setWebsiteNavigationOpen(false), [currentView]);
   const [workspaceOrigin, setWorkspaceOrigin] = useState<WorkspaceTool>(() =>
     ["grokbuild", "pi", "mcode"].includes(currentView)
       ? (currentView as WorkspaceTool)
@@ -1442,39 +1448,50 @@ function App() {
   };
 
   const sidebarWidth = fullWorkspace ? 0 : sidebarCollapsed ? 68 : 228;
+  const navigationProps: TuziSidebarProps = {
+    activeApp,
+    currentView,
+    visibleApps,
+    topOffset: dragBarHeight,
+    collapsed: sidebarCollapsed,
+    onToggleCollapsed: () => setSidebarCollapsed((value) => !value),
+    onSwitchApp: (app) => {
+      localStorage.setItem(STORAGE_KEY, app);
+      setActiveApp(app);
+    },
+    onNavigate: (view) => {
+      if (
+        (GLOBAL_WORKSPACE_VIEWS as readonly string[]).includes(view) &&
+        !(GLOBAL_WORKSPACE_VIEWS as readonly string[]).includes(currentView)
+      ) {
+        const origin = ["grokbuild", "pi", "mcode"].includes(currentView)
+          ? (currentView as WorkspaceTool)
+          : activeApp;
+        setWorkspaceOrigin(origin);
+        setWorkspaceTarget(
+          WORKSPACE_SUPPORT.prompts.includes(origin as AppId)
+            ? (origin as AppId)
+            : null,
+        );
+      }
+      setCurrentView(view as View);
+    },
+    onOpenSettings: () => {
+      setSettingsDefaultTab("general");
+      setCurrentView("settings");
+    },
+  };
   const assistantNavigation = (
     <TuziNavigation
-      activeApp={activeApp}
-      currentView={currentView}
-      visibleApps={visibleApps}
-      topOffset={dragBarHeight}
-      collapsed={sidebarCollapsed}
-      onToggleCollapsed={() => setSidebarCollapsed((value) => !value)}
-      onSwitchApp={(app) => {
-        localStorage.setItem(STORAGE_KEY, app);
-        setActiveApp(app);
-      }}
-      onNavigate={(view) => {
-        if (
-          (GLOBAL_WORKSPACE_VIEWS as readonly string[]).includes(view) &&
-          !(GLOBAL_WORKSPACE_VIEWS as readonly string[]).includes(currentView)
-        ) {
-          const origin = ["grokbuild", "pi", "mcode"].includes(currentView)
-            ? (currentView as WorkspaceTool)
-            : activeApp;
-          setWorkspaceOrigin(origin);
-          setWorkspaceTarget(
-            WORKSPACE_SUPPORT.prompts.includes(origin as AppId)
-              ? (origin as AppId)
-              : null,
-          );
-        }
-        setCurrentView(view as View);
-      }}
-      onOpenSettings={() => {
-        setSettingsDefaultTab("general");
-        setCurrentView("settings");
-      }}
+      {...navigationProps}
+      websiteNavigation={
+        websiteView
+          ? {
+              open: websiteNavigationOpen,
+              onOpenChange: setWebsiteNavigationOpen,
+            }
+          : undefined
+      }
     />
   );
 
@@ -1588,13 +1605,15 @@ function App() {
           <div
             className={`flex h-full items-center justify-between gap-2 ${fullWorkspace && isMac() ? "pl-24 pr-5" : "px-6"} ${primaryWorkspace && useAppWindowControls ? "pr-28" : ""}`}
             {...DRAG_REGION_ATTR}
-            style={{
-              ...DRAG_REGION_STYLE,
-              // Native controls must retain their space at narrow breakpoints.
-              paddingInlineStart: fullWorkspace && isMac() ? 96 : undefined,
-              paddingInlineEnd:
-                primaryWorkspace && useAppWindowControls ? 112 : undefined,
-            } as any}
+            style={
+              {
+                ...DRAG_REGION_STYLE,
+                // Native controls must retain their space at narrow breakpoints.
+                paddingInlineStart: fullWorkspace && isMac() ? 96 : undefined,
+                paddingInlineEnd:
+                  primaryWorkspace && useAppWindowControls ? 112 : undefined,
+              } as any
+            }
           >
             <div
               className="workspace-header-title flex min-w-0 items-center gap-1"
@@ -1730,7 +1749,10 @@ function App() {
                       )}
                   </div>
                 )}
-              <div id="marketplace-header-tabs" className="shrink-0 empty:hidden" />
+              <div
+                id="marketplace-header-tabs"
+                className="shrink-0 empty:hidden"
+              />
               <div className="workspace-header-actions flex min-w-0 overflow-x-auto items-center py-1 pr-2">
                 <div
                   className="flex shrink-0 items-center gap-1.5 ml-auto"
@@ -2043,6 +2065,14 @@ function App() {
         />
         <EmbeddedSite
           site={websiteView ? (currentView as "direct" | "shop") : null}
+          navigation={
+            websiteView && websiteNavigationOpen ? (
+              <WebsiteNavigationPanel
+                {...navigationProps}
+                onClose={() => setWebsiteNavigationOpen(false)}
+              />
+            ) : undefined
+          }
         />
         {currentView !== "creative" && !websiteView && renderContent()}
       </main>

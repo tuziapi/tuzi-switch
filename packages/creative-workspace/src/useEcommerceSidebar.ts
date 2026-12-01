@@ -11,8 +11,8 @@ const MIN_WIDTH = 280;
 const COLLAPSE_THRESHOLD = 160;
 
 // Layout state only: resizing never remounts the form or changes a generation task.
-export function useEcommerceSidebar() {
-  const rootRef = useRef<HTMLElement>(null);
+export function useEcommerceSidebar<T extends HTMLElement = HTMLElement>() {
+  const rootRef = useRef<T>(null);
   const [requestedWidth, setRequestedWidth] = useState<number | null>(null);
   const [bounds, setBounds] = useState({ max: 640, initial: 352 });
   const [resizing, setResizing] = useState(false);
@@ -33,7 +33,14 @@ export function useEcommerceSidebar() {
         Number.parseFloat(
           getComputedStyle(root).getPropertyValue("--ec-sidebar-default-width"),
         ) || 352;
-      const max = Math.max(MIN_WIDTH, Math.min(640, available - 360));
+      // Three-column workbenches can reserve space for a second panel.
+      const reserved =
+        Number.parseFloat(
+          getComputedStyle(root).getPropertyValue(
+            "--ec-sidebar-reserved-width",
+          ),
+        ) || 360;
+      const max = Math.max(MIN_WIDTH, Math.min(640, available - reserved));
       setBounds((previous) =>
         previous.max === max && previous.initial === initial
           ? previous

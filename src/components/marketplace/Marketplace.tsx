@@ -31,6 +31,8 @@ import {
   type CatalogEntry,
   type MarketplaceKind,
 } from "@/config/marketplace";
+import { SkillEnvironmentPanel } from "./SkillEnvironmentPanel";
+import { RuntimeInstaller } from "./RuntimeInstaller";
 import { PersonalizationEditor } from "./PersonalizationEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -154,7 +156,9 @@ export function Marketplace({
   const [personalizedContent, setPersonalizedContent] = useState("");
   const [simpleOnly, setSimpleOnly] = useState(false);
   const [selected, setSelected] = useState<CatalogEntry | null>(null);
-  const targets = marketplaceTargets(kind);
+  const targets = marketplaceTargets(kind).filter(
+    (app) => !selected?.supportedTools || selected.supportedTools.includes(app),
+  );
   const [target, setTarget] = useState<WorkspaceTool>(
     targets.includes(currentApp) ? currentApp : targets[0],
   );
@@ -179,7 +183,9 @@ export function Marketplace({
     enabled: kind === "prompt",
   });
   const status = kind === "mcp" ? mcp : kind === "skill" ? skills : prompts;
-  const entries = marketplaceCatalog.filter((e) => e.kind === kind);
+  const entries = marketplaceCatalog
+    .filter((e) => e.kind === kind)
+    .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
   const query = search.trim().toLowerCase();
   const filtered = entries.filter(
     (e) =>
@@ -224,6 +230,8 @@ export function Marketplace({
   }
   function open(entry: CatalogEntry) {
     setSelected(entry);
+    if (entry.supportedTools && !entry.supportedTools.includes(target))
+      setTarget(entry.supportedTools[0]);
     setPersonalizedContent(
       prompts.data?.[TEMPLATE_PREFIX + entry.id]?.content ??
         entry.prompt?.content ??
@@ -301,12 +309,20 @@ export function Marketplace({
   const usageInstruction = selected?.skill
     ? `请使用 ${selected.skill.directory.split("/").pop()} 技能完成以下任务。先检查所需环境和素材，缺少信息时先向我确认。\n\n${selected.example}`
     : selected?.example || "";
-  const missingInput =
-    !!selected?.mcp &&
-    [
-      ...(selected.mcp.env || []),
-      ...(selected.mcp.directory ? ["directory"] : []),
-    ].some((key) => !inputs[key]?.trim());
+  const missingInputs = selected?.mcp
+    ? [
+        ...(selected.mcp.env || []),
+        ...(selected.mcp.directory ? ["directory"] : []),
+      ].filter((key) => !inputs[key]?.trim())
+    : [];
+  const missingInput = missingInputs.length > 0;
+  const installBlockReason = status.isPending
+    ? "正在检查已有配置…"
+    : status.isError
+      ? "无法检查已有配置，请先重试加载。"
+      : !configured && missingInput
+        ? `请先填写 ${missingInputs.map((key) => (key === "directory" ? "允许访问的目录" : key)).join("、")}`
+        : "";
   return (
     <div
       className="min-h-0 flex-1 overflow-y-auto pb-16"
@@ -476,7 +492,17 @@ export function Marketplace({
                     {verificationLabels[entry.verification]}
                   </span>
                 </div>
-                <h3 className="font-semibold leading-6">{entry.name}</h3>
+                <h3
+                  aria-label={entry.name}
+                  className="flex items-center gap-2 font-semibold leading-6"
+                >
+                  {entry.name}
+                  {entry.featured && (
+                    <span className="shrink-0 rounded bg-orange-500/10 px-2 py-0.5 text-xs font-medium text-orange-700 dark:text-orange-300">
+                      推荐
+                    </span>
+                  )}
+                </h3>
                 <p
                   className="mt-1 truncate text-xs text-muted-foreground"
                   title={entry.originalName}
@@ -593,7 +619,7 @@ export function Marketplace({
                   ? "个性化指令 · 跨助手复制使用"
                   : kind === "prompt"
                     ? "任务模板 · 跨助手复制使用"
-                    : `${titles[kind]} · 多 Agent 配置`}
+                    : `${titles[kind]} · ${selected.supportedTools?.length === 1 ? "Codex 专用" : "多 Agent 配置"}`}
               </p>
               <DialogDescription className="pr-8 text-sm leading-6">
                 {selected.description}
@@ -636,6 +662,28 @@ export function Marketplace({
                             <li key={r}>{r}</li>
                           ))}
                         </ul>
+                        {selected.skill && (
+                          <SkillEnvironmentPanel
+                            key={selected.id}
+                            entry={selected}
+                            installed={configured}
+                            disabled={pending}
+                            onBusyChange={setPending}
+                          />
+                        )}
+                        {selected.mcp && (
+                          <RuntimeInstaller
+                            key={selected.id}
+                            disabled={pending}
+                            onBusyChange={setPending}
+                            onReady={() => {
+                              setError("");
+                              setMessage(
+                                "Node.js、npm 和 npx 已安装并验证；MCP 的必填配置需单独填写。",
+                              );
+                            }}
+                          />
+                        )}
                       </div>
                     </>
                   )}
@@ -752,7 +800,9 @@ export function Marketplace({
                       {!!selected.references?.length && (
                         <section className="space-y-3" aria-label="参考来源">
                           <h4 className="font-medium">
-                            参考来源 · 正文由兔子助手独立编写
+                            {kind === "prompt"
+                              ? "参考来源 · 正文由兔子助手独立编写"
+                              : "官方资料与配置入口"}
                           </h4>
                           {selected.references.map((reference) => (
                             <div
@@ -856,27 +906,106 @@ export function Marketplace({
                   </div>
                   {!!selected.mcp?.env?.length &&
                     selected.mcp.env.map((key) => (
-                      <label key={key} className="block space-y-2">
-                        <span>{key}</span>
+                      <div key={key} className="space-y-2">
+                        <span>
+                          {key}
+                          {!configured && (
+                            <span
+                              aria-hidden="true"
+                              className="ml-2 text-xs text-muted-foreground"
+                            >
+                              必填
+                            </span>
+                          )}
+                        </span>
                         <Input
                           type="password"
                           autoComplete="off"
                           spellCheck={false}
                           aria-label={key}
+                          aria-required={!configured}
+                          aria-describedby={
+                            !configured
+                              ? `marketplace-secret-help marketplace-credential-${key}`
+                              : undefined
+                          }
                           disabled={pending || configured}
                           value={inputs[key] || ""}
                           onChange={(e) =>
                             setInputs({ ...inputs, [key]: e.target.value })
                           }
-                          placeholder="填写服务商密钥"
+                          placeholder={
+                            configured
+                              ? "沿用已有配置；可在我的 MCP 中编辑"
+                              : "必填：填写该服务商 API Key"
+                          }
                         />
-                      </label>
+                        {!configured &&
+                          selected.mcp?.credentialGuides?.[key] && (
+                            <div
+                              id={`marketplace-credential-${key}`}
+                              className="space-y-1 text-xs leading-5 text-muted-foreground"
+                            >
+                              <Button
+                                type="button"
+                                variant="link"
+                                className="h-auto whitespace-normal p-0 text-xs"
+                                onClick={() => {
+                                  const guide =
+                                    selected.mcp?.credentialGuides?.[key];
+                                  if (guide)
+                                    void settingsApi
+                                      .openExternal(guide.url)
+                                      .catch(() =>
+                                        toast.error(
+                                          "无法打开密钥获取页面，请稍后重试",
+                                        ),
+                                      );
+                                }}
+                              >
+                                获取{" "}
+                                {selected.mcp.credentialGuides[key].provider}{" "}
+                                {key === "APIFY_TOKEN"
+                                  ? "API token"
+                                  : "API Key"}
+                                <ArrowUpRight
+                                  size={12}
+                                  className="ml-1 shrink-0"
+                                />
+                              </Button>
+                              <p>{selected.mcp.credentialGuides[key].steps}</p>
+                              <p>
+                                {selected.mcp.credentialGuides[key].connection}
+                              </p>
+                            </div>
+                          )}
+                      </div>
                     ))}
+                  {!!selected.mcp?.env?.length && !configured && (
+                    <p
+                      id="marketplace-secret-help"
+                      className="text-xs leading-5 text-muted-foreground"
+                    >
+                      需填写此 MCP 服务商提供的密钥。安装 Node
+                      环境不会自动获取密钥，也不会使用当前生图供应商的密钥。
+                    </p>
+                  )}
                   {selected.mcp?.directory && (
                     <label className="block space-y-2">
-                      <span>允许访问的目录</span>
+                      <span>
+                        允许访问的目录
+                        {!configured && (
+                          <span
+                            aria-hidden="true"
+                            className="ml-2 text-xs text-muted-foreground"
+                          >
+                            必填
+                          </span>
+                        )}
+                      </span>
                       <Input
                         aria-label="允许访问的目录"
+                        aria-required={!configured}
                         disabled={pending || configured}
                         value={inputs.directory || ""}
                         onChange={(e) =>
@@ -890,7 +1019,9 @@ export function Marketplace({
                   <p className="text-xs leading-5 text-muted-foreground">
                     {kind === "prompt"
                       ? "切换 Agent 只改变保存位置，保留当前编辑内容。规则草稿默认不启用。"
-                      : "可分别配置给多个 Agent；每次操作仅针对当前选择。具体执行仍需满足条目的环境要求。"}
+                      : selected.supportedTools?.length === 1
+                        ? "此技能为 Codex 设计，安装后请刷新 Codex 并检查运行环境。"
+                        : "可分别配置给多个 Agent；每次操作仅针对当前选择。具体执行仍需满足条目的环境要求。"}
                   </p>
                 </aside>
               </div>
@@ -919,13 +1050,20 @@ export function Marketplace({
                   {kind === "prompt" ? "保存到" : "配置到"}{" "}
                   {WORKSPACE_TOOL_NAMES[target]}
                 </span>
-                {personal
-                  ? "仅保存草稿；启用前请检查并合并原有规则"
-                  : kind === "prompt"
-                    ? "保存为模板，按需复制到对话使用"
-                    : configured
-                      ? "已有内容不会被重新安装覆盖"
-                      : "安装后请刷新 Agent 并验证调用"}
+                <span
+                  id="marketplace-install-hint"
+                  aria-live="polite"
+                  className="block"
+                >
+                  {installBlockReason ||
+                    (personal
+                      ? "仅保存草稿；启用前请检查并合并原有规则"
+                      : kind === "prompt"
+                        ? "保存为模板，按需复制到对话使用"
+                        : configured
+                          ? "已有内容不会被重新安装覆盖"
+                          : "安装后请刷新 Agent 并验证调用")}
+                </span>
               </span>
               {personal && (
                 <Button
@@ -944,6 +1082,7 @@ export function Marketplace({
               )}
               <Button
                 variant={personal ? "outline" : "default"}
+                aria-describedby="marketplace-install-hint"
                 disabled={
                   invalidPersonal ||
                   pending ||
