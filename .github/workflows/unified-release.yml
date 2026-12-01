@@ -188,6 +188,7 @@ jobs:
       - run: python3 scripts/test_prepare_claude_local_node.py
       - run: python3 scripts/check-preview-gateway.py
       - run: node --test scripts/verify-updater-assets.mjs scripts/verify-update-acceptance.mjs scripts/verify-tauri-compatibility.mjs scripts/test-signed-candidate-pair.mjs
+      - run: node --test scripts/test-update-feed.mjs
       - run: pnpm typecheck
       - run: pnpm exec vitest run --maxWorkers=2 --minWorkers=1
       - run: pnpm test:creative
