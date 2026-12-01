@@ -5,6 +5,7 @@ import type { Category, ToolId } from "./EcommerceWorkbench";
 // Empty arrays are authoritative too: navigating must never undo an explicit removal.
 export const ecommerceInputSession: {
   current?: {
+    creationModes?: Partial<Record<ToolId, "ai" | "manual">>;
     category: Category;
     tool: ToolId;
     files: File[];

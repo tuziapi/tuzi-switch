@@ -20,6 +20,8 @@ import {
   waitForEcommerceRequest,
 } from "./ecommerce-request";
 export function EcommerceDesignPlanner({
+  active = true,
+  onManual,
   facts,
   context,
   files,
@@ -32,6 +34,8 @@ export function EcommerceDesignPlanner({
   generationError,
   imageModel,
 }: {
+  active?: boolean;
+  onManual?: () => void;
   onGenerate: () => Promise<boolean | void>;
   generationBlocked: string;
   generationError: string;
@@ -198,10 +202,8 @@ export function EcommerceDesignPlanner({
       .reduce((n, m) => n + m.count, 0) || 0;
   return (
     <section className="ec-ai-planner" aria-label="AI整套策划">
-      <div className="ec-section-heading">
-        <strong>AI 整套策划</strong>
-        <small>多条提示词 · 一键批量出图</small>
-      </div>
+      <details className="ecommerce-advanced ec-planner-settings">
+        <summary>策划设置 <span>{count} 张 · {editable ? "可编辑文字" : "商业整图"}</span></summary>
       <div className="ecommerce-fields">
         <label>
           策划文字模型
@@ -292,6 +294,7 @@ export function EcommerceDesignPlanner({
           允许食品食用场景示意（不改变实际售卖状态）
         </label>
       )}
+      </details>
       <button
         type="button"
         className="ec-ai-primary"
@@ -345,7 +348,7 @@ export function EcommerceDesignPlanner({
           </button>
         </div>
       )}
-      {reviewOpen && (
+      {reviewOpen && active && (
         <EcommerceDesignReview
           total={total}
           imageModel={imageModel}
@@ -434,7 +437,8 @@ export function EcommerceDesignPlanner({
                 <button
                   type="button"
                   onClick={() => {
-                    onChange(null);
+                    if (onManual) onManual();
+                    else onChange(null);
                     setReviewOpen(false);
                   }}
                 >

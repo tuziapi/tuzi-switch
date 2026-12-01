@@ -88,12 +88,12 @@ import { EcommerceJobStore } from "../src/ecommerce-jobs";
 import { EcommerceVideoStore } from "../src/ecommerce-video-jobs";
 
 it("restores platform, market and language after leaving the workbench without submitting", () => {
-  const ui = render(React.createElement(EcommerceWorkbench));
+  const ui = renderExpandedWorkbench();
   fireEvent.change(screen.getByLabelText("上架平台"), { target: { value: "淘宝天猫" } });
   fireEvent.change(screen.getByLabelText("市场地区"), { target: { value: "中国" } });
   fireEvent.change(screen.getByLabelText("语言"), { target: { value: "中文" } });
   ui.unmount();
-  render(React.createElement(EcommerceWorkbench));
+  renderExpandedWorkbench();
   expect((screen.getByLabelText("上架平台") as HTMLSelectElement).value).toBe("淘宝天猫");
   expect((screen.getByLabelText("市场地区") as HTMLSelectElement).value).toBe("中国");
   expect((screen.getByLabelText("语言") as HTMLSelectElement).value).toBe("中文");
@@ -142,14 +142,24 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function setup() {
+function renderExpandedWorkbench() {
   const ui = render(React.createElement(EcommerceWorkbench));
+  for (const summary of ui.container.querySelectorAll(".ec-creation-settings > summary, .ec-planner-settings > summary")) fireEvent.click(summary);
+  return ui;
+}
+function manualCreation() {
+  fireEvent.click(screen.getByRole("button", { name: "手动创作", exact: true }));
+}
+
+async function setup() {
+  const ui = renderExpandedWorkbench();
   await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
   fireEvent.change(ui.container.querySelector('input[type="file"]')!, {
     target: {
       files: [new File(["synthetic"], "product.png", { type: "image/png" })],
     },
   });
+  manualCreation();
   fireEvent.click(screen.getByRole("button", { name: "生成 4 张图片" }));
   return ui;
 }
@@ -166,7 +176,7 @@ describe("sequential image workbench", () => {
       await params.onSubmitted("synthetic-mix-task");
       return ["https://example.invalid/video.mp4"];
     });
-    render(React.createElement(EcommerceWorkbench));
+    renderExpandedWorkbench();
     await waitFor(() =>
       expect(mocks.videoStore.getSnapshot().ready).toBe(true),
     );
@@ -241,7 +251,7 @@ describe("sequential image workbench", () => {
   });
   it("scopes reference controls and drafts to each tool, excluding hidden references from requests", async () => {
     mocks.generate.mockResolvedValue("synthetic-result");
-    render(React.createElement(EcommerceWorkbench));
+    renderExpandedWorkbench();
     await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
     const upload = (label: string, name: string) =>
       fireEvent.change(screen.getByLabelText(label), {
@@ -264,6 +274,7 @@ describe("sequential image workbench", () => {
     expect(screen.queryByAltText("风格参考图 1")).toBeNull();
 
     choose("爆款复刻");
+    manualCreation();
     expect(screen.getByText("必填 · 1–2 张")).toBeTruthy();
     expect(screen.queryByAltText("爆款参考图 1")).toBeNull();
     upload("选择商品原图文件", "product.png");
@@ -290,6 +301,7 @@ describe("sequential image workbench", () => {
       expect(screen.queryByRole("button", { name: /风格参考图/ })).toBeNull();
     }
     upload("选择商品原图文件", "retouch.png");
+    manualCreation();
     choose("生成 1 张图片");
     await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(1));
     const retouchBatch = mocks.store.getSnapshot().batches[0];
@@ -303,6 +315,7 @@ describe("sequential image workbench", () => {
     choose("商品套图");
     expect(screen.getByAltText("风格参考图 1")).toBeTruthy();
     upload("选择商品原图文件", "set-product.png");
+    manualCreation();
     choose("生成 4 张图片");
     await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(5));
     const setBatch = mocks.store
@@ -332,9 +345,10 @@ describe("sequential image workbench", () => {
 
   it("uses the visible apparel selections as outputs instead of a separate hidden selection", async () => {
     mocks.generate.mockResolvedValue("synthetic-apparel");
-    render(React.createElement(EcommerceWorkbench));
+    renderExpandedWorkbench();
     await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
     fireEvent.click(screen.getByRole("button", { name: "穿戴", exact: true }));
+    manualCreation();
     fireEvent.click(screen.getByRole("button", { name: "人台展示图数量增加" }));
     fireEvent.click(
       screen.getByRole("button", { name: /细节特写图 展示面料/ }),
@@ -344,6 +358,7 @@ describe("sequential image workbench", () => {
         files: [new File(["synthetic"], "garment.png", { type: "image/png" })],
       },
     });
+    manualCreation();
     fireEvent.click(screen.getByRole("button", { name: "生成 5 张图片" }));
     await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(5));
     expect(
@@ -358,7 +373,7 @@ describe("sequential image workbench", () => {
   });
   it("submits separate selected directions with explicit quantities and ordered material roles", async () => {
     mocks.generate.mockResolvedValue("synthetic-result");
-    render(React.createElement(EcommerceWorkbench));
+    renderExpandedWorkbench();
     await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
     fireEvent.click(
       screen.getByRole("button", { name: "爆款复刻", exact: true }),
@@ -373,10 +388,12 @@ describe("sequential image workbench", () => {
         files: [new File(["style"], "style.png", { type: "image/png" })],
       },
     });
+    manualCreation();
     fireEvent.click(screen.getByRole("button", { name: /分别出图 每个方向/ }));
     fireEvent.click(
       screen.getByRole("button", { name: "复刻光影风格数量增加" }),
     );
+    manualCreation();
     fireEvent.click(screen.getByRole("button", { name: "生成 4 张图片" }));
     await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(4));
     const batch = mocks.store.getSnapshot().batches[0];
@@ -413,13 +430,14 @@ describe("sequential image workbench", () => {
       ],
       video: [],
     };
-    const ui = render(React.createElement(EcommerceWorkbench));
+    const ui = renderExpandedWorkbench();
     await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
     fireEvent.change(screen.getByLabelText("选择商品原图文件"), {
       target: {
         files: [new File(["synthetic"], "image.png", { type: "image/png" })],
       },
     });
+    manualCreation();
     const generate = screen.getByRole("button", {
       name: "生成 4 张图片",
     }) as HTMLButtonElement;
@@ -450,7 +468,7 @@ describe("sequential image workbench", () => {
       ],
       video: [{ id: "MiniMax-H3", label: "MiniMax-H3" }],
     };
-    const ui = render(React.createElement(EcommerceWorkbench));
+    const ui = renderExpandedWorkbench();
     await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
     const model = screen.getByRole("combobox", {
       name: "生成模型",
@@ -478,7 +496,7 @@ describe("sequential image workbench", () => {
       target: { value: "9:16" },
     });
     ui.unmount();
-    const restored = render(React.createElement(EcommerceWorkbench));
+    const restored = renderExpandedWorkbench();
     expect(ecommerceInputSession.current?.category).toBe("video");
     fireEvent.click(screen.getByRole("button", { name: "商品", exact: true }));
     expect(
@@ -515,7 +533,7 @@ describe("sequential image workbench", () => {
       await params.onSubmitted("synthetic-ratio-task");
       return ["https://example.invalid/video.mp4"];
     });
-    render(React.createElement(EcommerceWorkbench));
+    renderExpandedWorkbench();
     await waitFor(() =>
       expect(mocks.videoStore.getSnapshot().ready).toBe(true),
     );
@@ -549,7 +567,7 @@ describe("sequential image workbench", () => {
   });
   it("shares reference uploads across both entries and submits the remaining selection", async () => {
     mocks.generate.mockResolvedValue("synthetic-result");
-    render(React.createElement(EcommerceWorkbench));
+    renderExpandedWorkbench();
     await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
     const input = screen.getByLabelText("选择商品原图文件") as HTMLInputElement;
     const picker = vi.spyOn(input, "click");
@@ -587,6 +605,7 @@ describe("sequential image workbench", () => {
     choose([second]);
     expect(input.value).toBe("");
     fireEvent.click(screen.getAllByRole("button", { name: "移除素材" })[0]);
+    manualCreation();
     fireEvent.click(screen.getByRole("button", { name: "生成 4 张图片" }));
     await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(4));
     for (const [batch] of mocks.generate.mock.calls) {
@@ -621,7 +640,7 @@ describe("sequential image workbench", () => {
       image: images,
       video: [...images, { id: "MiniMax-H3", label: "MiniMax-H3" }],
     };
-    render(React.createElement(EcommerceWorkbench));
+    renderExpandedWorkbench();
     const imageSelect = screen.getByRole("combobox", {
       name: "生成模型",
     }) as HTMLSelectElement;
@@ -649,7 +668,7 @@ describe("sequential image workbench", () => {
       await params.onSubmitted("synthetic-task");
       return ["https://example.invalid/video.mp4"];
     });
-    let ui = render(React.createElement(EcommerceWorkbench));
+    let ui = renderExpandedWorkbench();
     await waitFor(() =>
       expect(mocks.videoStore.getSnapshot().ready).toBe(true),
     );
@@ -672,7 +691,7 @@ describe("sequential image workbench", () => {
     expect(mocks.videoGenerate.mock.calls[0][0].size).not.toBe("1024x1024");
     expect(mocks.videoGenerate.mock.calls[0][0].seconds).toBeTruthy();
     ui.unmount();
-    ui = render(React.createElement(EcommerceWorkbench));
+    ui = renderExpandedWorkbench();
     fireEvent.click(screen.getByRole("button", { name: "视频", exact: true }));
     fireEvent.click(
       screen.getByRole("button", { name: "带货视频", exact: true }),
@@ -708,7 +727,7 @@ describe("sequential image workbench", () => {
         ) as any,
       setItem: write,
     });
-    render(React.createElement(EcommerceWorkbench));
+    renderExpandedWorkbench();
     await waitFor(() =>
       expect(mocks.videoStore.getSnapshot().ready).toBe(true),
     );
@@ -749,7 +768,7 @@ describe("sequential image workbench", () => {
     expect(screen.getByText("已完成 1 / 4 张")).toBeTruthy();
     const signal = mocks.generate.mock.calls[1][2];
     ui.unmount();
-    render(React.createElement(EcommerceWorkbench));
+    renderExpandedWorkbench();
     expect(signal.aborted).toBe(false);
     expect(screen.getByText("已完成 1 / 4 张")).toBeTruthy();
     await act(async () => {
@@ -796,7 +815,7 @@ describe("sequential image workbench", () => {
 
 it("keeps exactly one detail exporter when a new detail batch replaces the prior result", async () => {
   mocks.generate.mockResolvedValue("synthetic-result");
-  render(React.createElement(EcommerceWorkbench));
+  renderExpandedWorkbench();
   await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
   fireEvent.click(
     screen.getByRole("button", { name: "A+/详情页", exact: true }),
@@ -806,6 +825,7 @@ it("keeps exactly one detail exporter when a new detail batch replaces the prior
       files: [new File(["synthetic"], "product.png", { type: "image/png" })],
     },
   });
+  manualCreation();
   fireEvent.click(screen.getByRole("button", { name: "生成 5 张图片" }));
   await waitFor(() => expect(mocks.store.getSnapshot().activeId).toBe(""));
   await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(5));
@@ -827,7 +847,7 @@ it("keeps exactly one detail exporter when a new detail batch replaces the prior
 it("turns a selected AI direction into sixteen independently queued image prompts", async () => {
   mocks.plan.mockResolvedValue({ content: JSON.stringify({ imageObservations: ["蓝色包装"], missingFacts: [], directions: [{ name: "测试设计方向", description: "统一蓝色", palette: "#123456", modules: Array.from({ length: 8 }, (_, i) => ({ label: `模块${i}`, prompt: `独立画面${i}`, title: `标题${i}`, subtitle: "" })) }] }) });
   mocks.generate.mockImplementation(() => new Promise(() => {}));
-  render(React.createElement(EcommerceWorkbench));
+  renderExpandedWorkbench();
   await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
   fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["image"], "product.png", { type: "image/png" })] } });
   fireEvent.change(screen.getByPlaceholderText("例如：突出材质、核心卖点、使用场景和画面风格"), { target: { value: "蓝色包装鲍鱼，用户提供的商品资料" } });
@@ -841,7 +861,7 @@ it("turns a selected AI direction into sixteen independently queued image prompt
   expect((screen.getByLabelText("模块0 · 完整提示词 1") as HTMLTextAreaElement).value).toContain("用户修改：包装在右后方");
   fireEvent.change(screen.getByLabelText("统一方案数"), { target: { value: "2" } });
   fireEvent.click(screen.getByRole("button", { name: "仅选首图" }));
-  expect(screen.getByRole("button", { name: "生成 2 张图片" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "确认生成 2 张图片" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "全选模块" }));
   expect(screen.getByRole("dialog", { name: "确认你的图片方案" })).toBeTruthy();
   expect(mocks.generate).not.toHaveBeenCalled();
@@ -857,7 +877,7 @@ it("turns a selected AI direction into sixteen independently queued image prompt
 
  it("shows only fetched models without filling missing recommendation slots", () => {
   mocks.models = { image: [{ id: "gpt-image-2.5-sunburst", label: "GPT", tags: ["runtime"] }] };
-  render(React.createElement(EcommerceWorkbench));
+  renderExpandedWorkbench();
   const cards = within(screen.getByLabelText("常用生图模型")).getAllByRole("button");
   expect(cards).toHaveLength(1);
   expect(cards.filter(b => !(b as HTMLButtonElement).disabled)).toHaveLength(1);
@@ -868,7 +888,7 @@ it("turns a selected AI direction into sixteen independently queued image prompt
  it("lets four configured recommendations select their exact model", () => {
   const ids = ["gpt-image-2.5", "gpt-image-2.5-sunburst", "gpt-image-2.6-flare", "gpt-image-2.6-sunburst", "gpt-image-2.5-1k"];
   mocks.models = { image: ids.map(id => ({ id, label: id, tags: ["runtime"] })) };
-  render(React.createElement(EcommerceWorkbench));
+  renderExpandedWorkbench();
   const cards = within(screen.getByLabelText("常用生图模型")).getAllByRole("button");
   expect(cards).toHaveLength(4);
   for (let i = 0; i < cards.length; i++) {
@@ -884,12 +904,12 @@ it("does not recommend static fallback or manually entered model IDs", () => {
     { id: "gpt-image-2.5", label: "static" },
     { id: "gpt-image-2.6-flare", label: "manual", tags: ["runtime", "manual"] },
   ] };
-  render(React.createElement(EcommerceWorkbench));
+  renderExpandedWorkbench();
   expect(within(screen.getByLabelText("常用生图模型")).queryAllByRole("button")).toHaveLength(0);
 });
 
 it("requires a product image for the default image-led planner and never silently drops it", async () => {
-  render(React.createElement(EcommerceWorkbench));
+  renderExpandedWorkbench();
   fireEvent.change(screen.getByLabelText("商品卖点与要求"), { target: { value: "蓝色包装" } });
   fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
   expect(await screen.findByText(/请先上传商品原图；/)).toBeTruthy();
@@ -907,7 +927,7 @@ it("requires a product image for the default image-led planner and never silentl
 });
 it("rejects image-led planning responses that omit image observations", async () => {
   mocks.plan.mockResolvedValue({ content: JSON.stringify({ missingFacts: [], directions: [{ name: "未识图", description: "无依据", palette: "#123456", modules: [{ label: "首图", prompt: "商品", title: "商品", subtitle: "" }] }] }) });
-  render(React.createElement(EcommerceWorkbench));
+  renderExpandedWorkbench();
   fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["image"], "product.png", { type: "image/png" })] } });
   fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
   expect(await screen.findByText(/策划未返回原图理解/)).toBeTruthy();
@@ -924,7 +944,7 @@ it("keeps removed originals dismissed after remount without altering retry histo
   expect(screen.queryByRole("button", { name: "移除素材" })).toBeNull();
   expect(mocks.store.getSnapshot().batches[0].references).toHaveLength(1);
   ui.unmount();
-  render(React.createElement(EcommerceWorkbench));
+  renderExpandedWorkbench();
   await waitFor(() => expect(screen.getByText("已保存 4 / 4 张")).toBeTruthy());
   expect(screen.queryByRole("button", { name: "移除素材" })).toBeNull();
   expect(mocks.store.getSnapshot().batches[0].references).toHaveLength(1);
@@ -933,7 +953,7 @@ it("keeps removed originals dismissed after remount without altering retry histo
 it("accepts nine original images for planning and generation without dropping references", async () => {
   mocks.plan.mockRejectedValue(new Error("synthetic provider error"));
   mocks.generate.mockImplementation(() => new Promise(() => {}));
-  render(React.createElement(EcommerceWorkbench));
+  renderExpandedWorkbench();
   await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
   fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: Array.from({ length: 10 }, (_, i) => new File([`image-${i}`], `product-${i}.png`, { type: "image/png" })) } });
   expect(screen.getAllByRole("button", { name: "移除素材" })).toHaveLength(9);
@@ -945,25 +965,26 @@ it("accepts nine original images for planning and generation without dropping re
   expect(await screen.findByText("本次策划未完成")).toBeTruthy();
   expect(screen.getByRole("button", { name: "检查模型配置" })).toBeTruthy();
   expect(mocks.generate).not.toHaveBeenCalled();
+  manualCreation();
   fireEvent.click(screen.getByRole("button", { name: "生成 4 张图片" }));
   await waitFor(() => expect(mocks.generate).toHaveBeenCalledOnce());
   expect(mocks.store.getSnapshot().batches[0].references).toHaveLength(9);
 });
 
 it("retains nine unsubmitted originals across leaving and returning, including explicit removals", async () => {
-  let ui = render(React.createElement(EcommerceWorkbench));
+  let ui = renderExpandedWorkbench();
   await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
   const files = Array.from({ length: 9 }, (_, i) => new File([`original-${i}`], `original-${i}.png`, { type: "image/png" }));
   fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files } });
   fireEvent.change(screen.getByLabelText("商品卖点与要求"), { target: { value: "保留我的商品说明" } });
   ui.unmount();
-  ui = render(React.createElement(EcommerceWorkbench));
+  ui = renderExpandedWorkbench();
   expect(screen.getAllByRole("button", { name: "移除素材" })).toHaveLength(9);
   expect(ecommerceInputSession.current?.files).toEqual(files);
   expect((screen.getByLabelText("商品卖点与要求") as HTMLTextAreaElement).value).toBe("保留我的商品说明");
   fireEvent.click(screen.getAllByRole("button", { name: "移除素材" })[3]);
   ui.unmount();
-  ui = render(React.createElement(EcommerceWorkbench));
+  ui = renderExpandedWorkbench();
   expect(screen.getAllByRole("button", { name: "移除素材" })).toHaveLength(8);
   expect(ecommerceInputSession.current?.files).toEqual(files.filter((_, i) => i !== 3));
   expect(mocks.generate).not.toHaveBeenCalled();
@@ -977,21 +998,21 @@ it("does not overwrite a newly uploaded draft with an older generated batch on r
   const fresh = new File(["fresh bytes"], "fresh.png", { type: "image/png" });
   fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [fresh] } });
   ui.unmount();
-  ui = render(React.createElement(EcommerceWorkbench));
+  ui = renderExpandedWorkbench();
   await waitFor(() => expect(screen.getByText("已保存 4 / 4 张")).toBeTruthy());
   expect(ecommerceInputSession.current?.files).toEqual([fresh]);
   expect(mocks.store.getSnapshot().batches[0].references[0].name).toBe("product.png");
 });
 
 it("keeps originals and the selected category when switching tools and returning to the page", async () => {
-  let ui = render(React.createElement(EcommerceWorkbench));
+  let ui = renderExpandedWorkbench();
   await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
   const file = new File(["product"], "product.png", { type: "image/png" });
   fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [file] } });
   fireEvent.click(screen.getByRole("button", { name: "穿戴", exact: true }));
   expect(ecommerceInputSession.current?.files).toEqual([]);
   ui.unmount();
-  ui = render(React.createElement(EcommerceWorkbench));
+  ui = renderExpandedWorkbench();
   expect(ecommerceInputSession.current?.category).toBe("apparel");
   expect(ecommerceInputSession.current?.files).toEqual([]);
   fireEvent.click(screen.getByRole("button", { name: "商品", exact: true }));
@@ -1007,7 +1028,7 @@ function reviewPlan() {
 it("opens an editable review automatically, retains edits across directions and closing, and submits only on confirmation", async () => {
   mocks.plan.mockResolvedValue(reviewPlan());
   mocks.generate.mockImplementation(() => new Promise(() => {}));
-  render(React.createElement(EcommerceWorkbench));
+  renderExpandedWorkbench();
   await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
   fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["image"], "product.png", { type: "image/png" })] } });
   fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
@@ -1037,7 +1058,7 @@ it("opens an editable review automatically, retains edits across directions and 
 });
 it("keeps the review and edited prompts when task submission fails", async () => {
   mocks.plan.mockResolvedValue(reviewPlan());
-  render(React.createElement(EcommerceWorkbench));
+  renderExpandedWorkbench();
   await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
   vi.spyOn(mocks.store, "start").mockRejectedValueOnce(new Error("合成存储失败"));
   fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["image"], "product.png", { type: "image/png" })] } });
@@ -1055,7 +1076,7 @@ it("sends separate product and style images to planning and carries commercial r
   response.styleObservations = ["暖侧光、主体特写和后景包装，迁移到当前商品，不搬用参考品牌"];
   mocks.plan.mockResolvedValue({ content: JSON.stringify(response) });
   mocks.generate.mockImplementation(() => new Promise(() => {}));
-  render(React.createElement(EcommerceWorkbench));
+  renderExpandedWorkbench();
   await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
   expect((screen.getByLabelText("文字方式") as HTMLSelectElement).value).toBe("direct");
   const product = new File(["product bytes"], "product.png", { type: "image/png" });
@@ -1086,7 +1107,7 @@ it("sends separate product and style images to planning and carries commercial r
 
 it("does not silently accept a plan which ignored the uploaded style reference", async () => {
   mocks.plan.mockResolvedValue(reviewPlan());
-  render(React.createElement(EcommerceWorkbench));
+  renderExpandedWorkbench();
   await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
   fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["p"], "p.png", { type: "image/png" })] } });
   fireEvent.click(screen.getByRole("button", { name: "风格参考图 选填" }));
@@ -1095,4 +1116,55 @@ it("does not silently accept a plan which ignored the uploaded style reference",
   await screen.findByText(/策划未返回风格参考分析/);
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(mocks.generate).not.toHaveBeenCalled();
+});
+
+
+it("defaults to a compact AI path and preserves drafts and uploads across mode changes and remount", async () => {
+  mocks.plan.mockResolvedValue(reviewPlan());
+  mocks.generate.mockResolvedValue("synthetic-manual");
+  let ui = render(React.createElement(EcommerceWorkbench));
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  expect(screen.getByRole("button", { name: "AI 策划", exact: true }).getAttribute("aria-pressed")).toBe("true");
+  expect(ui.container.querySelector(".ec-creation-settings")?.hasAttribute("open")).toBe(false);
+  expect(ui.container.querySelector(".ec-planner-settings")?.hasAttribute("open")).toBe(false);
+  expect(screen.queryByRole("button", { name: "生成 4 张图片" })).toBeNull();
+  const file = new File(["product"], "draft.png", { type: "image/png" });
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [file] } });
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  const modal = await screen.findByRole("dialog");
+  fireEvent.change(within(modal).getByLabelText("首图 · 提示词"), { target: { value: "AI专属的蓝色包装特写" } });
+  fireEvent.click(within(modal).getByRole("button", { name: "稍后生成" }));
+  manualCreation();
+  expect(screen.queryByRole("button", { name: "AI 帮我设计" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "生成 4 张图片" }));
+  await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(4));
+  expect(mocks.store.getSnapshot().batches[0].items.every((item: any) => !item.prompt.includes("AI专属的"))).toBe(true);
+  ui.unmount();
+  ui = render(React.createElement(EcommerceWorkbench));
+  expect(screen.getByRole("button", { name: "手动创作", exact: true }).getAttribute("aria-pressed")).toBe("true");
+  expect(ecommerceInputSession.current?.files).toEqual([file]);
+  fireEvent.click(screen.getByRole("button", { name: "AI 策划", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "查看并编辑提示词" }));
+  expect((screen.getByLabelText("首图 · 提示词") as HTMLTextAreaElement).value).toBe("AI专属的蓝色包装特写");
+  expect(mocks.plan).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "返回手动规划" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "AI 策划", exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "查看并编辑提示词" }));
+  expect((screen.getByLabelText("首图 · 提示词") as HTMLTextAreaElement).value).toBe("AI专属的蓝色包装特写");
+});
+
+it("keeps an in-flight plan when switching modes and shows its review only in AI mode", async () => {
+  let complete!: (value: any) => void;
+  mocks.plan.mockImplementation(() => new Promise(resolve => { complete = resolve; }));
+  render(React.createElement(EcommerceWorkbench));
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["p"], "p.png", { type: "image/png" })] } });
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  await waitFor(() => expect(mocks.plan).toHaveBeenCalledOnce());
+  manualCreation();
+  await act(async () => complete(reviewPlan()));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(mocks.generate).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "AI 策划", exact: true }));
+  expect(await screen.findByRole("dialog", { name: "确认你的图片方案" })).toBeTruthy();
 });

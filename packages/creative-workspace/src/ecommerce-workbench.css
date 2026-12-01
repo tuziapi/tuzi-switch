@@ -1881,3 +1881,23 @@
 @media (max-width: 640px) {
   .creative-root .ec-design-dialog .ec-ai-field--title, .creative-root .ec-design-dialog .ec-ai-field--subtitle { display: block; width: 100%; margin-right: 0; }
 }
+
+/* Keep the creation paths separate without unmounting in-flight planning. */
+.ecommerce-workbench [hidden] { display: none !important; }
+.ec-creation-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 16px 0 0; border-radius: 10px; background: var(--ec-background); border: 1px solid var(--ec-border); }
+.ec-creation-mode button { border: 0; border-radius: 7px; padding: 9px 8px; font: inherit; font-size: 12px; color: var(--ec-muted); background: transparent; cursor: pointer; }
+.ec-creation-mode button[aria-pressed="true"] { color: var(--ec-text); background: var(--ec-surface); box-shadow: 0 1px 3px #00000012; font-weight: 600; }
+.ec-creation-mode button:focus-visible { outline: 2px solid var(--ec-accent); outline-offset: 2px; }
+.ec-creation-settings, .ec-planner-settings { margin: 12px 0; border: 1px solid var(--ec-border); border-radius: 10px; padding: 10px 12px; }
+.ec-creation-settings > summary, .ec-planner-settings > summary { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; }
+.ec-creation-settings > summary span, .ec-planner-settings > summary span { overflow-wrap: anywhere; }
+.ec-creation-settings[open] > summary, .ec-planner-settings[open] > summary { margin-bottom: 12px; }
+.ec-planner-settings[open] { display: grid; gap: 12px; }
+.ec-ai-planner { border-top: 0; padding: 0 0 12px; gap: 10px; }
+.ec-ai-planner .ec-ai-primary { background: var(--ec-accent); color: var(--ec-on-accent); }
+.ec-ai-planner > small { font-size: 11px; }
+
+.ecommerce-workbench__panel .ec-art-direction { padding: 10px 0; gap: 8px; }
+.ecommerce-workbench__panel .ec-art-direction .ec-section-heading { margin: 4px 0; }
+.ecommerce-workbench__panel .ec-art-direction p { margin: 2px 0; }
+.ecommerce-workbench__panel .ec-art-direction .ecommerce-advanced { margin: 0; padding: 8px 0; }

@@ -936,7 +936,9 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   useEffect(() => {
     saveDesignDrafts(designDrafts);
   }, [designDrafts]);
-  const designDraft = designDrafts[tool] || null;
+  const [creationModes, setCreationModes] = useState<Partial<Record<ToolId, "ai" | "manual">>>(inputDraft?.creationModes || {});
+  const creationMode = creationModes[tool] || "ai";
+  const designDraft = creationMode === "ai" ? designDrafts[tool] || null : null;
   const [editingItem, setEditingItem] = useState<{
     batchId: string;
     itemId: string;
@@ -1128,8 +1130,9 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     ecommerceInputSession.current = {
       category, tool, files, referencesByTool, referenceVideo, selectedBatchId,
       byTool: { ...inputDraftsByTool.current },
+      creationModes,
     };
-  }, [category, tool, files, referencesByTool, referenceVideo, selectedBatchId]);
+  }, [category, tool, files, referencesByTool, referenceVideo, selectedBatchId, creationModes]);
   const [activeResult, setActiveResult] = useState(0);
   useEffect(() => {
     if (!busy) return;
@@ -1415,6 +1418,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     perOutputCounts: separateOutputs ? perOutputCounts : {},
   });
   let designError = "";
+  const awaitingDesign = currentTool.media === "image" && creationMode === "ai" && !designDraft;
   let imagePlan = manualImagePlan;
   if (designDraft && currentTool.media === "image") {
     try {
@@ -1879,9 +1883,9 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
             </div>
             <div className="ec-plan-overview" aria-label="新任务作品概览">
               <div>
-                <span>准备生成</span>
+                <span>{awaitingDesign ? "开始创作" : "准备生成"}</span>
                 <strong>
-                  {currentTool.media === "video"
+                  {awaitingDesign ? "上传商品，交给 AI 策划" : currentTool.media === "video"
                     ? `${outputCount} 条视频`
                     : `${imagePlan.length} 张图片`}
                 </strong>
@@ -1889,7 +1893,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   {selectedModelConfig.label} · {platform}
                 </small>
               </div>
-              <div className="ec-plan-chips">
+              <div className="ec-plan-chips" hidden={awaitingDesign}>
                 {(currentTool.media === "video"
                   ? Array.from(
                       { length: outputCount },
@@ -1917,7 +1921,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   }
                   originals={files}
                   originalUrls={previews}
-                  planned={batch?.items || imagePlan}
+                  planned={batch?.items || (awaitingDesign ? [] : imagePlan)}
                   group={previewGroup}
                   onGroupChange={setPreviewGroup}
                   activeIndex={activeResult}
@@ -2183,7 +2187,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
           </main>
           <aside className="ecommerce-workbench__panel">
             <div className="ecommerce-panel-title">
-              <span>01 · 准备素材</span>
+              <span>商品素材</span>
               <small>
                 {referenceKind ? "商品与参考分开上传" : "保留商品外观与细节"}
               </small>
@@ -2245,6 +2249,44 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
               </label>
             )}
             {currentTool.media === "image" && (
+              <EcommerceArtDirection
+                value={artDirection}
+                detail={tool === "detail-page"}
+                onChange={(next) => {
+                  if (
+                    next.category !== artDirection.category
+                  ) {
+                    setQuickSelections((current) => ({
+                      ...current,
+                      "detail-page": new Set(
+                        detailModules(next.category)
+                          .filter((option) => option.defaultSelected)
+                          .map((option) => option.id),
+                      ),
+                    }));
+                  }
+                  setArtDirection(next);
+                }}
+              />
+            )}
+            <div className="ecommerce-prompt">
+              <span className="ecommerce-prompt__label">
+                {currentTool.media === "video"
+                  ? "商品卖点（可选）"
+                  : category === "apparel"
+                    ? "补充要求"
+                    : "商品卖点与要求"}
+              </span>
+              <textarea
+                aria-label="商品卖点与要求"
+                value={prompt}
+                onChange={(event) => setPrompt(event.target.value)}
+                placeholder="例如：突出材质、核心卖点、使用场景和画面风格"
+              />
+            </div>
+            <details className="ecommerce-advanced ec-creation-settings" open={currentTool.media === "video" ? true : undefined}>
+              <summary>更多设置 <span>{platform} · {language}{imageParams.size ? ` · ${imageParams.size}` : ""}</span></summary>
+            {currentTool.media === "image" && (
               <div className="ec-model-cards" aria-label="常用生图模型">
                 {recommendedImageModels.map((m) => (
                     <EcommerceModelCard
@@ -2260,61 +2302,6 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   ))}
               </div>
             )}
-            <label className="ecommerce-model-field">
-              生成模型
-              <select
-                key={activeModelType}
-                aria-label="生成模型"
-                value={
-                  modelSelectionUnavailable
-                    ? selectedModels[activeModelType]
-                    : ecommerceModelSelectionKey(selectedModelConfig)
-                }
-                onChange={(event) => {
-                  explicitModelSelection.current[activeModelType] = true;
-                  setSelectedModels((current) => ({
-                    ...current,
-                    [activeModelType]: event.target.value,
-                  }));
-                }}
-              >
-                {modelSelectionUnavailable && (
-                  <option value={selectedModels[activeModelType]} disabled>
-                    之前选择暂不可用，请刷新或重新选择
-                  </option>
-                )}
-                {normalizedModelOptions.map((model) => (
-                  <option
-                    key={ecommerceModelSelectionKey(model)}
-                    value={ecommerceModelSelectionKey(model)}
-                  >
-                    {model.shortLabel || model.label || model.id}
-                    {normalizedModelOptions.filter(
-                      (other) => other.id === model.id,
-                    ).length > 1
-                      ? ` · ${model.sourceProfileName || model.sourceProfileId || "默认配置"}`
-                      : ""}
-                  </option>
-                ))}
-              </select>
-              <small>
-                {selectedModelConfig?.description ||
-                  `${activeModels.length} 个已配置${currentTool.media === "image" ? "图片" : "视频"}模型`}
-              </small>
-              <small
-                className={
-                  selectedInvocationPlan && !modelSelectionUnavailable
-                    ? "ecommerce-model-status"
-                    : "ecommerce-model-status is-warning"
-                }
-              >
-                {modelSelectionUnavailable
-                  ? "已保留原选择；模型列表恢复前不会自动换用其他配置。"
-                  : selectedInvocationPlan
-                    ? `已配置：${selectedInvocationPlan.provider.profileName} · ${selectedInvocationPlan.binding.submitPath}`
-                    : "未找到有效接口绑定，请刷新模型列表或重新保存创作配置"}
-              </small>
-            </label>
             {currentTool.media === "image" && (
               <ImageParameterFields
                 parameters={imageParameters}
@@ -2520,61 +2507,75 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 建议会写入生成要求；上架前仍需按站点与品类检查成图。
               </small>
             </div>
-            {currentTool.media === "image" && (
-              <EcommerceArtDirection
-                value={artDirection}
-                detail={tool === "detail-page"}
-                onChange={(next) => {
-                  if (
-                    next.category !== artDirection.category
-                  ) {
-                    setQuickSelections((current) => ({
-                      ...current,
-                      "detail-page": new Set(
-                        detailModules(next.category)
-                          .filter((option) => option.defaultSelected)
-                          .map((option) => option.id),
-                      ),
-                    }));
-                  }
-                  setArtDirection(next);
+            </details>
+            <label className="ecommerce-model-field">
+              生成模型
+              <select
+                key={activeModelType}
+                aria-label="生成模型"
+                value={
+                  modelSelectionUnavailable
+                    ? selectedModels[activeModelType]
+                    : ecommerceModelSelectionKey(selectedModelConfig)
+                }
+                onChange={(event) => {
+                  explicitModelSelection.current[activeModelType] = true;
+                  setSelectedModels((current) => ({
+                    ...current,
+                    [activeModelType]: event.target.value,
+                  }));
                 }}
-              />
-            )}
-            <div className="ecommerce-prompt">
-              <span className="ecommerce-prompt__label">
-                {currentTool.media === "video"
-                  ? "商品卖点（可选）"
-                  : category === "apparel"
-                    ? "补充要求"
-                    : "商品卖点与要求"}
-                {currentTool.media === "image" && (
-                  <button
-                    type="button"
-                    className="ecommerce-assist"
-                    onClick={() =>
-                      plannerRef.current?.scrollIntoView({
-                        block: "center",
-                        behavior: "smooth",
-                      })
-                    }
-                  >
-                    <Sparkles size={12} />
-                    AI 策划
-                  </button>
+              >
+                {modelSelectionUnavailable && (
+                  <option value={selectedModels[activeModelType]} disabled>
+                    之前选择暂不可用，请刷新或重新选择
+                  </option>
                 )}
-              </span>
-              <textarea
-                aria-label="商品卖点与要求"
-                value={prompt}
-                onChange={(event) => setPrompt(event.target.value)}
-                placeholder="例如：突出材质、核心卖点、使用场景和画面风格"
-              />
-            </div>
+                {normalizedModelOptions.map((model) => (
+                  <option
+                    key={ecommerceModelSelectionKey(model)}
+                    value={ecommerceModelSelectionKey(model)}
+                  >
+                    {model.shortLabel || model.label || model.id}
+                    {normalizedModelOptions.filter(
+                      (other) => other.id === model.id,
+                    ).length > 1
+                      ? ` · ${model.sourceProfileName || model.sourceProfileId || "默认配置"}`
+                      : ""}
+                  </option>
+                ))}
+              </select>
+              <small hidden={currentTool.media === "image"}>
+                {selectedModelConfig?.description ||
+                  `${activeModels.length} 个已配置${currentTool.media === "image" ? "图片" : "视频"}模型`}
+              </small>
+              <small
+                hidden={Boolean(selectedInvocationPlan && !modelSelectionUnavailable)}
+                className={
+                  selectedInvocationPlan && !modelSelectionUnavailable
+                    ? "ecommerce-model-status"
+                    : "ecommerce-model-status is-warning"
+                }
+              >
+                {modelSelectionUnavailable
+                  ? "已保留原选择；模型列表恢复前不会自动换用其他配置。"
+                  : selectedInvocationPlan
+                    ? `已配置：${selectedInvocationPlan.provider.profileName} · ${selectedInvocationPlan.binding.submitPath}`
+                    : "未找到有效接口绑定，请刷新模型列表或重新保存创作配置"}
+              </small>
+            </label>
             {currentTool.media === "image" && (
-              <div ref={plannerRef}>
+              <div className="ec-creation-mode" role="group" aria-label="创作方式">
+                <button type="button" aria-pressed={creationMode === "ai"} onClick={() => setCreationModes(c => ({ ...c, [tool]: "ai" }))}>AI 策划</button>
+                <button type="button" aria-pressed={creationMode === "manual"} onClick={() => setCreationModes(c => ({ ...c, [tool]: "manual" }))}>手动创作</button>
+              </div>
+            )}
+            {currentTool.media === "image" && (
+              <div ref={plannerRef} hidden={creationMode !== "ai"}>
                 <EcommerceDesignPlanner
                   key={tool}
+                  active={creationMode === "ai"}
+                  onManual={() => setCreationModes(c => ({ ...c, [tool]: "manual" }))}
                   facts={[artDirection.facts, prompt]
                     .filter(Boolean)
                     .join("\n")}
@@ -2582,23 +2583,21 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   files={files}
                   styleFiles={referenceKind === "person" ? [] : styleFiles}
                   artDirection={artDirection}
-                  value={designDraft}
+                  value={designDrafts[tool] || null}
                   imageModel={selectedModel?.label || selectedModel?.id || selectedModelRef.modelId || "未选择模型"}
                   generationBlocked={busy ? "当前有任务正在生成，请等待完成或暂停后再提交。" : !jobState.ready ? "正在读取生成记录…" : modelSelectionUnavailable ? "所选生图模型不可用，请检查模型配置。" : !files.length ? "请先上传商品原图。" : imageInputError || outputPlanError || ""}
                   generationError={error || jobState.storageError || ""}
                   onGenerate={generate}
-                  onChange={(value) =>
-                    setDesignDrafts((current) => ({
-                      ...current,
-                      [tool]: value,
-                    }))
-                  }
+                  onChange={(value) => {
+                    setDesignDrafts((current) => ({ ...current, [tool]: value }));
+                    if (!value) setCreationModes(c => ({ ...c, [tool]: "manual" }));
+                  }}
                 />
               </div>
             )}
             <div
               className="ecommerce-modules ecommerce-quick-options"
-              hidden={Boolean(designDraft) && currentTool.media === "image"}
+              hidden={creationMode === "ai" && currentTool.media === "image"}
             >
               <div className="ec-section-heading">
                 <strong>03 · 生成作品</strong>
@@ -2714,7 +2713,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   })}
               </div>
             </div>
-            {(tool === "product-set" || tool === "video-replicate") && (
+            {((tool === "product-set" && creationMode === "manual") || tool === "video-replicate") && (
               <details className="ecommerce-advanced">
                 <summary>
                   更多设置 <span>按需调整</span>
@@ -2802,7 +2801,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 )}
               </details>
             )}
-            {currentTool.media === "image" && (
+            {currentTool.media === "image" && creationMode === "manual" && (
               <div className="ecommerce-plan" aria-label="本次生成计划">
                 <div className="ec-section-heading">
                   <strong>本次生成 {imagePlan.length} 张 · 逐张出图</strong>
@@ -2885,6 +2884,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
             )}
             <button
               className="ecommerce-generate"
+              hidden={currentTool.media === "image" && creationMode === "ai"}
               disabled={
                 busy ||
                 modelSelectionUnavailable ||
