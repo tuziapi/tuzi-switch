@@ -3,9 +3,9 @@
   "repository": "tuziapi/tuzi-switch",
   "channel": "stable",
   "success": true,
-  "tag": "v1.6.7",
-  "sourceUrl": "https://github.com/tuziapi/tuzi-switch/releases/tag/v1.6.7",
-  "publishedAt": "2026-11-29T08:59:26Z",
+  "tag": "v1.6.8",
+  "sourceUrl": "https://github.com/tuziapi/tuzi-switch/releases/tag/v1.6.8",
+  "publishedAt": "2026-12-01T08:32:18Z",
   "command": "",
   "stale": false,
   "downloads": [
@@ -14,68 +14,68 @@
       "title": "macOS",
       "subtitle": "Apple Silicon · ARM64",
       "format": "DMG",
-      "href": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-macos-arm64.dmg",
-      "bytes": 93987168,
-      "sha256": "6fd6e4a5b547535492d41001da6a015e1debbdfbb83b0531ae4b504d0ceb23cb"
+      "href": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-macos-arm64.dmg",
+      "bytes": 94115237,
+      "sha256": "21a9733e7d4676f59548290f4680c59e012f9bcd70430d46478958f9d5b701b0"
     },
     {
       "id": "macos-intel",
       "title": "macOS",
       "subtitle": "Intel · x86_64",
       "format": "DMG",
-      "href": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-macos-x64.dmg",
-      "bytes": 98336163,
-      "sha256": "fe6aecd005913f17875ec7b6d31740cef8148204a0c4857de71d6a42a93a3aea"
+      "href": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-macos-x64.dmg",
+      "bytes": 98467905,
+      "sha256": "de492209383c8d306cb73a8262e8bad4e1096eda1b09bb17c4b4bdf57d5f5160"
     },
     {
       "id": "windows",
       "title": "Windows",
       "subtitle": "Intel / AMD · x86_64",
       "format": "EXE",
-      "href": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-windows-x64.exe",
-      "bytes": 71990088,
-      "sha256": "6b08e7007889efb1e8a9ed494c888ab8e7e15ade3788c45129d4251ba30a5d24"
+      "href": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-windows-x64.exe",
+      "bytes": 72108680,
+      "sha256": "9e1b8604526e670281a4cb3686308b0f04ccafaa4000decd2bc4a9e10a51be4a"
     },
     {
       "id": "msi",
       "title": "Windows",
       "subtitle": "Intel / AMD · x86_64",
       "format": "MSI",
-      "href": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-windows-x64.msi",
-      "bytes": 90464256,
-      "sha256": "7a9b18f3ce4e10364b7714e239fd9f90b1ef25176bf29edca8a51144386d883a"
+      "href": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-windows-x64.msi",
+      "bytes": 90587136,
+      "sha256": "4e4b7f19edf653ed7897e69348fbbdd0af7d706d14e475016ca62f79a033418e"
     },
     {
       "id": "deb",
       "title": "Linux",
       "subtitle": "Debian / Ubuntu · x86_64",
       "format": "DEB",
-      "href": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-linux-x64.deb",
-      "bytes": 105566204,
-      "sha256": "89e96f25f2acebab5f0a67760ef195ee0daee8e87a4d6581333e83c720c5360f"
+      "href": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-linux-x64.deb",
+      "bytes": 105682618,
+      "sha256": "5658eb2579f309ea993d05a74e4dee283768ec1f4b31d474569592c263443c8a"
     },
     {
       "id": "rpm",
       "title": "Linux",
       "subtitle": "Fedora / RHEL · x86_64",
       "format": "RPM",
-      "href": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-linux-x64.rpm",
-      "bytes": 105556234,
-      "sha256": "766e68e02e8f599231960c6a805fd2447dc71f73b49dd72eadca2060970bc566"
+      "href": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-linux-x64.rpm",
+      "bytes": 105669651,
+      "sha256": "6bfd8c985ed6aea448e7c6882e3c05a11b7b28872eabf42950b1580042d29bcc"
     },
     {
       "id": "appimage",
       "title": "Linux",
       "subtitle": "AppImage · x86_64",
       "format": "AppImage",
-      "href": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.7/tuzi-assistant-linux-x64.AppImage",
-      "bytes": 177572344,
-      "sha256": "ebf63e5ea2b38f4ddcb0441e3a20c9b99f68a89c08cb317bf23d7e7056358625"
+      "href": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-linux-x64.AppImage",
+      "bytes": 177662456,
+      "sha256": "13815fef72dc30fa2887cd1e897eb983da472ea41a467530d80b41f92bd853f7"
     }
   ],
   "macosInstaller": {
-    "tag": "v1.6.7",
-    "href": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.7.sh",
-    "sha256": "79ccc9424dcb347f1c6ae134f099b6b606f514cb1f2a60af1fb8782d9d97d9ad"
+    "tag": "v1.6.8",
+    "href": "https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.8.sh",
+    "sha256": "96a5261d0c8d2f889d0869eed951ca5f7d9fbe0bd95624ff7b223b4615b99e4e"
   }
 }

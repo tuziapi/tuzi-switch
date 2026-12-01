@@ -1,13 +1,13 @@
 #!/bin/bash
   set -e
-  version="${TUZI_SWITCH_TAG:-v1.6.7}"
+  version="${TUZI_SWITCH_TAG:-v1.6.8}"
   args=()
   version_seen=false
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --version)
         if [ "$version_seen" = true ] || [ "$#" -lt 2 ] || [ -z "$2" ]; then
-          printf '%s\n' '用法：--version v1.6.7（仅指定一次）' >&2
+          printf '%s\n' '用法：--version v1.6.8（仅指定一次）' >&2
           exit 2
         fi
         version="$2"
@@ -29,7 +29,8 @@
     'v1.6.5'|'1.6.5') url='https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.5.sh'; sha256='479b21d8a2e0ba3907ba42b48573dcf7e1a2f09fdd1b090b2e7b1bed9ded6976' ;;
     'v1.6.6'|'1.6.6') url='https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.6.sh'; sha256='c956f016eb6b58e8f6afac3671c1541512e92d7114e975c17c702f0c51deb47c' ;;
     'v1.6.7'|'1.6.7') url='https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.7.sh'; sha256='79ccc9424dcb347f1c6ae134f099b6b606f514cb1f2a60af1fb8782d9d97d9ad' ;;
-    *) printf '不支持的版本：%s。当前可安装：v1.5.5, v1.5.6, v1.5.7, v1.6.0, v1.6.1, v1.6.2, v1.6.3, v1.6.4, v1.6.5, v1.6.6, v1.6.7。\n' "$version" >&2; exit 2 ;;
+    'v1.6.8'|'1.6.8') url='https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.8.sh'; sha256='96a5261d0c8d2f889d0869eed951ca5f7d9fbe0bd95624ff7b223b4615b99e4e' ;;
+    *) printf '不支持的版本：%s。当前可安装：v1.5.5, v1.5.6, v1.5.7, v1.6.0, v1.6.1, v1.6.2, v1.6.3, v1.6.4, v1.6.5, v1.6.6, v1.6.7, v1.6.8。\n' "$version" >&2; exit 2 ;;
   esac
   installer="$(mktemp -t tuzi-install.XXXXXX)"
   trap 'rm -f "$installer"' EXIT

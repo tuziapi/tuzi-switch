@@ -1,7 +1,7 @@
 {
   "repository": "tuziapi/tuzi-api",
   "base": "5599625542131f42177596d1a74903f59f581710",
-  "sourceStatus": "Historical imported download redesign baseline; current official distribution is recorded below.",
+  "sourceStatus": "local download redesign UC-DL-01/02, not yet deployed",
   "files": [
     {
       "source": "web/src/components/tool-pages/TuziDownloadPage.jsx",
@@ -48,7 +48,7 @@
     "Standalone Vite entry and static verified public-release snapshot",
     "Relative asset URLs for subdirectory hosting",
     "Optional Actions test-artifact link and exact-commit source link",
-    "Original blue desktop icon and \u4e0b\u8f7d\u5154\u5b50\u52a9\u624b CTA"
+    "Original blue desktop icon and 下载兔子助手 CTA"
   ],
   "brandIcon": {
     "repository": "tuziapi/tuzi-switch",
@@ -57,16 +57,16 @@
   },
   "currentDistribution": {
     "repository": "tuziapi/tuzi-switch",
-    "pageSourceCommit": "a6557ae39fa598f4026a283fa7f41cf704a3360d",
-    "clientSourceCommit": "5b20f2dfcd4f66d62851f1a82ba91b092d0f57fd",
-    "release": "v1.6.7",
+    "pageSourceCommit": "c2c5e3dadf2b500c8102902a137bbf7581d3a650",
+    "clientSourceCommit": "fd8c9cf0b3a669b4bcfb3fe8999d21f3f9853bf7",
+    "release": "v1.6.8",
     "manualInstallOnly": false,
     "delivery": "signed-update",
-    "candidateRunId": "46235866633",
+    "candidateRunId": "46581025384",
     "macosInstaller": {
-      "version": "1.6.7",
-      "path": "install-macos-v1.6.7.sh",
-      "sha256": "79ccc9424dcb347f1c6ae134f099b6b606f514cb1f2a60af1fb8782d9d97d9ad"
+      "version": "1.6.8",
+      "path": "install-macos-v1.6.8.sh",
+      "sha256": "96a5261d0c8d2f889d0869eed951ca5f7d9fbe0bd95624ff7b223b4615b99e4e"
     }
   }
 }
