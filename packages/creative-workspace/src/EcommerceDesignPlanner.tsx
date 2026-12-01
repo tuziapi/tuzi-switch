@@ -1,3 +1,5 @@
+import { commercialDesignBrief } from "./ecommerce-commercial-design";
+import type { ArtDirection } from "./ecommerce-art-direction";
 import { EcommerceDesignReview } from "./EcommerceDesignReview";
 import { useEffect, useRef, useState } from "react";
 import { useConfiguredSelectableModels } from "../upstream/packages/drawnix/src/hooks/use-runtime-models";
@@ -21,6 +23,8 @@ export function EcommerceDesignPlanner({
   facts,
   context,
   files,
+  styleFiles = [],
+  artDirection,
   value,
   onChange,
   onGenerate,
@@ -35,6 +39,8 @@ export function EcommerceDesignPlanner({
   facts: string;
   context: string;
   files: File[];
+  styleFiles?: File[];
+  artDirection?: ArtDirection;
   value: {
     direction: DesignDirection;
     editable: boolean;
@@ -65,7 +71,7 @@ export function EcommerceDesignPlanner({
     ? models.find((m) => ecommerceModelSelectionKey(m) === selected)
     : preferred || models[0];
   const [count, setCount] = useState(8);
-  const [editable, setEditable] = useState(value?.editable ?? true);
+  const [editable, setEditable] = useState(value?.editable ?? false);
   const [planEditable, setPlanEditable] = useState(true);
   useEffect(() => {
     if (value) setEditable(value.editable);
@@ -76,14 +82,17 @@ export function EcommerceDesignPlanner({
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   const [includeImages, setIncludeImages] = useState(true);
+  const [allowServingSuggestion, setAllowServingSuggestion] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [openModules, setOpenModules] = useState<Record<string, boolean>>({});
   const controller = useRef<AbortController>();
   useEffect(() => () => controller.current?.abort(), []);
   const generate = async () => {
     if (controller.current || !model) return;
-    if (includeImages && imagePayloadError(files)) {
-      setError(imagePayloadError(files));
+    const productFiles = includeImages ? files : [];
+    const planningFiles = [...productFiles, ...styleFiles];
+    if (imagePayloadError(planningFiles)) {
+      setError(imagePayloadError(planningFiles));
       return;
     }
     if (includeImages && !files.length) {
@@ -105,9 +114,9 @@ export function EcommerceDesignPlanner({
     setError("");
     const timer = window.setTimeout(() => abort.abort(), 120000);
     try {
-      const references = includeImages
+      const references = planningFiles.length
         ? await Promise.all(
-            files.map((f) => readEcommerceImage(f, abort.signal)),
+            planningFiles.map((f) => readEcommerceImage(f, abort.signal)),
           )
         : undefined;
       const { executorFactory } = await import(
@@ -131,7 +140,11 @@ export function EcommerceDesignPlanner({
               facts,
               context,
               moduleCount: count,
-              imageCount: references?.length || 0,
+              imageCount: productFiles.length,
+              styleImageCount: styleFiles.length,
+              category: artDirection?.category,
+              style: artDirection?.style,
+              allowServingSuggestion,
               editable,
             }),
             referenceImages: references,
@@ -146,9 +159,13 @@ export function EcommerceDesignPlanner({
         throw new Error(
           "策划未返回原图理解，请确认文字模型支持识图后重试；未提交生图任务。",
         );
+      if (styleFiles.length && !parsed.styleObservations.length)
+        throw new Error(
+          "策划未返回风格参考分析，请确认文字模型支持识图后重试；未提交生图任务。",
+        );
       setPlan(parsed);
       setPlanEditable(editable);
-      const nextContext = `${context}\n用户商品资料：${facts || "未提供，不得补造"}\n原图观察（仅外观参考，未经用户核实的参数不得用于宣传）：${parsed.imageObservations.join("；")}\n待核对、不得视为已知事实：${parsed.missingFacts.join("；")}`;
+      const nextContext = `${commercialDesignBrief({ category: artDirection?.category, style: artDirection?.style, allowServingSuggestion })}\n${context}\n风格参考分析（仅视觉方法）：${parsed.styleObservations.join("；")}\n用户商品资料：${facts || "未提供，不得补造"}\n原图观察（仅外观参考，未经用户核实的参数不得用于宣传）：${parsed.imageObservations.join("；")}\n待核对、不得视为已知事实：${parsed.missingFacts.join("；")}`;
       setPlanContext(nextContext);
       onChange({
         direction: parsed.directions[0],
@@ -237,7 +254,7 @@ export function EcommerceDesignPlanner({
           }}
         >
           <option value="editable">可编辑文字排版</option>
-          <option value="direct">模型整图直出</option>
+          <option value="direct">商业广告整图设计（推荐）</option>
         </select>
       </label>
       <small>
@@ -258,6 +275,23 @@ export function EcommerceDesignPlanner({
           ? `将发送 ${files.length} 张商品原图和商品资料；不会把风格参考图当作商品事实。`
           : "仅依据文字资料策划，不分析商品原图。"}
       </small>
+      <small>
+        另附 {styleFiles.length}{" "}
+        张效果参考，只学习构图、光影和排版。请将目标广告放在“风格参考图”，不要混入商品原图。
+      </small>
+      {(!artDirection ||
+        ["general", "seafood", "food", "produce"].includes(
+          artDirection.category,
+        )) && (
+        <label className="ec-ai-check">
+          <input
+            type="checkbox"
+            checked={allowServingSuggestion}
+            onChange={(e) => setAllowServingSuggestion(e.target.checked)}
+          />
+          允许食品食用场景示意（不改变实际售卖状态）
+        </label>
+      )}
       <button
         type="button"
         className="ec-ai-primary"
@@ -327,6 +361,16 @@ export function EcommerceDesignPlanner({
                   <summary>原图理解 · 请先核对</summary>
                   <ul>
                     {plan.imageObservations.map((text, index) => (
+                      <li key={index}>{text}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {!!plan.styleObservations.length && (
+                <details className="ec-ai-observations">
+                  <summary>风格参考 · 视觉迁移方案</summary>
+                  <ul>
+                    {plan.styleObservations.map((text, index) => (
                       <li key={index}>{text}</li>
                     ))}
                   </ul>

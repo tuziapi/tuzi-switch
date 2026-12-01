@@ -2580,6 +2580,8 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                     .join("\n")}
                   context={`${currentTool.title}。${platformGuide.prompt}。市场：${market}。语言：${language}。${artDirectionPrompt(artDirection, tool === "detail-page")}`}
                   files={files}
+                  styleFiles={referenceKind === "person" ? [] : styleFiles}
+                  artDirection={artDirection}
                   value={designDraft}
                   imageModel={selectedModel?.label || selectedModel?.id || selectedModelRef.modelId || "未选择模型"}
                   generationBlocked={busy ? "当前有任务正在生成，请等待完成或暂停后再提交。" : !jobState.ready ? "正在读取生成记录…" : modelSelectionUnavailable ? "所选生图模型不可用，请检查模型配置。" : !files.length ? "请先上传商品原图。" : imageInputError || outputPlanError || ""}

@@ -1049,3 +1049,50 @@ it("keeps the review and edited prompts when task submission fails", async () =>
   expect((screen.getByLabelText("首图 · 提示词") as HTMLTextAreaElement).value).toBe("蓝色包装置于白色桌面");
   expect(mocks.generate).not.toHaveBeenCalled();
 });
+
+it("sends separate product and style images to planning and carries commercial requirements into real queued items", async () => {
+  const response = JSON.parse(reviewPlan().content);
+  response.styleObservations = ["暖侧光、主体特写和后景包装，迁移到当前商品，不搬用参考品牌"];
+  mocks.plan.mockResolvedValue({ content: JSON.stringify(response) });
+  mocks.generate.mockImplementation(() => new Promise(() => {}));
+  render(React.createElement(EcommerceWorkbench));
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  expect((screen.getByLabelText("文字方式") as HTMLSelectElement).value).toBe("direct");
+  const product = new File(["product bytes"], "product.png", { type: "image/png" });
+  const style = new File(["style bytes"], "style.png", { type: "image/png" });
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [product] } });
+  fireEvent.click(screen.getByRole("button", { name: "风格参考图 选填" }));
+  fireEvent.change(screen.getByLabelText("上传风格参考图"), { target: { files: [style] } });
+  fireEvent.change(screen.getByLabelText("商品品类"), { target: { value: "seafood" } });
+  fireEvent.click(screen.getByLabelText("允许食品食用场景示意（不改变实际售卖状态）"));
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  const modal = await screen.findByRole("dialog");
+  const request = mocks.plan.mock.calls[0][0];
+  expect(request.referenceImages).toHaveLength(2);
+  expect(atob(request.referenceImages[0].split(",")[1])).toBe("product bytes");
+  expect(atob(request.referenceImages[1].split(",")[1])).toBe("style bytes");
+  expect(request.prompt).toContain("第2至2张为效果风格参考");
+  expect(request.prompt).toContain("用户允许食品食用场景示意");
+  expect(within(modal).getByText("风格参考 · 视觉迁移方案")).toBeTruthy();
+  fireEvent.click(within(modal).getByRole("button", { name: "确认生成 1 张图片" }));
+  await waitFor(() => expect(mocks.generate).toHaveBeenCalledOnce());
+  const batch = mocks.store.getSnapshot().batches[0];
+  expect(batch.referenceRoles).toEqual(["product", "style"]);
+  expect(batch.items[0].posterLayout).toBeUndefined();
+  expect(batch.items[0].prompt).toContain("商业广告设计前置要求");
+  expect(batch.items[0].prompt).toContain(response.styleObservations[0]);
+  expect(batch.items[0].prompt).not.toContain("画面上方留出约28%");
+});
+
+it("does not silently accept a plan which ignored the uploaded style reference", async () => {
+  mocks.plan.mockResolvedValue(reviewPlan());
+  render(React.createElement(EcommerceWorkbench));
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["p"], "p.png", { type: "image/png" })] } });
+  fireEvent.click(screen.getByRole("button", { name: "风格参考图 选填" }));
+  fireEvent.change(screen.getByLabelText("上传风格参考图"), { target: { files: [new File(["s"], "s.png", { type: "image/png" })] } });
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  await screen.findByText(/策划未返回风格参考分析/);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(mocks.generate).not.toHaveBeenCalled();
+});

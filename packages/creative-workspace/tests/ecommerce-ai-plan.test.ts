@@ -186,3 +186,17 @@ describe("editable text export", () => {
     ).toBe(source);
   });
 });
+
+it("separates product evidence from style-only references and retains constraints in each generated prompt", () => {
+  const prompt = designPlannerPrompt({ facts: "冷冻鲍鱼", context: "商品套图", moduleCount: 8, imageCount: 2, styleImageCount: 1, category: "seafood", style: "fresh", editable: false });
+  expect(prompt).toContain("第3至3张为效果风格参考");
+  expect(prompt).toContain("imageObservations只记录商品原图");
+  expect(prompt).toContain("不移植参考带鱼");
+  expect(prompt).toContain("未授权新增熟食示意");
+  expect(prompt).toContain("当前为模型整图直出");
+  expect(prompt).not.toContain("当前为可编辑文字排版");
+  const parsed = parseDesignPlan(JSON.stringify({ ...payload(), styleObservations: ["前景商品特写、冷蓝背景，改为当前鲍鱼包装"] }));
+  expect(parsed.styleObservations).toHaveLength(1);
+  expect(parseDesignPlan(JSON.stringify(payload())).styleObservations).toEqual([]);
+  expect(() => parseDesignPlan(JSON.stringify({ ...payload(), styleObservations: "invalid" }))).toThrow(/风格参考分析/);
+});
