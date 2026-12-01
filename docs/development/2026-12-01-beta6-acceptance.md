@@ -24,3 +24,15 @@
 原生应用窗口连续两次读取 timeoutReached，已请求用户恢复桌面窗口，等待回复。本轮八张原图尚未上传策划或实际生图；没有本轮真实生成结果或质量达标证据。食品旧广告中的产地、加工及营养/医疗陈述需与已确认商品事实分开，不应自动作为真实卖点。
 
 本包使用 ad-hoc 本地签名，未 Developer ID 签名或公证。安装启动、AI 策划编辑确认、真实模型成图及证件照在新包上的原生复验待完成。此前 beta.5 记录不能代替 beta.6 验收。尚未推送本轮提交或更新公网下载页，不宣称正式上线验收通过。
+
+## Native real-test follow-up, December 1, 11:40 CST
+
+- Resolved window access by quitting the old application running from /Volumes and launching the exact beta6 artifact. The new native UI loaded successfully.
+- Eight supplied product images entered real gpt-6-sol planning. It returned three directions and four modules, correctly distinguishing the actual packaged product, shell-on references, serving suggestions, and unverified claims.
+- gpt-image-2.5-flare: first image HTTP 403 after 25 seconds, started 11:36:50, local request aaa186f3-3a54-4ef9-b5bf-2d38b1b42c14. Remaining three images were not sent.
+- gpt-image-2.5-sunburst: same main-image prompt returned HTTP 503 after 11 seconds, started 11:39:49, local request 882faba8-463e-4c41-b52d-f2c4dcd1d2ef. No new image returned. HTTP status alone does not establish root cause.
+- Navigating to ID photos and back preserved eight inputs, selected prompt draft, and failed job. Existing ID-photo history loaded; no new ID-photo generation/export is claimed.
+- Remaining UX limitation: alternative directions, image observations and missing-fact list did not survive page unmount; module-count setting reset from four to eight. Selected prompt draft did survive.
+- Artifact directory now contains real-test-results.json and ai-planner-main-prompt.txt. Screenshots were captured in conversation, not exported as local files. No credentials were copied to artifacts.
+
+Real planning passed; real image generation and visual-quality acceptance did not pass. This remains a test candidate, not an approved production release.
