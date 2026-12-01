@@ -44,6 +44,12 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+      # The build-plan check probes rustc. Install the repository's toolchain
+      # first so a cold rustup download cannot consume its 15-second probe.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.95"
+          components: rustfmt, clippy
       - uses: actions/setup-node@v4
         with:
           node-version: "24.22.3"
