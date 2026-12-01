@@ -56,15 +56,51 @@ export function createReleaseDiscovery() {
     }
   }
 
+  async function staticRelease(timeout: number): Promise<InstallerRelease> {
+    const response = await request(snapshotUrl, timeout / 3);
+    if (!response.ok)
+      throw Error(`统一版本服务暂不可用（HTTP ${response.status}）。`);
+    const release = validateInstallerRelease(response.data, repository);
+    if (!hasSignedRelease(release))
+      throw Error("统一版本信息缺少完整签名附件。");
+    // A stale Pages deployment must not hide a newer release as 'up to date'.
+    let manifestTimer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const manifest = await Promise.race([
+        invoke<Record<string, unknown>>("fetch_official_update_manifest", {
+          timeoutMs: Math.max(1, Math.floor(timeout / 3)),
+        }),
+        new Promise<never>((_, reject) => {
+          manifestTimer = setTimeout(
+            () => reject(Error("正式更新清单检查超时，请稍后重试。")),
+            timeout / 3,
+          );
+        }),
+      ]);
+      validateSignedRelease(manifest, release);
+    } finally {
+      clearTimeout(manifestTimer);
+    }
+    return release;
+  }
+
   async function discover(
     repo: string,
     timeout: number,
   ): Promise<InstallerRelease> {
+    let staticFailure: unknown;
+    // Normal checks do not consume the customer's anonymous GitHub API quota.
+    if (repo === repository) {
+      try {
+        return await staticRelease(timeout);
+      } catch (error) {
+        staticFailure = error;
+      }
+    }
     let apiFailure: unknown;
     if (Date.now() >= apiRetryAt) {
       let response: Awaited<ReturnType<typeof request>> | undefined;
       try {
-        // Reserve time for the fallback even when the API stalls.
         response = await request(
           `https://api.github.com/repos/${repo}/releases/latest`,
           Math.min(timeout / 3, 8000),
@@ -72,10 +108,7 @@ export function createReleaseDiscovery() {
       } catch (error) {
         apiFailure = error;
       }
-      if (response?.ok) {
-        // Invalid trusted-source data is a hard failure, never an unsigned fallback.
-        return validateInstallerRelease(response.data, repo);
-      }
+      if (response?.ok) return validateInstallerRelease(response.data, repo);
       if (response) {
         apiFailure = Error(`版本服务暂不可用（HTTP ${response.status}）。`);
         if (response.status === 403 || response.status === 429) {
@@ -86,60 +119,26 @@ export function createReleaseDiscovery() {
             retry && /^\d+$/.test(retry)
               ? Date.now() + Number(retry) * 1000
               : Date.parse(retry || "");
-          const candidates = [Date.now() + 60_000, after, reset].filter(
-            Number.isFinite,
-          );
           apiRetryAt = Math.min(
             Date.now() + 3_600_000,
-            Math.max(...candidates),
+            Math.max(
+              ...[Date.now() + 60_000, after, reset].filter(Number.isFinite),
+            ),
           );
         }
       }
     }
-    if (repo === repository) {
-      try {
-        const response = await request(snapshotUrl, timeout / 3);
-        if (!response.ok)
-          throw Error(`备用版本服务暂不可用（HTTP ${response.status}）。`);
-        const release = validateInstallerRelease(response.data, repo);
-        if (!hasSignedRelease(release))
-          throw Error("备用版本信息缺少完整签名附件。");
-        // A stale Pages deployment must not hide a newer release as 'up to date'.
-        let manifestTimer: ReturnType<typeof setTimeout> | undefined;
-        try {
-          const manifest = await Promise.race([
-            invoke<Record<string, unknown>>("fetch_official_update_manifest", {
-              timeoutMs: Math.max(1, Math.floor(timeout / 3)),
-            }),
-            new Promise<never>((_, reject) => {
-              manifestTimer = setTimeout(
-                () => reject(Error("正式更新清单检查超时，请稍后重试。")),
-                timeout / 3,
-              );
-            }),
-          ]);
-          validateSignedRelease(manifest, release);
-        } finally {
-          clearTimeout(manifestTimer);
-        }
-        return release;
-      } catch (error) {
-        const reason =
-          error instanceof Error ? error.message : "备用版本服务连接失败。";
-        if (apiRetryAt > Date.now())
-          throw Error(
-            `更新服务暂时限流，并非更新次数用完。可在 ${new Date(apiRetryAt).toLocaleTimeString()} 后重试检查，或前往官方下载页。\n${reason}`,
-          );
-        throw Error(
-          `暂时无法检查更新，请稍后重试或前往官方下载页。\n${reason}`,
-        );
-      }
-    }
+    const reason =
+      staticFailure instanceof Error
+        ? staticFailure.message
+        : apiFailure instanceof Error
+          ? apiFailure.message
+          : "版本服务暂不可用。";
     if (apiRetryAt > Date.now())
       throw Error(
-        `更新服务暂时限流，并非更新次数用完。可在 ${new Date(apiRetryAt).toLocaleTimeString()} 后重试。`,
+        `更新服务暂时限流，并非更新次数用完。可在 ${new Date(apiRetryAt).toLocaleTimeString()} 后重试检查。\n${reason}`,
       );
-    throw apiFailure ?? Error("版本服务暂不可用，请稍后重试。");
+    throw Error(`暂时无法检查更新，请稍后重试。\n${reason}`);
   }
 
   return async (repo: string, timeout: number): Promise<InstallerRelease> => {

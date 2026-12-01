@@ -64,6 +64,8 @@ const response = (
 let data: ReturnType<typeof fixture>;
 let fetcher: ReturnType<typeof vi.fn>;
 let discover: ReturnType<typeof createReleaseDiscovery>;
+const snapshot = "https://tuziapi.github.io/tuzi-switch/update-release.json";
+const api = `https://api.github.com/repos/${repo}/releases/latest`;
 beforeEach(() => {
   vi.useFakeTimers();
   data = fixture();
@@ -76,7 +78,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
-it("coalesces concurrent requests, isolates returned data, expires after one minute", async () => {
+it("uses the unified feed and native manifest without any GitHub API request", async () => {
+  expect((await discover(repo, 3000)).tag_name).toBe("v1.6.8");
+  expect(fetcher.mock.calls.map((c) => c[0])).toEqual([snapshot]);
+  expect(invoke).toHaveBeenCalledWith("fetch_official_update_manifest", {
+    timeoutMs: 1000,
+  });
+});
+it("coalesces concurrent checks, isolates cached metadata and expires after one minute", async () => {
   const [a, b] = await Promise.all([
     discover(repo, 3000),
     discover(repo, 3000),
@@ -89,40 +98,31 @@ it("coalesces concurrent requests, isolates returned data, expires after one min
   await discover(repo, 3000);
   expect(fetcher).toHaveBeenCalledTimes(2);
 });
-it.each([403, 429, 500])(
-  "uses static metadata plus latest signed manifest after HTTP %s",
+it.each([403, 404, 429, 500])(
+  "recovers via API when the unified feed returns %s",
   async (status) => {
     fetcher
-      .mockReset()
       .mockResolvedValueOnce(response(null, status))
-      .mockResolvedValueOnce(response(data.release))
-      .mockResolvedValueOnce(response(data.manifest));
+      .mockResolvedValueOnce(response(data.release));
     expect((await discover(repo, 3000)).tag_name).toBe("v1.6.8");
-    expect(invoke).toHaveBeenCalledWith("fetch_official_update_manifest", {
-      timeoutMs: 1000,
-    });
-    expect(fetcher.mock.calls.map((c) => c[0])).toEqual([
-      `https://api.github.com/repos/${repo}/releases/latest`,
-      "https://tuziapi.github.io/tuzi-switch/update-release.json",
-    ]);
+    expect(fetcher.mock.calls.map((c) => c[0])).toEqual([snapshot, api]);
   },
 );
-it("honors server cooldown and recovers instead of caching an error as success", async () => {
-  fetcher
-    .mockReset()
-    .mockResolvedValueOnce(response(null, 403, { "retry-after": "120" }))
-    .mockResolvedValue(response(null, 503));
+it("honors API cooldown but retries the unified feed and recovers without waiting for GitHub reset", async () => {
+  fetcher.mockImplementation(async (url) =>
+    url === snapshot
+      ? response(null, 503)
+      : response(null, 403, { "retry-after": "120" }),
+  );
   await expect(discover(repo, 3000)).rejects.toThrow("并非更新次数用完");
   await expect(discover(repo, 3000)).rejects.toThrow("并非更新次数用完");
-  expect(
-    fetcher.mock.calls.filter((c) => c[0].includes("api.github.com")),
-  ).toHaveLength(1);
-  await vi.advanceTimersByTimeAsync(120_001);
+  expect(fetcher.mock.calls.filter((c) => c[0] === api)).toHaveLength(1);
   fetcher.mockResolvedValue(response(data.release));
   expect((await discover(repo, 3000)).tag_name).toBe("v1.6.8");
+  expect(fetcher.mock.calls.filter((c) => c[0] === api)).toHaveLength(1);
 });
 it.each(["stale", "unsigned", "foreign", "digest", "missing-signature"])(
-  "rejects unsafe fallback: %s",
+  "never accepts unsafe feed as successful when API is also unavailable: %s",
   async (variant) => {
     if (variant === "stale") data.manifest.version = "1.6.9";
     if (variant === "unsigned")
@@ -137,31 +137,37 @@ it.each(["stale", "unsigned", "foreign", "digest", "missing-signature"])(
     if (variant === "digest") data.release.assets[0].digest = "";
     if (variant === "missing-signature")
       data.manifest.platforms["darwin-aarch64"].signature = "";
-    fetcher
-      .mockReset()
-      .mockResolvedValueOnce(response(null, 403))
-      .mockResolvedValueOnce(response(data.release))
-      .mockResolvedValueOnce(response(data.manifest));
+    fetcher.mockImplementation(async (url) =>
+      url === snapshot ? response(data.release) : response(null, 503),
+    );
     await expect(discover(repo, 3000)).rejects.toThrow();
   },
 );
-it("does not replace invalid API data with another source", async () => {
+it("recovers from a lagging Pages deployment using the newer API release", async () => {
+  data.manifest.version = "1.6.9";
+  const newer = JSON.parse(
+    JSON.stringify(data.release).split("1.6.8").join("1.6.9"),
+  );
+  fetcher
+    .mockResolvedValueOnce(response(data.release))
+    .mockResolvedValueOnce(response(newer));
+  expect((await discover(repo, 3000)).tag_name).toBe("v1.6.9");
+});
+it("rejects invalid API data too", async () => {
   data.release.assets = [];
   await expect(discover(repo, 3000)).rejects.toThrow();
-  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(fetcher).toHaveBeenCalledTimes(2);
 });
-it("bounds a stalled body and still tries the fallback within the overall budget", async () => {
+it("bounds a stalled feed body and recovers using API within the total budget", async () => {
   fetcher
-    .mockReset()
     .mockResolvedValueOnce({ ok: true, json: () => new Promise(() => {}) })
-    .mockResolvedValueOnce(response(data.release))
-    .mockResolvedValueOnce(response(data.manifest));
+    .mockResolvedValueOnce(response(data.release));
   const work = discover(repo, 3000);
   await vi.advanceTimersByTimeAsync(1000);
   expect((await work).tag_name).toBe("v1.6.8");
   expect(vi.getTimerCount()).toBe(0);
 });
-it("times out when both sources stall, clearing pending work for retry", async () => {
+it("releases pending work when both sources time out", async () => {
   fetcher.mockImplementation(() => new Promise(() => {}));
   const assertion = expect(discover(repo, 3000)).rejects.toThrow("超时");
   await vi.advanceTimersByTimeAsync(3000);
@@ -169,27 +175,26 @@ it("times out when both sources stall, clearing pending work for retry", async (
   fetcher.mockResolvedValue(response(data.release));
   expect((await discover(repo, 3000)).tag_name).toBe("v1.6.8");
 });
-it("never loads official fallback for a test repository", async () => {
+it("keeps the test repository isolated", async () => {
   fetcher.mockResolvedValue(response(null, 403));
   await expect(discover("AiW520/tuzi-switch", 3000)).rejects.toThrow("限流");
-  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(fetcher.mock.calls.map((c) => c[0])).toEqual([
+    "https://api.github.com/repos/AiW520/tuzi-switch/releases/latest",
+  ]);
 });
-
-it("works without structuredClone in older WebViews", async () => {
+it("works on old WebViews without structuredClone", async () => {
   vi.stubGlobal("structuredClone", undefined);
   expect((await discover(repo, 3000)).tag_name).toBe("v1.6.8");
 });
-it("bounds a stalled native command and releases pending work", async () => {
-  fetcher
-    .mockResolvedValueOnce(response(null, 500))
-    .mockResolvedValue(response(data.release));
+it("bounds a stalled native command before API fallback", async () => {
   invoke.mockReturnValue(new Promise(() => {}));
-  const assertion = expect(discover(repo, 3000)).rejects.toThrow("超时");
-  await vi.advanceTimersByTimeAsync(1100);
-  await assertion;
-  expect((await discover(repo, 3000)).tag_name).toBe("v1.6.8");
+  const result = discover(repo, 3000);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect((await result).tag_name).toBe("v1.6.8");
+  expect(fetcher.mock.calls.map((c) => c[0])).toEqual([snapshot, api]);
+  expect(vi.getTimerCount()).toBe(0);
 });
-it("honors a shorter concurrent caller timeout without cancelling the shared request", async () => {
+it("honors a shorter concurrent caller deadline without cancelling shared work", async () => {
   let finish!: (r: ReturnType<typeof response>) => void;
   fetcher.mockReturnValue(
     new Promise((resolve) => {

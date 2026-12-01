@@ -30,8 +30,7 @@ jobs:
     permissions:
       contents: write
       actions: read
-      pages: write
-      id-token: write
+      pages: read
     env:
       GH_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ inputs.tag }}
@@ -116,23 +115,5 @@ jobs:
           JS
           gh release upload "$RELEASE_TAG" publication-assets/* --clobber
           gh release edit "$RELEASE_TAG" --draft=false --prerelease=false --latest --notes-file "docs/releases/$RELEASE_TAG.md"
-      - uses: pnpm/action-setup@v4
-        with:
-          version: '9'
-      - run: pnpm install --frozen-lockfile
-      # Publishing metadata is reviewed after the immutable application build.
-      # Use the same main revision as the acceptance evidence so its installer
-      # pins and release notes cannot silently remain on the previous version.
-      - run: pnpm build:download
-        env:
-          VITE_DOWNLOAD_SOURCE_URL: https://github.com/${{ github.repository }}/tree/${{ github.sha }}/packages/download-page
-      - name: Include source and public metadata
-        run: |
-          cp packages/download-page/dist/tuzi-switch.html packages/download-page/dist/index.html
-          cp packages/download-page/README.md packages/download-page/SOURCE.json packages/download-page/dist/
-          cp release-assets/tuzi-assistant-source.tar.gz packages/download-page/dist/source.tar.gz
-          touch packages/download-page/dist/.nojekyll
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: packages/download-page/dist
-      - uses: actions/deploy-pages@v4
+      # Sync official update feed handles the only formal Pages deployment.
+      # Its workflow_run trigger also works for releases created with GITHUB_TOKEN.

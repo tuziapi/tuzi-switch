@@ -116,6 +116,11 @@ describe.each(["tuziapi/tuzi-switch", "AiW520/tuzi-switch"])(
         "fetch",
         vi
           .fn()
+          .mockResolvedValueOnce(
+            repo === "tuziapi/tuzi-switch"
+              ? { ok: false, status: 404 }
+              : { ok: true, json: async () => fixture(repo) },
+          )
           .mockResolvedValueOnce({ ok: true, json: async () => fixture(repo) })
           .mockResolvedValueOnce({ ok: true, json: async () => changed }),
       );
@@ -132,7 +137,9 @@ describe.each(["tuziapi/tuzi-switch", "AiW520/tuzi-switch"])(
       );
       expect(result.status).toBe("available");
       if (result.status === "available") await result.update.download!();
-      expect(fetch).toHaveBeenCalledOnce();
+      expect(fetch).toHaveBeenCalledTimes(
+        repo === "tuziapi/tuzi-switch" ? 2 : 1,
+      );
       expect(invoke).toHaveBeenCalledWith("open_external", {
         url: `https://github.com/${repo}/releases/download/v1.5.1/tuzi-assistant-macos-arm64.dmg`,
       });
@@ -140,6 +147,11 @@ describe.each(["tuziapi/tuzi-switch", "AiW520/tuzi-switch"])(
     it("does not make an already validated manual download depend on a second API request", async () => {
       const fetchMock = vi
         .fn()
+        .mockResolvedValueOnce(
+          repo === "tuziapi/tuzi-switch"
+            ? { ok: false, status: 404 }
+            : { ok: true, json: async () => fixture(repo) },
+        )
         .mockResolvedValueOnce({ ok: true, json: async () => fixture(repo) })
         .mockRejectedValueOnce(new TypeError("Failed to fetch"));
       vi.stubGlobal("fetch", fetchMock);
@@ -155,7 +167,9 @@ describe.each(["tuziapi/tuzi-switch", "AiW520/tuzi-switch"])(
         1000,
       );
       if (r.status === "available") await r.update.download!();
-      expect(fetchMock).toHaveBeenCalledOnce();
+      expect(fetchMock).toHaveBeenCalledTimes(
+        repo === "tuziapi/tuzi-switch" ? 2 : 1,
+      );
       expect(invoke).toHaveBeenCalledWith("open_external", {
         url: `https://github.com/${repo}/releases/download/v1.5.1/tuzi-assistant-macos-arm64.dmg`,
       });

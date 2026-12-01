@@ -19,6 +19,7 @@ import { prepareForUpdate } from "@/lib/updateSafety";
 import { UpdateDialog } from "@/components/UpdateDialog";
 import { invoke } from "@tauri-apps/api/core";
 import { checkForUpdate } from "../lib/updater";
+import { startDailyUpdateChecks } from "@/lib/dailyUpdateCheck";
 
 function readPreference(key: string): string | null {
   try {
@@ -78,7 +79,7 @@ const UpdateContext = createContext<UpdateContextValue | undefined>(undefined);
 export function UpdateProvider({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
   const notifiedVersion = useRef<string | null>(null);
-  const lastCheckAt = useRef(0);
+  const lastSuccessfulCheckAt = useRef(0);
   const DISMISSED_VERSION_KEY = "tuziswitch:update:dismissedVersion";
   const LEGACY_DISMISSED_KEY = "dismissedUpdateVersion"; // 兼容旧键
 
@@ -180,13 +181,13 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
     if (session.current || manualDownloadInFlight.current)
       return Promise.resolve(true); // Keep downloaded bytes and the selected version pinned.
     if (inFlight.current) return inFlight.current;
-    lastCheckAt.current = Date.now();
     const operation = (async () => {
       setIsChecking(true);
       setError(null);
 
       try {
         const result = await checkForUpdate({ timeout: 30000 });
+        lastSuccessfulCheckAt.current = Date.now();
         if (session.current || manualDownloadInFlight.current) {
           if (result.status === "available")
             void result.update.close?.().catch(() => {});
@@ -249,29 +250,11 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
     removePreference(LEGACY_DISMISSED_KEY);
   }, []);
 
-  // Startup, six-hour polling, and a throttled wake/reconnect check.
-  useEffect(() => {
-    const run = () => {
-      void checkUpdate().catch(() => {});
-    };
-    const wake = () => {
-      if (
-        document.visibilityState === "visible" &&
-        Date.now() - lastCheckAt.current >= 15 * 60_000
-      )
-        run();
-    };
-    const timer = window.setTimeout(run, 1000);
-    const interval = window.setInterval(run, 6 * 60 * 60_000);
-    window.addEventListener("online", wake);
-    document.addEventListener("visibilitychange", wake);
-    return () => {
-      window.clearTimeout(timer);
-      window.clearInterval(interval);
-      window.removeEventListener("online", wake);
-      document.removeEventListener("visibilitychange", wake);
-    };
-  }, [checkUpdate]);
+  useEffect(
+    () =>
+      startDailyUpdateChecks(checkUpdate, () => lastSuccessfulCheckAt.current),
+    [checkUpdate],
+  );
 
   // The canvas owns a persistent top-left notice; other pages retain the toast.
   useEffect(() => {

@@ -240,7 +240,7 @@ describe("official manual release notifications", () => {
     const release = fixture();
     release.assets[0].browser_download_url =
       release.assets[0].browser_download_url.replace("tuziapi", "AiW520");
-    vi.mocked(fetch).mockResolvedValueOnce({
+    vi.mocked(fetch).mockResolvedValue({
       ok: true,
       json: async () => release,
     } as Response);

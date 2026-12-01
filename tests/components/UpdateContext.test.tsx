@@ -44,6 +44,7 @@ function available(version = "test-bbbbbbbb (#11)") {
 }
 beforeEach(() => {
   vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-01T03:00:00Z"));
   vi.clearAllMocks();
   localStorage.clear();
   check.mockResolvedValue(available());
@@ -165,7 +166,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe("automatic update notifications", () => {
-  it("checks on startup, shows a global notification, downloads only on click and does not repeat on polling", async () => {
+  it("checks on startup, shows a global notification, downloads only on click and does not repeat on the daily check", async () => {
     render(
       <UpdateProvider>
         <Probe />
@@ -214,7 +215,7 @@ describe("automatic update notifications", () => {
     });
     expect(info).toHaveBeenCalledTimes(1);
   });
-  it("throttles wake events and cleans up listeners and timers", async () => {
+  it("catches up after noon without repeating wake events and cleans up listeners and timers", async () => {
     const view = render(
       <UpdateProvider>
         <Probe />
@@ -228,7 +229,7 @@ describe("automatic update notifications", () => {
     });
     expect(check).toHaveBeenCalledTimes(1);
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(15 * 60_000);
+      vi.setSystemTime(new Date("2026-12-01T05:00:00Z"));
       window.dispatchEvent(new Event("online"));
     });
     expect(check).toHaveBeenCalledTimes(2);
