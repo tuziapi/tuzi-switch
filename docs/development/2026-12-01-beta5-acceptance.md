@@ -26,3 +26,21 @@
 ## 交付状态
 
 构建后两个宿主文件的 6 项定向复跑通过，合计 1044 项宿主用例通过；下载页 19 项通过。准备提交至测试仓库并触发五平台测试构建。构建、预发布和下载页结果按实际执行追加；本记录不代表已经发布。
+
+### beta.5 实际构建追加
+
+测试仓库 main 已正常推送 `79958f7df0b03be9561de89fb75932198e05b5af`，五平台 run `46544338085` 已启动且 verify 门禁通过。未推送正式仓库。五个平台结果与下载页仍待最终核验。
+
+同一提交在本机通过完整 `--opentu-preview --test-release` 构建，重用既有 Cargo 编译缓存，资源/源码来自发布 worktree。最终 DMG 94,199,609 字节，SHA256 `fcb4a09204529d13f9a411b40f56a642efef93ba82378d9e5a1f1d4c511d18f3`，位于仓库外 `tuzi-switch-artifacts/beta5-20261201/OpenTu-Preview-1.6.8-beta.5-macos-arm64-local.dmg`。本机产物不冒充云端 artifact。
+
+实际挂载 DMG，包内版本 `1.6.8-beta.5`、标识 `com.tuziswitch.desktop.opentu-preview`、codesign deep/strict 检查与内置 Node 24.22.3 脚本/fetch/websocket 探针通过。只有 ad-hoc 签名，没有开发者签名或公证。将 DMG 中 app 复制到上述素材目录后实际启动，应用内版本历程正确显示 beta.5 及本次说明，证件照页面正常。
+
+最终 beta.5 安装包另外导入先前已留存的白底模型原图，选择二寸 35×49 mm、PNG，实际导出 `beta5-native-two-inch.png`：Pillow 读回 413×579，299.9994 DPI（PNG 像素每米整数取整），验证通过。这是本地裁切导出复验，不是新一轮模型生成。截图和本机 manifest 在同目录。
+
+本机发布功能组合下 `cargo test --locked --release --features claude-desktop-local,opentu-preview --lib creative_ -- --test-threads=1`：37 通过、2 项交互式剪贴板测试按原有规则忽略，0 失败。
+
+### 云端发布阻塞
+
+run `46544338085` 的 Mac ARM job `142294203643` 已取消，GitHub check 注释为 `The job was not acquired by Runner of type hosted even after multiple attempts` / `Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.`，没有执行任何构建步骤。verify 已成功，其余四平台在本次交付检查时仍运行中，不能记为通过。
+
+五平台公开发布门禁未满足，未执行 publish-opentu-preview，未修改 preview-release.json 或更新测试下载页；不把旧页面/旧构建作为 beta.5。本机 DMG 已提供作为独立本地测试交付。正式上线尚未验收通过，也未发布正式版。保留其余云端任务继续执行，不重复启动已知容量失败的 ARM 作业。
