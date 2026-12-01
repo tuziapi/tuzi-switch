@@ -1,3 +1,4 @@
+import { ecommerceInputSession } from "../src/ecommerce-input-session";
 import React from "react";
 import { Blob as NodeBlob } from "node:buffer";
 import {
@@ -101,6 +102,7 @@ it("restores platform, market and language after leaving the workbench without s
 });
 
 beforeEach(() => {
+  ecommerceInputSession.current = undefined;
   localStorage.clear();
   let objectUrlId = 0;
   mocks.generate.mockReset();
@@ -477,6 +479,8 @@ describe("sequential image workbench", () => {
     });
     ui.unmount();
     const restored = render(React.createElement(EcommerceWorkbench));
+    expect(ecommerceInputSession.current?.category).toBe("video");
+    fireEvent.click(screen.getByRole("button", { name: "商品", exact: true }));
     expect(
       (screen.getByRole("combobox", { name: "生成模型" }) as HTMLSelectElement)
         .value,
@@ -942,4 +946,52 @@ it("accepts nine original images for planning and generation without dropping re
   fireEvent.click(screen.getByRole("button", { name: "生成 4 张图片" }));
   await waitFor(() => expect(mocks.generate).toHaveBeenCalledOnce());
   expect(mocks.store.getSnapshot().batches[0].references).toHaveLength(9);
+});
+
+it("retains nine unsubmitted originals across leaving and returning, including explicit removals", async () => {
+  let ui = render(React.createElement(EcommerceWorkbench));
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  const files = Array.from({ length: 9 }, (_, i) => new File([`original-${i}`], `original-${i}.png`, { type: "image/png" }));
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files } });
+  fireEvent.change(screen.getByLabelText("商品卖点与要求"), { target: { value: "保留我的商品说明" } });
+  ui.unmount();
+  ui = render(React.createElement(EcommerceWorkbench));
+  expect(screen.getAllByRole("button", { name: "移除素材" })).toHaveLength(9);
+  expect(ecommerceInputSession.current?.files).toEqual(files);
+  expect((screen.getByLabelText("商品卖点与要求") as HTMLTextAreaElement).value).toBe("保留我的商品说明");
+  fireEvent.click(screen.getAllByRole("button", { name: "移除素材" })[3]);
+  ui.unmount();
+  ui = render(React.createElement(EcommerceWorkbench));
+  expect(screen.getAllByRole("button", { name: "移除素材" })).toHaveLength(8);
+  expect(ecommerceInputSession.current?.files).toEqual(files.filter((_, i) => i !== 3));
+  expect(mocks.generate).not.toHaveBeenCalled();
+});
+
+it("does not overwrite a newly uploaded draft with an older generated batch on return", async () => {
+  mocks.generate.mockResolvedValue("synthetic-result");
+  let ui = await setup();
+  await waitFor(() => expect(mocks.store.getSnapshot().activeId).toBe(""));
+  fireEvent.click(screen.getByRole("button", { name: "移除素材" }));
+  const fresh = new File(["fresh bytes"], "fresh.png", { type: "image/png" });
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [fresh] } });
+  ui.unmount();
+  ui = render(React.createElement(EcommerceWorkbench));
+  await waitFor(() => expect(screen.getByText("已保存 4 / 4 张")).toBeTruthy());
+  expect(ecommerceInputSession.current?.files).toEqual([fresh]);
+  expect(mocks.store.getSnapshot().batches[0].references[0].name).toBe("product.png");
+});
+
+it("keeps originals and the selected category when switching tools and returning to the page", async () => {
+  let ui = render(React.createElement(EcommerceWorkbench));
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  const file = new File(["product"], "product.png", { type: "image/png" });
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [file] } });
+  fireEvent.click(screen.getByRole("button", { name: "穿戴", exact: true }));
+  expect(ecommerceInputSession.current?.files).toEqual([]);
+  ui.unmount();
+  ui = render(React.createElement(EcommerceWorkbench));
+  expect(ecommerceInputSession.current?.category).toBe("apparel");
+  expect(ecommerceInputSession.current?.files).toEqual([]);
+  fireEvent.click(screen.getByRole("button", { name: "商品", exact: true }));
+  expect(screen.getAllByRole("button", { name: "移除素材" })).toHaveLength(1);
 });

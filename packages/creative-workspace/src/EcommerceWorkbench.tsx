@@ -1,3 +1,4 @@
+import { ecommerceInputSession } from "./ecommerce-input-session";
 import { EcommerceModelCard } from "./EcommerceModelCard";
 import { dismissedInputs, dismissInput } from "./ecommerce-dismissed-inputs";
 import { EcommerceDesignPlanner } from "./EcommerceDesignPlanner";
@@ -123,8 +124,8 @@ import {
   ReferenceUpload,
 } from "./EcommerceCreationControls";
 
-type Category = "product" | "video" | "apparel";
-type ToolId =
+export type Category = "product" | "video" | "apparel";
+export type ToolId =
   | "product-set"
   | "detail-page"
   | "viral-replicate"
@@ -870,6 +871,9 @@ export const PENDING_CANVAS_IMAGE_KEY = "opentu-pending-canvas-image";
 export const PENDING_CANVAS_IMAGE_EVENT = "opentu:canvas-image-pending";
 
 export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
+  const [inputDraft] = useState(() => ecommerceInputSession.current);
+  const hasInputDraft = useRef(Boolean(inputDraft));
+  const inputDraftsByTool = useRef(inputDraft?.byTool || {});
   const [savedPreferences] = useState(readEcommercePreferences);
   const explicitModelSelection = useRef({
     image: Boolean(savedPreferences.selectedModels?.image),
@@ -878,13 +882,13 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   const [artDirection, setArtDirection] = useState<ArtDirection>(
     () => savedPreferences.artDirection || { ...DEFAULT_ART_DIRECTION },
   );
-  const [category, setCategory] = useState<Category>("product");
-  const [tool, setTool] = useState<ToolId>("product-set");
+  const [category, setCategory] = useState<Category>(inputDraft?.category || "product");
+  const [tool, setTool] = useState<ToolId>(inputDraft?.tool || "product-set");
   const sidebar = useEcommerceSidebar();
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<File[]>(inputDraft?.files || []);
   const [referencesByTool, setReferencesByTool] = useState<
     Partial<Record<ToolId, File[]>>
-  >({});
+  >(inputDraft?.referencesByTool || {});
   const referenceKind = referenceKinds[tool];
   const styleFiles = referenceKind ? referencesByTool[tool] || [] : [];
   const setStyleFiles = (next: File[]) =>
@@ -900,7 +904,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
       },
   );
   const imageInput = useRef<HTMLInputElement>(null);
-  const [referenceVideo, setReferenceVideo] = useState<File | null>(null);
+  const [referenceVideo, setReferenceVideo] = useState<File | null>(inputDraft?.referenceVideo || null);
   const [platform, setPlatform] = useState<string>(() =>
     ECOMMERCE_PLATFORMS.find((item) => item === savedPreferences.platform) || "亚马逊",
   );
@@ -1072,7 +1076,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     ecommerceJobs.subscribe,
     ecommerceJobs.getSnapshot,
   );
-  const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
+  const [selectedBatchId, setSelectedBatchId] = useState<string | null>(inputDraft?.selectedBatchId || null);
   const resultPreview = useRef<HTMLDivElement>(null);
   const batches = jobState.batches.filter((batch) => batch.tool === tool);
   const batch =
@@ -1097,7 +1101,10 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     void ecommerceVideos.load();
   }, []);
   useEffect(() => {
-    if (batch) {
+    // Keep the current input authoritative, even when it is intentionally empty.
+    // History is an initial fallback or an explicit user selection, never a draft reset.
+    if (batch && !hasInputDraft.current) {
+      hasInputDraft.current = true;
       const dismissed = dismissedInputs(batch.id);
       setFiles(
         batch.references.filter(
@@ -1116,6 +1123,13 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     setActiveResult(0);
     setPreviewGroup("all");
   }, [batch?.id]);
+  useEffect(() => {
+    inputDraftsByTool.current[tool] = { files, referenceVideo, selectedBatchId };
+    ecommerceInputSession.current = {
+      category, tool, files, referencesByTool, referenceVideo, selectedBatchId,
+      byTool: { ...inputDraftsByTool.current },
+    };
+  }, [category, tool, files, referencesByTool, referenceVideo, selectedBatchId]);
   const [activeResult, setActiveResult] = useState(0);
   useEffect(() => {
     if (!busy) return;
@@ -1492,9 +1506,6 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     [previews],
   );
   useEffect(() => {
-    setTool(tools[category][0].id);
-  }, [category]);
-  useEffect(() => {
     setSelectedModels((current) => {
       const imageDefault = presetDefaultModelIds.image;
       const videoDefault = presetDefaultModelIds.video;
@@ -1527,11 +1538,13 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   ]);
 
   const addProductFiles = (incoming: File[]) => {
+    hasInputDraft.current = true;
     const next = mergeProductImages(files, incoming, maxProductImages);
     setFiles(next.files);
     setError(next.message);
   };
   const removeProductFile = (index: number) => {
+    hasInputDraft.current = true;
     const removed = files[index];
     if (batch && removed && !dismissInput(batch.id, batch.references.indexOf(removed)))
       setError("图片已从本次输入移除，但本地偏好保存失败，重新打开后可能恢复。请检查本地存储空间。");
@@ -1740,12 +1753,18 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     onOpenCanvas?.();
   };
 
+  const restoreToolInputs = (next: ToolId) => {
+    const draft = inputDraftsByTool.current[next];
+    hasInputDraft.current = Boolean(draft);
+    setFiles(draft?.files || []);
+    setReferenceVideo(draft?.referenceVideo || null);
+    setSelectedBatchId(draft?.selectedBatchId || null);
+  };
   const changeCategory = (next: Category) => {
     setCategory(next);
-    setFiles([]);
-    setReferenceVideo(null);
+    setTool(tools[next][0].id);
+    restoreToolInputs(tools[next][0].id);
     setSelectedVideoId("");
-    setSelectedBatchId(null);
     setPreviewGroup("all");
     setActiveResult(0);
     setError("");
@@ -1753,10 +1772,8 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   const changeTool = (next: ToolId) => {
     if (sidebar.collapsed) sidebar.restore();
     setTool(next);
-    setFiles([]);
-    setReferenceVideo(null);
+    restoreToolInputs(next);
     setSelectedVideoId("");
-    setSelectedBatchId(null);
     setPreviewGroup("all");
     setActiveResult(0);
     setError("");
@@ -2053,6 +2070,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                       aria-label="生成记录"
                       value={batch?.id || ""}
                       onChange={(event) => {
+                        hasInputDraft.current = false;
                         setSelectedBatchId(event.target.value);
                         setActiveResult(0);
                       }}

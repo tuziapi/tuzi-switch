@@ -19,13 +19,14 @@ async function syntheticImage() {
   return new Promise<Blob>(resolve => c.toBlob(b => resolve(b!),'image/png'));
 }
 function Preview() {
+  const [visible,setVisible]=useState(true);
   const [revision,setRevision]=useState(0),[dark,setDark]=useState(false),[status,setStatus]=useState('');
   return <div className="creative-root" data-theme={dark?'dark':'light'} style={{height:'100vh',display:'flex',flexDirection:'column',fontFamily:'system-ui'}}>
     <header style={{padding:10,display:'flex',gap:12,background:'#eef2eb',fontSize:12}}><strong>合成验收 · 无模型费用</strong>
       <button onClick={()=>{saveDesignDrafts({'product-set':{direction,editable:true,context:'仅合成验收'}});setRevision(n=>n+1);}}>载入八模块策划</button>
       <button onClick={async()=>{try {await ecommerceJobs.start({title:'合成文字排版验收',tool:'product-set',owner:null,modelRef:{profileId:null,modelId:'synthetic'},size:'auto',generationParams:{},references:[],items:expandDesignDirection({...direction,modules:direction.modules.slice(0,2)},'仅合成验收',true)}, {generate:async()=> 'synthetic://image',download:syntheticImage});setStatus('已创建两张合成任务');}catch(e){setStatus(String(e));}}}>生成两张合成图片</button>
-      <button onClick={()=>setDark(!dark)}>切换深浅色</button><span role="status">{status}</span></header>
-    <div style={{flex:1,minHeight:0}}><EcommerceWorkbench key={revision}/></div>
+      <button onClick={()=>setDark(!dark)}>切换深浅色</button><button onClick={()=>setVisible(v=>!v)}>{visible ? "离开电商页面" : "返回电商页面"}</button><span role="status">{status}</span></header>
+    <div style={{flex:1,minHeight:0}}>{visible ? <EcommerceWorkbench key={revision}/> : <p>其他页面 · 电商组件已卸载</p>}</div>
   </div>;
 }
 createRoot(document.getElementById('root')!).render(<Preview/>);
