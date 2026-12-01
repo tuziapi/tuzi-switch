@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { commercialDesignBrief } from "./ecommerce-commercial-design";
+import type { ArtDirection } from "./ecommerce-art-direction";
+import { EcommerceDesignReview } from "./EcommerceDesignReview";
+import { useEffect } from "react";
+import { ecommercePlannerSessions, usePlannerSession, plannerField } from "./ecommerce-planner-session";
 import { useConfiguredSelectableModels } from "../upstream/packages/drawnix/src/hooks/use-runtime-models";
 import { ecommerceModelSelectionKey } from "./ecommerce-model-capabilities";
 import { imagePayloadError } from "./ecommerce-image-input";
@@ -7,7 +11,6 @@ import {
   expandDesignDirection,
   parseDesignPlan,
   type DesignDirection,
-  type DesignPlan,
 } from "./ecommerce-ai-plan";
 import { getActiveInvocationPreset } from "../upstream/packages/drawnix/src/utils/settings-manager";
 import { resolveInvocationPlanFromRoute } from "../upstream/packages/drawnix/src/services/provider-routing";
@@ -17,15 +20,33 @@ import {
   waitForEcommerceRequest,
 } from "./ecommerce-request";
 export function EcommerceDesignPlanner({
+  sessionKey,
+  active = true,
+  onManual,
   facts,
   context,
   files,
+  styleFiles = [],
+  artDirection,
   value,
   onChange,
+  onGenerate,
+  generationBlocked,
+  generationError,
+  imageModel,
 }: {
+  sessionKey: string;
+  active?: boolean;
+  onManual?: () => void;
+  onGenerate: () => Promise<boolean | void>;
+  generationBlocked: string;
+  generationError: string;
+  imageModel: string;
   facts: string;
   context: string;
   files: File[];
+  styleFiles?: File[];
+  artDirection?: ArtDirection;
   value: {
     direction: DesignDirection;
     editable: boolean;
@@ -40,9 +61,13 @@ export function EcommerceDesignPlanner({
   ) => void;
 }) {
   const models = useConfiguredSelectableModels("text").filter((m) =>
-    resolveInvocationPlanFromRoute("text", { profileId: m.sourceProfileId || null, modelId: m.id }),
+    resolveInvocationPlanFromRoute("text", {
+      profileId: m.sourceProfileId || null,
+      modelId: m.id,
+    }),
   );
-  const [selected, setSelected] = useState("");
+  const session = usePlannerSession(sessionKey);
+  const [selected, setSelected] = plannerField(sessionKey, session, "selected");
   const preset = getActiveInvocationPreset()?.text.defaultModelRef;
   const preferred = models.find(
     (m) =>
@@ -52,23 +77,28 @@ export function EcommerceDesignPlanner({
   const model = selected
     ? models.find((m) => ecommerceModelSelectionKey(m) === selected)
     : preferred || models[0];
-  const [count, setCount] = useState(8);
-  const [editable, setEditable] = useState(value?.editable ?? true);
-  const [planEditable, setPlanEditable] = useState(true);
-  useEffect(() => { if (value) setEditable(value.editable); }, [value?.editable]);
-  const [plan, setPlan] = useState<DesignPlan | null>(null);
-  const [planContext, setPlanContext] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState("");
-  const [error, setError] = useState("");
-  const [includeImages, setIncludeImages] = useState(true);
-  const [openModules, setOpenModules] = useState<Record<string, boolean>>({});
-  const controller = useRef<AbortController>();
-  useEffect(() => () => controller.current?.abort(), []);
+  const [count, setCount] = plannerField(sessionKey, session, "count");
+  const [editable, setEditable] = plannerField(sessionKey, session, "editable");
+  const [planEditable, setPlanEditable] = plannerField(sessionKey, session, "planEditable");
+  const [plan, setPlan] = plannerField(sessionKey, session, "plan");
+  const [planContext, setPlanContext] = plannerField(sessionKey, session, "planContext");
+  const [progress, setProgress] = plannerField(sessionKey, session, "progress");
+  const [error, setError] = plannerField(sessionKey, session, "error");
+  const [includeImages, setIncludeImages] = plannerField(sessionKey, session, "includeImages");
+  const [allowServingSuggestion, setAllowServingSuggestion] = plannerField(sessionKey, session, "allowServingSuggestion");
+  const [reviewOpen, setReviewOpen] = plannerField(sessionKey, session, "reviewOpen");
+  const [openModules, setOpenModules] = plannerField(sessionKey, session, "openModules");
+  const [settingsOpen, setSettingsOpen] = plannerField(sessionKey, session, "settingsOpen");
+  const busy = session.busy;
+  useEffect(() => {
+    if (value && value.editable !== editable) setEditable(value.editable);
+  }, [value?.editable]);
   const generate = async () => {
-    if (controller.current || !model) return;
-    if (includeImages && imagePayloadError(files)) {
-      setError(imagePayloadError(files));
+    if (ecommercePlannerSessions.get(sessionKey).busy || !model) return;
+    const productFiles = includeImages ? files : [];
+    const planningFiles = [...productFiles, ...styleFiles];
+    if (imagePayloadError(planningFiles)) {
+      setError(imagePayloadError(planningFiles));
       return;
     }
     if (includeImages && !files.length) {
@@ -79,23 +109,30 @@ export function EcommerceDesignPlanner({
       setError("请先填写商品介绍和已知卖点，避免策划凭空补充商品信息。");
       return;
     }
-    const abort = new AbortController();
-    controller.current = abort;
-    setBusy(true);
-    setProgress(includeImages ? `正在读取 ${files.length} 张商品原图…` : "正在准备商品资料…");
+    const abort = ecommercePlannerSessions.begin(sessionKey);
+    if (!abort) return;
+    setProgress(
+      includeImages
+        ? `正在读取 ${files.length} 张商品原图…`
+        : "正在准备商品资料…",
+    );
     setError("");
     const timer = window.setTimeout(() => abort.abort(), 120000);
     try {
-      const references = includeImages
+      const references = planningFiles.length
         ? await Promise.all(
-            files.map((f) => readEcommerceImage(f, abort.signal)),
+            planningFiles.map((f) => readEcommerceImage(f, abort.signal)),
           )
         : undefined;
       const { executorFactory } = await import(
         "../upstream/packages/drawnix/src/services/media-executor"
       );
       abort.signal.throwIfAborted();
-      setProgress(includeImages ? "正在理解商品原图并策划多套方案…" : "正在根据商品资料策划多套方案…");
+      setProgress(
+        includeImages
+          ? "正在理解商品原图并策划多套方案…"
+          : "正在根据商品资料策划多套方案…",
+      );
       const result = await waitForEcommerceRequest(
         executorFactory.getFallbackExecutor().generateText(
           {
@@ -104,7 +141,17 @@ export function EcommerceDesignPlanner({
               profileId: model.sourceProfileId || null,
               modelId: model.id,
             },
-            prompt: designPlannerPrompt({ facts, context, moduleCount: count, imageCount: references?.length || 0, editable }),
+            prompt: designPlannerPrompt({
+              facts,
+              context,
+              moduleCount: count,
+              imageCount: productFiles.length,
+              styleImageCount: styleFiles.length,
+              category: artDirection?.category,
+              style: artDirection?.style,
+              allowServingSuggestion,
+              editable,
+            }),
             referenceImages: references,
           },
           { signal: abort.signal },
@@ -114,12 +161,26 @@ export function EcommerceDesignPlanner({
       abort.signal.throwIfAborted();
       const parsed = parseDesignPlan(result.content);
       if (includeImages && !parsed.imageObservations.length)
-        throw new Error("策划未返回原图理解，请确认文字模型支持识图后重试；未提交生图任务。");
+        throw new Error(
+          "策划未返回原图理解，请确认文字模型支持识图后重试；未提交生图任务。",
+        );
+      if (styleFiles.length && !parsed.styleObservations.length)
+        throw new Error(
+          "策划未返回风格参考分析，请确认文字模型支持识图后重试；未提交生图任务。",
+        );
       setPlan(parsed);
       setPlanEditable(editable);
-      setPlanContext(`${context}\n用户商品资料：${facts || "未提供，不得补造"}\n原图观察（仅外观参考，未经用户核实的参数不得用于宣传）：${parsed.imageObservations.join("；")}\n待核对、不得视为已知事实：${parsed.missingFacts.join("；")}`);
-      // Retain an existing selection until the user explicitly selects a replacement.
+      const nextContext = `${commercialDesignBrief({ category: artDirection?.category, style: artDirection?.style, allowServingSuggestion })}\n${context}\n风格参考分析（仅视觉方法）：${parsed.styleObservations.join("；")}\n用户商品资料：${facts || "未提供，不得补造"}\n原图观察（仅外观参考，未经用户核实的参数不得用于宣传）：${parsed.imageObservations.join("；")}\n待核对、不得视为已知事实：${parsed.missingFacts.join("；")}`;
+      setPlanContext(nextContext);
+      ecommercePlannerSessions.setDraft(sessionKey, {
+        direction: parsed.directions[0],
+        editable,
+        context: nextContext,
+      });
+      setOpenModules({});
+      setReviewOpen(true);
     } catch (cause) {
+      if (!ecommercePlannerSessions.owns(sessionKey, abort)) return;
       if (abort.signal.aborted)
         setError("策划已停止或超时；现有方案保留，可重新发起。");
       else
@@ -130,8 +191,7 @@ export function EcommerceDesignPlanner({
         );
     } finally {
       window.clearTimeout(timer);
-      controller.current = undefined;
-      setBusy(false);
+      ecommercePlannerSessions.finish(sessionKey, abort);
     }
   };
   const update = (patch: Partial<DesignDirection>) =>
@@ -143,10 +203,11 @@ export function EcommerceDesignPlanner({
       .reduce((n, m) => n + m.count, 0) || 0;
   return (
     <section className="ec-ai-planner" aria-label="AI整套策划">
-      <div className="ec-section-heading">
-        <strong>AI 整套策划</strong>
-        <small>多条提示词 · 一键批量出图</small>
-      </div>
+      <details className="ecommerce-advanced ec-planner-settings" open={settingsOpen} onToggle={event => {
+        const next = event.currentTarget.open;
+        if (ecommercePlannerSessions.get(sessionKey).settingsOpen !== next) setSettingsOpen(next);
+      }}>
+        <summary>策划设置 <span>{count} 张 · {editable ? "可编辑文字" : "商业整图"}</span></summary>
       <div className="ecommerce-fields">
         <label>
           策划文字模型
@@ -154,7 +215,10 @@ export function EcommerceDesignPlanner({
             aria-label="策划文字模型"
             value={model ? ecommerceModelSelectionKey(model) : selected}
             disabled={busy}
-            onChange={(e) => { setSelected(e.target.value); setError(""); }}
+            onChange={(e) => {
+              setSelected(e.target.value);
+              setError("");
+            }}
           >
             <option value="" disabled>
               请选择可用文字模型
@@ -173,6 +237,7 @@ export function EcommerceDesignPlanner({
           每套模块数
           <select
             value={count}
+            disabled={busy}
             onChange={(e) => setCount(Number(e.target.value))}
           >
             {[4, 6, 8, 10, 12].map((n) => (
@@ -185,26 +250,58 @@ export function EcommerceDesignPlanner({
       </div>
       <label>
         文字方式
-        <select aria-label="文字方式" value={editable ? "editable" : "direct"} disabled={busy}
+        <select
+          aria-label="文字方式"
+          value={editable ? "editable" : "direct"}
+          disabled={busy}
           onChange={(e) => {
             const next = e.target.value === "editable";
             setEditable(next);
             if (value) onChange({ ...value, editable: next });
-          }}>
+          }}
+        >
           <option value="editable">可编辑文字排版</option>
-          <option value="direct">模型整图直出</option>
+          <option value="direct">商业广告整图设计（推荐）</option>
         </select>
       </label>
-      <small>{editable ? "准确文字与简洁排版；复杂广告可选择模型整图直出。" : "将字体、卖点与商品一起策划生成；成图文字需核对。已有方案切换模式后建议重新策划。"}</small>
+      <small>
+        {editable
+          ? "生成后可调整标题排版；两种模式都支持在策划弹窗中编辑提示词。"
+          : "将字体、卖点与商品一起策划生成；成图文字需核对。已有方案切换模式后建议重新策划。"}
+      </small>
       <label className="ec-ai-check">
         <input
           type="checkbox"
           checked={includeImages}
+          disabled={busy}
           onChange={(e) => setIncludeImages(e.target.checked)}
         />
         基于商品原图理解与资料策划（需模型支持识图）
       </label>
-      <small>{includeImages ? `将发送 ${files.length} 张商品原图和商品资料；不会把风格参考图当作商品事实。` : "仅依据文字资料策划，不分析商品原图。"}</small>
+      <small>
+        {includeImages
+          ? `将发送 ${files.length} 张商品原图和商品资料；不会把风格参考图当作商品事实。`
+          : "仅依据文字资料策划，不分析商品原图。"}
+      </small>
+      <small>
+        另附 {styleFiles.length}{" "}
+        张效果参考，只学习构图、光影和排版。请将目标广告放在“风格参考图”，不要混入商品原图。
+      </small>
+      {(!artDirection ||
+        ["general", "seafood", "food", "produce"].includes(
+          artDirection.category,
+        )) && (
+        <label className="ec-ai-check">
+          <input
+            type="checkbox"
+            checked={allowServingSuggestion}
+            disabled={busy}
+            onChange={(e) => setAllowServingSuggestion(e.target.checked)}
+          />
+          允许食品食用场景示意（不改变实际售卖状态）
+        </label>
+      )}
+      </details>
       <button
         type="button"
         className="ec-ai-primary"
@@ -213,158 +310,357 @@ export function EcommerceDesignPlanner({
       >
         {busy ? "正在策划设计方向…" : "AI 帮我设计"}
       </button>
-      {busy && <p role="status" className="ec-ai-progress">{progress}</p>}
-      {error && <div role="alert" className="ec-ai-error"><strong>本次策划未完成</strong><p>{error}</p><button type="button" onClick={() => window.dispatchEvent(new CustomEvent(ASSISTANT_OPEN_SETTINGS))}>检查模型配置</button></div>}
       {busy && (
-        <button type="button" onClick={() => controller.current?.abort()}>
+        <p role="status" className="ec-ai-progress">
+          {progress}
+          <small>切换页面会继续策划，返回后可查看方案。可主动停止，超过两分钟会提示超时。</small>
+        </p>
+      )}
+      {error && (
+        <div role="alert" className="ec-ai-error">
+          <strong>本次策划未完成</strong>
+          <p>{error}</p>
+          <button
+            type="button"
+            onClick={() =>
+              window.dispatchEvent(new CustomEvent(ASSISTANT_OPEN_SETTINGS))
+            }
+          >
+            检查模型配置
+          </button>
+        </div>
+      )}
+      {busy && (
+        <button type="button" onClick={() => ecommercePlannerSessions.stop(sessionKey)}>
           停止策划
         </button>
       )}
-      <small>调用已配置的文字模型，可能计费；选择方案后再点击生成图片。</small>
+      <small>
+        策划完成后打开提示词编辑窗口；确认前不会生成图片。文字模型调用可能计费。
+      </small>
       {!model && <p>请在创作配置中添加文字模型。生图模型不能代替策划模型。</p>}
-      {plan && (
-        <>
-          {!!plan.imageObservations.length && (
-            <details open className="ec-ai-observations">
-              <summary>原图理解 · 请先核对</summary>
-              <ul>{plan.imageObservations.map((text, index) => <li key={index}>{text}</li>)}</ul>
-            </details>
-          )}
-          <div className="ec-ai-directions">
-            {plan.directions.map((d) => (
-              <button
-                type="button"
-                key={d.id}
-                aria-pressed={
-                  value?.direction.id === d.id &&
-                  value.direction.name === d.name
-                }
-                onClick={() =>
-                  onChange({
-                    direction: d,
-                    editable: planEditable,
-                    context: planContext,
-                  })
-                }
-              >
-                <i style={{ background: d.palette }} />
-                <strong>{d.name}</strong>
-                <span>{d.description}</span>
-              </button>
-            ))}
+      {(value || plan) && (
+        <div className="ec-ai-review-summary">
+          <div>
+            <strong>{value?.direction.name || "策划方案已就绪"}</strong>
+            <small>
+              {value ? `已选 ${total} 张 · 提示词可修改` : "查看方案后确认生成"}
+            </small>
           </div>
-          {!!plan.missingFacts.length && (
-            <details>
-              <summary>待核对的商品资料（{plan.missingFacts.length}）</summary>
-              <ul>
-                {plan.missingFacts.map((f, i) => (
-                  <li key={i}>{f}</li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </>
+          <button
+            type="button"
+            className="ec-ai-primary"
+            onClick={() => setReviewOpen(true)}
+          >
+            查看并编辑提示词
+          </button>
+        </div>
       )}
-      {value && (
-        <>
-          <div className="ec-section-heading">
-            <strong>{value.direction.name}</strong>
-            <button type="button" onClick={() => onChange(null)}>
-              返回手动规划
-            </button>
-          </div>
-          <p>
-            已选 {value.direction.modules.filter((m) => m.selected).length}{" "}
-            个模块，共 {total} 张。使用策划时的商品资料；资料变更请重新策划。
-          </p>
-          <small>每张提示词均可修改，修改自动保存在本机，并用于下一次生成；已经提交的任务不受影响。</small>
-          <div className="ec-ai-bulk">
-            <label>每模块方案数
-              <select aria-label="统一方案数" value={new Set(value.direction.modules.map(m => m.count)).size === 1 ? value.direction.modules[0]?.count : ""}
-                onChange={e => update({ modules: value.direction.modules.map(m => ({ ...m, count: Number(e.target.value) })) })}>
-                <option value="" disabled>分别设置</option>
-                {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n} 张</option>)}
-              </select>
-            </label>
-            <button type="button" onClick={() => update({ modules: value.direction.modules.map(m => ({ ...m, selected: true })) })}>全选模块</button>
-            <button type="button" onClick={() => update({ modules: value.direction.modules.map((m, i) => ({ ...m, selected: i === 0 })) })}>仅选首图</button>
-            <button type="button" onClick={() => setOpenModules(Object.fromEntries(value.direction.modules.map(m => [m.id, true])))}>展开全部提示词</button>
-            <button type="button" onClick={() => setOpenModules(Object.fromEntries(value.direction.modules.map(m => [m.id, false])))}>收起全部</button>
-          </div>
-          {value.direction.modules.map((m, index) => (
-            <details key={m.id} className="ec-ai-module" open={openModules[m.id] ?? index === 0}
-              onToggle={event => { const open = event.currentTarget.open; setOpenModules(current => current[m.id] === open ? current : { ...current, [m.id]: open }); }}>
-              <summary>
-                <span>{m.selected ? "✓" : "○"} {m.label} · {m.count} 张</span><span className="ec-ai-module__action">查看 / 编辑提示词</span>
-              </summary>
-              <label className="ec-ai-check">
-                <input
-                  type="checkbox"
-                  checked={m.selected}
-                  onChange={(e) =>
-                    update({
-                      modules: value.direction.modules.map((x, i) =>
-                        i === index ? { ...x, selected: e.target.checked } : x,
-                      ),
-                    })
-                  }
-                />
-                生成此模块
-              </label>
-              <label>
-                方案数
-                <select
-                  value={m.count}
-                  onChange={(e) =>
-                    update({
-                      modules: value.direction.modules.map((x, i) =>
-                        i === index
-                          ? { ...x, count: Number(e.target.value) }
-                          : x,
-                      ),
-                    })
-                  }
+      {reviewOpen && active && (
+        <EcommerceDesignReview
+          total={total}
+          imageModel={imageModel}
+          blocked={generationBlocked || (!value ? "请先选择设计方向。" : "")}
+          error={generationError}
+          onClose={() => setReviewOpen(false)}
+          onGenerate={onGenerate}
+        >
+          {plan && (
+            <>
+              {!!plan.imageObservations.length && (
+                <details className="ec-ai-observations">
+                  <summary>原图理解 · 请先核对</summary>
+                  <ul>
+                    {plan.imageObservations.map((text, index) => (
+                      <li key={index}>{text}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {!!plan.styleObservations.length && (
+                <details className="ec-ai-observations">
+                  <summary>风格参考 · 视觉迁移方案</summary>
+                  <ul>
+                    {plan.styleObservations.map((text, index) => (
+                      <li key={index}>{text}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              <div className="ec-ai-directions">
+                {plan.directions.map((d) => (
+                  <button
+                    type="button"
+                    key={d.id}
+                    aria-pressed={
+                      value?.direction.id === d.id &&
+                      value.direction.name === d.name
+                    }
+                    onClick={() => {
+                      if (value?.direction.id === d.id) return;
+                      // Keep each direction's edits while comparing alternatives.
+                      setPlan(
+                        (current) =>
+                          current && {
+                            ...current,
+                            directions: current.directions.map((item) =>
+                              item.id === value?.direction.id
+                                ? value.direction
+                                : item,
+                            ),
+                          },
+                      );
+                      onChange({
+                        direction: d,
+                        editable: planEditable,
+                        context: planContext,
+                      });
+                      setOpenModules({});
+                    }}
+                  >
+                    <i style={{ background: d.palette }} />
+                    <strong>{d.name}</strong>
+                    <span>{d.description}</span>
+                  </button>
+                ))}
+              </div>
+              {!!plan.missingFacts.length && (
+                <details>
+                  <summary>
+                    待核对的商品资料（{plan.missingFacts.length}）
+                  </summary>
+                  <ul>
+                    {plan.missingFacts.map((f, i) => (
+                      <li key={i}>{f}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </>
+          )}
+          {value && (
+            <>
+              <div className="ec-section-heading">
+                <strong>{value.direction.name}</strong>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onManual) onManual();
+                    else onChange(null);
+                    setReviewOpen(false);
+                  }}
                 >
-                  {[1, 2, 3, 4].map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
-              {(["title", "subtitle", "prompt"] as const).map((key) => (
-                <label key={key}>
-                  {
-                    {
-                      title: "标题",
-                      subtitle: "副标题 / 卖点",
-                      prompt: "本张提示词",
-                    }[key]
-                  }
-                  <textarea
-                    aria-label={`${m.label} · ${{ title: "标题", subtitle: "副标题", prompt: "提示词" }[key]}`}
-                    value={m[key]}
-                    maxLength={
-                      key === "prompt" ? 4000 : key === "title" ? 100 : 240
+                  返回手动规划
+                </button>
+              </div>
+              <p>
+                已选 {value.direction.modules.filter((m) => m.selected).length}{" "}
+                个模块，共 {total}{" "}
+                张。使用策划时的商品资料；资料变更请重新策划。
+              </p>
+              <small>
+                每张提示词均可修改，修改自动保存在本机，并用于下一次生成；已经提交的任务不受影响。
+              </small>
+              <div className="ec-ai-bulk">
+                <label>
+                  每模块方案数
+                  <select
+                    aria-label="统一方案数"
+                    value={
+                      new Set(value.direction.modules.map((m) => m.count))
+                        .size === 1
+                        ? value.direction.modules[0]?.count
+                        : ""
                     }
                     onChange={(e) =>
                       update({
-                        modules: value.direction.modules.map((x, i) =>
-                          i === index ? { ...x, [key]: e.target.value } : x,
-                        ),
+                        modules: value.direction.modules.map((m) => ({
+                          ...m,
+                          count: Number(e.target.value),
+                        })),
                       })
                     }
-                  />
+                  >
+                    <option value="" disabled>
+                      分别设置
+                    </option>
+                    {[1, 2, 3, 4].map((n) => (
+                      <option key={n} value={n}>
+                        {n} 张
+                      </option>
+                    ))}
+                  </select>
                 </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    update({
+                      modules: value.direction.modules.map((m) => ({
+                        ...m,
+                        selected: true,
+                      })),
+                    })
+                  }
+                >
+                  全选模块
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    update({
+                      modules: value.direction.modules.map((m, i) => ({
+                        ...m,
+                        selected: i === 0,
+                      })),
+                    })
+                  }
+                >
+                  仅选首图
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenModules(
+                      Object.fromEntries(
+                        value.direction.modules.map((m) => [m.id, true]),
+                      ),
+                    )
+                  }
+                >
+                  展开全部提示词
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenModules(
+                      Object.fromEntries(
+                        value.direction.modules.map((m) => [m.id, false]),
+                      ),
+                    )
+                  }
+                >
+                  收起全部
+                </button>
+              </div>
+              {value.direction.modules.map((m, index) => (
+                <details
+                  key={m.id}
+                  className="ec-ai-module"
+                  open={openModules[m.id] ?? index === 0}
+                  onToggle={(event) => {
+                    const open = event.currentTarget.open;
+                    setOpenModules((current) =>
+                      current[m.id] === open
+                        ? current
+                        : { ...current, [m.id]: open },
+                    );
+                  }}
+                >
+                  <summary>
+                    <span>
+                      {m.selected ? "✓" : "○"} {m.label} · {m.count} 张
+                    </span>
+                    <span className="ec-ai-module__action">
+                      查看 / 编辑提示词
+                    </span>
+                  </summary>
+                  <label className="ec-ai-check">
+                    <input
+                      type="checkbox"
+                      checked={m.selected}
+                      onChange={(e) =>
+                        update({
+                          modules: value.direction.modules.map((x, i) =>
+                            i === index
+                              ? { ...x, selected: e.target.checked }
+                              : x,
+                          ),
+                        })
+                      }
+                    />
+                    生成此模块
+                  </label>
+                  <label>
+                    方案数
+                    <select
+                      value={m.count}
+                      onChange={(e) =>
+                        update({
+                          modules: value.direction.modules.map((x, i) =>
+                            i === index
+                              ? { ...x, count: Number(e.target.value) }
+                              : x,
+                          ),
+                        })
+                      }
+                    >
+                      {[1, 2, 3, 4].map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {(["prompt", "title", "subtitle"] as const).map((key) => (
+                    <label
+                      key={key}
+                      className={`ec-ai-field ec-ai-field--${key}`}
+                    >
+                      {
+                        {
+                          title: "标题",
+                          subtitle: "副标题 / 卖点",
+                          prompt: "本张提示词",
+                        }[key]
+                      }
+                      <textarea
+                        aria-label={`${m.label} · ${{ title: "标题", subtitle: "副标题", prompt: "提示词" }[key]}`}
+                        value={m[key]}
+                        rows={key === "prompt" ? 7 : 2}
+                        maxLength={
+                          key === "prompt" ? 4000 : key === "title" ? 100 : 240
+                        }
+                        onChange={(e) =>
+                          update({
+                            modules: value.direction.modules.map((x, i) =>
+                              i === index ? { ...x, [key]: e.target.value } : x,
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                  ))}
+                  <details className="ec-ai-final-prompt">
+                    <summary>查看实际发送的完整提示词</summary>
+                    <small>
+                      包含商品资料、统一风格、当前模块内容与文字模式。上方编辑后，这里同步更新。
+                    </small>
+                    {m.prompt.trim() ? (
+                      expandDesignDirection(
+                        {
+                          ...value.direction,
+                          modules: [{ ...m, selected: true }],
+                        },
+                        value.context,
+                        value.editable,
+                      ).map((item, i) => (
+                        <label key={i}>
+                          {item.label}
+                          <textarea
+                            aria-label={`${m.label} · 完整提示词 ${i + 1}`}
+                            value={item.prompt}
+                            readOnly
+                            rows={8}
+                          />
+                        </label>
+                      ))
+                    ) : (
+                      <p>请先填写本张提示词。</p>
+                    )}
+                  </details>
+                </details>
               ))}
-              <details className="ec-ai-final-prompt">
-                <summary>查看实际发送的完整提示词</summary>
-                <small>包含商品资料、统一风格、当前模块内容与文字模式。上方编辑后，这里同步更新。</small>
-                {m.prompt.trim() ? expandDesignDirection({ ...value.direction, modules: [{ ...m, selected: true }] }, value.context, value.editable).map((item, i) => (
-                  <label key={i}>{item.label}<textarea aria-label={`${m.label} · 完整提示词 ${i + 1}`} value={item.prompt} readOnly rows={8} /></label>
-                )) : <p>请先填写本张提示词。</p>}
-              </details>
-            </details>
-          ))}
-        </>
+            </>
+          )}
+        </EcommerceDesignReview>
       )}
     </section>
   );

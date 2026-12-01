@@ -1070,6 +1070,14 @@
       "package": "tavily-mcp",
       "version": "0.2.22",
       "env": ["TAVILY_API_KEY"],
+      "credentialGuides": {
+        "TAVILY_API_KEY": {
+          "provider": "Tavily",
+          "url": "https://app.tavily.com/home",
+          "steps": "登录或注册 Tavily，在控制台的 API Keys 区域创建或复制密钥，粘贴到上方。",
+          "connection": "此安装方式由 Tavily MCP 连接官方搜索服务，服务地址由 MCP 提供，无需填写模型供应商的 API 地址。"
+        }
+      },
       "directory": false,
       "node": ">=20"
     }
@@ -1097,6 +1105,14 @@
       "package": "firecrawl-mcp",
       "version": "3.42.0",
       "env": ["FIRECRAWL_API_KEY"],
+      "credentialGuides": {
+        "FIRECRAWL_API_KEY": {
+          "provider": "Firecrawl",
+          "url": "https://www.firecrawl.dev/app/api-keys",
+          "steps": "登录或注册 Firecrawl，在 API Keys 页面创建或复制密钥，粘贴到上方。",
+          "connection": "此安装方式默认连接 Firecrawl 官方云服务，由 MCP 内置服务地址，无需填写生图供应商的 API 地址。自建 Firecrawl 需另行配置 FIRECRAWL_API_URL，本快捷安装不提供该选项。"
+        }
+      },
       "directory": false,
       "node": ">=22.0.0"
     }
@@ -1124,6 +1140,14 @@
       "package": "@apify/actors-mcp-server",
       "version": "0.23.0",
       "env": ["APIFY_TOKEN"],
+      "credentialGuides": {
+        "APIFY_TOKEN": {
+          "provider": "Apify",
+          "url": "https://console.apify.com/settings/integrations",
+          "steps": "登录 Apify，进入 Settings → Integrations，创建 API token，创建后立即复制并粘贴到上方。",
+          "connection": "此安装方式连接 Apify 官方平台，地址由 MCP 提供。这里填写 Apify API token，不是兔子账户系统令牌或模型供应商密钥。"
+        }
+      },
       "directory": false,
       "node": ">=22.0.0"
     }
@@ -1151,6 +1175,14 @@
       "package": "resend-mcp",
       "version": "2.31.0",
       "env": ["RESEND_API_KEY"],
+      "credentialGuides": {
+        "RESEND_API_KEY": {
+          "provider": "Resend",
+          "url": "https://resend.com/api-keys",
+          "steps": "登录 Resend，在 API Keys 页面创建密钥并复制到上方；权限和域名范围按实际邮件任务选择。",
+          "connection": "此安装方式连接 Resend 官方邮件服务，地址由 MCP 提供。实际发送邮件还需满足 Resend 的发件域名验证与账户限制。"
+        }
+      },
       "directory": false,
       "node": ">=22"
     }
@@ -1245,6 +1277,13 @@
   },
   {
     "id": "skill-fal-ai-community-fal-video-generation",
+    "references": [
+      {
+        "title": "获取 fal API Key",
+        "url": "https://fal.ai/dashboard/keys",
+        "note": "登录 fal 控制台，在 Keys 页面创建密钥，再按所用 genmedia CLI 或 fal MCP 的说明配置。安装 Skill 只添加技能文件，不会自动配置服务密钥或获得生成额度。"
+      }
+    ],
     "kind": "skill",
     "name": "fal AI 视频生成",
     "originalName": "fal-video-generation",

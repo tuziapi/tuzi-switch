@@ -62,6 +62,15 @@ export interface CatalogEntry {
     version: string;
     args?: string[];
     env?: string[];
+    credentialGuides?: Record<
+      string,
+      {
+        provider: string;
+        url: string;
+        steps: string;
+        connection: string;
+      }
+    >;
     directory?: boolean;
     node: string;
   };

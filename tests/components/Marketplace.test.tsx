@@ -54,6 +54,10 @@ vi.mock("@/lib/api/skills", () => ({
 vi.mock("@/lib/api/prompts", () => ({
   promptsApi: { getPrompts: vi.fn(), upsertPrompt: vi.fn() },
 }));
+import { settingsApi } from "@/lib/api/settings";
+vi.mock("@/lib/api/settings", () => ({
+  settingsApi: { openExternal: vi.fn().mockResolvedValue(undefined) },
+}));
 const entry = (id: string) => marketplaceCatalog.find((e) => e.id === id)!;
 beforeEach(() => {
   vi.mocked(marketplaceRuntimeApi.status).mockResolvedValue({
@@ -588,6 +592,99 @@ describe("curated marketplace", () => {
     await screen.findByRole("status");
     expect(within(dialog).getByLabelText("TAVILY_API_KEY")).toHaveValue("");
     expect(mcpApi.upsertUnifiedServer).toHaveBeenCalled();
+  });
+  it.each([
+    [
+      "Firecrawl",
+      "FIRECRAWL_API_KEY",
+      "https://www.firecrawl.dev/app/api-keys",
+    ],
+    ["Tavily", "TAVILY_API_KEY", "https://app.tavily.com/home"],
+    ["Apify", "APIFY_TOKEN", "https://console.apify.com/settings/integrations"],
+    ["Resend", "RESEND_API_KEY", "https://resend.com/api-keys"],
+  ])(
+    "explains missing %s credentials and opens only its official acquisition page",
+    async (provider, key, url) => {
+      mount("mcp");
+      fireEvent.change(screen.getByLabelText("搜索广场"), {
+        target: { value: provider },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /^查看 .+ 详情$/ }));
+      const dialog = screen.getByRole("dialog");
+      const install = within(dialog).getByRole("button", { name: "确认安装" });
+      await within(dialog).findByText(`请先填写 ${key}`);
+      expect(install).toBeDisabled();
+      expect(
+        within(dialog).getByText(/地址由 MCP|MCP 内置服务地址/),
+      ).toBeVisible();
+      fireEvent.change(within(dialog).getByLabelText(key), {
+        target: { value: "   " },
+      });
+      expect(install).toBeDisabled();
+      fireEvent.change(within(dialog).getByLabelText(key), {
+        target: { value: "SYNTHETIC_NOT_A_REAL_KEY" },
+      });
+      await waitFor(() => expect(install).toBeEnabled());
+      fireEvent.click(
+        within(dialog).getByRole("button", {
+          name: new RegExp(`获取 ${provider}`),
+        }),
+      );
+      expect(settingsApi.openExternal).toHaveBeenLastCalledWith(url);
+      fireEvent.change(within(dialog).getByLabelText(key), {
+        target: { value: "" },
+      });
+      expect(install).toBeDisabled();
+      expect(mcpApi.upsertUnifiedServer).not.toHaveBeenCalled();
+    },
+  );
+  it("keeps missing-key guidance after the runtime finishes installing", async () => {
+    vi.mocked(marketplaceRuntimeApi.install).mockResolvedValueOnce({
+      ready: true,
+      supported: true,
+      version: "v24.22.3",
+      command: "/synthetic/node",
+      argsPrefix: ["/synthetic/npx-cli.js"],
+      envPath: "/synthetic",
+    });
+    mount("mcp");
+    fireEvent.change(screen.getByLabelText("搜索广场"), {
+      target: { value: "Firecrawl" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^查看 .+ 详情$/ }));
+    const runtime = screen.getByRole("button", { name: "一键安装运行环境" });
+    await waitFor(() => expect(runtime).toBeEnabled());
+    fireEvent.click(runtime);
+    await screen.findByText(
+      "Node.js、npm 和 npx 已安装并验证；MCP 的必填配置需单独填写。",
+    );
+    expect(screen.getByText("请先填写 FIRECRAWL_API_KEY")).toBeVisible();
+    expect(screen.getByRole("button", { name: "确认安装" })).toBeDisabled();
+    expect(
+      screen.queryByText(/请点击确认安装以配置 MCP/),
+    ).not.toBeInTheDocument();
+    expect(mcpApi.upsertUnifiedServer).not.toHaveBeenCalled();
+  });
+  it("explains the filesystem directory prerequisite", async () => {
+    mount("mcp");
+    fireEvent.change(screen.getByLabelText("搜索广场"), {
+      target: { value: "filesystem" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^查看 .+ 详情$/ }));
+    await screen.findByText("请先填写 允许访问的目录");
+    expect(screen.getByRole("button", { name: "确认安装" })).toBeDisabled();
+  });
+  it("provides complete acquisition guidance for every catalog credential", () => {
+    for (const item of marketplaceCatalog) {
+      for (const key of item.mcp?.env || []) {
+        const guide = item.mcp?.credentialGuides?.[key];
+        expect(guide, `${item.id}: ${key}`).toBeDefined();
+        expect(guide?.provider).toBeTruthy();
+        expect(new URL(guide!.url).protocol).toBe("https:");
+        expect(guide?.steps).toBeTruthy();
+        expect(guide?.connection).toBeTruthy();
+      }
+    }
   });
   it("preserves filled template values when adding to My Templates", async () => {
     mount("prompt");

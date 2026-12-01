@@ -19,7 +19,8 @@ describe("saved image quality and replacement controls", () => {
     expect(regenerate).not.toHaveBeenCalled();
     expect(screen.getByText(/原图保留在生成记录中/)).toBeTruthy();
     fireEvent.click(screen.getByText("确认重试这一张"));
-    expect(regenerate).toHaveBeenCalledExactlyOnceWith("two", "synthetic prompt");
+    expect(regenerate).toHaveBeenCalledTimes(1);
+    expect(regenerate).toHaveBeenCalledWith("two", "synthetic prompt");
     expect(retry).not.toHaveBeenCalled();
   });
 });
