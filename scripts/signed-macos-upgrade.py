@@ -60,7 +60,10 @@ def serve(target_dir, lab, asset):
             mode = (lab/'mode').read_text().strip()
             with (lab/'requests.jsonl').open('a') as log:
                 log.write(json.dumps(dict(host=host, path=route, mode=mode))+'\n')
-            if host == 'api.github.com' and route == '/repos/tuziapi/tuzi-switch/releases/latest':
+            if host == 'api.github.com' and mode == 'central-only':
+                self.send_error(403, 'SYNTHETIC exhausted API quota')
+                return
+            if (host == 'api.github.com' and route == '/repos/tuziapi/tuzi-switch/releases/latest') or (host == 'tuziapi.github.io' and route == '/tuzi-switch/update-release.json'):
                 content = json.dumps(dict(tag_name=target['tag'], draft=False, prerelease=False,
                     html_url='https://github.com/tuziapi/tuzi-switch/releases/tag/'+target['tag'],
                     published_at='2026-11-15T00:00:00Z', body='SYNTHETIC signed Mac upgrade discovery',
@@ -254,7 +257,7 @@ end repeat
 set allItems to get entire contents of front window of p
 repeat with itemRef in allItems
 try
-if role of itemRef is "AXButton" and enabled of itemRef then
+if role of itemRef is in {"AXButton", "AXRadioButton"} and enabled of itemRef then
 set titleText to name of itemRef
 if titleText is in labels then
 PRESS
@@ -517,7 +520,7 @@ try:
     run([openssl,'req','-x509','-newkey','rsa:2048','-nodes','-days','1','-keyout',str(lab/'ca.key'),
          '-out',str(lab/'ca.crt'),'-subj','/CN=SYNTHETIC Tuzi Mac Lab CA','-addext','basicConstraints=critical,CA:TRUE'],capture_output=True)
     run([openssl,'req','-newkey','rsa:2048','-nodes','-keyout',str(lab/'tls.key'),'-out',str(lab/'tls.csr'),'-subj','/CN=github.com'],capture_output=True)
-    (lab/'tls.ext').write_text('basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:github.com,DNS:api.github.com,DNS:api.tu-zi.com\n')
+    (lab/'tls.ext').write_text('basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:github.com,DNS:api.github.com,DNS:tuziapi.github.io,DNS:api.tu-zi.com\n')
     run([openssl,'x509','-req','-in',str(lab/'tls.csr'),'-CA',str(lab/'ca.crt'),'-CAkey',str(lab/'ca.key'),
          '-CAserial',str(lab/'ca.srl'),'-CAcreateserial','-out',str(lab/'tls.crt'),'-days','1','-sha256','-extfile',str(lab/'tls.ext')],capture_output=True)
     (lab/'ca.key').chmod(0o600); (lab/'tls.key').chmod(0o600)
@@ -536,7 +539,7 @@ try:
     trust_restore.write_bytes(plistlib.dumps(trust_settings))
     stage('prepare loopback discovery')
     hosts_changed=True
-    run(['sudo','tee','/etc/hosts'],input=original_hosts+b'\n127.0.0.1 github.com api.github.com api.tu-zi.com\n',stdout=subprocess.DEVNULL)
+    run(['sudo','tee','/etc/hosts'],input=original_hosts+b'\n127.0.0.1 github.com api.github.com tuziapi.github.io api.tu-zi.com\n',stdout=subprocess.DEVNULL)
     run(['sudo','dscacheutil','-flushcache'])
     (lab/'mode').write_text('normal')
     server_log=(output/'server.log').open('w')
@@ -654,6 +657,7 @@ try:
     report['remaining'].remove('valid-package-install-permission-failure')
     click(['重新下载'])
     wait_for(lambda: button(['重启并更新']),'Retry after permission restoration failed',120)
+    (lab/'mode').write_text('central-only')
     click(['重启并更新'])
     # No app launch is allowed after this point. Observe the native restart.
     wait_for(lambda: process.poll() is not None,'Old process did not exit',120)
@@ -676,6 +680,17 @@ try:
         report['remaining'].remove('native-runtime-IPC-identity')
     report['checks'].update({k:'passed' for k in ['download','nativeSignature','install','automaticRestart',
         'exactSignedTargetBytes','welcomePreferencePreserved','sameInstallationRetry']})
+    click(['Settings','设置'])
+    click(['About','关于'])
+    click(['Check for Updates','检查更新'])
+    wait_for(lambda: any(label in tree() for label in ['Up to Date','已是最新']), 'Target update check did not complete successfully', 90)
+    screenshot('10-central-feed-up-to-date-api-blocked')
+    def target_requests():
+        return [json.loads(line) for line in (lab/'requests.jsonl').read_text().splitlines() if json.loads(line)['mode']=='central-only']
+    wait_for(lambda: any(r['host']=='tuziapi.github.io' for r in target_requests()), 'Restarted target did not read central update feed', 45)
+    wait_for(lambda: any(r['path'].endswith('/latest.json') for r in target_requests()), 'Restarted target did not validate native manifest', 45)
+    assert not any(r['host']=='api.github.com' for r in target_requests()), 'Target consumed GitHub API after upgrade'
+    report['checks']['centralFeedAfterUpgradeWithApiBlocked']='passed'
     report['subsetStatus']='passed'
     stage('completed signed upgrade subset')
 except Exception as error:

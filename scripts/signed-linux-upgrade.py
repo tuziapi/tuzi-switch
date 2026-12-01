@@ -285,7 +285,10 @@ class Handler(BaseHTTPRequestHandler):
         self.path = urlsplit(self.path).path
         host = self.headers.get('Host', '').split(':')[0]
         report['requests'].append(dict(host=host, path=self.path, mode=mode))
-        if host == 'api.github.com' and self.path == '/repos/tuziapi/tuzi-switch/releases/latest':
+        if host == 'api.github.com' and mode == 'central-only':
+            self.send_error(403, 'SYNTHETIC exhausted API quota')
+            return
+        if (host == 'api.github.com' and self.path == '/repos/tuziapi/tuzi-switch/releases/latest') or (host == 'tuziapi.github.io' and self.path == '/tuzi-switch/update-release.json'):
             release = dict(tag_name=target['tag'], draft=False, prerelease=False,
                            html_url='https://github.com/tuziapi/tuzi-switch/releases/tag/' + target['tag'],
                            published_at='2026-11-15T00:00:00Z', body='SYNTHETIC discovery for signed ' + installer + ' testing',
@@ -358,7 +361,7 @@ try:
                     '-addext', 'basicConstraints=critical,CA:TRUE'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     subprocess.run(['openssl', 'req', '-newkey', 'rsa:2048', '-nodes', '-keyout', str(lab/'tls.key'),
                     '-out', str(lab/'tls.csr'), '-subj', '/CN=github.com'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    (lab/'tls.ext').write_text('basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:github.com,DNS:api.github.com,DNS:api.tu-zi.com\n')
+    (lab/'tls.ext').write_text('basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:github.com,DNS:api.github.com,DNS:tuziapi.github.io,DNS:api.tu-zi.com\n')
     subprocess.run(['openssl', 'x509', '-req', '-in', str(lab/'tls.csr'), '-CA', str(trust),
                     '-CAkey', str(lab/'ca.key'), '-CAserial', str(lab/'ca.srl'), '-CAcreateserial',
                     '-out', str(lab/'tls.crt'), '-days', '1', '-sha256', '-extfile', str(lab/'tls.ext')],
@@ -366,7 +369,7 @@ try:
     (lab/'ca.key').chmod(0o600)
     (lab/'tls.key').chmod(0o600)
     subprocess.run(refresh_trust, check=True, stdout=subprocess.DEVNULL)
-    hosts.write_bytes(original_hosts + b'\n127.0.0.1 github.com api.github.com api.tu-zi.com\n')
+    hosts.write_bytes(original_hosts + b'\n127.0.0.1 github.com api.github.com tuziapi.github.io api.tu-zi.com\n')
     server = ThreadingHTTPServer(('127.0.0.1', 443), Handler)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(str(lab/'tls.crt'), str(lab/'tls.key'))
@@ -500,6 +503,7 @@ if(e)e.click();return Boolean(e);'''
         assert subprocess.run(['sudo', '-u', username, 'test', '-w', str(executable.parent)]).returncode == 0
     click(['重新下载'])
     wait_for(lambda: buttons(['重启并更新']), 'Retry signature did not verify', 120)
+    mode = 'central-only'
     click(['重启并更新'])
     # From this point there is deliberately no app launch. Observe the updater's restart.
     next_pids = wait_for(lambda: [p for p in application_processes() if p not in initial_pids], 'No automatic restarted process', 120)
@@ -532,6 +536,16 @@ if(e)e.click();return Boolean(e);'''
     report['checks']['creativeImageLayerOcrTaskPreservation'] = 'passed'
     report['checks']['installedDesktopAttributionSynthetic'] = 'passed'
     report['creativeScope'] = 'Installed UI, native HTTP, persisted images/layers/OCR/tasks and exact pixels; synthetic provider. No production billing claim.'
+    creative.leave()
+    creative.action('button[title="Settings"],button[title="设置"]')
+    click(['About','关于'])
+    click(['Check for Updates','检查更新'])
+    wait_for(lambda: execute("return [...document.querySelectorAll('[data-sonner-toast]')].some(e=>/^(Up to Date|已是最新)$/.test(e.querySelector('[data-title]')?.textContent.trim() || ''))"), 'Target update check did not complete successfully', 90)
+    screenshot('10-central-feed-up-to-date-api-blocked')
+    wait_for(lambda: any(r['host']=='tuziapi.github.io' and r['mode']=='central-only' for r in report['requests']), 'Restarted target did not read central feed', 45)
+    wait_for(lambda: any(r['path'].endswith('/latest.json') and r['mode']=='central-only' for r in report['requests']), 'Restarted target did not validate native manifest', 45)
+    assert not any(r['host']=='api.github.com' and r['mode']=='central-only' for r in report['requests']), 'Target consumed GitHub API after upgrade'
+    report['checks']['centralFeedAfterUpgradeWithApiBlocked']='passed'
     report['subsetStatus'] = 'passed'
 except Exception as error:
     report['subsetStatus'] = 'failed'

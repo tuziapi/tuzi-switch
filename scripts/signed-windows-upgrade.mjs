@@ -135,7 +135,7 @@ $root=$env:TUZI_SIGNED_LAB_ROOT
 $hosts=Join-Path $env:SystemRoot 'System32/drivers/etc/hosts'
 Copy-Item $hosts (Join-Path $root 'hosts.original')
 [Environment]::GetEnvironmentVariable('WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS','User') | Set-Content (Join-Path $root 'webview-env.original')
-$cert=New-SelfSignedCertificate -DnsName 'github.com','api.github.com','api.tu-zi.com' -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy Exportable -NotAfter (Get-Date).AddDays(1) -FriendlyName 'SYNTHETIC Tuzi updater lab'
+$cert=New-SelfSignedCertificate -DnsName 'github.com','api.github.com','tuziapi.github.io','api.tu-zi.com' -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy Exportable -NotAfter (Get-Date).AddDays(1) -FriendlyName 'SYNTHETIC Tuzi updater lab'
 $cert.Thumbprint | Set-Content (Join-Path $root 'tls-thumbprint.txt')
 $password=ConvertTo-SecureString 'SYNTHETIC-LAB-ONLY' -AsPlainText -Force
 Export-PfxCertificate -Cert $cert -FilePath (Join-Path $root 'synthetic-tls.pfx') -Password $password | Out-Null
@@ -154,7 +154,7 @@ foreach ($name in $policyNames) {
 ConvertTo-Json -InputObject $policyBackup | Set-Content (Join-Path $root 'webview-policy.original.json')
 New-Item -Path $policyPath -Force | Out-Null
 foreach ($name in $policyNames) { New-ItemProperty -LiteralPath $policyPath -Name $name -PropertyType String -Value '--remote-debugging-port=9222' -Force | Out-Null }
-Add-Content -Path $hosts -Value @('','127.0.0.1 github.com api.github.com api.tu-zi.com')
+Add-Content -Path $hosts -Value @('','127.0.0.1 github.com api.github.com tuziapi.github.io api.tu-zi.com')
 Clear-DnsClientCache
 $webviewGlob=Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'Microsoft/EdgeWebView/Application/*/msedgewebview2.exe'
 $programs=@($env:TUZI_SIGNED_LAB_EXE)+@(Get-ChildItem $webviewGlob | ForEach-Object FullName)
@@ -204,7 +204,8 @@ foreach ($program in $programs) {
         res.writeHead(500); res.end(JSON.stringify({ error: 'Synthetic fixture rejected the native request' })); return;
       }
     }
-    if (url.hostname === 'api.github.com' && url.pathname === '/repos/tuziapi/tuzi-switch/releases/latest') {
+    if (url.hostname === 'api.github.com' && mode === 'central-only') { res.writeHead(403); res.end('SYNTHETIC exhausted API quota'); return; }
+    if ((url.hostname === 'api.github.com' && url.pathname === '/repos/tuziapi/tuzi-switch/releases/latest') || (url.hostname === 'tuziapi.github.io' && url.pathname === '/tuzi-switch/update-release.json')) {
       res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(release)); return;
     }
     if (url.hostname === 'github.com' && url.pathname === '/tuziapi/tuzi-switch/releases/latest/download/latest.json') {
@@ -396,6 +397,7 @@ $probe=Join-Path $directory 'restored-write-probe'
   report.installerFailureScope = 'OS denies temporary installer directory creation after signature verification; application remains alive. External installer failure remains unverified.';
   await dialog.getByRole('button', { name: '重新下载', exact: true }).click();
   await dialog.getByRole('button', { name: '重启并更新', exact: true }).waitFor({ timeout: 120000 });
+  mode = 'central-only';
   await dialog.getByRole('button', { name: '重启并更新', exact: true }).click();
   activeVersion = TARGET_VERSION;
   // No manual launch here: the native updater/installer must restart the app.
@@ -425,6 +427,17 @@ $probe=Join-Path $directory 'restored-write-probe'
   assert.ok(!report.creativeServerErrors?.length, 'All native synthetic provider requests must match the contract');
   report.checks.installedDesktopAttributionSynthetic = 'passed';
   report.creativeScope = 'Actual installed UI/native HTTP and persistence; synthetic provider only. No production consumption records, real model quality or complete project-format migration acceptance.';
+  await leaveCreative(page);
+  await page.getByRole('button', {name: /^(Settings|设置)$/}).first().click();
+  await page.getByRole('tab', {name: /^(About|关于)$/}).click();
+  await page.getByRole('button', {name: /^(Check for Updates|检查更新)$/}).click();
+  await page.locator('[data-sonner-toast] [data-title]').filter({hasText: /^(Up to Date|已是最新)$/}).waitFor({timeout:90000});
+  await page.screenshot({path:path.join(root,'10-central-feed-up-to-date-api-blocked.png')});
+  for (let attempt=0; attempt<45 && !report.requests.some(r => r.host==='tuziapi.github.io' && r.mode==='central-only'); attempt++) await new Promise(resolve=>setTimeout(resolve,1000));
+  assert.ok(report.requests.some(r => r.host==='tuziapi.github.io' && r.mode==='central-only'), 'Target must read central update feed');
+  assert.ok(report.requests.some(r => r.path.endsWith('/latest.json') && r.mode==='central-only'), 'Target must validate native manifest');
+  assert.ok(!report.requests.some(r => r.host==='api.github.com' && r.mode==='central-only'), 'Target must not consume GitHub API quota');
+  report.checks.centralFeedAfterUpgradeWithApiBlocked='passed';
   report.subsetStatus = 'passed';
 } catch (error) {
   report.subsetStatus = 'failed'; report.error = String(error);
