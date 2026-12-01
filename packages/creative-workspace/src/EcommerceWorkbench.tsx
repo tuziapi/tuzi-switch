@@ -1705,6 +1705,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
         );
         setSelectedBatchId(id);
         setActiveResult(0);
+        return true;
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "无法创建图片任务。");
       }
@@ -2580,6 +2581,10 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   context={`${currentTool.title}。${platformGuide.prompt}。市场：${market}。语言：${language}。${artDirectionPrompt(artDirection, tool === "detail-page")}`}
                   files={files}
                   value={designDraft}
+                  imageModel={selectedModel?.label || selectedModel?.id || selectedModelRef.modelId || "未选择模型"}
+                  generationBlocked={busy ? "当前有任务正在生成，请等待完成或暂停后再提交。" : !jobState.ready ? "正在读取生成记录…" : modelSelectionUnavailable ? "所选生图模型不可用，请检查模型配置。" : !files.length ? "请先上传商品原图。" : imageInputError || outputPlanError || ""}
+                  generationError={error || jobState.storageError || ""}
+                  onGenerate={generate}
                   onChange={(value) =>
                     setDesignDrafts((current) => ({
                       ...current,
@@ -2892,7 +2897,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   !files.length &&
                   !referenceVideo &&
                   !viduContract?.actions.includes("textGenerate")) ||
-                (tool === "product-set" &&
+                (!designDraft && tool === "product-set" &&
                   structure === "custom" &&
                   customTotal < 1)
               }

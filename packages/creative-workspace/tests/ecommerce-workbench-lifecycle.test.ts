@@ -831,6 +831,7 @@ it("turns a selected AI direction into sixteen independently queued image prompt
   await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
   fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["image"], "product.png", { type: "image/png" })] } });
   fireEvent.change(screen.getByPlaceholderText("例如：突出材质、核心卖点、使用场景和画面风格"), { target: { value: "蓝色包装鲍鱼，用户提供的商品资料" } });
+  fireEvent.change(screen.getByLabelText("文字方式"), { target: { value: "direct" } });
   fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
   await waitFor(() => expect(mocks.plan).toHaveBeenCalledOnce());
   expect(mocks.plan.mock.calls[0][0].referenceImages).toHaveLength(1);
@@ -838,12 +839,13 @@ it("turns a selected AI direction into sixteen independently queued image prompt
   fireEvent.click(await screen.findByRole("button", { name: /测试设计方向 统一蓝色/ }));
   fireEvent.change(screen.getByLabelText("模块0 · 提示词"), { target: { value: "用户修改：包装在右后方，前景商品特写" } });
   expect((screen.getByLabelText("模块0 · 完整提示词 1") as HTMLTextAreaElement).value).toContain("用户修改：包装在右后方");
-  fireEvent.change(screen.getByLabelText("文字方式"), { target: { value: "direct" } });
   fireEvent.change(screen.getByLabelText("统一方案数"), { target: { value: "2" } });
   fireEvent.click(screen.getByRole("button", { name: "仅选首图" }));
   expect(screen.getByRole("button", { name: "生成 2 张图片" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "全选模块" }));
-  fireEvent.click(screen.getByRole("button", { name: "生成 16 张图片" }));
+  expect(screen.getByRole("dialog", { name: "确认你的图片方案" })).toBeTruthy();
+  expect(mocks.generate).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "确认生成 16 张图片" }));
   await waitFor(() => expect(mocks.generate).toHaveBeenCalledOnce());
   const items = mocks.store.getSnapshot().batches[0].items;
   expect(items).toHaveLength(16);
@@ -994,4 +996,56 @@ it("keeps originals and the selected category when switching tools and returning
   expect(ecommerceInputSession.current?.files).toEqual([]);
   fireEvent.click(screen.getByRole("button", { name: "商品", exact: true }));
   expect(screen.getAllByRole("button", { name: "移除素材" })).toHaveLength(1);
+});
+
+function reviewPlan() {
+  return { content: JSON.stringify({ imageObservations: ["蓝色包装"], missingFacts: [], directions: [
+    { name: "自然摄影", description: "柔光白底", palette: "#123456", modules: [{ label: "首图", prompt: "蓝色包装置于白色桌面", title: "商品展示", subtitle: "" }] },
+    { name: "生活场景", description: "自然窗光", palette: "#654321", modules: [{ label: "场景图", prompt: "蓝色包装置于窗边", title: "场景展示", subtitle: "" }] },
+  ] }) };
+}
+it("opens an editable review automatically, retains edits across directions and closing, and submits only on confirmation", async () => {
+  mocks.plan.mockResolvedValue(reviewPlan());
+  mocks.generate.mockImplementation(() => new Promise(() => {}));
+  render(React.createElement(EcommerceWorkbench));
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["image"], "product.png", { type: "image/png" })] } });
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  const modal = await screen.findByRole("dialog", { name: "确认你的图片方案" });
+  expect(mocks.generate).not.toHaveBeenCalled();
+  fireEvent.change(within(modal).getByLabelText("首图 · 提示词"), { target: { value: "修改后的蓝色包装特写" } });
+  fireEvent.click(within(modal).getByRole("button", { name: /生活场景 自然窗光/ }));
+  fireEvent.click(within(modal).getByRole("button", { name: /自然摄影 柔光白底/ }));
+  expect((screen.getByLabelText("首图 · 提示词") as HTMLTextAreaElement).value).toBe("修改后的蓝色包装特写");
+  fireEvent.click(within(modal).getByRole("button", { name: "稍后生成" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(mocks.generate).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "查看并编辑提示词" }));
+  expect((screen.getByLabelText("首图 · 提示词") as HTMLTextAreaElement).value).toBe("修改后的蓝色包装特写");
+  fireEvent.change(screen.getByLabelText("首图 · 提示词"), { target: { value: " " } });
+  expect((screen.getByRole("button", { name: "确认生成 1 张图片" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText("首图 · 提示词"), { target: { value: "修改后的蓝色包装特写" } });
+  fireEvent.change(screen.getByLabelText("统一方案数"), { target: { value: "2" } });
+  const confirm = screen.getByRole("button", { name: "确认生成 2 张图片" });
+  fireEvent.click(confirm);
+  fireEvent.click(confirm);
+  await waitFor(() => expect(mocks.generate).toHaveBeenCalledOnce());
+  expect(mocks.store.getSnapshot().batches).toHaveLength(1);
+  expect(mocks.store.getSnapshot().batches[0].items).toHaveLength(2);
+  expect(mocks.store.getSnapshot().batches[0].items[0].prompt).toContain("修改后的蓝色包装特写");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+it("keeps the review and edited prompts when task submission fails", async () => {
+  mocks.plan.mockResolvedValue(reviewPlan());
+  render(React.createElement(EcommerceWorkbench));
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  vi.spyOn(mocks.store, "start").mockRejectedValueOnce(new Error("合成存储失败"));
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["image"], "product.png", { type: "image/png" })] } });
+  fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+  const modal = await screen.findByRole("dialog", { name: "确认你的图片方案" });
+  fireEvent.click(within(modal).getByRole("button", { name: "确认生成 1 张图片" }));
+  await within(modal).findByText("合成存储失败");
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  expect((screen.getByLabelText("首图 · 提示词") as HTMLTextAreaElement).value).toBe("蓝色包装置于白色桌面");
+  expect(mocks.generate).not.toHaveBeenCalled();
 });
