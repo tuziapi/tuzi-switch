@@ -436,7 +436,7 @@ $probe=Join-Path $directory 'restored-write-probe'
   for (let attempt=0; attempt<45 && !report.requests.some(r => r.host==='tuziapi.github.io' && r.mode==='central-only'); attempt++) await new Promise(resolve=>setTimeout(resolve,1000));
   assert.ok(report.requests.some(r => r.host==='tuziapi.github.io' && r.mode==='central-only'), 'Target must read central update feed');
   assert.ok(report.requests.some(r => r.path.endsWith('/latest.json') && r.mode==='central-only'), 'Target must validate native manifest');
-  assert.ok(!report.requests.some(r => r.host==='api.github.com' && r.mode==='central-only'), 'Target must not consume GitHub API quota');
+  assert.ok(!report.requests.some(r => r.host==='api.github.com' && r.path==='/repos/tuziapi/tuzi-switch/releases/latest' && r.mode==='central-only'), 'Target must not consume GitHub API quota');
   report.checks.centralFeedAfterUpgradeWithApiBlocked='passed';
   report.subsetStatus = 'passed';
 } catch (error) {

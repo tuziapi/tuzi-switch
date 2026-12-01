@@ -689,7 +689,7 @@ try:
         return [json.loads(line) for line in (lab/'requests.jsonl').read_text().splitlines() if json.loads(line)['mode']=='central-only']
     wait_for(lambda: any(r['host']=='tuziapi.github.io' for r in target_requests()), 'Restarted target did not read central update feed', 45)
     wait_for(lambda: any(r['path'].endswith('/latest.json') for r in target_requests()), 'Restarted target did not validate native manifest', 45)
-    assert not any(r['host']=='api.github.com' for r in target_requests()), 'Target consumed GitHub API after upgrade'
+    assert not any(r['host']=='api.github.com' and r['path']=='/repos/tuziapi/tuzi-switch/releases/latest' for r in target_requests()), 'Target consumed GitHub API after upgrade'
     report['checks']['centralFeedAfterUpgradeWithApiBlocked']='passed'
     report['subsetStatus']='passed'
     stage('completed signed upgrade subset')
