@@ -1,0 +1,781 @@
+{
+  "kind": "real-installed-linux-subset",
+  "officialAcceptance": false,
+  "installerType": "deb",
+  "discovery": "synthetic-local-https",
+  "signingKey": "new-official-channel-key",
+  "base": {
+    "schemaVersion": 2,
+    "repository": "AiW520/tuzi-switch",
+    "releaseRepository": "tuziapi/tuzi-switch",
+    "commit": "5b20f2dfcd4f66d62851f1a82ba91b092d0f57fd",
+    "runId": "46235866633",
+    "tag": "v1.6.7",
+    "files": {
+      "SHA256SUMS": "ba3a83b1f773b303a2cf9db9e1931b21dfddf7456f8c633fd98342ce8e8a2551",
+      "latest.json": "3676c03fa8ec4dfccf88811dc5728f9019ab129abf1d47fc78909d2f3137d93f",
+      "manifest-linux-x64.json": "bc1dcf1b64c540fc2bb78fc6bf9de89dfe938bcd762a84d6218c7e66b191e712",
+      "manifest-macos-arm64.json": "15d93222cedc4e5fd53c2d9b02397ee6e885ed4f77df08c4d8db20ecfb6d7214",
+      "manifest-macos-x64.json": "c3926b92019aa81c65efaf4ead651379ee85cb0f5f6f77362dbf6e8e32b6d82b",
+      "manifest-windows-x64.json": "d706caf68d34134d2030bc9c30ca3d4c49d5edad6c349c91d9a9e18a60f2be8f",
+      "tuzi-assistant-linux-x64.AppImage": "ebf63e5ea2b38f4ddcb0441e3a20c9b99f68a89c08cb317bf23d7e7056358625",
+      "tuzi-assistant-linux-x64.AppImage.sig": "240508cb43b4ff402406e1ea96e5c63b1d35a11024699adf76187fed62f2af73",
+      "tuzi-assistant-linux-x64.deb": "89e96f25f2acebab5f0a67760ef195ee0daee8e87a4d6581333e83c720c5360f",
+      "tuzi-assistant-linux-x64.deb.sig": "02ca5c814eccfa1b7d06d5cf7fbeb794c7cac3b3f4ccff0c9fcbed11a00b411e",
+      "tuzi-assistant-linux-x64.rpm": "766e68e02e8f599231960c6a805fd2447dc71f73b49dd72eadca2060970bc566",
+      "tuzi-assistant-linux-x64.rpm.sig": "87f0b0a3b4627b3116fa6c55ec2661fce3b3b7c91e53c34988d4427e60dbb880",
+      "tuzi-assistant-macos-arm64.app.tar.gz": "b1d11b1d055caca72d6c6c95aaba774f3bb2f8baba6370f2432f8ab7d1f17b9a",
+      "tuzi-assistant-macos-arm64.app.tar.gz.sig": "f0d53864eea770211dcd53a9d96afde5092e107f10165da3906a937e9dd53d54",
+      "tuzi-assistant-macos-arm64.dmg": "6fd6e4a5b547535492d41001da6a015e1debbdfbb83b0531ae4b504d0ceb23cb",
+      "tuzi-assistant-macos-x64.app.tar.gz": "effe3484033ac555d9ad555e938d0503c7f4b1daf2085a01aa4b9c92f3c8fc82",
+      "tuzi-assistant-macos-x64.app.tar.gz.sig": "c0cd62974610ee2ce1364f76a23aa14ca51b3b9bc20bb9924dec848db7589b9a",
+      "tuzi-assistant-macos-x64.dmg": "fe6aecd005913f17875ec7b6d31740cef8148204a0c4857de71d6a42a93a3aea",
+      "tuzi-assistant-source.tar.gz": "4e57f81d37148ab704f7fee8d210e83af7f7cf7974e02513fd8360337826ac8e",
+      "tuzi-assistant-windows-x64.exe": "6b08e7007889efb1e8a9ed494c888ab8e7e15ade3788c45129d4251ba30a5d24",
+      "tuzi-assistant-windows-x64.exe.sig": "c6523e5fea40e72823267fac27cbe2e5456f9386c166df02a3be0c1f2141aa6f",
+      "tuzi-assistant-windows-x64.msi": "7a9b18f3ce4e10364b7714e239fd9f90b1ef25176bf29edca8a51144386d883a",
+      "tuzi-assistant-windows-x64.msi.sig": "cf2f41059f3d606c674c145646cb28a47334f44ab30804e1ad79a56c7df958bb"
+    },
+    "delivery": "signed-update",
+    "publicKeySha256": "8118379cd76c3f4be522498e732856efd5b1a56aed12f0e50a1155993e7d0fb5",
+    "publicationFiles": [
+      "SHA256SUMS",
+      "latest.json",
+      "manifest-linux-x64.json",
+      "manifest-macos-arm64.json",
+      "manifest-macos-x64.json",
+      "manifest-windows-x64.json",
+      "tuzi-assistant-linux-x64.AppImage",
+      "tuzi-assistant-linux-x64.AppImage.sig",
+      "tuzi-assistant-linux-x64.deb",
+      "tuzi-assistant-linux-x64.deb.sig",
+      "tuzi-assistant-linux-x64.rpm",
+      "tuzi-assistant-linux-x64.rpm.sig",
+      "tuzi-assistant-macos-arm64.app.tar.gz",
+      "tuzi-assistant-macos-arm64.app.tar.gz.sig",
+      "tuzi-assistant-macos-arm64.dmg",
+      "tuzi-assistant-macos-x64.app.tar.gz",
+      "tuzi-assistant-macos-x64.app.tar.gz.sig",
+      "tuzi-assistant-macos-x64.dmg",
+      "tuzi-assistant-source.tar.gz",
+      "tuzi-assistant-windows-x64.exe",
+      "tuzi-assistant-windows-x64.exe.sig",
+      "tuzi-assistant-windows-x64.msi",
+      "tuzi-assistant-windows-x64.msi.sig"
+    ]
+  },
+  "target": {
+    "schemaVersion": 2,
+    "repository": "AiW520/tuzi-switch",
+    "releaseRepository": "tuziapi/tuzi-switch",
+    "commit": "fd8c9cf0b3a669b4bcfb3fe8999d21f3f9853bf7",
+    "runId": "46581025384",
+    "tag": "v1.6.8",
+    "files": {
+      "SHA256SUMS": "ecd3452001cbe75e0d384ca53ff68df1b9f51fdff3ebbf7c687b71b9e4b30faa",
+      "latest.json": "78ef6bfdcbb85dd507180b0b7e4962b3ec574b204b7538f2dfe8aa57481fc3b1",
+      "manifest-linux-x64.json": "e4b5ba15238f4596dafe1236b49a3506e5dbd833359360725486dc942817ebc7",
+      "manifest-macos-arm64.json": "468604f3c5d5c6b05bd5d431a8b152ec00177d328180c01cc6d2f266df99f991",
+      "manifest-macos-x64.json": "fb982cfc20d688d491bfdc105116417322b4c5aad2005f35c05d2e6b5ed3e06c",
+      "manifest-windows-x64.json": "c50d903b7931491a2e023b6ec707e55c971f5a400ccaff1886d763dcf87b3b64",
+      "tuzi-assistant-linux-x64.AppImage": "13815fef72dc30fa2887cd1e897eb983da472ea41a467530d80b41f92bd853f7",
+      "tuzi-assistant-linux-x64.AppImage.sig": "c86eb0e186d7177b8c5136e917ae5b20c867539e4833d0051dbefdbdcd7c87cd",
+      "tuzi-assistant-linux-x64.deb": "5658eb2579f309ea993d05a74e4dee283768ec1f4b31d474569592c263443c8a",
+      "tuzi-assistant-linux-x64.deb.sig": "a7c9cb517faf3e51fa43b7f6e295c3d3fd0566fc832b1830837d144d9db0b209",
+      "tuzi-assistant-linux-x64.rpm": "6bfd8c985ed6aea448e7c6882e3c05a11b7b28872eabf42950b1580042d29bcc",
+      "tuzi-assistant-linux-x64.rpm.sig": "346f0023066deb7d1be8d6331b34ae5dbce96ca71876c8041645e650c951f7ae",
+      "tuzi-assistant-macos-arm64.app.tar.gz": "6ec9b04a16a9d409cc06c453d93144d0c15f0a101eaff5e32ad199cbc3f6bbf1",
+      "tuzi-assistant-macos-arm64.app.tar.gz.sig": "5e2f524cbbba6635832a021a5e1bf702b2bb5a09afc3b5ac8f5799e223845b72",
+      "tuzi-assistant-macos-arm64.dmg": "21a9733e7d4676f59548290f4680c59e012f9bcd70430d46478958f9d5b701b0",
+      "tuzi-assistant-macos-x64.app.tar.gz": "fe54f5fb0f812df9640ca8fb58c1f6b9eceece4e1f59a2ec1bb4176dce07d94f",
+      "tuzi-assistant-macos-x64.app.tar.gz.sig": "e274e604312c9d948ccf86b3e93a214df464c3753462da096a4298f03f8e1d54",
+      "tuzi-assistant-macos-x64.dmg": "de492209383c8d306cb73a8262e8bad4e1096eda1b09bb17c4b4bdf57d5f5160",
+      "tuzi-assistant-source.tar.gz": "bc32f759688b226393e9ed9d8fc4af2597c704795018187dcb504561cbdb6cc4",
+      "tuzi-assistant-windows-x64.exe": "9e1b8604526e670281a4cb3686308b0f04ccafaa4000decd2bc4a9e10a51be4a",
+      "tuzi-assistant-windows-x64.exe.sig": "56e0da78792463fe3d0ab820034e7a22b3d57b0593b52aded1591e8abbaf79ac",
+      "tuzi-assistant-windows-x64.msi": "4e4b7f19edf653ed7897e69348fbbdd0af7d706d14e475016ca62f79a033418e",
+      "tuzi-assistant-windows-x64.msi.sig": "9096ec13a7fd4ed79e33a8fb14965f49295ecb5b5f0742681185abadc7cc5c58"
+    },
+    "delivery": "signed-update",
+    "publicKeySha256": "8118379cd76c3f4be522498e732856efd5b1a56aed12f0e50a1155993e7d0fb5",
+    "publicationFiles": [
+      "SHA256SUMS",
+      "latest.json",
+      "manifest-linux-x64.json",
+      "manifest-macos-arm64.json",
+      "manifest-macos-x64.json",
+      "manifest-windows-x64.json",
+      "tuzi-assistant-linux-x64.AppImage",
+      "tuzi-assistant-linux-x64.AppImage.sig",
+      "tuzi-assistant-linux-x64.deb",
+      "tuzi-assistant-linux-x64.deb.sig",
+      "tuzi-assistant-linux-x64.rpm",
+      "tuzi-assistant-linux-x64.rpm.sig",
+      "tuzi-assistant-macos-arm64.app.tar.gz",
+      "tuzi-assistant-macos-arm64.app.tar.gz.sig",
+      "tuzi-assistant-macos-arm64.dmg",
+      "tuzi-assistant-macos-x64.app.tar.gz",
+      "tuzi-assistant-macos-x64.app.tar.gz.sig",
+      "tuzi-assistant-macos-x64.dmg",
+      "tuzi-assistant-source.tar.gz",
+      "tuzi-assistant-windows-x64.exe",
+      "tuzi-assistant-windows-x64.exe.sig",
+      "tuzi-assistant-windows-x64.msi",
+      "tuzi-assistant-windows-x64.msi.sig"
+    ]
+  },
+  "checks": {
+    "publishedLegacyManualTransition": "passed",
+    "legacyCreativeImageTaskPreservation": "passed",
+    "nativeSeedream55Synthetic": "passed",
+    "corrupt": "passed",
+    "interrupted": "passed",
+    "missing": "passed",
+    "validPackageInstallPermissionDenied": "passed",
+    "download": "passed",
+    "nativeSignature": "passed",
+    "install": "passed",
+    "automaticRestart": "passed",
+    "version": "passed",
+    "sqliteProviderAndWebviewPreference": "passed",
+    "sameInstallationRetry": "passed",
+    "targetNativeBusinessAttribution": "passed",
+    "creativeImageLayerOcrTaskPreservation": "passed",
+    "installedDesktopAttributionSynthetic": "passed"
+  },
+  "requests": [
+    {
+      "host": "api.github.com",
+      "path": "/repos/tuziapi/tuzi-switch/releases/latest",
+      "mode": "normal"
+    },
+    {
+      "host": "github.com",
+      "path": "/tuziapi/tuzi-switch/releases/latest/download/latest.json",
+      "mode": "normal"
+    },
+    {
+      "host": "api.github.com",
+      "path": "/repos/tuziapi/tuzi-switch/releases/latest",
+      "mode": "normal"
+    },
+    {
+      "host": "github.com",
+      "path": "/tuziapi/tuzi-switch/releases/latest/download/latest.json",
+      "mode": "normal"
+    },
+    {
+      "host": "github.com",
+      "path": "/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-linux-x64.deb",
+      "mode": "corrupt"
+    },
+    {
+      "host": "github.com",
+      "path": "/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-linux-x64.deb",
+      "mode": "interrupted"
+    },
+    {
+      "host": "github.com",
+      "path": "/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-linux-x64.deb",
+      "mode": "missing"
+    },
+    {
+      "host": "github.com",
+      "path": "/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-linux-x64.deb",
+      "mode": "normal"
+    },
+    {
+      "host": "github.com",
+      "path": "/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-linux-x64.deb",
+      "mode": "normal"
+    },
+    {
+      "host": "api.github.com",
+      "path": "/repos/tuziapi/tuzi-switch/releases/latest",
+      "mode": "normal"
+    }
+  ],
+  "remaining": [
+    "creative-project-migration",
+    "business-attribution",
+    "reviewed-cross-platform-acceptance"
+  ],
+  "creativeRequests": [
+    {
+      "version": "1.6.1",
+      "path": "/v1/images/generations",
+      "model": "doubao-seedream-4-5-251128",
+      "channels": [
+        "0"
+      ],
+      "layers": false,
+      "syntheticAuthorizationMatched": true
+    },
+    {
+      "version": "1.6.7",
+      "path": "/v1/images/generations",
+      "model": "doubao-seedream-5-5-261028",
+      "channels": [
+        "3"
+      ],
+      "layers": false,
+      "syntheticAuthorizationMatched": true
+    },
+    {
+      "version": "1.6.7",
+      "path": "/api/v3/images/generations",
+      "model": "doubao-seedream-5-5-261028",
+      "channels": [],
+      "layers": true,
+      "syntheticAuthorizationMatched": true
+    },
+    {
+      "version": "1.6.8",
+      "path": "/v1/images/generations",
+      "model": "doubao-seedream-4-5-251128",
+      "channels": [
+        "3"
+      ],
+      "layers": false,
+      "syntheticAuthorizationMatched": true
+    }
+  ],
+  "legacy": {
+    "repository": "tuziapi/tuzi-switch",
+    "commit": "7c13bc943a4b7116af15593ec0ac18af0ba9727f",
+    "builderRepository": "AiW520/tuzi-switch",
+    "builderCommit": "d0a06983982945eb57e1f2b8a76ff5b14e802a01",
+    "updaterSigned": false,
+    "publicationReady": false,
+    "run": "42995242902",
+    "target": "x86_64-unknown-linux-gnu",
+    "version": "1.6.1",
+    "developerSigned": false,
+    "notarized": false,
+    "channel": "stable",
+    "applicationId": "com.tuziswitch.desktop",
+    "isolatedLocalProfile": false,
+    "files": [
+      {
+        "file": "tuzi-assistant-linux-x64.AppImage",
+        "sha256": "0a3e325176abb835b4087494a2c331021e8953bd0494332b93a24411ddf97e71",
+        "bytes": 105253368
+      },
+      {
+        "file": "tuzi-assistant-linux-x64.deb",
+        "sha256": "66ccd45b24b0c34f4b5de9f4ef109aa14890525e652035286e1282c70b298584",
+        "bytes": 26073490
+      },
+      {
+        "file": "tuzi-assistant-linux-x64.rpm",
+        "sha256": "1e9f1a67eca047f635ecee8b8f6c8c6b4c6deed7ffd5a921622bc613a6f5a053",
+        "bytes": 26075623
+      }
+    ]
+  },
+  "legacyIdentity": {
+    "identifier": "com.tuziswitch.desktop",
+    "build": {
+      "repository": "tuziapi/tuzi-switch",
+      "channel": "stable",
+      "platform": "linux",
+      "commit": "7c13bc943a4b7116af15593ec0ac18af0ba9727f",
+      "runNumber": 21
+    },
+    "version": "1.6.1"
+  },
+  "legacyPid": 4611,
+  "legacyExecutableSha256": "bc9432bfb4f02c8ba2a67976fd70bc9ddc7ecd78be8304cff8ef0e461764d239",
+  "legacyCloseMethod": "ordinary-window-close-with-minimize-to-tray-disabled; process disappearance observed; exit code not exposed by WebDriver",
+  "baseIdentity": {
+    "identifier": "com.tuziswitch.desktop",
+    "build": {
+      "repository": "tuziapi/tuzi-switch",
+      "channel": "stable",
+      "platform": "linux",
+      "commit": "5b20f2dfcd4f66d62851f1a82ba91b092d0f57fd",
+      "runNumber": 137
+    },
+    "version": "1.6.7"
+  },
+  "initialPid": 4791,
+  "inspectorAddress": "127.0.0.1:45293",
+  "initialExecutableSha256": "d066f9214e7457ad09c8175de0e8e9c4dbaf5c76d63bdc47c0bf5f46c542e845",
+  "installPermissionDiagnostics": [
+    "sudo: a terminal is required to read the password; either use the -S option to read from standard input or configure an askpass helper",
+    "sudo: a password is required"
+  ],
+  "restartedPids": [
+    4960
+  ],
+  "targetIdentity": {
+    "identifier": "com.tuziswitch.desktop",
+    "build": {
+      "repository": "tuziapi/tuzi-switch",
+      "channel": "stable",
+      "platform": "linux",
+      "commit": "fd8c9cf0b3a669b4bcfb3fe8999d21f3f9853bf7",
+      "runNumber": 141
+    },
+    "version": "1.6.8"
+  },
+  "finalExecutableSha256": "0d2f9b30892e927a5249d9ed948ff4ea086696ef59088fa965ea75a17a1cf846",
+  "creativeAfterUpgrade": {
+    "boards": [
+      {
+        "id": "75d6e187-fbc2-4f74-81aa-1c9bf6488616",
+        "name": "我的画板1",
+        "elements": [
+          {
+            "generationAnchorId": "gen-anchor-mx4cyj4s-ui44fmh",
+            "url": "/__aitu_cache__/image/content-b73ef1016b4f4446998ec2f1030f12f0851432c170b782b503c3edd9dec78516.png",
+            "generationPrompt": "SYNTHETIC installed upgrade 4.5",
+            "aiPrompt": "SYNTHETIC installed upgrade 4.5",
+            "prompt": "SYNTHETIC installed upgrade 4.5",
+            "type": "image",
+            "id": "kCywn",
+            "points": [
+              [
+                -700,
+                -303
+              ],
+              [
+                -300,
+                97
+              ]
+            ],
+            "generationTaskId": "14c6a567-cf03-4738-a5ae-5c77dedc3e2e"
+          },
+          {
+            "generationAnchorId": "gen-anchor-mx4cz9j8-bgzyaw7",
+            "angle": 0,
+            "url": "/__aitu_cache__/image/content-b73ef1016b4f4446998ec2f1030f12f0851432c170b782b503c3edd9dec78516.png",
+            "groupId": "MYxSX",
+            "metadata": {
+              "semanticLayer": {
+                "providerGroupId": "seedream55-4dff8b0f-6ec0-46ac-8203-c7c1626c94be",
+                "zIndex": 0,
+                "kind": "background",
+                "background": "opaque",
+                "schemaVersion": 1,
+                "name": "底图",
+                "boundingBox": {
+                  "absolute": [
+                    0,
+                    0,
+                    64,
+                    64
+                  ],
+                  "normalized": [
+                    0,
+                    0,
+                    1000,
+                    1000
+                  ]
+                },
+                "providerMetadata": {
+                  "z_index": 0,
+                  "size": "64x64",
+                  "bounding_box": {
+                    "absolute": [
+                      0,
+                      0,
+                      64,
+                      64
+                    ],
+                    "normalized": [
+                      0,
+                      0,
+                      1000,
+                      1000
+                    ]
+                  },
+                  "background": "opaque",
+                  "name": "底图",
+                  "description": "SYNTHETIC"
+                },
+                "description": "SYNTHETIC"
+              }
+            },
+            "type": "image",
+            "points": [
+              [
+                -700,
+                217
+              ],
+              [
+                -300,
+                617
+              ]
+            ],
+            "id": "c247fba8-fada-4a3d-9b5c-23ba765163f0",
+            "generationTaskId": "1179ef01-62ad-4c9e-9e15-dfb7f07878e9"
+          },
+          {
+            "generationAnchorId": "gen-anchor-mx4cz9j8-bgzyaw7",
+            "angle": 0,
+            "url": "/__aitu_cache__/image/content-b73ef1016b4f4446998ec2f1030f12f0851432c170b782b503c3edd9dec78516.png",
+            "groupId": "MYxSX",
+            "metadata": {
+              "semanticLayer": {
+                "textRecognition": {
+                  "lines": [],
+                  "text": "你好 1"
+                },
+                "providerGroupId": "seedream55-4dff8b0f-6ec0-46ac-8203-c7c1626c94be",
+                "zIndex": 1,
+                "kind": "foreground",
+                "background": "transparent",
+                "schemaVersion": 1,
+                "name": "标题1",
+                "boundingBox": {
+                  "absolute": [
+                    0,
+                    0,
+                    64,
+                    64
+                  ],
+                  "normalized": [
+                    0,
+                    0,
+                    1000,
+                    1000
+                  ]
+                },
+                "providerMetadata": {
+                  "z_index": 1,
+                  "size": "64x64",
+                  "bounding_box": {
+                    "absolute": [
+                      0,
+                      0,
+                      64,
+                      64
+                    ],
+                    "normalized": [
+                      0,
+                      0,
+                      1000,
+                      1000
+                    ]
+                  },
+                  "background": "transparent",
+                  "name": "标题1",
+                  "text_recognition": {
+                    "lines": [],
+                    "text": "你好 1"
+                  },
+                  "description": "SYNTHETIC"
+                },
+                "description": "SYNTHETIC"
+              }
+            },
+            "type": "image",
+            "points": [
+              [
+                -700,
+                217
+              ],
+              [
+                -300,
+                617
+              ]
+            ],
+            "id": "7a62a9f9-f074-4cff-bf1e-f902bde1ccad",
+            "generationTaskId": "1179ef01-62ad-4c9e-9e15-dfb7f07878e9"
+          },
+          {
+            "generationAnchorId": "gen-anchor-mx4cz9j8-bgzyaw7",
+            "angle": 0,
+            "url": "/__aitu_cache__/image/content-b73ef1016b4f4446998ec2f1030f12f0851432c170b782b503c3edd9dec78516.png",
+            "groupId": "MYxSX",
+            "metadata": {
+              "semanticLayer": {
+                "textRecognition": {
+                  "lines": [],
+                  "text": "你好 2"
+                },
+                "providerGroupId": "seedream55-4dff8b0f-6ec0-46ac-8203-c7c1626c94be",
+                "zIndex": 2,
+                "kind": "foreground",
+                "background": "transparent",
+                "schemaVersion": 1,
+                "name": "标题2",
+                "boundingBox": {
+                  "absolute": [
+                    0,
+                    0,
+                    64,
+                    64
+                  ],
+                  "normalized": [
+                    0,
+                    0,
+                    1000,
+                    1000
+                  ]
+                },
+                "providerMetadata": {
+                  "z_index": 2,
+                  "size": "64x64",
+                  "bounding_box": {
+                    "absolute": [
+                      0,
+                      0,
+                      64,
+                      64
+                    ],
+                    "normalized": [
+                      0,
+                      0,
+                      1000,
+                      1000
+                    ]
+                  },
+                  "background": "transparent",
+                  "name": "标题2",
+                  "text_recognition": {
+                    "lines": [],
+                    "text": "你好 2"
+                  },
+                  "description": "SYNTHETIC"
+                },
+                "description": "SYNTHETIC"
+              }
+            },
+            "type": "image",
+            "points": [
+              [
+                -700,
+                217
+              ],
+              [
+                -300,
+                617
+              ]
+            ],
+            "id": "62444c94-cd66-4d6a-b324-f65a95c35e93",
+            "generationTaskId": "1179ef01-62ad-4c9e-9e15-dfb7f07878e9"
+          },
+          {
+            "metadata": {
+              "semanticLayerGroup": {
+                "schemaVersion": 1,
+                "providerGroupId": "seedream55-4dff8b0f-6ec0-46ac-8203-c7c1626c94be",
+                "originalCompositeUrl": "/__aitu_cache__/image/content-b73ef1016b4f4446998ec2f1030f12f0851432c170b782b503c3edd9dec78516.png",
+                "manifest": {
+                  "schemaVersion": 1,
+                  "groupId": "seedream55-4dff8b0f-6ec0-46ac-8203-c7c1626c94be",
+                  "layers": [
+                    {
+                      "zIndex": 0,
+                      "kind": "background",
+                      "url": "/__aitu_cache__/image/content-b73ef1016b4f4446998ec2f1030f12f0851432c170b782b503c3edd9dec78516.png",
+                      "background": "opaque",
+                      "providerMetadata": {
+                        "z_index": 0,
+                        "size": "64x64",
+                        "bounding_box": {
+                          "absolute": [
+                            0,
+                            0,
+                            64,
+                            64
+                          ],
+                          "normalized": [
+                            0,
+                            0,
+                            1000,
+                            1000
+                          ]
+                        },
+                        "background": "opaque",
+                        "name": "底图",
+                        "description": "SYNTHETIC"
+                      },
+                      "groupId": "seedream55-4dff8b0f-6ec0-46ac-8203-c7c1626c94be",
+                      "boundingBox": {
+                        "absolute": [
+                          0,
+                          0,
+                          64,
+                          64
+                        ],
+                        "normalized": [
+                          0,
+                          0,
+                          1000,
+                          1000
+                        ]
+                      },
+                      "name": "底图",
+                      "description": "SYNTHETIC"
+                    },
+                    {
+                      "textRecognition": {
+                        "lines": [],
+                        "text": "你好 1"
+                      },
+                      "zIndex": 1,
+                      "kind": "foreground",
+                      "url": "/__aitu_cache__/image/content-b73ef1016b4f4446998ec2f1030f12f0851432c170b782b503c3edd9dec78516.png",
+                      "background": "transparent",
+                      "providerMetadata": {
+                        "z_index": 1,
+                        "size": "64x64",
+                        "bounding_box": {
+                          "absolute": [
+                            0,
+                            0,
+                            64,
+                            64
+                          ],
+                          "normalized": [
+                            0,
+                            0,
+                            1000,
+                            1000
+                          ]
+                        },
+                        "background": "transparent",
+                        "name": "标题1",
+                        "text_recognition": {
+                          "lines": [],
+                          "text": "你好 1"
+                        },
+                        "description": "SYNTHETIC"
+                      },
+                      "groupId": "seedream55-4dff8b0f-6ec0-46ac-8203-c7c1626c94be",
+                      "boundingBox": {
+                        "absolute": [
+                          0,
+                          0,
+                          64,
+                          64
+                        ],
+                        "normalized": [
+                          0,
+                          0,
+                          1000,
+                          1000
+                        ]
+                      },
+                      "name": "标题1",
+                      "description": "SYNTHETIC"
+                    },
+                    {
+                      "textRecognition": {
+                        "lines": [],
+                        "text": "你好 2"
+                      },
+                      "zIndex": 2,
+                      "kind": "foreground",
+                      "url": "/__aitu_cache__/image/content-b73ef1016b4f4446998ec2f1030f12f0851432c170b782b503c3edd9dec78516.png",
+                      "background": "transparent",
+                      "providerMetadata": {
+                        "z_index": 2,
+                        "size": "64x64",
+                        "bounding_box": {
+                          "absolute": [
+                            0,
+                            0,
+                            64,
+                            64
+                          ],
+                          "normalized": [
+                            0,
+                            0,
+                            1000,
+                            1000
+                          ]
+                        },
+                        "background": "transparent",
+                        "name": "标题2",
+                        "text_recognition": {
+                          "lines": [],
+                          "text": "你好 2"
+                        },
+                        "description": "SYNTHETIC"
+                      },
+                      "groupId": "seedream55-4dff8b0f-6ec0-46ac-8203-c7c1626c94be",
+                      "boundingBox": {
+                        "absolute": [
+                          0,
+                          0,
+                          64,
+                          64
+                        ],
+                        "normalized": [
+                          0,
+                          0,
+                          1000,
+                          1000
+                        ]
+                      },
+                      "name": "标题2",
+                      "description": "SYNTHETIC"
+                    }
+                  ]
+                }
+              }
+            },
+            "type": "group",
+            "id": "MYxSX"
+          },
+          {
+            "imageGenerationRecipe": {
+              "input": {
+                "params": {
+                  "size": "1x1",
+                  "seedream_quality": "2k",
+                  "sourceTaskId": "364f2a6f-e7a0-44f6-ba66-15d70848e9ee"
+                },
+                "modelRef": {
+                  "profileId": "legacy-default",
+                  "modelId": "doubao-seedream-4-5-251128"
+                },
+                "count": 1,
+                "sourceTaskId": "364f2a6f-e7a0-44f6-ba66-15d70848e9ee",
+                "intent": "restore",
+                "model": "doubao-seedream-4-5-251128",
+                "generationType": "image",
+                "prompt": "SYNTHETIC installed upgrade 4.5",
+                "images": []
+              },
+              "id": "364f2a6f-e7a0-44f6-ba66-15d70848e9ee",
+              "version": 1
+            },
+            "generationAnchorId": "gen-anchor-mx4d02w9-7vdy3j4",
+            "url": "/__aitu_cache__/image/content-b73ef1016b4f4446998ec2f1030f12f0851432c170b782b503c3edd9dec78516.png",
+            "generationPrompt": "SYNTHETIC installed upgrade 4.5",
+            "aiPrompt": "SYNTHETIC installed upgrade 4.5",
+            "prompt": "SYNTHETIC installed upgrade 4.5",
+            "type": "image",
+            "id": "HRdkR",
+            "points": [
+              [
+                -700,
+                737
+              ],
+              [
+                -300,
+                1137
+              ]
+            ],
+            "generationTaskId": "364f2a6f-e7a0-44f6-ba66-15d70848e9ee"
+          }
+        ]
+      }
+    ],
+    "taskIds": [
+      "1179ef01-62ad-4c9e-9e15-dfb7f07878e9",
+      "14c6a567-cf03-4738-a5ae-5c77dedc3e2e",
+      "364f2a6f-e7a0-44f6-ba66-15d70848e9ee"
+    ],
+    "pixelElementId": "HRdkR"
+  },
+  "creativeScope": "Installed UI, native HTTP, persisted images/layers/OCR/tasks and exact pixels; synthetic provider. No production billing claim.",
+  "subsetStatus": "passed",
+  "installedPackageOwner": "tuzi-switch: /usr/bin/tu-zi-switch",
+  "finalPackageVersion": "1.6.8"
+}

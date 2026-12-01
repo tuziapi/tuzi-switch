@@ -1,0 +1,17 @@
+{
+  "checkedAt": "2026-12-01T07:46:16.700971+00:00",
+  "url": "https://aiw520.github.io/tuzi-switch/",
+  "deploymentRun": "46600390861",
+  "pageSource": "3249ba26182d77a17ae912fb775d462a9cffe679",
+  "version": "1.6.8-beta.7",
+  "method": "Actual CUA browser, native select menus and OS selectors",
+  "downloadSelections": [
+    "macos-arm64",
+    "macos-x64",
+    "windows-x64",
+    "linux-x64",
+    "linux-arm64"
+  ],
+  "result": "All five visible download links point to expected beta.7 files. Full local package sizes and SHA256 separately matched published metadata.",
+  "limits": "UI checks do not install every platform package; download-page workflow verifies anonymous 64-byte routes, not a second full public download."
+}
