@@ -1,5 +1,5 @@
 export const previewRepository = "AiW520/tuzi-switch";
-export const previewVersion = "1.6.8-beta.7";
+export const previewVersion = "1.6.9-beta.1";
 export const previewTag = `opentu-preview-v${previewVersion}`;
 export const previewPlatforms = [
   {
