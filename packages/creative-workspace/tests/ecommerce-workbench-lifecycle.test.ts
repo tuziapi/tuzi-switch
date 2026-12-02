@@ -1075,7 +1075,7 @@ it("isolates background plans by tool and lets the returned page stop without ac
   expect(screen.queryByRole("button", { name: "停止策划" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "商品套图", exact: true }));
   fireEvent.click(screen.getByRole("button", { name: "停止策划" }));
-  await screen.findByText(/策划已停止或超时/);
+  await screen.findByText(/策划已停止/);
   expect(signal.aborted).toBe(true);
   await act(async () => complete(reviewPlan()));
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -1229,4 +1229,24 @@ it("keeps an in-flight plan when switching modes and shows its review only in AI
   expect(mocks.generate).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "AI 策划", exact: true }));
   expect(await screen.findByRole("dialog", { name: "确认你的图片方案" })).toBeTruthy();
+});
+
+
+it("accepts a plan taking longer than the old two-minute limit", async () => {
+  let complete!: (value: any) => void;
+  mocks.plan.mockImplementation(() => new Promise(resolve => { complete = resolve; }));
+  renderExpandedWorkbench();
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["p"], "p.png", { type: "image/png" })] } });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "AI 帮我设计" }));
+    // FileReader uses real event delivery, while only the deadline is accelerated.
+    await act(async () => { for (let i = 0; i < 20 && !mocks.plan.mock.calls.length; i++) await new Promise(resolve => setImmediate(resolve)); });
+    expect(mocks.plan).toHaveBeenCalledOnce();
+    await act(async () => { await vi.advanceTimersByTimeAsync(180000); });
+    expect(mocks.plan.mock.calls[0][1].signal.aborted).toBe(false);
+    await act(async () => complete(reviewPlan()));
+    expect(screen.getByRole("dialog", { name: "确认你的图片方案" })).toBeTruthy();
+    expect(mocks.plan).toHaveBeenCalledOnce();
+  } finally { vi.useRealTimers(); }
 });

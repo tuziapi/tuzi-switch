@@ -1,6 +1,8 @@
 import { useSyncExternalStore, type SetStateAction } from "react";
 import { readDesignDrafts, saveDesignDrafts, type DesignDraft, type DesignPlan } from "./ecommerce-ai-plan";
 
+export const ECOMMERCE_PLANNER_TIMEOUT_MS = 10 * 60 * 1000;
+
 type PlannerSession = {
   selected: string;
   count: number;
@@ -24,6 +26,7 @@ type PlannerSession = {
 class EcommercePlannerSessions {
   private sessions = new Map<string, PlannerSession>();
   private requests = new Map<string, AbortController>();
+  private deadlines = new Map<string, ReturnType<typeof setTimeout>>();
   private listeners = new Set<() => void>();
   private drafts?: Record<string, DesignDraft | null>;
   subscribe = (listener: () => void) => {
@@ -53,7 +56,9 @@ class EcommercePlannerSessions {
     return this.sessions.get(key)!;
   }
   patch(key: string, patch: Partial<PlannerSession>) {
-    this.sessions.set(key, { ...this.get(key), ...patch });
+    const previous = this.get(key);
+    if (Object.entries(patch).every(([field, value]) => Object.is(previous[field as keyof PlannerSession], value))) return;
+    this.sessions.set(key, { ...previous, ...patch });
     this.emit();
   }
   set<K extends keyof PlannerSession>(key: string, field: K, value: SetStateAction<PlannerSession[K]>) {
@@ -67,6 +72,9 @@ class EcommercePlannerSessions {
     if (this.requests.has(key)) return;
     const controller = new AbortController();
     this.requests.set(key, controller);
+    this.deadlines.set(key, setTimeout(() => {
+      controller.abort(new DOMException("策划等待已达 10 分钟", "TimeoutError"));
+    }, ECOMMERCE_PLANNER_TIMEOUT_MS));
     this.patch(key, { busy: true, error: "" });
     return controller;
   }
@@ -74,12 +82,16 @@ class EcommercePlannerSessions {
   owns(key: string, controller: AbortController) { return this.requests.get(key) === controller; }
   finish(key: string, controller: AbortController) {
     if (this.requests.get(key) !== controller) return;
+    clearTimeout(this.deadlines.get(key));
+    this.deadlines.delete(key);
     this.requests.delete(key);
     this.patch(key, { busy: false });
   }
   reset() {
     this.requests.forEach(controller => controller.abort());
     this.requests.clear();
+    this.deadlines.forEach(timer => clearTimeout(timer));
+    this.deadlines.clear();
     this.sessions.clear();
     this.drafts = undefined;
   }
