@@ -100,7 +100,7 @@
 
 ## 下载安装
 
-**推荐使用 [正式下载页](https://aiw520.github.io/tuzi-switch/stable/)**，也可直接查看 [v1.6.1 发布说明与安装附件](https://github.com/tuziapi/tuzi-switch/releases/tag/v1.6.9)。
+**推荐使用 [正式下载页](https://aiw520.github.io/tuzi-switch/stable/)**，也可直接查看 [v1.6.9 发布说明与安装附件](https://github.com/tuziapi/tuzi-switch/releases/tag/v1.6.9)。
 
 | 平台 | 安装文件 | 如何选择 |
 | --- | --- | --- |
