@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "checkedAt": "2026-12-02T12:38:30.028966+00:00",
+  "pagesRun": "46882499905",
+  "artifactId": "15602318638",
+  "artifactSha256": "4302b99903e9af5580345b0d3ad9281ba1be5381b2260dc375e6ccc6d654c9db",
+  "siteSource": "de0817ebebff51ccbc19e325afbc5a3b0fe7ddab",
+  "formal": "v1.7.0",
+  "preview": "1.7.0-beta.1",
+  "checkOutput": "Verified public update feed v1.7.0 and 12 download-page files",
+  "browserChecks": [
+    "formal version and pinned terminal installer link",
+    "preview version and ARM64 download link",
+    "immutable source links"
+  ]
+}
