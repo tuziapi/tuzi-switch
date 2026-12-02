@@ -71,6 +71,20 @@ function fixture(fn, version = "1.6.3") {
 }
 test("accepts reviewed evidence for identical candidate bytes", () =>
   fixture((d, e, c) => assert.equal(verify(d, e, c).commit, c.commit)));
+test("1.6.9 requires API-blocked central-feed success for every shipped installer", () =>
+  fixture((d, e, c) => {
+    assert.throws(() => verify(d, e, c), /acceptance/);
+    for (const p of e.platforms) p.checks.centralFeedAfterUpgradeWithApiBlocked = "passed";
+    assert.throws(() => verify(d, e, c), /installer acceptance/);
+    for (const p of e.platforms)
+      for (const i of p.installers) i.checks.centralFeedAfterUpgradeWithApiBlocked = "passed";
+    assert.equal(verify(d, e, c).tag, "v1.6.9");
+    for (const p of e.platforms) for (const i of p.installers) {
+      i.checks.centralFeedAfterUpgradeWithApiBlocked = "pending";
+      assert.throws(() => verify(d, e, c), /installer acceptance/);
+      i.checks.centralFeedAfterUpgradeWithApiBlocked = "passed";
+    }
+  }, "1.6.9"));
 test("rejects rebuilt or modified packages", () =>
   fixture((d, e, c) => {
     fs.writeFileSync(path.join(d, "package.tar.gz"), "changed");
