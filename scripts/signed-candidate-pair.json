@@ -4,13 +4,13 @@
   "releaseRepository": "tuziapi/tuzi-switch",
   "publicKeySha256": "8118379cd76c3f4be522498e732856efd5b1a56aed12f0e50a1155993e7d0fb5",
   "base": {
-    "runId": "46235866633",
-    "commit": "5b20f2dfcd4f66d62851f1a82ba91b092d0f57fd",
-    "version": "1.6.7"
-  },
-  "target": {
     "runId": "46581025384",
     "commit": "fd8c9cf0b3a669b4bcfb3fe8999d21f3f9853bf7",
     "version": "1.6.8"
+  },
+  "target": {
+    "runId": "46808825746",
+    "commit": "7090c017f375f2c6f7a957d9e80cfe795709c965",
+    "version": "1.6.9"
   }
 }

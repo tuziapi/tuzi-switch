@@ -1,0 +1,343 @@
+{
+  "kind": "real-installed-macos-subset",
+  "officialAcceptance": false,
+  "platform": "macos-arm64",
+  "base": {
+    "schemaVersion": 2,
+    "repository": "AiW520/tuzi-switch",
+    "releaseRepository": "tuziapi/tuzi-switch",
+    "commit": "fd8c9cf0b3a669b4bcfb3fe8999d21f3f9853bf7",
+    "runId": "46581025384",
+    "tag": "v1.6.8",
+    "files": {
+      "SHA256SUMS": "ecd3452001cbe75e0d384ca53ff68df1b9f51fdff3ebbf7c687b71b9e4b30faa",
+      "latest.json": "78ef6bfdcbb85dd507180b0b7e4962b3ec574b204b7538f2dfe8aa57481fc3b1",
+      "manifest-linux-x64.json": "e4b5ba15238f4596dafe1236b49a3506e5dbd833359360725486dc942817ebc7",
+      "manifest-macos-arm64.json": "468604f3c5d5c6b05bd5d431a8b152ec00177d328180c01cc6d2f266df99f991",
+      "manifest-macos-x64.json": "fb982cfc20d688d491bfdc105116417322b4c5aad2005f35c05d2e6b5ed3e06c",
+      "manifest-windows-x64.json": "c50d903b7931491a2e023b6ec707e55c971f5a400ccaff1886d763dcf87b3b64",
+      "tuzi-assistant-linux-x64.AppImage": "13815fef72dc30fa2887cd1e897eb983da472ea41a467530d80b41f92bd853f7",
+      "tuzi-assistant-linux-x64.AppImage.sig": "c86eb0e186d7177b8c5136e917ae5b20c867539e4833d0051dbefdbdcd7c87cd",
+      "tuzi-assistant-linux-x64.deb": "5658eb2579f309ea993d05a74e4dee283768ec1f4b31d474569592c263443c8a",
+      "tuzi-assistant-linux-x64.deb.sig": "a7c9cb517faf3e51fa43b7f6e295c3d3fd0566fc832b1830837d144d9db0b209",
+      "tuzi-assistant-linux-x64.rpm": "6bfd8c985ed6aea448e7c6882e3c05a11b7b28872eabf42950b1580042d29bcc",
+      "tuzi-assistant-linux-x64.rpm.sig": "346f0023066deb7d1be8d6331b34ae5dbce96ca71876c8041645e650c951f7ae",
+      "tuzi-assistant-macos-arm64.app.tar.gz": "6ec9b04a16a9d409cc06c453d93144d0c15f0a101eaff5e32ad199cbc3f6bbf1",
+      "tuzi-assistant-macos-arm64.app.tar.gz.sig": "5e2f524cbbba6635832a021a5e1bf702b2bb5a09afc3b5ac8f5799e223845b72",
+      "tuzi-assistant-macos-arm64.dmg": "21a9733e7d4676f59548290f4680c59e012f9bcd70430d46478958f9d5b701b0",
+      "tuzi-assistant-macos-x64.app.tar.gz": "fe54f5fb0f812df9640ca8fb58c1f6b9eceece4e1f59a2ec1bb4176dce07d94f",
+      "tuzi-assistant-macos-x64.app.tar.gz.sig": "e274e604312c9d948ccf86b3e93a214df464c3753462da096a4298f03f8e1d54",
+      "tuzi-assistant-macos-x64.dmg": "de492209383c8d306cb73a8262e8bad4e1096eda1b09bb17c4b4bdf57d5f5160",
+      "tuzi-assistant-source.tar.gz": "bc32f759688b226393e9ed9d8fc4af2597c704795018187dcb504561cbdb6cc4",
+      "tuzi-assistant-windows-x64.exe": "9e1b8604526e670281a4cb3686308b0f04ccafaa4000decd2bc4a9e10a51be4a",
+      "tuzi-assistant-windows-x64.exe.sig": "56e0da78792463fe3d0ab820034e7a22b3d57b0593b52aded1591e8abbaf79ac",
+      "tuzi-assistant-windows-x64.msi": "4e4b7f19edf653ed7897e69348fbbdd0af7d706d14e475016ca62f79a033418e",
+      "tuzi-assistant-windows-x64.msi.sig": "9096ec13a7fd4ed79e33a8fb14965f49295ecb5b5f0742681185abadc7cc5c58"
+    },
+    "delivery": "signed-update",
+    "publicKeySha256": "8118379cd76c3f4be522498e732856efd5b1a56aed12f0e50a1155993e7d0fb5",
+    "publicationFiles": [
+      "SHA256SUMS",
+      "latest.json",
+      "manifest-linux-x64.json",
+      "manifest-macos-arm64.json",
+      "manifest-macos-x64.json",
+      "manifest-windows-x64.json",
+      "tuzi-assistant-linux-x64.AppImage",
+      "tuzi-assistant-linux-x64.AppImage.sig",
+      "tuzi-assistant-linux-x64.deb",
+      "tuzi-assistant-linux-x64.deb.sig",
+      "tuzi-assistant-linux-x64.rpm",
+      "tuzi-assistant-linux-x64.rpm.sig",
+      "tuzi-assistant-macos-arm64.app.tar.gz",
+      "tuzi-assistant-macos-arm64.app.tar.gz.sig",
+      "tuzi-assistant-macos-arm64.dmg",
+      "tuzi-assistant-macos-x64.app.tar.gz",
+      "tuzi-assistant-macos-x64.app.tar.gz.sig",
+      "tuzi-assistant-macos-x64.dmg",
+      "tuzi-assistant-source.tar.gz",
+      "tuzi-assistant-windows-x64.exe",
+      "tuzi-assistant-windows-x64.exe.sig",
+      "tuzi-assistant-windows-x64.msi",
+      "tuzi-assistant-windows-x64.msi.sig"
+    ]
+  },
+  "target": {
+    "schemaVersion": 2,
+    "repository": "AiW520/tuzi-switch",
+    "releaseRepository": "tuziapi/tuzi-switch",
+    "commit": "7090c017f375f2c6f7a957d9e80cfe795709c965",
+    "runId": "46808825746",
+    "tag": "v1.6.9",
+    "files": {
+      "SHA256SUMS": "eef3ab56ed9407b3611cc500244ecfbb000c4a1da3eee9291b4b79a66a7f7bfc",
+      "latest.json": "72ddcb5589cc58dc2e94b0c229954eac066908b319902b105b99230a96241abf",
+      "manifest-linux-x64.json": "3dcd5f9f80ee0e10540d481a5f7e7ea55baa7fe063d9bacbdf1559fe3dce252b",
+      "manifest-macos-arm64.json": "8b88dd5c38c8cfa640cc0ba015554ede184049fab14f621141f57aad372cce87",
+      "manifest-macos-x64.json": "2b24925a56111c6bf7b87a785a53a9b2a995b50285f69eb0db26195ee8d59e5a",
+      "manifest-windows-x64.json": "c9a0cce5893ecab7491d89e9160001193b76417fde7f9983ba164bd3848a68b6",
+      "tuzi-assistant-linux-x64.AppImage": "34b69f274d6d18e88ff18ab8c574ad308163b0dabc9a3ef6ed6852d12e4e93b8",
+      "tuzi-assistant-linux-x64.AppImage.sig": "1aecc9b6e147cf30a5a2278b924d866e7d626d984403e9a07a321e2ec6726412",
+      "tuzi-assistant-linux-x64.deb": "7317a15d54135f5bd7d875045d155fe1689bef81daf43fad0c77d367f85e66ca",
+      "tuzi-assistant-linux-x64.deb.sig": "5d52b538a30b790a04d13d7ef085dd106144f036ffa37608f3635cdf8e199f11",
+      "tuzi-assistant-linux-x64.rpm": "74307c206c83d412bee3a378ed549a2a988a13c5dcb6b88f3923e56b1ee3841c",
+      "tuzi-assistant-linux-x64.rpm.sig": "03be5ef33b75ea8c2c2901e85f67f28f29d2d6118826087c2cc21bc01421a498",
+      "tuzi-assistant-macos-arm64.app.tar.gz": "e9a277793653ffa3a1e17c85023668079d20405a62baf7b1e265da78e8cd6f48",
+      "tuzi-assistant-macos-arm64.app.tar.gz.sig": "0f057352885db3948e8d2cd179bee7bba1f86940874919f9af49913cfb0a4549",
+      "tuzi-assistant-macos-arm64.dmg": "734d9ee90a8f65490056ec6af3a6ae6ecf79f38109e304c6cde3f87916495769",
+      "tuzi-assistant-macos-x64.app.tar.gz": "316bc5e319138c759dedecfdf50e0dee3087b837bb53933d4cd1e83b0edd2633",
+      "tuzi-assistant-macos-x64.app.tar.gz.sig": "e74f1685507d9ac2e7e86c11cbf29d33b1e23b83fb0acd60f01c57bec138f4b6",
+      "tuzi-assistant-macos-x64.dmg": "1ec861d2c751cb54e3f528e5dcbca83dc1d2dd5405dcfbee35eccaa61313f4a4",
+      "tuzi-assistant-source.tar.gz": "b772373bdc8822d60504f81698ab52557a4db5c9bb7bf72929c0ef6b0bedabc0",
+      "tuzi-assistant-windows-x64.exe": "192a24f02b96469e2e4ff0828363d622ab0c933cb5c7801fe1cef790fa4f7067",
+      "tuzi-assistant-windows-x64.exe.sig": "bee49ee6bd741db10c5e89d1415c98c8518aed0fe95c83ddb1d17115875018c9",
+      "tuzi-assistant-windows-x64.msi": "56eca3c802fe006ec018e599f97aa8fb63f5609ce53a9b3bfbc85a31215ec6fb",
+      "tuzi-assistant-windows-x64.msi.sig": "a7619cf98b2a255c6d4dd81b13293d122a41e63a2b466a30c3cf8d355131cd3c"
+    },
+    "delivery": "signed-update",
+    "publicKeySha256": "8118379cd76c3f4be522498e732856efd5b1a56aed12f0e50a1155993e7d0fb5",
+    "publicationFiles": [
+      "SHA256SUMS",
+      "latest.json",
+      "manifest-linux-x64.json",
+      "manifest-macos-arm64.json",
+      "manifest-macos-x64.json",
+      "manifest-windows-x64.json",
+      "tuzi-assistant-linux-x64.AppImage",
+      "tuzi-assistant-linux-x64.AppImage.sig",
+      "tuzi-assistant-linux-x64.deb",
+      "tuzi-assistant-linux-x64.deb.sig",
+      "tuzi-assistant-linux-x64.rpm",
+      "tuzi-assistant-linux-x64.rpm.sig",
+      "tuzi-assistant-macos-arm64.app.tar.gz",
+      "tuzi-assistant-macos-arm64.app.tar.gz.sig",
+      "tuzi-assistant-macos-arm64.dmg",
+      "tuzi-assistant-macos-x64.app.tar.gz",
+      "tuzi-assistant-macos-x64.app.tar.gz.sig",
+      "tuzi-assistant-macos-x64.dmg",
+      "tuzi-assistant-source.tar.gz",
+      "tuzi-assistant-windows-x64.exe",
+      "tuzi-assistant-windows-x64.exe.sig",
+      "tuzi-assistant-windows-x64.msi",
+      "tuzi-assistant-windows-x64.msi.sig"
+    ]
+  },
+  "checks": {
+    "publishedLegacyManualTransition": "passed",
+    "legacyCreativeImageProjectPreservation": "passed",
+    "corrupt": "passed",
+    "interrupted": "passed",
+    "missing": "passed",
+    "validSignedPackageStagingPermissionDenied": "passed",
+    "nativeTitlebarClearance": "passed",
+    "creativeImageProjectPreservation": "passed",
+    "nativeBusinessAttribution": "passed",
+    "download": "passed",
+    "nativeSignature": "passed",
+    "install": "passed",
+    "automaticRestart": "passed",
+    "exactSignedTargetBytes": "passed",
+    "welcomePreferencePreserved": "passed",
+    "sameInstallationRetry": "passed",
+    "centralFeedAfterUpgradeWithApiBlocked": "passed"
+  },
+  "discovery": "synthetic-local-https",
+  "remaining": [
+    "business-provider-acceptance"
+  ],
+  "stage": "completed signed upgrade subset",
+  "architecture": "arm64",
+  "installedBase": {
+    "version": "1.6.8",
+    "identifier": "com.tuziswitch.desktop",
+    "files": {
+      "Contents/Info.plist": "33fb8d15ed89d1e31927c450a167ac576c210f314c0d1b2609672499af0388e1",
+      "Contents/_CodeSignature/CodeResources": "2fa65e2511a31039d31b2126370544765bb9cf0e621bdff23c97378b81a02d12",
+      "Contents/MacOS/tuzi-claude-node": "355ce78b3b17eae91ff91a594b6e85a42507e4521193b418d5ab1fc04e7cb9f4",
+      "Contents/MacOS/tu-zi-switch": "d313a5333f3f9608bd2abbada7745a8aaa6909735d39e1fa4e91dfd42cc7bec2",
+      "Contents/Resources/icon.icns": "9a3b54a1fd56bbe07323fc7c333a5e7b7e268ae7593cc2fb2d94404ceb8fdcfc",
+      "Contents/Resources/licenses/TUZI-PATCHES.md": "45ba8f84a3d6593e329a2f03683f9e54206d34a5fb8a5a6601c0c07f78fa516e",
+      "Contents/Resources/licenses/NOTICE-claude-local.txt": "3561ca08b5d2549900349382f09e9b09c435216a441ae5d04d63d35f14d286e3",
+      "Contents/Resources/licenses/LICENSE-claude-local.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+      "Contents/Resources/claude-local-runtime/provenance.json": "05ff80a421528186bf9b11739461f1bdf6b34165c41af9b8eadc79e61d260bc8",
+      "Contents/Resources/claude-local-runtime/LICENSE-node.txt": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace",
+      "Contents/Resources/media-runtime/ffmpeg": "36611e00a7e17ef181d4038d26a2de97e3d996b5d8ef164e478747f397987e45",
+      "Contents/Resources/media-runtime/provenance.json": "3444272cdd7b6442709285b9eb35d6931740cfb2596bdd51042e892404fba66c",
+      "Contents/Resources/media-runtime/COPYING.pkgconf": "07ee94b50a41ee3fc4e13a9b9c60b26fc28488494c465639f7e5f07a3952ec04",
+      "Contents/Resources/media-runtime/COPYING.GPLv2": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "Contents/Resources/media-runtime/README.txt": "7a97cde40f2a731f6727e108167c11afafbe702afbc454e2791f7f1328cb3681",
+      "Contents/Resources/media-runtime/COPYING.x264": "32b1062f7da84967e7019d01ab805935caa7ab7321a7ced0e30ebe75e5df1670",
+      "Contents/Resources/media-runtime/sources/pkgconf-2.5.1.tar.xz": "cd05c9589b9f86ecf044c10a2269822bc9eb001eced2582cfffd658b0a50c243",
+      "Contents/Resources/media-runtime/sources/ffmpeg-9.1.tar.xz": "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433",
+      "Contents/Resources/media-runtime/sources/x264-31e19f92.tar.gz": "d053c9d86988d6bc78237ca5205865c5ddf99c98ef4cd9927eec8f6d388f6dd9",
+      "Contents/Resources/media-runtime/sources/prepare-media-runtime.mjs": "73d3c051d04beff7734ecd5aaf0007f81b9c88b37582a9de2865b48bbeb68e36"
+    }
+  },
+  "legacyCreativeRecord": {
+    "key": "a4fb21ad8f9aa4d72cb95980c410e0fba62ea0166f56df19e11faf6b2dc20dde",
+    "value": "204d05df57476f33463bfecfdb8a5e809db7a6edcacc52f50145f394805432f1",
+    "bytes": 544
+  },
+  "manualTransition": {
+    "fromVersion": "1.6.0",
+    "toVersion": "1.6.8",
+    "source": {
+      "repository": "tuziapi/tuzi-switch",
+      "commit": "21cad50c7f5b916b94bccf39c6d594724241bfb1",
+      "builderRepository": "AiW520/tuzi-switch",
+      "builderCommit": "3685725f3f76f9df607035024718421ffc78fd66",
+      "updaterSigned": false,
+      "publicationReady": false,
+      "run": "42974374413",
+      "target": "aarch64-apple-darwin",
+      "version": "1.6.0",
+      "developerSigned": false,
+      "notarized": false,
+      "channel": "stable",
+      "applicationId": "com.tuziswitch.desktop",
+      "isolatedLocalProfile": false,
+      "files": [
+        {
+          "file": "tuzi-assistant-macos-arm64.dmg",
+          "sha256": "0498106e784096f4ee77d38f0b15fb36b28a5931efc0016c93cdb96050f1ff97",
+          "bytes": 26747375
+        }
+      ]
+    },
+    "oldExitCode": 0,
+    "dataScope": "welcome preference and complete UI-created image project record",
+    "status": "passed"
+  },
+  "initialPid": 4520,
+  "nativeBusinessRequests": [
+    {
+      "version": "1.6.8",
+      "model": "gpt-image-2.5-sunburst",
+      "channels": [
+        "3"
+      ],
+      "syntheticAuthorizationMatched": true,
+      "layers": false
+    },
+    {
+      "version": "1.6.9",
+      "model": "gpt-image-2.5-sunburst",
+      "channels": [
+        "3"
+      ],
+      "syntheticAuthorizationMatched": true,
+      "layers": false
+    }
+  ],
+  "installerFailureScope": "Real OS temp-directory denial after signature verification; old app remains running. Privileged final app replacement failure is not covered.",
+  "oldExitCode": 0,
+  "restartedPid": 7153,
+  "installedTarget": {
+    "version": "1.6.9",
+    "identifier": "com.tuziswitch.desktop",
+    "files": {
+      "Contents/Info.plist": "6004f3338750c30ec244b3b102fd5d70fdb1d42ea611863b26c3ce0eb0067462",
+      "Contents/_CodeSignature/CodeResources": "2fa65e2511a31039d31b2126370544765bb9cf0e621bdff23c97378b81a02d12",
+      "Contents/MacOS/tuzi-claude-node": "355ce78b3b17eae91ff91a594b6e85a42507e4521193b418d5ab1fc04e7cb9f4",
+      "Contents/MacOS/tu-zi-switch": "04f98ac5f9cb553dbc0787acd96e1501b5080cb05b8a64d47e0f16ad31d838a6",
+      "Contents/Resources/icon.icns": "9a3b54a1fd56bbe07323fc7c333a5e7b7e268ae7593cc2fb2d94404ceb8fdcfc",
+      "Contents/Resources/licenses/TUZI-PATCHES.md": "45ba8f84a3d6593e329a2f03683f9e54206d34a5fb8a5a6601c0c07f78fa516e",
+      "Contents/Resources/licenses/NOTICE-claude-local.txt": "3561ca08b5d2549900349382f09e9b09c435216a441ae5d04d63d35f14d286e3",
+      "Contents/Resources/licenses/LICENSE-claude-local.txt": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+      "Contents/Resources/claude-local-runtime/provenance.json": "05ff80a421528186bf9b11739461f1bdf6b34165c41af9b8eadc79e61d260bc8",
+      "Contents/Resources/claude-local-runtime/LICENSE-node.txt": "5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace",
+      "Contents/Resources/media-runtime/ffmpeg": "36611e00a7e17ef181d4038d26a2de97e3d996b5d8ef164e478747f397987e45",
+      "Contents/Resources/media-runtime/provenance.json": "3444272cdd7b6442709285b9eb35d6931740cfb2596bdd51042e892404fba66c",
+      "Contents/Resources/media-runtime/COPYING.pkgconf": "07ee94b50a41ee3fc4e13a9b9c60b26fc28488494c465639f7e5f07a3952ec04",
+      "Contents/Resources/media-runtime/COPYING.GPLv2": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "Contents/Resources/media-runtime/README.txt": "7a97cde40f2a731f6727e108167c11afafbe702afbc454e2791f7f1328cb3681",
+      "Contents/Resources/media-runtime/COPYING.x264": "32b1062f7da84967e7019d01ab805935caa7ab7321a7ced0e30ebe75e5df1670",
+      "Contents/Resources/media-runtime/sources/pkgconf-2.5.1.tar.xz": "cd05c9589b9f86ecf044c10a2269822bc9eb001eced2582cfffd658b0a50c243",
+      "Contents/Resources/media-runtime/sources/ffmpeg-9.1.tar.xz": "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433",
+      "Contents/Resources/media-runtime/sources/x264-31e19f92.tar.gz": "d053c9d86988d6bc78237ca5205865c5ddf99c98ef4cd9927eec8f6d388f6dd9",
+      "Contents/Resources/media-runtime/sources/prepare-media-runtime.mjs": "73d3c051d04beff7734ecd5aaf0007f81b9c88b37582a9de2865b48bbeb68e36"
+    }
+  },
+  "nativeTitlebarGeometry": {
+    "window": [
+      12.0,
+      31.0,
+      1000.0,
+      650.0
+    ],
+    "navigation": [
+      108.0,
+      36.0,
+      134.0,
+      33.0
+    ],
+    "leadingSpace": 96.0
+  },
+  "subsetStatus": "passed",
+  "requests": [
+    {
+      "host": "api.github.com",
+      "path": "/repos/tuziapi/tuzi-switch/releases/latest",
+      "mode": "normal"
+    },
+    {
+      "host": "github.com",
+      "path": "/tuziapi/tuzi-switch/releases/latest/download/latest.json",
+      "mode": "normal"
+    },
+    {
+      "host": "api.github.com",
+      "path": "/repos/tuziapi/tuzi-switch/releases/latest",
+      "mode": "normal"
+    },
+    {
+      "host": "github.com",
+      "path": "/tuziapi/tuzi-switch/releases/latest/download/latest.json",
+      "mode": "normal"
+    },
+    {
+      "host": "github.com",
+      "path": "/tuziapi/tuzi-switch/releases/download/v1.6.9/tuzi-assistant-macos-arm64.app.tar.gz",
+      "mode": "corrupt"
+    },
+    {
+      "host": "github.com",
+      "path": "/tuziapi/tuzi-switch/releases/download/v1.6.9/tuzi-assistant-macos-arm64.app.tar.gz",
+      "mode": "interrupted"
+    },
+    {
+      "host": "github.com",
+      "path": "/tuziapi/tuzi-switch/releases/download/v1.6.9/tuzi-assistant-macos-arm64.app.tar.gz",
+      "mode": "missing"
+    },
+    {
+      "host": "github.com",
+      "path": "/tuziapi/tuzi-switch/releases/download/v1.6.9/tuzi-assistant-macos-arm64.app.tar.gz",
+      "mode": "normal"
+    },
+    {
+      "host": "github.com",
+      "path": "/tuziapi/tuzi-switch/releases/download/v1.6.9/tuzi-assistant-macos-arm64.app.tar.gz",
+      "mode": "normal"
+    },
+    {
+      "host": "aiw520.github.io",
+      "path": "/tuzi-switch/update-release.json",
+      "mode": "central-only"
+    },
+    {
+      "host": "github.com",
+      "path": "/tuziapi/tuzi-switch/releases/latest/download/latest.json",
+      "mode": "central-only"
+    },
+    {
+      "host": "api.github.com",
+      "path": "/repos/anomalyco/opencode/releases/latest",
+      "mode": "central-only"
+    }
+  ],
+  "testCaTrustedBeforeRevocation": true,
+  "unrelatedAdminTrustPreserved": true,
+  "testCaRejectedAfterRevocation": true,
+  "testCaDenyRecordRetainedUntilRunnerDisposal": true
+}

@@ -2,6 +2,11 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
+import path from 'node:path';
+
+// The shared Pages deployment keeps the formal channel under stable/.
+const siteDirectory = process.argv[3] || '.';
+const siteFile = name => path.join(siteDirectory, name);
 
 const tag = process.argv[2];
 assert(/^v\d+\.\d+\.\d+$/.test(tag || ''), 'Provide the accepted release tag');
@@ -53,19 +58,19 @@ for (const file of accepted.publicationFiles) {
 const updaterUrl = `https://github.com/${repo}/releases/latest/download/latest.json`;
 const updater = await download(updaterUrl);
 assert.equal(hash(updater), accepted.files['latest.json']);
-const distribution = JSON.parse(fs.readFileSync('download-SOURCE.json'));
+const distribution = JSON.parse(fs.readFileSync(siteFile('download-SOURCE.json')));
 assert.equal(distribution.currentDistribution.release, tag);
 assert.equal(distribution.currentDistribution.clientSourceCommit, accepted.commit);
-const html = fs.readFileSync('index.html', 'utf8');
+const html = fs.readFileSync(siteFile('index.html'), 'utf8');
 const assets = [...html.matchAll(/(?:src|href)="\.\/(assets\/[^"?]+)"/g)].map(match => match[1]);
 assert(assets.length >= 2);
-const scripts = fs.readdirSync('.').filter(file => /^install-macos-v\d+\.\d+\.\d+\.sh$/.test(file));
+const scripts = fs.readdirSync(siteDirectory).filter(file => /^install-macos-v\d+\.\d+\.\d+\.sh$/.test(file));
 assert(scripts.includes(`install-macos-${tag}.sh`));
 const files = [...new Set(['index.html', 'tuzi-switch.html', 'release.json', 'update-release.json', 'install.sh', 'download-SOURCE.json', 'LICENSE.txt', 'tuzi-download-analytics.html', ...assets, ...scripts, ...['configuration', 'icon', 'projects', 'tools'].map(name => `tuzi-assistant-assets/${name}.png`)])];
 const page = [];
 for (const file of files) {
-  const local = fs.readFileSync(file);
-  const url = `https://tuziapi.github.io/tuzi-switch/${file}`;
+  const local = fs.readFileSync(siteFile(file));
+  const url = `https://aiw520.github.io/tuzi-switch/stable/${file}`;
   const bytes = await download(url);
   assert(bytes.equals(local), `Published page differs: ${file}`);
   page.push({ file, url, bytes: bytes.length, sha256: hash(bytes), status: 'passed' });
