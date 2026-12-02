@@ -58,5 +58,10 @@
     "tag": "v1.6.8",
     "href": "https://aiw520.github.io/tuzi-switch/stable/install-macos-v1.6.8.sh",
     "sha256": "96a5261d0c8d2f889d0869eed951ca5f7d9fbe0bd95624ff7b223b4615b99e4e"
+  },
+  {
+    "tag": "v1.6.9",
+    "href": "https://aiw520.github.io/tuzi-switch/stable/install-macos-v1.6.9.sh",
+    "sha256": "0cee634d5a5524d907ab9afdc0ce0aa977b9992e2c50af3ac7bfc54cd1b41240"
   }
 ]
