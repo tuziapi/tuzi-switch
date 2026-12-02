@@ -21,3 +21,7 @@ Runner 使用 `--ephemeral`，每次仅接一个 job。启动 hook 固定 reposi
 本地 actionlint、Python 语法和 Unix socket 内核 UID 读回通过；日常账户直接启动 client 被拒绝。独立 pr-break-review 已通过无签名 preflight 范围：真实 Runner env.sh 不落盘合成令牌、hook 五个字段逐一错误均拒绝；未经授权的 UID 无法触发凭证 API，SIGTERM 清理 socket。真实 GitHub runner preflight 待完成。当前没有新候选包、没有新升级验收，也没有合并/发布。
 
 正式仓库此前的 Billing 锁定仍需单独恢复，不能由自托管方案推断解除。旧版到新版及新统一源下的真实升级仍是发布前置条件。
+
+## 用户转回云端核查
+
+2026-12-02 用户要求优先检查测试仓云端能否构建。已取消本机 preflight run `46804214942`，停止注册 broker；未注册任何本机 runner。测试候选 `46630027660` attempt 3 已实际取得 hosted Mac ARM runner，完成 checkout、Node/Rust 和缓存步骤，进入媒体引擎构建。正式候选 `46630021141` 同时补跑 attempt 3，按既有环境审批正常批准；应用候选 SHA 仍为 `80bc1207ffacc91e48a67e93724d8c82e16e4e80`。此时尚未完成构建、升级验收或发布，正式仓库 Billing 状态不据此认定解除。
