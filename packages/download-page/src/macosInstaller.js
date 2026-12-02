@@ -1,7 +1,7 @@
 // This installer is intentionally pinned to the verified release v1.6.8.
 export const macosInstallerTag = "v1.6.8";
 export const macosInstallerUrl =
-  "https://tuziapi.github.io/tuzi-switch/install-macos-v1.6.8.sh";
+  "https://aiw520.github.io/tuzi-switch/stable/install-macos-v1.6.8.sh";
 
 export function isMacosInstaller(installer, release) {
   return (
@@ -14,7 +14,7 @@ export function isMacosInstaller(installer, release) {
 }
 
 export const macosBootstrapUrl =
-  "https://tuziapi.github.io/tuzi-switch/install.sh";
+  "https://aiw520.github.io/tuzi-switch/stable/install.sh";
 
 export function macosInstallCommand(release, { pinned = false } = {}) {
   if (!isMacosInstaller(release?.macosInstaller, release)) return "";
@@ -29,8 +29,10 @@ export function macosInstallBootstrap(release, previousInstallers = []) {
   for (const entry of installers) {
     if (
       !/^v\d+\.\d+\.\d+$/.test(entry.tag) ||
-      entry.href !==
-        `https://tuziapi.github.io/tuzi-switch/install-macos-${entry.tag}.sh` ||
+      ![
+        `https://tuziapi.github.io/tuzi-switch/install-macos-${entry.tag}.sh`,
+        `https://aiw520.github.io/tuzi-switch/stable/install-macos-${entry.tag}.sh`,
+      ].includes(entry.href) ||
       !/^[a-f0-9]{64}$/.test(entry.sha256) ||
       tags.has(entry.tag)
     )

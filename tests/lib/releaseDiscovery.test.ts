@@ -64,7 +64,7 @@ const response = (
 let data: ReturnType<typeof fixture>;
 let fetcher: ReturnType<typeof vi.fn>;
 let discover: ReturnType<typeof createReleaseDiscovery>;
-const snapshot = "https://tuziapi.github.io/tuzi-switch/update-release.json";
+const snapshot = "https://aiw520.github.io/tuzi-switch/update-release.json";
 const api = `https://api.github.com/repos/${repo}/releases/latest`;
 beforeEach(() => {
   vi.useFakeTimers();

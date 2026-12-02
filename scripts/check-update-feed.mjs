@@ -9,19 +9,12 @@ const feed = JSON.parse(
   await fs.readFile(path.join(directory, "update-release.json"), "utf8"),
 );
 createUpdateDiscovery(feed);
-const files = [
-  "update-release.json",
-  "index.html",
-  "tuzi-switch.html",
-  "release.json",
-  "install.sh",
-];
-const html = await fs.readFile(path.join(directory, "index.html"), "utf8");
-files.push(
-  ...[...html.matchAll(/(?:src|href)="\.\/(assets\/[^"?]+)"/g)].map(
-    (m) => m[1],
-  ),
-);
+const files = ["update-release.json", "preview-release.json", "stable/release.json", "stable/install.sh"];
+for (const prefix of ["", "stable/"]) {
+  files.push(`${prefix}index.html`, `${prefix}tuzi-switch.html`);
+  const html = await fs.readFile(path.join(directory, `${prefix}index.html`), "utf8");
+  files.push(...[...html.matchAll(/(?:src|href)="\.\/(assets\/[^"?]+)"/g)].map(m => prefix + m[1]));
+}
 for (const file of files) {
   if (file.includes("..")) throw Error("Unsafe site path");
   const expected = await fs.readFile(path.join(directory, file));
@@ -29,7 +22,7 @@ for (const file of files) {
   for (let attempt = 0; attempt < 6; attempt++) {
     try {
       const response = await fetch(
-        `https://tuziapi.github.io/tuzi-switch/${file}?verify=${createHash("sha256").update(expected).digest("hex")}`,
+        `https://aiw520.github.io/tuzi-switch/${file}?verify=${createHash("sha256").update(expected).digest("hex")}`,
         { signal: AbortSignal.timeout(15_000), cache: "no-store" },
       );
       if (

@@ -331,7 +331,9 @@ cp "$PAYLOAD_DIR/\${url##*/}" "$out"
       assert.equal(await readFile(join(dir, "executed"), "utf8"), expectedTag);
       assert.equal(
         await readFile(join(dir, "requested"), "utf8"),
-        `https://tuziapi.github.io/tuzi-switch/install-macos-${expectedTag}.sh`,
+        expectedTag === macosInstallerTag
+          ? macosInstallerUrl
+          : `https://tuziapi.github.io/tuzi-switch/install-macos-${expectedTag}.sh`,
       );
     }
     assert.throws(
