@@ -2,3 +2,5 @@
 /public/LICENSE.txt
 /public/install-macos-*.sh
 /public/install.sh
+
+/public/update-release.json

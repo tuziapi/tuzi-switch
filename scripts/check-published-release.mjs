@@ -61,7 +61,7 @@ const assets = [...html.matchAll(/(?:src|href)="\.\/(assets\/[^"?]+)"/g)].map(ma
 assert(assets.length >= 2);
 const scripts = fs.readdirSync('.').filter(file => /^install-macos-v\d+\.\d+\.\d+\.sh$/.test(file));
 assert(scripts.includes(`install-macos-${tag}.sh`));
-const files = [...new Set(['index.html', 'tuzi-switch.html', 'release.json', 'install.sh', 'download-SOURCE.json', 'LICENSE.txt', 'tuzi-download-analytics.html', ...assets, ...scripts, ...['configuration', 'icon', 'projects', 'tools'].map(name => `tuzi-assistant-assets/${name}.png`)])];
+const files = [...new Set(['index.html', 'tuzi-switch.html', 'release.json', 'update-release.json', 'install.sh', 'download-SOURCE.json', 'LICENSE.txt', 'tuzi-download-analytics.html', ...assets, ...scripts, ...['configuration', 'icon', 'projects', 'tools'].map(name => `tuzi-assistant-assets/${name}.png`)])];
 const page = [];
 for (const file of files) {
   const local = fs.readFileSync(file);

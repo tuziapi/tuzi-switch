@@ -1,0 +1,129 @@
+{
+  "tag_name": "v1.6.8",
+  "html_url": "https://github.com/tuziapi/tuzi-switch/releases/tag/v1.6.8",
+  "published_at": "2026-12-01T08:32:18Z",
+  "body": "# 1.6.8\n\n- 修复 AI 帮我设计切换页面后中断：保留进度、候选方案、设置与编辑内容，支持主动停止及重试。\n- 电商创作精简为 AI 策划和手动创作；独立弹窗逐图编辑提示词、数量后生成。\n- 商品原图与风格参考分别理解，按品类规划构图；最多九张原图，支持拖放粘贴。\n- 优化证件照多方案、规格导出与裁切界面，补齐 MCP / Skills 安装及凭证说明。\n- 改善创作侧栏滚动提示和键盘访问。\n\n生成内容、包装文字与商品宣传事实需人工核对；证件照须按受理机构要求检查。中文包仍为实验功能。模型服务可用性由所选供应商决定。\n\n已知限制：本轮真实四模块策划及切页恢复通过；八模块策划曾触发两分钟超时，可先减少模块数。Sunburst 实测曾收到 HTTP 200 但未返回可保存图片，不能据状态码认定成功；请核对供应商调用记录后决定是否重试，应用不会自动重复计费请求。\n",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+    {
+      "name": "tuzi-assistant-macos-arm64.dmg",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-macos-arm64.dmg",
+      "size": 94115237,
+      "state": "uploaded",
+      "digest": "sha256:21a9733e7d4676f59548290f4680c59e012f9bcd70430d46478958f9d5b701b0"
+    },
+    {
+      "name": "tuzi-assistant-macos-x64.dmg",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-macos-x64.dmg",
+      "size": 98467905,
+      "state": "uploaded",
+      "digest": "sha256:de492209383c8d306cb73a8262e8bad4e1096eda1b09bb17c4b4bdf57d5f5160"
+    },
+    {
+      "name": "tuzi-assistant-windows-x64.exe",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-windows-x64.exe",
+      "size": 72108680,
+      "state": "uploaded",
+      "digest": "sha256:9e1b8604526e670281a4cb3686308b0f04ccafaa4000decd2bc4a9e10a51be4a"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.AppImage",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-linux-x64.AppImage",
+      "size": 177662456,
+      "state": "uploaded",
+      "digest": "sha256:13815fef72dc30fa2887cd1e897eb983da472ea41a467530d80b41f92bd853f7"
+    },
+    {
+      "name": "tuzi-assistant-macos-arm64.app.tar.gz",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-macos-arm64.app.tar.gz",
+      "size": 95593558,
+      "state": "uploaded",
+      "digest": "sha256:6ec9b04a16a9d409cc06c453d93144d0c15f0a101eaff5e32ad199cbc3f6bbf1"
+    },
+    {
+      "name": "tuzi-assistant-macos-arm64.app.tar.gz.sig",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-macos-arm64.app.tar.gz.sig",
+      "size": 432,
+      "state": "uploaded",
+      "digest": "sha256:5e2f524cbbba6635832a021a5e1bf702b2bb5a09afc3b5ac8f5799e223845b72"
+    },
+    {
+      "name": "tuzi-assistant-macos-x64.app.tar.gz",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-macos-x64.app.tar.gz",
+      "size": 99446158,
+      "state": "uploaded",
+      "digest": "sha256:fe54f5fb0f812df9640ca8fb58c1f6b9eceece4e1f59a2ec1bb4176dce07d94f"
+    },
+    {
+      "name": "tuzi-assistant-macos-x64.app.tar.gz.sig",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-macos-x64.app.tar.gz.sig",
+      "size": 428,
+      "state": "uploaded",
+      "digest": "sha256:e274e604312c9d948ccf86b3e93a214df464c3753462da096a4298f03f8e1d54"
+    },
+    {
+      "name": "tuzi-assistant-windows-x64.exe.sig",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-windows-x64.exe.sig",
+      "size": 420,
+      "state": "uploaded",
+      "digest": "sha256:56e0da78792463fe3d0ab820034e7a22b3d57b0593b52aded1591e8abbaf79ac"
+    },
+    {
+      "name": "tuzi-assistant-windows-x64.msi",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-windows-x64.msi",
+      "size": 90587136,
+      "state": "uploaded",
+      "digest": "sha256:4e4b7f19edf653ed7897e69348fbbdd0af7d706d14e475016ca62f79a033418e"
+    },
+    {
+      "name": "tuzi-assistant-windows-x64.msi.sig",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-windows-x64.msi.sig",
+      "size": 420,
+      "state": "uploaded",
+      "digest": "sha256:9096ec13a7fd4ed79e33a8fb14965f49295ecb5b5f0742681185abadc7cc5c58"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.AppImage.sig",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-linux-x64.AppImage.sig",
+      "size": 424,
+      "state": "uploaded",
+      "digest": "sha256:c86eb0e186d7177b8c5136e917ae5b20c867539e4833d0051dbefdbdcd7c87cd"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.deb",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-linux-x64.deb",
+      "size": 105682618,
+      "state": "uploaded",
+      "digest": "sha256:5658eb2579f309ea993d05a74e4dee283768ec1f4b31d474569592c263443c8a"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.deb.sig",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-linux-x64.deb.sig",
+      "size": 420,
+      "state": "uploaded",
+      "digest": "sha256:a7c9cb517faf3e51fa43b7f6e295c3d3fd0566fc832b1830837d144d9db0b209"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.rpm",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-linux-x64.rpm",
+      "size": 105669651,
+      "state": "uploaded",
+      "digest": "sha256:6bfd8c985ed6aea448e7c6882e3c05a11b7b28872eabf42950b1580042d29bcc"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.rpm.sig",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/tuzi-assistant-linux-x64.rpm.sig",
+      "size": 420,
+      "state": "uploaded",
+      "digest": "sha256:346f0023066deb7d1be8d6331b34ae5dbce96ca71876c8041645e650c951f7ae"
+    },
+    {
+      "name": "latest.json",
+      "browser_download_url": "https://github.com/tuziapi/tuzi-switch/releases/download/v1.6.8/latest.json",
+      "size": 6129,
+      "state": "uploaded",
+      "digest": "sha256:78ef6bfdcbb85dd507180b0b7e4962b3ec574b204b7538f2dfe8aa57481fc3b1"
+    }
+  ]
+}

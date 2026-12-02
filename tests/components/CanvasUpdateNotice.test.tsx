@@ -45,6 +45,7 @@ function result(version = "1.6.3") {
 }
 beforeEach(() => {
   vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-01T03:00:00Z"));
   vi.clearAllMocks();
   localStorage.clear();
   mocks.check.mockResolvedValue(result());
@@ -88,7 +89,7 @@ describe("canvas update notice", () => {
     fireEvent.click(screen.getByRole("button", { name: "稍后" }));
     mocks.check.mockResolvedValue(result("1.6.4"));
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(6 * 60 * 60_000);
+      await vi.advanceTimersByTimeAsync(60 * 60_000);
     });
     expect(screen.getByText("发现新版本 1.6.4")).toBeInTheDocument();
     expect(mocks.download).not.toHaveBeenCalled();

@@ -1,0 +1,130 @@
+name: Sync official update feed
+run-name: "同步正式更新信息 · ${{ github.event_name }}"
+on:
+  workflow_dispatch:
+  schedule:
+    # Beijing 12:00 = UTC 04:00. GitHub may delay scheduled jobs under load.
+    - cron: '0 4 * * *'
+  release:
+    types: [published]
+  # GITHUB_TOKEN release writes do not trigger another release workflow.
+  workflow_run:
+    workflows: ['Publish accepted desktop candidate']
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-update-feed.yml'
+      - 'scripts/sync-update-feed.mjs'
+      - 'scripts/prepare-update-site.mjs'
+      - 'scripts/prepare-shared-update-site.mjs'
+      - '.github/workflows/publish-opentu-test-page.yml'
+      - '.github/workflows/publish-download.yml'
+      - 'scripts/check-update-feed.mjs'
+      - 'packages/download-page/**'
+      - 'scripts/install-macos.sh'
+      - 'scripts/test-update-feed.mjs'
+      - 'docs/development/update-acceptance/**'
+      - 'update-release.json'
+      - 'index.html'
+      - 'tuzi-switch.html'
+      - 'deplink.html'
+      - 'assets/**'
+      - 'tuzi-assistant-assets/**'
+      - 'tuzi-download-analytics.html'
+      - 'release.json'
+      - 'preview-release.json'
+      - 'download-SOURCE.json'
+      - 'LICENSE.txt'
+      - 'install*.sh'
+      - 'CNAME'
+      - '.nojekyll'
+permissions:
+  contents: read
+concurrency:
+  group: official-update-site
+  cancel-in-progress: false
+jobs:
+  request:
+    # The Pages environment permits main only; release events run on a tag.
+    # Dispatch onto main instead of weakening the environment's protection.
+    if: github.repository == 'AiW520/tuzi-switch' && github.event_name == 'release' && !github.event.release.prerelease
+    runs-on: ubuntu-22.04
+    timeout-minutes: 3
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Request the main-branch synchronization
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run sync-update-feed.yml --repo AiW520/tuzi-switch --ref main
+  sync:
+    if: >-
+      github.repository == 'AiW520/tuzi-switch' && github.ref == 'refs/heads/main' && github.event_name != 'release' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == 'AiW520/tuzi-switch')) &&
+      (github.event_name != 'release' || !github.event.release.prerelease)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test feed verification and site packaging
+        run: node --test scripts/test-update-feed.mjs
+      - name: Require the approved Pages workflow source
+        run: |
+          gh api repos/AiW520/tuzi-switch/pages --jq '.build_type' > /tmp/pages-build-type
+          test "$(cat /tmp/pages-build-type)" = workflow
+      - uses: pnpm/action-setup@v4
+        with:
+          version: '9'
+      - run: pnpm install --frozen-lockfile
+      - name: Record the checked-out site source
+        run: echo "SITE_SOURCE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Build the canonical download site from the current release
+        env:
+          VITE_RELEASE_REPOSITORY: tuziapi/tuzi-switch
+          VITE_DOWNLOAD_SOURCE_URL: https://github.com/${{ github.repository }}/tree/${{ env.SITE_SOURCE_SHA }}/packages/download-page
+        run: pnpm build:download
+      - name: Verify official metadata and stage stable page
+        run: |
+          node scripts/sync-update-feed.mjs --output packages/download-page/dist/update-release.json
+          mv packages/download-page/dist stable-download-build
+      - name: Verify the actual published preview
+        run: node packages/download-page/scripts/check-preview-publication.mjs --check-downloads
+      - name: Build preview page without replacing the stable metadata
+        env:
+          VITE_RELEASE_REPOSITORY: AiW520/tuzi-switch
+          VITE_DOWNLOAD_CHANNEL: preview
+          VITE_DOWNLOAD_SOURCE_URL: https://github.com/${{ github.repository }}/tree/${{ env.SITE_SOURCE_SHA }}/packages/download-page
+        run: pnpm --filter @tuzi/download-page exec vite build
+      - name: Package both channels under one Pages owner
+        run: |
+          cp packages/download-page/README.md packages/download-page/SOURCE.json packages/download-page/LICENSE packages/download-page/dist/
+          git archive --format=tar.gz --output=packages/download-page/dist/source.tar.gz HEAD packages/download-page
+          node scripts/prepare-shared-update-site.mjs update-site stable-download-build packages/download-page/dist
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: update-site
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Verify anonymously served feed and download page
+        run: node scripts/check-update-feed.mjs update-site

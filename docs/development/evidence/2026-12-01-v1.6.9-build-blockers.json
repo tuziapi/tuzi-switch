@@ -1,0 +1,351 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-12-01T12:32:13.319571+00:00",
+  "candidateCommit": "80bc1207ffacc91e48a67e93724d8c82e16e4e80",
+  "status": "blocked-not-published",
+  "runs": [
+    {
+      "id": 46630021141,
+      "head_sha": "80bc1207ffacc91e48a67e93724d8c82e16e4e80",
+      "run_attempt": 2,
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/46630021141",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobs": [
+            {
+              "id": 142581785758,
+              "name": "verify",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T10:47:08Z",
+              "completed_at": "2026-12-01T10:55:16Z"
+            },
+            {
+              "id": 142586460512,
+              "name": "installers (windows-latest, x86_64-pc-windows-msvc, windows-x64)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T11:00:55Z",
+              "completed_at": "2026-12-01T11:46:12Z"
+            },
+            {
+              "id": 142586460528,
+              "name": "installers (macos-26, aarch64-apple-darwin, macos-arm64)",
+              "status": "completed",
+              "conclusion": "cancelled",
+              "started_at": "2026-12-01T10:55:16Z",
+              "completed_at": "2026-12-01T11:15:53Z",
+              "annotations": [
+                {
+                  "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+                  "title": ""
+                },
+                {
+                  "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+                  "title": ""
+                }
+              ]
+            },
+            {
+              "id": 142586460617,
+              "name": "installers (ubuntu-22.04, x86_64-unknown-linux-gnu, linux-x64)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T11:00:55Z",
+              "completed_at": "2026-12-01T11:24:08Z"
+            },
+            {
+              "id": 142586460909,
+              "name": "installers (macos-15-intel, x86_64-apple-darwin, macos-x64)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T11:01:22Z",
+              "completed_at": "2026-12-01T12:11:34Z"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "jobs": [
+            {
+              "id": 142629836881,
+              "name": "installers (macos-26, aarch64-apple-darwin, macos-arm64)",
+              "status": "completed",
+              "conclusion": "cancelled",
+              "started_at": "2026-12-01T12:12:43Z",
+              "completed_at": "2026-12-01T12:29:11Z",
+              "annotations": [
+                {
+                  "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+                  "title": ""
+                },
+                {
+                  "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+                  "title": ""
+                }
+              ]
+            },
+            {
+              "id": 142629839643,
+              "name": "installers (ubuntu-22.04, x86_64-unknown-linux-gnu, linux-x64)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T11:00:55Z",
+              "completed_at": "2026-12-01T11:24:08Z"
+            },
+            {
+              "id": 142629890208,
+              "name": "installers (macos-15-intel, x86_64-apple-darwin, macos-x64)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T11:01:22Z",
+              "completed_at": "2026-12-01T12:11:34Z"
+            },
+            {
+              "id": 142629895548,
+              "name": "verify",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T10:47:08Z",
+              "completed_at": "2026-12-01T10:55:16Z"
+            },
+            {
+              "id": 142629899829,
+              "name": "installers (windows-latest, x86_64-pc-windows-msvc, windows-x64)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T11:00:55Z",
+              "completed_at": "2026-12-01T11:46:12Z"
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 15486346810,
+          "name": "release-macos-x64",
+          "size_in_bytes": 196945758,
+          "digest": "sha256:ff8b886176241f22f5c01220362ffe502d68bf0507d2c8a8a1778952257dfabe",
+          "expired": false
+        },
+        {
+          "id": 15484660602,
+          "name": "release-windows-x64",
+          "size_in_bytes": 162274797,
+          "digest": "sha256:085431b0802041fb8e711c0e0f91389a582340a46e086f926e8e40dc34007d2f",
+          "expired": false
+        },
+        {
+          "id": 15480144145,
+          "name": "release-linux-x64",
+          "size_in_bytes": 387715792,
+          "digest": "sha256:ccad44f9c531cd8d7995ae76af6d93aa77190f46ac9ed5449fda148aed010eb1",
+          "expired": false
+        },
+        {
+          "id": 15478906872,
+          "name": "download-page-template",
+          "size_in_bytes": 404774,
+          "digest": "sha256:5b5d223bd9988b46d6a2d5ea6964fe12d632060e796616299acf5c288569a0d6",
+          "expired": false
+        }
+      ]
+    },
+    {
+      "id": 46630027660,
+      "head_sha": "80bc1207ffacc91e48a67e93724d8c82e16e4e80",
+      "run_attempt": 2,
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/46630027660",
+      "attempts": [
+        {
+          "attempt": 1,
+          "jobs": [
+            {
+              "id": 142581805647,
+              "name": "verify",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T10:47:11Z",
+              "completed_at": "2026-12-01T10:53:10Z"
+            },
+            {
+              "id": 142585258516,
+              "name": "installers (ubuntu-22.04, x86_64-unknown-linux-gnu, linux-x64)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T10:53:12Z",
+              "completed_at": "2026-12-01T11:24:21Z"
+            },
+            {
+              "id": 142585258557,
+              "name": "installers (ubuntu-24.04-arm, aarch64-unknown-linux-gnu, linux-arm64)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T10:53:15Z",
+              "completed_at": "2026-12-01T11:25:17Z"
+            },
+            {
+              "id": 142585258635,
+              "name": "installers (macos-26, aarch64-apple-darwin, macos-arm64)",
+              "status": "completed",
+              "conclusion": "cancelled",
+              "started_at": "2026-12-01T10:53:10Z",
+              "completed_at": "2026-12-01T11:08:11Z",
+              "annotations": [
+                {
+                  "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+                  "title": ""
+                },
+                {
+                  "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+                  "title": ""
+                }
+              ]
+            },
+            {
+              "id": 142585258636,
+              "name": "installers (macos-15-intel, x86_64-apple-darwin, macos-x64)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T10:53:14Z",
+              "completed_at": "2026-12-01T12:11:40Z"
+            },
+            {
+              "id": 142585258679,
+              "name": "installers (windows-latest, x86_64-pc-windows-msvc, windows-x64)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T10:53:12Z",
+              "completed_at": "2026-12-01T11:52:10Z"
+            }
+          ]
+        },
+        {
+          "attempt": 2,
+          "jobs": [
+            {
+              "id": 142629850158,
+              "name": "installers (macos-26, aarch64-apple-darwin, macos-arm64)",
+              "status": "completed",
+              "conclusion": "cancelled",
+              "started_at": "2026-12-01T12:12:45Z",
+              "completed_at": "2026-12-01T12:27:45Z",
+              "annotations": [
+                {
+                  "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+                  "title": ""
+                },
+                {
+                  "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+                  "title": ""
+                }
+              ]
+            },
+            {
+              "id": 142629852501,
+              "name": "verify",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T10:47:11Z",
+              "completed_at": "2026-12-01T10:53:10Z"
+            },
+            {
+              "id": 142629852997,
+              "name": "installers (ubuntu-22.04, x86_64-unknown-linux-gnu, linux-x64)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T10:53:12Z",
+              "completed_at": "2026-12-01T11:24:21Z"
+            },
+            {
+              "id": 142629853417,
+              "name": "installers (ubuntu-24.04-arm, aarch64-unknown-linux-gnu, linux-arm64)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T10:53:15Z",
+              "completed_at": "2026-12-01T11:25:17Z"
+            },
+            {
+              "id": 142629921515,
+              "name": "installers (windows-latest, x86_64-pc-windows-msvc, windows-x64)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T10:53:12Z",
+              "completed_at": "2026-12-01T11:52:10Z"
+            },
+            {
+              "id": 142629921768,
+              "name": "installers (macos-15-intel, x86_64-apple-darwin, macos-x64)",
+              "status": "completed",
+              "conclusion": "success",
+              "started_at": "2026-12-01T10:53:14Z",
+              "completed_at": "2026-12-01T12:11:40Z"
+            }
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "id": 15485619913,
+          "name": "opentu-beta-macos-x64",
+          "size_in_bytes": 97960964,
+          "digest": "sha256:7c884d9edac027f436349812d8c3efc5a28383eef7f3a68c38922dc20f232a97",
+          "expired": false
+        },
+        {
+          "id": 15484432998,
+          "name": "windows-installed-smoke",
+          "size_in_bytes": 351,
+          "digest": "sha256:8b2949063bd328126302ab09f6ae2191cde7ba7918761543b5702eca7e52c398",
+          "expired": false
+        },
+        {
+          "id": 15484323199,
+          "name": "opentu-beta-windows-x64",
+          "size_in_bytes": 72097624,
+          "digest": "sha256:4afa15e6c16c2b1e6fc1a0e841033bf6b0f853efe534d0a8fb126d02864cb2ac",
+          "expired": false
+        },
+        {
+          "id": 15480999355,
+          "name": "opentu-beta-linux-x64",
+          "size_in_bytes": 105416604,
+          "digest": "sha256:0d35fc858b9aac69f6222461467055c037ef33bc6fa50ecf0f6f4134389ff532",
+          "expired": false
+        },
+        {
+          "id": 15480644687,
+          "name": "opentu-beta-linux-arm64",
+          "size_in_bytes": 104505524,
+          "digest": "sha256:4f2d94c7c407d997891c75ca56a12dcf9222b67861c1446a5ac0e37da734924c",
+          "expired": false
+        }
+      ]
+    }
+  ],
+  "officialActionsBlock": {
+    "runId": "46628225642",
+    "annotations": [
+      "The job was not started because your account is locked due to a billing issue."
+    ]
+  },
+  "officialLatest": {
+    "tag_name": "v1.6.8",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-12-01T08:32:18Z"
+  },
+  "pages": {
+    "html_url": "https://tuziapi.github.io/tuzi-switch/",
+    "build_type": "legacy",
+    "source": {
+      "branch": "main",
+      "path": "/"
+    }
+  }
+}
