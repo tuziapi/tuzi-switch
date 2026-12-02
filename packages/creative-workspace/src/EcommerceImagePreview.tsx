@@ -69,7 +69,7 @@ type Props = {
   onInsert: (blob: Blob) => void;
   onSave: (image: PreviewImage) => void;
   busy: boolean;
-  status: string;
+  status: ReactNode;
 };
 
 export function EcommerceImagePreview({
@@ -212,7 +212,7 @@ export function EcommerceImagePreview({
                 aria-label={`放大商品原图 ${index + 1}`}
                 onClick={() => openViewer(originalImages, index)}
               >
-                <img src={url} alt={`上传素材 ${index + 1}`} />
+                <img loading="lazy" decoding="async" src={url} alt={`上传素材 ${index + 1}`} />
               </button>
               <button
                 type="button"
