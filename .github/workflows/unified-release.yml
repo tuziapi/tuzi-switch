@@ -6,6 +6,14 @@ on:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
+      local_macos:
+        description: Use the temporary standard-user Apple Silicon runner for Mac ARM only
+        type: boolean
+        default: false
+      local_macos_preflight_only:
+        description: Verify the temporary local runner without checkout, signing or builds
+        type: boolean
+        default: false
       windows_msi_packaging_probe_only:
         description: Diagnose MSI packaging with a synthetic executable; no application build, signing or publication
         type: boolean
@@ -71,6 +79,25 @@ env:
   TUZI_OFFICIAL_TEST_CANDIDATE: ${{ inputs.official_candidate && '1' || '0' }}
 
 jobs:
+  local-macos-preflight:
+    if: inputs.local_macos_preflight_only && github.repository == 'AiW520/tuzi-switch' && github.ref == 'refs/heads/codex/verified-desktop-updates' && github.event_name == 'workflow_dispatch'
+    runs-on: [self-hosted, macOS, ARM64, tuzi-local-arm64-1202]
+    timeout-minutes: 5
+    steps:
+      - name: Check standard user and tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -un)" = tuzi-builder
+          test "$(uname -m)" = arm64
+          if id -Gn | tr ' ' '\n' | grep -qx admin; then exit 1; fi
+          test ! -r /Users/sdy09/.codex/config.toml
+          xcode-select -p
+          node --version
+          python3 --version
+          git --version
+          df -h "$HOME"
+
   windows-msi-packaging-probe:
     if: inputs.windows_msi_packaging_probe_only && github.repository == 'AiW520/tuzi-switch'
     runs-on: windows-latest
@@ -137,12 +164,18 @@ jobs:
       UPDATER_PASSWORD: ${{ inputs.official_candidate && secrets.OFFICIAL_UPDATER_PRIVATE_KEY_PASSWORD || (github.repository == 'tuziapi/tuzi-switch' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '') }}
 
   verify:
-    if: ${{ !inputs.windows_msi_packaging_probe_only && !inputs.signing_preflight_only && !inputs.native_upgrade_lab_only && !inputs.signed_candidate_windows_only && !inputs.signed_candidate_linux_probe_only && !inputs.signed_candidate_macos_probe_only && (github.repository == 'tuziapi/tuzi-switch' || github.repository == 'AiW520/tuzi-switch') }}
+    if: ${{ !inputs.local_macos_preflight_only && !inputs.windows_msi_packaging_probe_only && !inputs.signing_preflight_only && !inputs.native_upgrade_lab_only && !inputs.signed_candidate_windows_only && !inputs.signed_candidate_linux_probe_only && !inputs.signed_candidate_macos_probe_only && (github.repository == 'tuziapi/tuzi-switch' || github.repository == 'AiW520/tuzi-switch') }}
     runs-on: ubuntu-22.04
     outputs:
       tag: ${{ steps.identity.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+      - name: Restrict temporary local execution
+        if: inputs.local_macos
+        run: |
+          test "$GITHUB_REPOSITORY" = 'AiW520/tuzi-switch'
+          test "$GITHUB_REF" = 'refs/heads/codex/verified-desktop-updates'
+          test "$GITHUB_EVENT_NAME" = 'workflow_dispatch'
       - name: Validate protected executor mode
         if: inputs.official_candidate
         run: |
@@ -213,7 +246,7 @@ jobs:
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             name: linux-x64
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ inputs.local_macos && matrix.target == 'aarch64-apple-darwin' && fromJSON('["self-hosted","macOS","ARM64","tuzi-local-arm64-1202"]') || matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - name: Linux libraries
