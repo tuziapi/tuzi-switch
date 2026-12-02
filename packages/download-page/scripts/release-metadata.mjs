@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { distributionSource } from "./distribution-source.mjs";
 import { createUpdateDiscovery } from "./update-discovery.mjs";
 import { writeFile, copyFile, readFile, rm } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -88,6 +90,12 @@ if (discovery) {
   );
 } else {
   await rm("public/update-release.json", { force: true });
+}
+if (repository === "tuziapi/tuzi-switch") {
+  const source = JSON.parse(await readFile("SOURCE.json", "utf8"));
+  const acceptance = JSON.parse(await readFile(`../../docs/development/update-acceptance/${metadata.tag}.json`, "utf8"));
+  const pageCommit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  await writeFile("public/download-SOURCE.json", JSON.stringify(distributionSource(source, metadata, acceptance, pageCommit), null, 2) + "\n");
 }
 await copyFile("LICENSE", "public/LICENSE.txt");
 console.log(

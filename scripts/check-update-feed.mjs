@@ -9,7 +9,7 @@ const feed = JSON.parse(
   await fs.readFile(path.join(directory, "update-release.json"), "utf8"),
 );
 createUpdateDiscovery(feed);
-const files = ["update-release.json", "preview-release.json", "stable/release.json", "stable/install.sh"];
+const files = ["update-release.json", "preview-release.json", "stable/release.json", "stable/download-SOURCE.json", "stable/install.sh"];
 for (const prefix of ["", "stable/"]) {
   files.push(`${prefix}index.html`, `${prefix}tuzi-switch.html`);
   const html = await fs.readFile(path.join(directory, `${prefix}index.html`), "utf8");

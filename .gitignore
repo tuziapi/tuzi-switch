@@ -27,3 +27,6 @@ copilot-api
 CODEBUDDY.md
 mainWindow.js
 .test-home
+
+# Generated release provenance, rebuilt from the accepted public release.
+packages/download-page/public/download-SOURCE.json
