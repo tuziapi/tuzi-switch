@@ -18,8 +18,10 @@ import { CreativeTopBar } from "./CreativeTopBar";
 import { registerUpdateGuard } from "@/lib/updateSafety";
 
 const Workspace = lazy(async () => {
-  const module = await import("@tuzi/creative-workspace");
-  await import("@tuzi/creative-workspace/style.css");
+  const [module] = await Promise.all([
+    import("@tuzi/creative-workspace"),
+    import("@tuzi/creative-workspace/style.css"),
+  ]);
   return { default: module.CreativeWorkspace };
 });
 

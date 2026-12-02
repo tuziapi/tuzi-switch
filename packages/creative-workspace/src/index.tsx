@@ -7,7 +7,7 @@ import {
 import { AssistantAccountQuickPicker } from './AssistantAccountQuickPicker';
 import ConfigProvider from 'tdesign-react/es/config-provider';
 import { Plus, LayoutGrid, ArrowUpRight, Search, Pencil, Plug, Copy, X, RefreshCw, CheckCircle2 } from 'lucide-react';
-import App from '../upstream/apps/web/src/app/app';
+const App = lazy(() => import('../upstream/apps/web/src/app/app'));
 import { workspaceService } from '../upstream/packages/drawnix/src/services/workspace-service';
 import type { BoardMetadata } from '../upstream/packages/drawnix/src/types/workspace.types';
 import type { CreativeWorkspaceProps } from './index.d';
@@ -232,7 +232,7 @@ export function CreativeWorkspace({ active = true, page, onPageChange, settingsO
       </section>}
       {ready && page === 'ecommerce' && <Suspense fallback={<div className="creative-loading" role="status">正在打开电商生图…</div>}><EcommerceWorkbench accountBridge={accountBridge} onOpenCanvas={() => onPageChange('canvas')} /></Suspense>}
       {ready && page === 'id-photo' && <Suspense fallback={<div className="creative-loading" role="status">正在打开证件照…</div>}><IdPhotoWorkbench accountBridge={accountBridge} onOpenSettings={() => onSettingsOpenChange?.(true)} /></Suspense>}
-      {ready && editor && page === 'canvas' && <div className="creative-editor"><App /></div>}
+      {ready && editor && page === 'canvas' && <div className="creative-editor"><Suspense fallback={<div className="creative-loading" role="status">正在打开画布…</div>}><App /></Suspense></div>}
     </div>}
   </ConfigProvider>;
 }

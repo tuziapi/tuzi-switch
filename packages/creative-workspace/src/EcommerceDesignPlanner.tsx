@@ -1,7 +1,7 @@
 import { commercialDesignBrief } from "./ecommerce-commercial-design";
 import type { ArtDirection } from "./ecommerce-art-direction";
 import { EcommerceDesignReview } from "./EcommerceDesignReview";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { ecommercePlannerSessions, usePlannerSession, plannerField } from "./ecommerce-planner-session";
 import { useConfiguredSelectableModels } from "../upstream/packages/drawnix/src/hooks/use-runtime-models";
 import { ecommerceModelSelectionKey } from "./ecommerce-model-capabilities";
@@ -60,12 +60,13 @@ export function EcommerceDesignPlanner({
     } | null,
   ) => void;
 }) {
-  const models = useConfiguredSelectableModels("text").filter((m) =>
+  const configuredModels = useConfiguredSelectableModels("text");
+  const models = useMemo(() => configuredModels.filter((m) =>
     resolveInvocationPlanFromRoute("text", {
       profileId: m.sourceProfileId || null,
       modelId: m.id,
     }),
-  );
+  ), [configuredModels]);
   const session = usePlannerSession(sessionKey);
   const [selected, setSelected] = plannerField(sessionKey, session, "selected");
   const preset = getActiveInvocationPreset()?.text.defaultModelRef;
@@ -117,7 +118,6 @@ export function EcommerceDesignPlanner({
         : "正在准备商品资料…",
     );
     setError("");
-    const timer = window.setTimeout(() => abort.abort(), 120000);
     try {
       const references = planningFiles.length
         ? await Promise.all(
@@ -182,7 +182,9 @@ export function EcommerceDesignPlanner({
     } catch (cause) {
       if (!ecommercePlannerSessions.owns(sessionKey, abort)) return;
       if (abort.signal.aborted)
-        setError("策划已停止或超时；现有方案保留，可重新发起。");
+        setError(abort.signal.reason?.name === "TimeoutError"
+          ? "策划等待已达 10 分钟，现有方案已保留；服务端可能仍在处理，请核对调用记录后再重试。"
+          : "策划已停止，现有方案已保留。可重新发起。");
       else
         setError(
           cause instanceof Error
@@ -190,7 +192,6 @@ export function EcommerceDesignPlanner({
             : "策划失败，请检查文字模型配置。",
         );
     } finally {
-      window.clearTimeout(timer);
       ecommercePlannerSessions.finish(sessionKey, abort);
     }
   };
@@ -313,7 +314,7 @@ export function EcommerceDesignPlanner({
       {busy && (
         <p role="status" className="ec-ai-progress">
           {progress}
-          <small>切换页面会继续策划，返回后可查看方案。可主动停止，超过两分钟会提示超时。</small>
+          <small>切换页面会继续策划，返回后可查看方案。可主动停止，最长等待 10 分钟，超时不会自动重试。</small>
         </p>
       )}
       {error && (

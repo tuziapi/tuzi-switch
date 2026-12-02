@@ -1,3 +1,5 @@
+import { useImagePreviewUrls } from "./useImagePreviewUrls";
+import { EcommerceElapsed } from "./EcommerceElapsed";
 import { ecommercePlannerSessions } from "./ecommerce-planner-session";
 import { ecommerceInputSession } from "./ecommerce-input-session";
 import { EcommerceModelCard } from "./EcommerceModelCard";
@@ -1049,7 +1051,6 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   const videoJob =
     videoRecords.find((job) => job.id === selectedVideoId) || videoRecords[0];
   const videoBusy = Boolean(videoState.activeId);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [error, setError] = useState("");
   const videoResultUrls = useMemo(
     () => (videoJob?.video ? [URL.createObjectURL(videoJob.video)] : []),
@@ -1072,18 +1073,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   const busy = videoBusy || Boolean(jobState.activeId);
   const imageBlobs =
     batch?.items.filter((item) => item.image).map((item) => item.image!) || [];
-  const imageKey = batch?.items
-    .filter((item) => item.image)
-    .map((item) => `${item.id}:${item.imageDigest || ""}`)
-    .join(",");
-  const imageUrls = useMemo(
-    () => imageBlobs.map((blob) => URL.createObjectURL(blob)),
-    [batch?.id, imageKey],
-  );
-  useEffect(
-    () => () => imageUrls.forEach((url) => URL.revokeObjectURL(url)),
-    [imageUrls],
-  );
+  const imageUrls = useImagePreviewUrls(imageBlobs);
   useEffect(() => {
     void ecommerceJobs.load();
     void ecommerceVideos.load();
@@ -1120,35 +1110,19 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     };
   }, [category, tool, files, referencesByTool, referenceVideo, selectedBatchId, creationModes]);
   const [activeResult, setActiveResult] = useState(0);
-  useEffect(() => {
-    if (!busy) return;
-    const running = jobState.batches
-      .find((b) => b.id === jobState.activeId)
-      ?.items.find((item) => item.status === "running");
-    const started =
-      running?.attempts.at(-1)?.startedAt ||
-      videoState.jobs.find((job) => job.id === videoState.activeId)
-        ?.createdAt ||
-      Date.now();
-    const timer = setInterval(
-      () => setElapsedSeconds(Math.floor((Date.now() - started) / 1000)),
-      1000,
-    );
-    return () => clearInterval(timer);
-  }, [
-    busy,
-    jobState.activeId,
-    videoState.activeId,
-    batch?.items.find((item) => item.status === "running")?.id,
-  ]);
   const runningItem = batch?.items.find((item) => item.status === "running");
-  const generationStatus = videoBusy
-    ? `视频后台生成中${videoState.progress > 0 ? ` ${videoState.progress}%` : ""} · ${elapsedSeconds} 秒`
+  const runningStartedAt = jobState.batches
+    .find((b) => b.id === jobState.activeId)?.items
+    .find((item) => item.status === "running")?.attempts.at(-1)?.startedAt
+    || videoState.jobs.find((job) => job.id === videoState.activeId)?.createdAt;
+  const generationLabel = videoBusy
+    ? `视频后台生成中${videoState.progress > 0 ? ` ${videoState.progress}%` : ""}`
     : resultKind === "image"
       ? runningItem
-        ? `${runningItem.label} · ${imageStageLabels[runningItem.attempts.at(-1)?.stage || "preparing"]} · ${elapsedSeconds} 秒`
+        ? `${runningItem.label} · ${imageStageLabels[runningItem.attempts.at(-1)?.stage || "preparing"]}`
         : "图片任务处理中"
-      : `等待视频结果${videoState.progress > 0 ? ` ${videoState.progress}%` : ""} · ${elapsedSeconds} 秒`;
+      : `等待视频结果${videoState.progress > 0 ? ` ${videoState.progress}%` : ""}`;
+  const generationStatus = <>{generationLabel}{busy && runningStartedAt ? <> · <EcommerceElapsed startedAt={runningStartedAt} /></> : null}</>;
   const previews = useMemo(
     () => files.map((file) => URL.createObjectURL(file)),
     [files],
@@ -1705,7 +1679,6 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
       setError(videoInputError);
       return;
     }
-    setElapsedSeconds(0);
     setError("");
     setActiveResult(0);
     try {
