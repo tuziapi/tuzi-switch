@@ -183,7 +183,12 @@ export function verify(dir, evidence, expected) {
         "dataPreservation",
         "businessAttribution",
       ]
-    : checks;
+    : [
+        ...checks,
+        ...(compareVersions(c.tag.slice(1), "1.6.9") >= 0
+          ? ["centralFeedAfterUpgradeWithApiBlocked"]
+          : []),
+      ];
   const files = filenames(dir);
   if (JSON.stringify(files) !== JSON.stringify(Object.keys(c.files).sort()))
     fail("Candidate files changed");
