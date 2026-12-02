@@ -10,7 +10,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 fetch() { curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fL "$@"; }
 case "$(uname -s)" in
   Darwin)
-    fetch https://tuziapi.github.io/tuzi-switch/install.sh -o "$TMP_DIR/install.sh"
+    fetch https://aiw520.github.io/tuzi-switch/stable/install.sh -o "$TMP_DIR/install.sh"
     if [[ "$TAG" == latest ]]; then
       # The official bootstrap selects its published version and checks hashes.
       env -u TUZI_SWITCH_TAG /bin/bash "$TMP_DIR/install.sh" "$@"
