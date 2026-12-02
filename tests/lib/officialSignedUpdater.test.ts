@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { checkForUpdate } from "@/lib/updater";
+let checkForUpdate: typeof import("@/lib/updater").checkForUpdate;
 
 const { check, invoke, getVersion } = vi.hoisted(() => ({
   check: vi.fn(),
@@ -72,7 +72,9 @@ function fixture() {
   return { release, native };
 }
 let data: ReturnType<typeof fixture>;
-beforeEach(() => {
+beforeEach(async () => {
+  vi.resetModules();
+  ({ checkForUpdate } = await import("@/lib/updater"));
   vi.clearAllMocks();
   data = fixture();
   invoke.mockResolvedValue({
@@ -84,12 +86,14 @@ beforeEach(() => {
   check.mockResolvedValue(data.native);
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockImplementation(async () => ({
-        ok: true,
-        json: async () => data.release,
-      })),
+    vi.fn().mockImplementation(async (url) =>
+      url.includes("github.io")
+        ? { ok: false, status: 404 }
+        : {
+            ok: true,
+            json: async () => data.release,
+          },
+    ),
   );
 });
 afterEach(() => {
@@ -250,4 +254,26 @@ describe("official signed updates and unsigned transition", () => {
     });
     expect(check).not.toHaveBeenCalled();
   });
+});
+
+it("completes signed update discovery from the unified feed without GitHub API", async () => {
+  invoke.mockImplementation(async (command) =>
+    command === "fetch_official_update_manifest"
+      ? data.native.rawJson
+      : { channel: "stable", repository: repo, platform: "macos" },
+  );
+  vi.mocked(fetch).mockImplementation(async (url) => {
+    if (String(url).includes("api.github.com"))
+      throw Error("API MUST NOT BE CALLED");
+    return { ok: true, json: async () => data.release } as Response;
+  });
+  const result = await checkForUpdate();
+  expect(result.status).toBe("available");
+  expect(check).toHaveBeenCalledOnce();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(data.native.download).not.toHaveBeenCalled();
+  if (result.status !== "available") throw Error("Missing signed update");
+  expect(result.update.manual).not.toBe(true);
+  await result.update.download!();
+  expect(data.native.download).toHaveBeenCalledOnce();
 });

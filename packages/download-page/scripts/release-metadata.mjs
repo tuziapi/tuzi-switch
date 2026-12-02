@@ -1,3 +1,4 @@
+import { createUpdateDiscovery } from "./update-discovery.mjs";
 import { writeFile, copyFile, readFile, rm } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import {
@@ -26,7 +27,10 @@ const response = await fetch(
   },
 );
 if (!response.ok) throw Error(`Release lookup failed: ${response.status}`);
-const metadata = createStableRelease(await response.json());
+const release = await response.json();
+const metadata = createStableRelease(release);
+const discovery =
+  repository === "tuziapi/tuzi-switch" ? createUpdateDiscovery(release) : null;
 const scriptTarget = `public/install-macos-${macosInstallerTag}.sh`;
 // Refresh only the current installer; preserve supported historical scripts.
 await rm(scriptTarget, { force: true });
@@ -77,6 +81,14 @@ await writeFile(
   "public/release.json",
   JSON.stringify(metadata, null, 2) + "\n",
 );
+if (discovery) {
+  await writeFile(
+    "public/update-release.json",
+    JSON.stringify(discovery, null, 2) + "\n",
+  );
+} else {
+  await rm("public/update-release.json", { force: true });
+}
 await copyFile("LICENSE", "public/LICENSE.txt");
 console.log(
   `Verified ${metadata.tag}: ${metadata.downloads.length} direct installers`,

@@ -168,6 +168,7 @@ describe("official manual release notifications", () => {
     })),
   });
   beforeEach(() => {
+    vi.resetModules();
     checkMock.mockReset();
     invokeMock.mockReset();
     getVersionMock.mockReset();
@@ -229,7 +230,7 @@ describe("official manual release notifications", () => {
   });
   it("reports offline and unknown installed-version errors without a false up-to-date result", async () => {
     const { checkForUpdate } = await import("@/lib/updater");
-    vi.mocked(fetch).mockRejectedValueOnce(new Error("offline"));
+    vi.mocked(fetch).mockRejectedValue(new Error("offline"));
     await expect(checkForUpdate()).rejects.toThrow("offline");
     getVersionMock.mockRejectedValueOnce(new Error("version unavailable"));
     await expect(checkForUpdate()).rejects.toThrow("Invalid release version");
@@ -239,7 +240,7 @@ describe("official manual release notifications", () => {
     const release = fixture();
     release.assets[0].browser_download_url =
       release.assets[0].browser_download_url.replace("tuziapi", "AiW520");
-    vi.mocked(fetch).mockResolvedValueOnce({
+    vi.mocked(fetch).mockResolvedValue({
       ok: true,
       json: async () => release,
     } as Response);

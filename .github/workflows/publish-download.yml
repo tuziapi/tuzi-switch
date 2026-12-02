@@ -7,8 +7,19 @@ concurrency:
   group: unified-release
   cancel-in-progress: false
 jobs:
+  official:
+    if: github.repository == 'tuziapi/tuzi-switch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Request the canonical official site publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run sync-update-feed.yml --repo tuziapi/tuzi-switch --ref main
   publish:
-    if: (github.repository == 'tuziapi/tuzi-switch' || github.repository == 'AiW520/tuzi-switch') && github.ref == 'refs/heads/main'
+    if: github.repository == 'AiW520/tuzi-switch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-22.04
     permissions:
       contents: read

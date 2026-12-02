@@ -1,3 +1,4 @@
+import { discoverInstallerRelease } from "./releaseDiscovery";
 import { invoke } from "@tauri-apps/api/core";
 import type { UpdateBuildInfo } from "./acceptanceUpdater";
 import type { UpdateInfo, UpdateHandle } from "./updater";
@@ -97,25 +98,7 @@ export async function fetchInstallerRelease(
     !installers[build.platform]
   )
     throw Error("Unsupported installer channel or platform");
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeout);
-  try {
-    const response = await fetch(
-      `https://api.github.com/repos/${build.repository}/releases/latest`,
-      {
-        signal: controller.signal,
-        cache: "no-store",
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-        headers: { Accept: "application/vnd.github+json" },
-      },
-    );
-    if (!response.ok)
-      throw Error(`Release metadata unavailable: ${response.status}`);
-    return validateInstallerRelease(await response.json(), build.repository);
-  } finally {
-    window.clearTimeout(timer);
-  }
+  return discoverInstallerRelease(build.repository, timeout);
 }
 
 export function installerUpdateFromRelease(
