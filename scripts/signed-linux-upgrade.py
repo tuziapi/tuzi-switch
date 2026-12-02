@@ -538,7 +538,10 @@ if(e)e.click();return Boolean(e);'''
     report['creativeScope'] = 'Installed UI, native HTTP, persisted images/layers/OCR/tasks and exact pixels; synthetic provider. No production billing claim.'
     creative.leave()
     creative.action('button[title="Settings"],button[title="设置"]')
-    click(['About','关于'])
+    # Radix Tabs changes selection on pointer-down/focus. HTMLElement.click()
+    # alone does not activate it; use the existing real WebDriver pointer path.
+    creative.action('button[role="tab"][aria-controls$="-content-about"]')
+    wait_for(lambda: execute("return Boolean(document.querySelector('button[role=tab][aria-controls$=\"-content-about\"][aria-selected=true]'))"), 'About tab was not selected')
     click(['Check for Updates','检查更新'])
     wait_for(lambda: execute("return [...document.querySelectorAll('[data-sonner-toast]')].some(e=>/^(Up to Date|已是最新)$/.test(e.querySelector('[data-title]')?.textContent.trim() || ''))"), 'Target update check did not complete successfully', 90)
     screenshot('10-central-feed-up-to-date-api-blocked')
