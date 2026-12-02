@@ -1,50 +1,50 @@
 {
   "channel": "preview",
   "repository": "AiW520/tuzi-switch",
-  "version": "1.6.8-beta.7",
-  "tag": "opentu-preview-v1.6.8-beta.7",
+  "version": "1.6.9-beta.1",
+  "tag": "opentu-preview-v1.6.9-beta.1",
   "prerelease": true,
   "applicationId": "com.tuziswitch.desktop.opentu-preview",
   "automaticUpdates": false,
-  "commit": "fd8c9cf0b3a669b4bcfb3fe8999d21f3f9853bf7",
-  "runId": 46581006911,
-  "releaseUrl": "https://github.com/AiW520/tuzi-switch/releases/tag/opentu-preview-v1.6.8-beta.7",
-  "sourceUrl": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.8-beta.7/opentu-preview-source-fd8c9cf0b3a669b4bcfb3fe8999d21f3f9853bf7.tar.gz",
+  "commit": "80bc1207ffacc91e48a67e93724d8c82e16e4e80",
+  "runId": 46630027660,
+  "releaseUrl": "https://github.com/AiW520/tuzi-switch/releases/tag/opentu-preview-v1.6.9-beta.1",
+  "sourceUrl": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.9-beta.1/opentu-preview-source-80bc1207ffacc91e48a67e93724d8c82e16e4e80.tar.gz",
   "downloads": [
     {
       "platform": "macos-arm64",
-      "file": "OpenTu-Preview-1.6.8-beta.7-macos-arm64.dmg",
-      "bytes": 94105622,
-      "sha256": "40029efa2b6a40014eaea9277c9ce44cf581c80caaffa52e19540e67c2077841",
-      "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.8-beta.7/OpenTu-Preview-1.6.8-beta.7-macos-arm64.dmg"
+      "file": "OpenTu-Preview-1.6.9-beta.1-macos-arm64.dmg",
+      "bytes": 94119865,
+      "sha256": "2198a6ece5b586e8923582dbe81313bc8eeb98ee8408f4c2b6b4a84894a2082e",
+      "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.9-beta.1/OpenTu-Preview-1.6.9-beta.1-macos-arm64.dmg"
     },
     {
       "platform": "macos-x64",
-      "file": "OpenTu-Preview-1.6.8-beta.7-macos-x64.dmg",
-      "bytes": 98472658,
-      "sha256": "a711bcd9d505438c95e745e7f53e769315f5bd28d9f20cac0993dfac0b919ce7",
-      "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.8-beta.7/OpenTu-Preview-1.6.8-beta.7-macos-x64.dmg"
+      "file": "OpenTu-Preview-1.6.9-beta.1-macos-x64.dmg",
+      "bytes": 98500239,
+      "sha256": "432e1c3a410a501062cc6d1435dceb8f15b90618cecc6c51c0e53c18cb632527",
+      "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.9-beta.1/OpenTu-Preview-1.6.9-beta.1-macos-x64.dmg"
     },
     {
       "platform": "windows-x64",
-      "file": "OpenTu-Preview-1.6.8-beta.7-windows-x64.exe",
-      "bytes": 72091588,
-      "sha256": "4660391715d9dc2f620ef6cc14b586015baa229e0cfeacf75961817fe51aa98e",
-      "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.8-beta.7/OpenTu-Preview-1.6.8-beta.7-windows-x64.exe"
+      "file": "OpenTu-Preview-1.6.9-beta.1-windows-x64.exe",
+      "bytes": 72095585,
+      "sha256": "36cecf02ffef7c3a03c9b0fee5daff9427df94f7987dd8992caecb935bffeb06",
+      "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.9-beta.1/OpenTu-Preview-1.6.9-beta.1-windows-x64.exe"
     },
     {
       "platform": "linux-x64",
-      "file": "OpenTu-Preview-1.6.8-beta.7-linux-x64.deb",
-      "bytes": 105675706,
-      "sha256": "053956bb8e92cb2e6b64476471c49e7e9d2f90251dbc9d875938e9b27c686a3f",
-      "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.8-beta.7/OpenTu-Preview-1.6.8-beta.7-linux-x64.deb"
+      "file": "OpenTu-Preview-1.6.9-beta.1-linux-x64.deb",
+      "bytes": 105681074,
+      "sha256": "a8c9fb7c4bcb3be156ce64faac9c88657bdd50955f68339a1efdc9d88d8390fe",
+      "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.9-beta.1/OpenTu-Preview-1.6.9-beta.1-linux-x64.deb"
     },
     {
       "platform": "linux-arm64",
-      "file": "OpenTu-Preview-1.6.8-beta.7-linux-arm64.deb",
-      "bytes": 104765506,
-      "sha256": "1142528729ea1674528f29db13b811af99572576a37810194615fde7cda2b89d",
-      "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.8-beta.7/OpenTu-Preview-1.6.8-beta.7-linux-arm64.deb"
+      "file": "OpenTu-Preview-1.6.9-beta.1-linux-arm64.deb",
+      "bytes": 104777816,
+      "sha256": "9a5a72c5b7d03e0d2775e9d4488b29c36dc01c439e6ee9a9399baab6bc9cd300",
+      "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.6.9-beta.1/OpenTu-Preview-1.6.9-beta.1-linux-arm64.deb"
     }
   ]
 }
