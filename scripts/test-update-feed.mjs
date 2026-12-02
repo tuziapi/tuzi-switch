@@ -10,6 +10,7 @@ import {
   readDeployedFeed,
 } from "./sync-update-feed.mjs";
 import { prepareUpdateSite } from "./prepare-update-site.mjs";
+import { prepareSharedUpdateSite } from "./prepare-shared-update-site.mjs";
 import { targets } from "./updater-assets.mjs";
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const repo = "tuziapi/tuzi-switch";
@@ -298,7 +299,7 @@ test("workflow schedules Beijing noon, dispatches release tags to main, and neve
   assert(workflow.includes("cron: '0 4 * * *'"));
   assert(
     workflow.includes(
-      "gh workflow run sync-update-feed.yml --repo tuziapi/tuzi-switch --ref main",
+      "gh workflow run sync-update-feed.yml --repo AiW520/tuzi-switch --ref main",
     ),
   );
   assert(workflow.includes("persist-credentials: false"));
@@ -383,7 +384,52 @@ test("formal download publishers relay to a single Pages deployment owner", asyn
   );
   assert(
     sync.includes(
-      "node scripts/prepare-update-site.mjs update-site packages/download-page/dist",
+      "node scripts/prepare-shared-update-site.mjs update-site stable-download-build packages/download-page/dist",
     ),
   );
+});
+
+test("shared deployment preserves preview while publishing only the verified official feed", () =>
+  sandbox(async dir => {
+    const source = path.join(dir, 'root'), stable = path.join(dir, 'stable-build'), preview = path.join(dir, 'preview-build');
+    for (const folder of [source, stable, preview]) await fs.mkdir(folder);
+    for (const name of ['index.html','tuzi-switch.html','deplink.html','tuzi-download-analytics.html','release.json','preview-release.json','download-SOURCE.json','LICENSE.txt','install.sh','.nojekyll'])
+      await fs.writeFile(path.join(source,name), 'SYNTHETIC LEGACY');
+    for (const name of ['assets','tuzi-assistant-assets']) await fs.mkdir(path.join(source,name));
+    for (const folder of [stable,preview]) {
+      await fs.mkdir(path.join(folder,'assets'));
+      for (const file of ['a.js','a.css']) await fs.writeFile(path.join(folder,'assets',file), folder === stable ? 'STABLE' : 'PREVIEW');
+      await fs.writeFile(path.join(folder,'tuzi-switch.html'), '<script src="./assets/a.js"></script><link href="./assets/a.css">'+(folder === stable ? 'STABLE' : 'PREVIEW'));
+    }
+    const feed = JSON.stringify(prepareUpdateFeed(fixture()));
+    await fs.writeFile(path.join(stable,'update-release.json'), feed);
+    await fs.writeFile(path.join(stable,'release.json'), JSON.stringify({tag:'v1.6.8'}));
+    const metadata = await fs.readFile(new URL('../packages/download-page/public/preview-release.json', import.meta.url));
+    await fs.writeFile(path.join(preview,'preview-release.json'), metadata);
+    // Vite public/ copies can contain unrelated channel metadata. Never publish it as the feed.
+    await fs.writeFile(path.join(preview,'update-release.json'), 'UNTRUSTED PREVIEW FEED');
+    await fs.writeFile(path.join(preview,'latest.json'), 'UNTRUSTED UPDATER');
+    const output=path.join(dir,'site');
+    await prepareSharedUpdateSite(source,output,stable,preview);
+    assert.equal(await fs.readFile(path.join(output,'update-release.json'),'utf8'),feed);
+    assert.equal(await fs.readFile(path.join(output,'preview-release.json'),'utf8'),metadata.toString());
+    assert.match(await fs.readFile(path.join(output,'index.html'),'utf8'),/PREVIEW/);
+    assert.match(await fs.readFile(path.join(output,'stable/index.html'),'utf8'),/STABLE/);
+    assert.equal(await fs.readFile(path.join(output,'assets/a.js'),'utf8'),'PREVIEW');
+    assert.equal(await fs.readFile(path.join(output,'stable/assets/a.js'),'utf8'),'STABLE');
+    await assert.rejects(fs.access(path.join(output,'latest.json')));
+    await fs.symlink(path.join(stable,'release.json'),path.join(preview,'assets/private'));
+    await assert.rejects(prepareSharedUpdateSite(source,path.join(dir,'bad'),stable,preview),/symlink/);
+  }));
+
+test("all Pages entrypoints delegate to the test-hosted shared deployment", async () => {
+  for (const name of ['publish-download','publish-opentu-test-page']) {
+    const text=await fs.readFile(new URL(`../.github/workflows/${name}.yml`,import.meta.url),'utf8');
+    assert(!text.includes('actions/deploy-pages'));
+    assert(text.includes('gh workflow run sync-update-feed.yml --repo AiW520/tuzi-switch --ref main'));
+  }
+  await readDeployedFeed(async url => {
+    assert.equal(new URL(url).origin,'https://aiw520.github.io');
+    return new Response(null,{status:404});
+  });
 });

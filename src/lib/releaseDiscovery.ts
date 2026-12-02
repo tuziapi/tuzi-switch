@@ -6,7 +6,7 @@ import {
 import { hasSignedRelease, validateSignedRelease } from "./signedRelease";
 
 const repository = "tuziapi/tuzi-switch";
-const snapshotUrl = "https://tuziapi.github.io/tuzi-switch/update-release.json";
+const snapshotUrl = "https://aiw520.github.io/tuzi-switch/update-release.json";
 const cacheMs = 60_000;
 // JSON metadata only; supported on the minimum macOS 12.0 WebView too.
 const cloneRelease = (release: InstallerRelease): InstallerRelease =>

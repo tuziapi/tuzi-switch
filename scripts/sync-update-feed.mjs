@@ -165,7 +165,7 @@ async function publicManifest() {
 
 export async function readDeployedFeed(fetcher = fetch) {
   const response = await fetcher(
-    `https://tuziapi.github.io/tuzi-switch/update-release.json?sync=${Date.now()}`,
+    `https://aiw520.github.io/tuzi-switch/update-release.json?sync=${Date.now()}`,
     {
       signal: AbortSignal.timeout(30_000),
       redirect: "error",

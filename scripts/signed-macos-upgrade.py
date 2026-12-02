@@ -63,7 +63,7 @@ def serve(target_dir, lab, asset):
             if host == 'api.github.com' and mode == 'central-only':
                 self.send_error(403, 'SYNTHETIC exhausted API quota')
                 return
-            if (host == 'api.github.com' and route == '/repos/tuziapi/tuzi-switch/releases/latest') or (host == 'tuziapi.github.io' and route == '/tuzi-switch/update-release.json'):
+            if (host == 'api.github.com' and route == '/repos/tuziapi/tuzi-switch/releases/latest') or (host == 'aiw520.github.io' and route == '/tuzi-switch/update-release.json'):
                 content = json.dumps(dict(tag_name=target['tag'], draft=False, prerelease=False,
                     html_url='https://github.com/tuziapi/tuzi-switch/releases/tag/'+target['tag'],
                     published_at='2026-11-15T00:00:00Z', body='SYNTHETIC signed Mac upgrade discovery',
@@ -520,7 +520,7 @@ try:
     run([openssl,'req','-x509','-newkey','rsa:2048','-nodes','-days','1','-keyout',str(lab/'ca.key'),
          '-out',str(lab/'ca.crt'),'-subj','/CN=SYNTHETIC Tuzi Mac Lab CA','-addext','basicConstraints=critical,CA:TRUE'],capture_output=True)
     run([openssl,'req','-newkey','rsa:2048','-nodes','-keyout',str(lab/'tls.key'),'-out',str(lab/'tls.csr'),'-subj','/CN=github.com'],capture_output=True)
-    (lab/'tls.ext').write_text('basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:github.com,DNS:api.github.com,DNS:tuziapi.github.io,DNS:api.tu-zi.com\n')
+    (lab/'tls.ext').write_text('basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:github.com,DNS:api.github.com,DNS:aiw520.github.io,DNS:api.tu-zi.com\n')
     run([openssl,'x509','-req','-in',str(lab/'tls.csr'),'-CA',str(lab/'ca.crt'),'-CAkey',str(lab/'ca.key'),
          '-CAserial',str(lab/'ca.srl'),'-CAcreateserial','-out',str(lab/'tls.crt'),'-days','1','-sha256','-extfile',str(lab/'tls.ext')],capture_output=True)
     (lab/'ca.key').chmod(0o600); (lab/'tls.key').chmod(0o600)
@@ -539,7 +539,7 @@ try:
     trust_restore.write_bytes(plistlib.dumps(trust_settings))
     stage('prepare loopback discovery')
     hosts_changed=True
-    run(['sudo','tee','/etc/hosts'],input=original_hosts+b'\n127.0.0.1 github.com api.github.com tuziapi.github.io api.tu-zi.com\n',stdout=subprocess.DEVNULL)
+    run(['sudo','tee','/etc/hosts'],input=original_hosts+b'\n127.0.0.1 github.com api.github.com aiw520.github.io api.tu-zi.com\n',stdout=subprocess.DEVNULL)
     run(['sudo','dscacheutil','-flushcache'])
     (lab/'mode').write_text('normal')
     server_log=(output/'server.log').open('w')
@@ -687,7 +687,7 @@ try:
     screenshot('10-central-feed-up-to-date-api-blocked')
     def target_requests():
         return [json.loads(line) for line in (lab/'requests.jsonl').read_text().splitlines() if json.loads(line)['mode']=='central-only']
-    wait_for(lambda: any(r['host']=='tuziapi.github.io' for r in target_requests()), 'Restarted target did not read central update feed', 45)
+    wait_for(lambda: any(r['host']=='aiw520.github.io' for r in target_requests()), 'Restarted target did not read central update feed', 45)
     wait_for(lambda: any(r['path'].endswith('/latest.json') for r in target_requests()), 'Restarted target did not validate native manifest', 45)
     assert not any(r['host']=='api.github.com' and r['path']=='/repos/tuziapi/tuzi-switch/releases/latest' for r in target_requests()), 'Target consumed GitHub API after upgrade'
     report['checks']['centralFeedAfterUpgradeWithApiBlocked']='passed'
