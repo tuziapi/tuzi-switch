@@ -11,7 +11,7 @@
 [![平台](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-94a3b8)](https://github.com/tuziapi/tuzi-switch/releases)
 [![Built with Tauri](https://img.shields.io/badge/built%20with-Tauri%202-111827)](src-tauri/tauri.conf.json)
 
-[**下载安装**](https://tuziapi.github.io/tuzi-switch/) · [**版本发布**](https://github.com/tuziapi/tuzi-switch/releases) · [**问题反馈**](https://github.com/tuziapi/tuzi-switch/issues)
+[**下载安装**](https://aiw520.github.io/tuzi-switch/stable/) · [**版本发布**](https://github.com/tuziapi/tuzi-switch/releases) · [**问题反馈**](https://github.com/tuziapi/tuzi-switch/issues)
 
 </div>
 
@@ -100,7 +100,7 @@
 
 ## 下载安装
 
-**推荐使用 [正式下载页](https://tuziapi.github.io/tuzi-switch/)**，也可直接查看 [v1.6.1 发布说明与安装附件](https://github.com/tuziapi/tuzi-switch/releases/tag/v1.6.1)。
+**推荐使用 [正式下载页](https://aiw520.github.io/tuzi-switch/stable/)**，也可直接查看 [v1.6.9 发布说明与安装附件](https://github.com/tuziapi/tuzi-switch/releases/tag/v1.6.9)。
 
 | 平台 | 安装文件 | 如何选择 |
 | --- | --- | --- |
@@ -118,16 +118,16 @@ Mac 最低系统版本在打包配置中设为 macOS 12.0。当前没有 Windows
 **安装当前支持版本：**
 
 ```bash
-(s=$(curl -fsSL https://tuziapi.github.io/tuzi-switch/install.sh) && bash -c "$s")
+(s=$(curl -fsSL https://aiw520.github.io/tuzi-switch/stable/install.sh) && bash -c "$s")
 ```
 
-**明确指定 v1.6.1：**
+**明确指定 v1.6.9：**
 
 ```bash
-(s=$(curl -fsSL https://tuziapi.github.io/tuzi-switch/install.sh) && bash -c "$s" -- --version v1.6.1)
+(s=$(curl -fsSL https://aiw520.github.io/tuzi-switch/stable/install.sh) && bash -c "$s" -- --version v1.6.9)
 ```
 
-默认命令安装 **v1.6.1**，明确指定版本可安装 v1.6.1 或保留的 v1.6.0、v1.5.7、v1.5.6、v1.5.5。已包含新版提醒的旧客户端可在应用内查看说明并手动安装；也兼容 `TUZI_SWITCH_TAG`，显式 `--version` 优先。升级后将自动获取已配置来源的授权模型。
+默认命令安装统一下载站当前支持的正式版本；当前为 **v1.6.9**，保留历史版本路由。兼容 `TUZI_SWITCH_TAG`，显式 `--version` 优先。1.6.2 及更新版本支持应用内更新；1.6.0／1.6.1 需先手动过渡。安装前请通过应用或托盘菜单选择“退出”，关闭窗口可能仍在后台运行。
 
 脚本会自动识别 Apple 芯片 / Intel，校验安装器及 DMG 的 SHA-256、应用身份和包内签名完整性，替换前备份旧应用。安装与放行分别需要用户确认，不需要 `sudo`，不修改账户和作品配置。实际安装目录以终端提示为准，应用名为 **兔子助手.app**。
 
