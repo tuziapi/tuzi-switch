@@ -85,6 +85,7 @@ export interface CreativeCodexModel {
 export interface CreativeCodexBridge {
   probe: () => Promise<{ models: CreativeCodexModel[]; defaultModel: string }>;
   request: (input: {
+    purpose?: "discussion" | "ecommerce";
     model: string;
     effort?: string;
     prompt: string;

@@ -222,3 +222,10 @@ it("preserves truncation metadata even when a response contains text", () => {
   expect(completionIsIncomplete({status:"incomplete",output_text:"partial"})).toBe(true);
   expect(completionIsIncomplete({choices:[{finish_reason:"stop"}]})).toBe(false);
 });
+
+it('keeps empty-response diagnostics bounded without treating reasoning as final text', () => {
+  try { extractCompletionText({output:[{type:'reasoning',content:[{type:'summary_text',text:'private reasoning'}]}]}, {httpStatus:200,requestId:'req-qa-123'}); throw new Error('expected failure'); }
+  catch(error) { expect((error as Error).message).toContain('Responses'); expect((error as Error).message).not.toContain('private reasoning'); expect((error as any).diagnostics).toEqual({apiErrorCode:'TEXT_EMPTY_RESPONSE',httpStatus:200,requestId:'req-qa-123'}); }
+  expect(()=>extractCompletionText({output:{},output_text:42})).toThrow('未返回有效正文');
+  try { extractCompletionText({}, {requestId:'sk-SYNTHETIC'}); } catch(error) { expect((error as any).diagnostics.requestId).toBeUndefined(); }
+});

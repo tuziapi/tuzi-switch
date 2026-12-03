@@ -1,3 +1,4 @@
+import { readPlannerPreferences, savePlannerPreferences, type PlannerSource } from "./ecommerce-planner-backend";
 import type { PlannerCheckpoint } from "./ecommerce-planner-run";
 import { useSyncExternalStore, type SetStateAction } from "react";
 import { readDesignDrafts, saveDesignDrafts, type DesignDraft, type DesignPlan } from "./ecommerce-ai-plan";
@@ -7,6 +8,7 @@ export const ECOMMERCE_PLANNER_TIMEOUT_MS = 10 * 60 * 1000;
 type PlannerSession = {
   checkpoint: PlannerCheckpoint | null;
   selected: string;
+  source: PlannerSource;
   count: number;
   editable: boolean;
   planEditable: boolean;
@@ -48,7 +50,7 @@ class EcommercePlannerSessions {
     if (!this.sessions.has(key)) {
       const draft = this.getDrafts()[key];
       this.sessions.set(key, {
-        checkpoint: null, selected: "", count: 8, editable: draft?.editable ?? false,
+        checkpoint: null, ...readPlannerPreferences(), count: 8, editable: draft?.editable ?? false,
         planEditable: draft?.editable ?? false, plan: null, planContext: "",
         busy: false, progress: "", error: "", includeImages: true,
         allowServingSuggestion: false, reviewOpen: false, settingsOpen: false,
@@ -69,6 +71,11 @@ class EcommercePlannerSessions {
       ? (value as (p: PlannerSession[K]) => PlannerSession[K])(previous)
       : value;
     this.patch(key, { [field]: next });
+    if (field === "selected" || field === "source") {
+      const { source, selected } = this.get(key);
+      if (!savePlannerPreferences({ source, selected }))
+        this.patch(key, { error: "当前选择已生效，但偏好保存失败；重启后需重新选择。" });
+    }
   }
   begin(key: string) {
     if (this.requests.has(key)) return;

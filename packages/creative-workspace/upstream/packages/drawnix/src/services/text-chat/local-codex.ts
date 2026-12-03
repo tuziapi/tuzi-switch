@@ -98,21 +98,51 @@ export const localCodex = {
   },
 };
 
-export async function requestCodexDiscussion(request: TextChatRequest) {
-  const selected = request.codex;
+type PreparedRequest = { prompt: string; images: string[]; purpose?: "discussion" | "ecommerce" };
+async function requestCodex(
+  selected: CodexSelection | undefined,
+  signal: AbortSignal,
+  prepare: (signal: AbortSignal) => Promise<PreparedRequest>,
+  onUpdate: (value: { content: string; reasoning: string }) => void,
+) {
   const bridge = getAssistantAccount()?.localCodex;
-  if (!selected || !bridge)
-    throw new Error("本地 Codex 连接不可用，请重新连接。");
+  if (!selected || !bridge) throw new Error("本地 Codex 连接不可用，请重新连接。");
   if (!state.enabled || selected.connectionId !== epoch)
     throw new DOMException("Codex 连接已切换，本次未发送。", "AbortError");
-  request.signal.throwIfAborted();
+  signal.throwIfAborted();
   const controller = new AbortController();
-  const stop = () => controller.abort();
-  request.signal.addEventListener("abort", stop, { once: true });
+  const stop = () => controller.abort(signal.reason);
+  signal.addEventListener("abort", stop, { once: true });
   active.add(controller);
   update({ running: active.size });
   let submitted = false;
   try {
+    const input = await prepare(controller.signal);
+    controller.signal.throwIfAborted();
+    if (!state.enabled || selected.connectionId !== epoch)
+      throw new DOMException("Codex 连接已切换，本次未发送。", "AbortError");
+    const model = state.models.find(m => m.id === selected.model);
+    if (!model) throw new Error("所选 Codex 模型已不可用，请重新连接。");
+    if (input.images.length && !model.supportsImages)
+      throw new Error("当前 Codex 模型不支持图片，请选择支持图片的模型。");
+    submitted = true;
+    const result = await bridge.request({ ...input, model: selected.model, effort: selected.effort,
+      signal: controller.signal, onUpdate });
+    controller.signal.throwIfAborted();
+    return { ...result, finishReason: "stop" };
+  } catch (error) {
+    if (submitted && !controller.signal.aborted && state.enabled && selected.connectionId === epoch)
+      update({ error: (error as Error).message });
+    throw error;
+  } finally {
+    signal.removeEventListener("abort", stop);
+    active.delete(controller);
+    update({ running: active.size });
+  }
+}
+
+export async function requestCodexDiscussion(request: TextChatRequest) {
+  return requestCodex(request.codex, request.signal, async signal => {
     const images: string[] = [];
     const turns: { role: string; content: string; imageCount: number }[] = [];
     for (const turn of request.turns) {
@@ -134,7 +164,7 @@ export async function requestCodexDiscussion(request: TextChatRequest) {
           );
         images.push(image);
       }
-      controller.signal.throwIfAborted();
+      signal.throwIfAborted();
       turns.push({
         role: turn.role,
         content: [turn.content, ...documents].join("\n"),
@@ -151,23 +181,20 @@ export async function requestCodexDiscussion(request: TextChatRequest) {
       JSON.stringify(turns);
     if (prompt.length > 800000)
       throw new Error("对话上下文过长，请新建讨论或缩短内容。");
-    submitted = true;
-    const result = await bridge.request({
-      model: selected.model,
-      effort: selected.effort,
-      prompt,
-      images,
-      signal: controller.signal,
-      onUpdate: request.onUpdate,
-    });
-    return { ...result, finishReason: "stop" };
-  } catch (error) {
-    if (submitted && !controller.signal.aborted && state.enabled)
-      update({ error: (error as Error).message });
-    throw error;
-  } finally {
-    request.signal.removeEventListener("abort", stop);
-    active.delete(controller);
-    update({ running: active.size });
-  }
+    return { prompt, images };
+  }, request.onUpdate);
+}
+
+/** Uses the same connection epoch, disconnect and cancellation lifecycle as canvas discussion. */
+export function requestCodexEcommerce(input: {
+  selected: CodexSelection; prompt: string; images: string[]; signal: AbortSignal;
+}) {
+  return requestCodex(input.selected, input.signal, async () => {
+    if (input.images.length > 12 || input.images.reduce((n, image) => n + image.length, 0) > 16 * 1024 ** 2)
+      throw new Error("商品原图最多九张，策划图片合计最多十二张，数据总量不得超过 16 MB。");
+    if (input.images.some(image => !/^data:image\/(png|jpeg|webp|gif);base64,/.test(image)))
+      throw new Error("策划图片无法读取，请重新上传。");
+    if (!input.prompt || input.prompt.length > 800000) throw new Error("策划资料过长，请缩短后重试。");
+    return { purpose: "ecommerce", prompt: input.prompt, images: input.images };
+  }, () => {});
 }

@@ -276,3 +276,13 @@ it("separates product evidence from style-only references and retains constraint
 it("rejects a complete plan followed by a truncated correction", () => {
   expect(() => parseDesignPlan('{"directions":[],"missingFacts":[]} 更正如下 {"directions":[')).toThrow("不完整");
 });
+
+it("makes edited copy authoritative without rewriting original packaging references", () => {
+  const p=payload();p.directions[0].modules[0].prompt='原包装上保留旧品牌；主标题旧示例';
+  const direction=parseDesignPlan(JSON.stringify(p)).directions[0];direction.modules[0].title='用户新标题';direction.modules[0].subtitle='';
+  const result=expandDesignDirection(direction,'商品资料',false)[0].prompt;
+  expect(result).toContain('最终确认的新增文案');expect(result).toContain('用户新标题');
+  expect(result).toContain('空字段不绘制');expect(result).toContain('原包装上保留旧品牌');
+  expect(result).toContain('不得同时呈现两版文字');
+  expect(designPlannerPrompt({facts:'商品',context:'',moduleCount:4,editable:false})).not.toContain('准确文案、位置');
+});

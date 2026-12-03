@@ -49,7 +49,7 @@ export const fetchTextCompletion: typeof fetch = (input, init) => {
   return fetchWithTuziClientChannel(input, init);
 };
 
-export function extractCompletionText(payload: unknown): string {
+export function extractCompletionText(payload: unknown, transport?: { httpStatus?: number; requestId?: string | null }): string {
   const data = payload as {
     error?: { message?: string } | string;
     status?: string;
@@ -67,15 +67,17 @@ export function extractCompletionText(payload: unknown): string {
   if (data?.status === 'failed' || data?.status === 'cancelled') throw new Error(`Responses 请求状态：${data.status}`);
   const choice = data?.choices?.[0];
   const content = choice?.message?.content;
-  const responseParts = data?.output?.filter((item) => item.type === 'message').flatMap((item) => item.content || []);
-  const responseText = data?.output_text || responseParts?.filter((part) => part.type === 'output_text').map((part) => part.text || '').join('');
+  const responseParts = (Array.isArray(data?.output) ? data.output : []).filter((item) => item?.type === 'message').flatMap((item) => Array.isArray(item.content) ? item.content : []);
+  const responseText = (typeof data?.output_text === 'string' ? data.output_text : '') || responseParts?.filter((part) => part.type === 'output_text').map((part) => part.text || '').join('');
   const text = responseText || (typeof content === 'string' ? content : Array.isArray(content)
     ? content.filter((part) => part?.type === 'text' && typeof part.text === 'string').map((part) => part.text).join('')
     : '');
   if (!text.trim()) {
-    throw new Error(choice?.message?.refusal || responseParts?.find((part) => part.type === 'refusal')?.refusal || (choice?.finish_reason === 'length' || data?.incomplete_details?.reason === 'max_output_tokens'
+    const kind = Array.isArray(data?.choices) ? 'Chat Completions' : Array.isArray(data?.output) ? 'Responses' : '未知响应结构';
+    const finish = ['stop', 'length', 'content_filter', 'tool_calls'].includes(choice?.finish_reason || '') ? choice!.finish_reason : '未声明';
+    throw Object.assign(new Error(choice?.message?.refusal || responseParts?.find((part) => part.type === 'refusal')?.refusal || (choice?.finish_reason === 'length' || data?.incomplete_details?.reason === 'max_output_tokens'
       ? '文本输出达到 token 上限，但没有返回正文；请提高最大输出 token 后重试。'
-      : '文本接口未返回有效正文，请检查模型是否支持当前接口和图片输入。'));
+      : `文本接口未返回有效正文（${kind}，结束原因：${finish}）。已完成方案已保留。仅凭此响应无法判断是模型还是接口问题；请检查调用记录后继续或手动选择其他来源。`)), { diagnostics: { apiErrorCode: 'TEXT_EMPTY_RESPONSE', ...(transport?.httpStatus ? { httpStatus: transport.httpStatus } : {}), ...(transport?.requestId && /^[a-zA-Z0-9_-]{1,128}$/.test(transport.requestId) && !transport.requestId.startsWith('sk-') ? { requestId: transport.requestId } : {}) } });
   }
   return text;
 }

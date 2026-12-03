@@ -85,3 +85,8 @@ describe("native Codex channel", () => {
     await failed;
   });
 });
+
+it("forwards the explicit ecommerce purpose through the native boundary", async () => {
+  mocks.invoke.mockImplementation(async (_command,args) => { expect(args.request.purpose).toBe('ecommerce'); args.onEvent.onmessage({type:'complete',content:'{}',reasoning:''}); });
+  await expect(nativeLocalCodex.request({...input(),purpose:'ecommerce'})).resolves.toEqual({content:'{}',reasoning:''});
+});
