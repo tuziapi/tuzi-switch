@@ -32,6 +32,34 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 describe("AI design plans", () => {
+  it.each([
+    ["#AbC", "#aabbcc"], ["  #123456  ", "#123456"],
+    [["深蓝", "#163b58", "#ffffff"], "#163b58"],
+    [{ primary: "#aBc123" }, "#abc123"], ["rgb(22, 59, 88)", "#163b58"],
+    ["海蓝 #163b58 与暖金", "#163b58"],
+    [null, ""], [undefined, ""], ["深海蓝与暖金", ""],
+    ["url(https://untrusted.invalid/image)", ""], ["#12345678", ""],
+    ["rgb(256, 0, 0)", ""], [42, ""],
+  ])("preserves complete modules when palette metadata is %j", (palette, expected) => {
+    const p = payload(); Object.assign(p.directions[0], {palette});
+    const plan = parseDesignPlan(JSON.stringify(p));
+    expect(plan.directions[0].palette).toBe(expected);
+    expect(plan.directions[0].modules.map(m=>m.prompt)).toEqual(p.directions[0].modules.map(m=>m.prompt));
+    expect(saveDesignDrafts({"product-set": {direction:plan.directions[0],context:"商品资料",editable:false}})).toBe(true);
+    expect(readDesignDrafts()["product-set"]?.direction.palette).toBe(expected);
+  });
+  it("does not invent a model main color when the palette is unrecognized", () => {
+    const p=payload();p.directions[0].palette="深海蓝与暖金";
+    const d=parseDesignPlan(JSON.stringify(p)).directions[0];
+    const plain=expandDesignDirection(d,"商品资料",false);
+    expect(plain[0].prompt).toContain(d.description);
+    expect(plain[0].prompt).not.toContain("主色");
+    expect(plain[0].prompt).not.toContain("#1f2937");
+    const editable=expandDesignDirection(d,"商品资料",true);
+    expect(editable[0].posterLayout?.background).toBe("#1f2937");
+    expect(editable[0].prompt).not.toContain("#1f2937");
+  });
+
   it("accepts omitted or null optional copy without losing eight modules", () => {
     const p = payload();
     Reflect.deleteProperty(p.directions[0].modules[0], "title");
