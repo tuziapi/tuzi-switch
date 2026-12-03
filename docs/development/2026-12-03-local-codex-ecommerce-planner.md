@@ -27,3 +27,5 @@
 实际方案：`/Users/sdy09/Documents/tuzi-switch-artifacts/2026-12-03-codex-planner/真实策划结果.md`。24项是提示词方案，尚未据此生成新图片。
 
 新原生候选安装包、签名升级、候选中真实策划/生图/证件照回归仍待完成。旧homepage-only候选不含本功能。发布门禁保持blocked，不宣称本轮正式上线通过。
+
+测试包工作流明确增加 creative_codex 原生测试模块，五平台在实际发布feature组合执行，避免只编译而漏跑本功能用例。
