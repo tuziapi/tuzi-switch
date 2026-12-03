@@ -70,7 +70,7 @@ describe("workspace assistant dropdown", () => {
     expect(navigate).toHaveBeenCalledWith("shop");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
-  it.each(["account", "creative", "direct", "shop"])(
+  it.each(["creative", "direct", "shop"])(
     "uses full-width dropdown for %s and routes websites locally",
     (currentView) => {
       const navigate = vi.fn();
@@ -120,8 +120,9 @@ describe("workspace assistant dropdown", () => {
     view.rerender(
       <TuziNavigation {...props} currentView="account" onNavigate={navigate} />,
     );
-    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "兔子助手导航" })).toBeVisible();
+    expect(screen.getByRole("complementary", { name: "应用导航" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "navigation.account" })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("button", { name: "兔子助手导航" })).not.toBeInTheDocument();
   });
 
   it.each([false, true])(

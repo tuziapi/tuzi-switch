@@ -321,7 +321,7 @@ function App() {
   const useAppWindowControls =
     isLinux() && (settingsData?.useAppWindowControls ?? false);
   const dragBarHeight = useAppWindowControls ? 32 : DEFAULT_DRAG_BAR_HEIGHT;
-  const fullWorkspace = ["account", "creative", "direct", "shop"].includes(
+  const fullWorkspace = ["creative", "direct", "shop"].includes(
     currentView,
   );
   const primaryWorkspace = fullWorkspace;
