@@ -24,7 +24,7 @@
 
 ## 交付与剩余门禁
 
-实际方案：`/Users/sdy09/Documents/tuzi-switch-artifacts/2026-12-03-codex-planner/真实策划结果.md`。24项是提示词方案，尚未据此生成新图片。
+实际方案：`/Users/sdy09/Documents/tuzi-switch-artifacts/2026-12-03-codex-planner/真实策划结果.md`。24项是提示词方案；已选“橙映鲜厨”首模块完成一张真实生图，见下方记录。
 
 新原生候选安装包、签名升级、候选中真实策划/生图/证件照回归仍待完成。旧homepage-only候选不含本功能。发布门禁保持blocked，不宣称本轮正式上线通过。
 
@@ -33,3 +33,11 @@
 补充浏览器真实压缩：两张合成PNG共24,842,648字节，经实际readCodexPlanningImages得到7,497,062字节data URL，两张均可解码为1900×1900，原File未改、已取消信号拒绝通过。仅验证传输准备，不评价照片质量。
 
 测试仓库候选构建：run 47088806810，源8a168c0f；包含creative_codex原生专项。前两次被新源码取代的任务已取消，未发布任何公共版本。
+
+## 真实策划到生图补充
+
+实际模型目录确认 `gpt-image-2.6-1k` 后，使用本轮 `expandDesignDirection` 和 `commercialDesignBrief` 生成请求，附带用户八张原图；单次调用，无自动重试。HTTP 200，52,671 ms，PNG 1086×1448、2,141,120 字节。1K 是供应商模型档位，不等于固定 1024 像素。
+
+结果：`/Users/sdy09/Documents/tuzi-switch-artifacts/2026-12-03-codex-planner/codex-plan-1k-result.png`；SHA256 `e8a88300d66b361e9a9af4ff33603ad4f0b8b00518a7d7ae93683461ee24f65d`。
+
+人工查看：橙色厨房背景、左文右物、包装主体和景深符合该方案；包装小字发生变形，商品局部排列与原图不同，不能视为包装精确复刻或所有模块商业验收通过。本次为实际源码函数加供应商调用，不是新安装包内端到端操作；原生与升级门禁继续保持未通过。
