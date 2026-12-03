@@ -416,7 +416,7 @@ export function EcommerceDesignPlanner({
                       setOpenModules({});
                     }}
                   >
-                    <i style={{ background: d.palette }} />
+                    <i style={{ background: d.palette || "#e5e7eb" }} title={d.palette || "未指定主色，按视觉规范与提示词生成"} />
                     <strong>{d.name}</strong>
                     <span>{d.description}</span>
                   </button>
