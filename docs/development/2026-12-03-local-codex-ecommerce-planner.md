@@ -26,7 +26,7 @@
 
 实际方案：`/Users/sdy09/Documents/tuzi-switch-artifacts/2026-12-03-codex-planner/真实策划结果.md`。24项是提示词方案；已选“橙映鲜厨”首模块完成一张真实生图，见下方记录。
 
-新原生候选安装包、签名升级、候选中真实策划/生图/证件照回归仍待完成。旧homepage-only候选不含本功能。发布门禁保持blocked，不宣称本轮正式上线通过。
+源 8a168c0f 的本机原生候选已构建并完成下述 Codex、生成与恢复验收；云端全平台构建、签名升级及供应商补验尚未完成。旧 homepage-only 候选不含本功能，不复用旧升级证据。发布门禁保持 blocked。
 
 测试包工作流明确增加 creative_codex 原生测试模块，五平台在实际发布feature组合执行，避免只编译而漏跑本功能用例。
 
@@ -41,3 +41,16 @@
 结果：`/Users/sdy09/Documents/tuzi-switch-artifacts/2026-12-03-codex-planner/codex-plan-1k-result.png`；SHA256 `e8a88300d66b361e9a9af4ff33603ad4f0b8b00518a7d7ae93683461ee24f65d`。
 
 人工查看：橙色厨房背景、左文右物、包装主体和景深符合该方案；包装小字发生变形，商品局部排列与原图不同，不能视为包装精确复刻或所有模块商业验收通过。本次为实际源码函数加供应商调用，不是新安装包内端到端操作；原生与升级门禁继续保持未通过。
+
+## 新安装包真实验收（2026-12-03）
+
+本机隔离 worktree 固定 `8a168c0fde17e08a75f19904250d75216f9aa10e`，按发布 feature 构建 1.7.1-beta.1 Mac ARM DMG，摘要 `7342e92f30d18cb8ba8186b07427714c624505e914e15bfd7612265fc2a8b33e`。从 DMG 提取实际应用操作，不使用模拟 IPC。隔离应用标识、版本、ad-hoc 签名、Node JIT 权限及打包 Node 执行验证通过；未作 Developer ID 签名或公证。
+
+- 八张用户原图、本地 Codex 实际 GPT-6-Astra/low，完成三方向各八模块；第十二模块后停止，编辑首标题和勾选，再续跑完整二十四模块，修改保留。
+- 策划期间切到证件照、离开整个创作页到兔子账户后返回，任务继续，结果可打开编辑。
+- 弹窗选两个模块并确认生成，实际 gpt-image-2.6-1k 两张成功；复制和 ZIP 导出通过，两张均为 1086×1448 PNG。包装小字仍可能变形，不能承诺所有输出商业质量。
+- 证件照原图恢复，白底原衣服、蓝底西装两个方案实际生成保存；离开页面后继续。蓝底导出读回 413×579、299.9994 DPI，尺寸符合所选规格，不代表证件机构验收。
+- 正常退出重启后，启动完整侧栏、八张商品原图、当前选用方向的编辑和勾选、两张电商结果、证件照原图及新结果恢复。本地连接需重新点击连接。其他方向和 checkpoint 仅当前应用会话保留，不声称重启后三个方向均恢复。
+- 实际原生发布 feature 回归：creative_codex 10、local_ 38、claude_desktop_ 23、embedded_sites 3、renderer_security 1、creative_compression 1（另 1 ignored）、opentu_connector 4、new_skill_paths 3 通过。
+
+本地原图与截图不入仓库。证据及逐文件摘要：`/Users/sdy09/Documents/tuzi-switch-artifacts/2026-12-03-native-codex/native-acceptance.json`。附加供应商 deepseek-v4-pro 三方向各四模块测试已发起，窗口失联，最终结果尚未确认。正式候选 run `47098582600`、测试候选 run `47088806810`，均固定上述应用源码；尚未发布。
