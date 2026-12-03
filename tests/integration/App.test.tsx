@@ -361,6 +361,27 @@ describe("App integration with MSW", () => {
     toastErrorMock.mockReset();
   });
 
+  it.each(["creative", "direct", "shop"])("keeps %s account visits full width but resets on launch", async (source) => {
+    const { default: App } = await import("@/App");
+    const instance = renderApp(App);
+    await openNavigation(true);
+    expect(screen.getByRole("main")).toHaveStyle({ marginLeft: "228px" });
+    fireEvent.click(screen.getByText(`nav-${source}`));
+    await waitFor(() => expect(screen.queryByTestId("app-switcher")).not.toBeInTheDocument());
+    await openNavigation();
+    fireEvent.click(screen.getByRole("button", { name: "account.title" }));
+    await waitFor(() => expect(screen.queryByTestId("app-switcher")).not.toBeInTheDocument());
+    expect(screen.getByRole("main")).toHaveStyle({ marginLeft: "0px" });
+    await openNavigation();
+    fireEvent.click(screen.getByRole("button", { name: "account.title" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("main")).toHaveStyle({ marginLeft: "0px" });
+    instance.unmount();
+    renderApp(App);
+    await waitFor(() => expect(screen.getByTestId("app-switcher")).toBeVisible());
+    expect(screen.getByRole("main")).toHaveStyle({ marginLeft: "228px" });
+  });
+
   it("reserves native Mac controls on account and website headers", async () => {
     const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
     try {
@@ -417,10 +438,10 @@ describe("App integration with MSW", () => {
     fireEvent.click(screen.getByRole("button", { name: "兔子助手导航" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByText("account.title"));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    await waitFor(() => expect(screen.getByTestId("app-switcher")).toBeVisible());
+    await waitFor(() => expect(screen.queryByTestId("app-switcher")).not.toBeInTheDocument());
     expect(screen.queryByTestId("creative-workspace")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "兔子助手导航" })).not.toBeInTheDocument();
-    expect(screen.getByRole("main")).toHaveStyle({ marginLeft: "228px" });
+    expect(screen.getByRole("button", { name: "兔子助手导航" })).toBeVisible();
+    expect(screen.getByRole("main")).toHaveStyle({ marginLeft: "0px" });
     await openNavigation();
     fireEvent.click(screen.getByText("assistant-home"));
     await waitFor(() => expect(screen.getByTestId("provider-list")).toBeVisible());

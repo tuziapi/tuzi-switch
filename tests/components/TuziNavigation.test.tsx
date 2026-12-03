@@ -91,6 +91,13 @@ describe("workspace assistant dropdown", () => {
     },
   );
 
+  it("keeps account visits from full workspaces in the top navigation", () => {
+    render(<TuziNavigation {...props} currentView="account" accountFullWorkspace />);
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "兔子助手导航" }));
+    expect(screen.getByRole("button", { name: "navigation.account" })).toHaveAttribute("aria-current", "page");
+  });
+
   it("separates the account workspace from the assistant tool home", async () => {
     const navigate = vi.fn();
     const view = render(<TuziNavigation {...props} onNavigate={navigate} />);

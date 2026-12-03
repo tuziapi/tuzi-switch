@@ -8,15 +8,20 @@ import {
 } from "@/components/ui/popover";
 import { TuziSidebar, type TuziSidebarProps } from "./TuziSidebar";
 
-/** Creation and websites use a top dropdown; the account home retains the sidebar. */
+/** Account startup keeps the sidebar; workspace account visits keep the top navigation. */
 export function TuziNavigation({
   websiteNavigation,
+  accountFullWorkspace = false,
   ...props
 }: TuziSidebarProps & {
+  accountFullWorkspace?: boolean;
   websiteNavigation?: { open: boolean; onOpenChange: (open: boolean) => void };
 }) {
   const [open, setOpen] = useState(false);
-  if (!["creative", "direct", "shop"].includes(props.currentView))
+  if (
+    !["creative", "direct", "shop"].includes(props.currentView) &&
+    !(props.currentView === "account" && accountFullWorkspace)
+  )
     return <TuziSidebar {...props} />;
 
   if (websiteNavigation)

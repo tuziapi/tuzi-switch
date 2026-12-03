@@ -221,6 +221,7 @@ function App() {
   const [activeApp, setActiveApp] = useState<AppId>(getInitialApp);
   const [accountReturnRequest, setAccountReturnRequest] = useState(0);
   const [currentView, setCurrentView] = useState<View>("account");
+  const [accountFullWorkspace, setAccountFullWorkspace] = useState(false);
   const [websiteNavigationOpen, setWebsiteNavigationOpen] = useState(false);
   useEffect(() => setWebsiteNavigationOpen(false), [currentView]);
   const [workspaceOrigin, setWorkspaceOrigin] = useState<WorkspaceTool>(() =>
@@ -321,9 +322,9 @@ function App() {
   const useAppWindowControls =
     isLinux() && (settingsData?.useAppWindowControls ?? false);
   const dragBarHeight = useAppWindowControls ? 32 : DEFAULT_DRAG_BAR_HEIGHT;
-  const fullWorkspace = ["creative", "direct", "shop"].includes(
-    currentView,
-  );
+  const fullWorkspace =
+    ["creative", "direct", "shop"].includes(currentView) ||
+    (currentView === "account" && accountFullWorkspace);
   const primaryWorkspace = fullWorkspace;
   const websiteView = currentView === "direct" || currentView === "shop";
   const contentTopOffset =
@@ -1460,6 +1461,7 @@ function App() {
       setActiveApp(app);
     },
     onNavigate: (view) => {
+      if (view === "account") setAccountFullWorkspace(fullWorkspace);
       if (
         (GLOBAL_WORKSPACE_VIEWS as readonly string[]).includes(view) &&
         !(GLOBAL_WORKSPACE_VIEWS as readonly string[]).includes(currentView)
@@ -1484,6 +1486,7 @@ function App() {
   const assistantNavigation = (
     <TuziNavigation
       {...navigationProps}
+      accountFullWorkspace={accountFullWorkspace}
       websiteNavigation={
         websiteView
           ? {
@@ -2056,7 +2059,10 @@ function App() {
           active={currentView === "creative"}
           accountState={account.state}
           selectedKeyId={creativeKeyId}
-          onManageAccount={() => setCurrentView("account")}
+          onManageAccount={() => {
+            setAccountFullWorkspace(true);
+            setCurrentView("account");
+          }}
           navigation={
             currentView === "creative" ? assistantNavigation : undefined
           }

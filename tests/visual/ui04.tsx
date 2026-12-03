@@ -315,6 +315,7 @@ function Canvas() {
   const [collapsed, setCollapsed] = useState(false);
   const [selected, setSelected] = useState(currentId);
   const [page, setPage] = useState(params.get("page") ?? "providers");
+  const [accountFullWorkspace, setAccountFullWorkspace] = useState(false);
   const [creativeKeyId,setCreativeKeyId] = useState<string>();
   const [creativeAccountState,setCreativeAccountState] = useState<AccountState>({
     ...disconnectedAccount,status:params.get("account")==="disconnected" ? "disconnected":"connected",generation:1,
@@ -436,11 +437,13 @@ function Canvas() {
         );
     }
   };
-  const left = page === "creative" ? 0 : collapsed ? 68 : 228;
+  const fullWorkspace = ["creative", "direct", "shop"].includes(page) || (page === "account" && accountFullWorkspace);
+  const left = fullWorkspace ? 0 : collapsed ? 68 : 228;
   const assistantNavigation = (
     <TuziNavigation
       activeApp={app}
       currentView={page}
+      accountFullWorkspace={accountFullWorkspace}
       visibleApps={{
         claude: true,
         "claude-desktop": true,
@@ -459,6 +462,7 @@ function Canvas() {
         setTarget(WORKSPACE_SUPPORT.prompts.includes(next) ? next : null);
       }}
       onNavigate={(view) => {
+        if (view === "account") setAccountFullWorkspace(fullWorkspace);
         if (["grokbuild", "pi", "mcode"].includes(view)) {
           setOrigin(view as NativeTool);
           setTarget(null);
@@ -474,7 +478,7 @@ function Canvas() {
       style={{ paddingTop: page === "creative" ? 0 : 52 }}
     >
       <Toaster />
-      <TuziSidebarTransition visible={page !== "creative"}>
+      <TuziSidebarTransition visible={!fullWorkspace}>
         {assistantNavigation}
       </TuziSidebarTransition>
       {page !== "creative" && <header
@@ -482,6 +486,7 @@ function Canvas() {
         style={{ left, width: `calc(100% - ${left}px)` }}
       >
         <div className="flex items-center gap-3">
+          {fullWorkspace && assistantNavigation}
           {page === "providers" && app === "codex" && (
             <ProviderIcon icon="openai" name="Codex" size={20} />
           )}
@@ -510,7 +515,7 @@ function Canvas() {
         data-view={page}
         style={{ marginLeft: left }}
       >
-        <CreativeWorkspace active={page === "creative"} accountState={creativeAccountState} selectedKeyId={creativeKeyId} onManageAccount={()=>setPage("account")} navigation={page === "creative" ? assistantNavigation : undefined} reserveMacControls={params.get("native-titlebar") === "mac"}/>
+        <CreativeWorkspace active={page === "creative"} accountState={creativeAccountState} selectedKeyId={creativeKeyId} onManageAccount={()=>{setAccountFullWorkspace(true);setPage("account");}} navigation={page === "creative" ? assistantNavigation : undefined} reserveMacControls={params.get("native-titlebar") === "mac"}/>
         {native ? (
           <NativeToolPage
             key={page}
