@@ -38,3 +38,12 @@ it("does not broadcast unchanged fields or disturb another tool", () => {
   expect(sessions.get("product-set")).toBe(original);
   unsubscribe();
 });
+
+it("allows consecutive slow batches with a fresh deadline, but a stale task cannot extend it", () => {
+ vi.useFakeTimers(); const current = sessions.begin("product-set")!;
+ for (let i=0;i<6;i++) { sessions.renewDeadline("product-set",current); vi.advanceTimersByTime(ECOMMERCE_PLANNER_TIMEOUT_MS-1); expect(current.signal.aborted).toBe(false); }
+ sessions.renewDeadline("product-set",new AbortController());
+ vi.advanceTimersByTime(1); expect(current.signal.reason.name).toBe("TimeoutError");
+ sessions.renewDeadline("product-set",current); expect(current.signal.aborted).toBe(true);
+ sessions.finish("product-set",current); expect(vi.getTimerCount()).toBe(0);
+});

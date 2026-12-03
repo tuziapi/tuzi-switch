@@ -1,3 +1,4 @@
+import { plannerInputKey, runDesignPlanner, type PlannerInput } from "./ecommerce-planner-run";
 import { commercialDesignBrief } from "./ecommerce-commercial-design";
 import type { ArtDirection } from "./ecommerce-art-direction";
 import { EcommerceDesignReview } from "./EcommerceDesignReview";
@@ -7,9 +8,7 @@ import { useConfiguredSelectableModels } from "../upstream/packages/drawnix/src/
 import { ecommerceModelSelectionKey } from "./ecommerce-model-capabilities";
 import { imagePayloadError } from "./ecommerce-image-input";
 import {
-  designPlannerPrompt,
   expandDesignDirection,
-  parseDesignPlan,
   type DesignDirection,
 } from "./ecommerce-ai-plan";
 import { getActiveInvocationPreset } from "../upstream/packages/drawnix/src/utils/settings-manager";
@@ -17,7 +16,6 @@ import { resolveInvocationPlanFromRoute } from "../upstream/packages/drawnix/src
 import { ASSISTANT_OPEN_SETTINGS } from "../upstream/packages/drawnix/src/services/assistant-account";
 import {
   readEcommerceImage,
-  waitForEcommerceRequest,
 } from "./ecommerce-request";
 export function EcommerceDesignPlanner({
   sessionKey,
@@ -94,7 +92,14 @@ export function EcommerceDesignPlanner({
   useEffect(() => {
     if (value && value.editable !== editable) setEditable(value.editable);
   }, [value?.editable]);
-  const generate = async () => {
+  const planningInput: PlannerInput = {
+    facts, context, moduleCount: count, imageCount: includeImages ? files.length : 0,
+    styleImageCount: styleFiles.length, category: artDirection?.category,
+    style: artDirection?.style, allowServingSuggestion, editable,
+  };
+  const planningKey = plannerInputKey(planningInput, model ? ecommerceModelSelectionKey(model) : "", [...(includeImages ? files : []), ...styleFiles]);
+  const resumable = session.checkpoint?.key === planningKey && (session.checkpoint.plan.directions.length < 3 || session.checkpoint.plan.directions.some(d => d.modules.length < count));
+  const generate = async (fresh = false) => {
     if (ecommercePlannerSessions.get(sessionKey).busy || !model) return;
     const productFiles = includeImages ? files : [];
     const planningFiles = [...productFiles, ...styleFiles];
@@ -118,6 +123,8 @@ export function EcommerceDesignPlanner({
         : "正在准备商品资料…",
     );
     setError("");
+    setReviewOpen(false);
+    let completedThisRun = false;
     try {
       const references = planningFiles.length
         ? await Promise.all(
@@ -133,49 +140,36 @@ export function EcommerceDesignPlanner({
           ? "正在理解商品原图并策划多套方案…"
           : "正在根据商品资料策划多套方案…",
       );
-      const result = await waitForEcommerceRequest(
-        executorFactory.getFallbackExecutor().generateText(
-          {
-            model: model.id,
-            modelRef: {
-              profileId: model.sourceProfileId || null,
-              modelId: model.id,
-            },
-            prompt: designPlannerPrompt({
-              facts,
-              context,
-              moduleCount: count,
-              imageCount: productFiles.length,
-              styleImageCount: styleFiles.length,
-              category: artDirection?.category,
-              style: artDirection?.style,
-              allowServingSuggestion,
-              editable,
-            }),
-            referenceImages: references,
-          },
-          { signal: abort.signal },
-        ),
-        abort.signal,
-      );
-      abort.signal.throwIfAborted();
-      const parsed = parseDesignPlan(result.content);
-      if (includeImages && !parsed.imageObservations.length)
-        throw new Error(
-          "策划未返回原图理解，请确认文字模型支持识图后重试；未提交生图任务。",
-        );
-      if (styleFiles.length && !parsed.styleObservations.length)
-        throw new Error(
-          "策划未返回风格参考分析，请确认文字模型支持识图后重试；未提交生图任务。",
-        );
-      setPlan(parsed);
-      setPlanEditable(editable);
-      const nextContext = `${commercialDesignBrief({ category: artDirection?.category, style: artDirection?.style, allowServingSuggestion })}\n${context}\n风格参考分析（仅视觉方法）：${parsed.styleObservations.join("；")}\n用户商品资料：${facts || "未提供，不得补造"}\n原图观察（仅外观参考，未经用户核实的参数不得用于宣传）：${parsed.imageObservations.join("；")}\n待核对、不得视为已知事实：${parsed.missingFacts.join("；")}`;
-      setPlanContext(nextContext);
-      ecommercePlannerSessions.setDraft(sessionKey, {
-        direction: parsed.directions[0],
-        editable,
-        context: nextContext,
+      await runDesignPlanner({
+        input: planningInput, references, signal: abort.signal,
+        previous: !fresh && resumable ? {
+          ...session.checkpoint!.plan,
+          directions: session.checkpoint!.plan.directions.map(direction =>
+            value?.direction.id === direction.id ? value.direction
+              : session.plan?.directions.find(d => d.id === direction.id) || direction),
+        } : undefined,
+        request: (prompt, referenceImages, signal) => executorFactory.getFallbackExecutor().generateText({
+          model: model.id,
+          modelRef: { profileId: model.sourceProfileId || null, modelId: model.id },
+          prompt, referenceImages,
+          params: { max_tokens: 16384, response_format: { type: "json_object" }, response_mime_type: "application/json" },
+        }, { signal }),
+        onProgress: message => { ecommercePlannerSessions.renewDeadline(sessionKey, abort); setProgress(message); },
+        onCheckpoint: parsed => {
+          if (!ecommercePlannerSessions.owns(sessionKey, abort) || abort.signal.aborted) return;
+          const current = ecommercePlannerSessions.get(sessionKey);
+          const retained = (completedThisRun || (!fresh && resumable)) && current.checkpoint?.key === planningKey
+            ? ecommercePlannerSessions.getDrafts()[sessionKey]?.direction : undefined;
+          completedThisRun = true;
+          setPlan(parsed);
+          setPlanEditable(editable);
+          const nextContext = `${commercialDesignBrief({ category: artDirection?.category, style: artDirection?.style, allowServingSuggestion })}\n${context}\n风格参考分析（仅视觉方法）：${parsed.styleObservations.join("；")}\n用户商品资料：${facts || "未提供，不得补造"}\n原图观察（仅外观参考，未经用户核实的参数不得用于宣传）：${parsed.imageObservations.join("；")}\n待核对、不得视为已知事实：${parsed.missingFacts.join("；")}`;
+          setPlanContext(nextContext);
+          ecommercePlannerSessions.patch(sessionKey, { checkpoint: { key: planningKey, plan: parsed } });
+          ecommercePlannerSessions.setDraft(sessionKey, {
+            direction: retained ? parsed.directions.find(d => d.id === retained.id) || retained : parsed.directions[0], editable, context: nextContext,
+          });
+        },
       });
       setOpenModules({});
       setReviewOpen(true);
@@ -183,7 +177,7 @@ export function EcommerceDesignPlanner({
       if (!ecommercePlannerSessions.owns(sessionKey, abort)) return;
       if (abort.signal.aborted)
         setError(abort.signal.reason?.name === "TimeoutError"
-          ? "策划等待已达 10 分钟，现有方案已保留；服务端可能仍在处理，请核对调用记录后再重试。"
+          ? "本批策划等待已达 10 分钟，现有方案已保留；服务端可能仍在处理，请核对调用记录后再重试。"
           : "策划已停止，现有方案已保留。可重新发起。");
       else
         setError(
@@ -192,6 +186,7 @@ export function EcommerceDesignPlanner({
             : "策划失败，请检查文字模型配置。",
         );
     } finally {
+      if (completedThisRun || (!fresh && resumable)) setReviewOpen(true);
       ecommercePlannerSessions.finish(sessionKey, abort);
     }
   };
@@ -309,12 +304,13 @@ export function EcommerceDesignPlanner({
         disabled={busy || !model}
         onClick={() => void generate()}
       >
-        {busy ? "正在策划设计方向…" : "AI 帮我设计"}
+        {busy ? "正在策划设计方向…" : resumable ? "继续策划剩余方向" : "AI 帮我设计"}
       </button>
+      {!busy && resumable && <button type="button" onClick={() => void generate(true)}>重新策划全部方向</button>}
       {busy && (
         <p role="status" className="ec-ai-progress">
           {progress}
-          <small>切换页面会继续策划，返回后可查看方案。可主动停止，最长等待 10 分钟，超时不会自动重试。</small>
+          <small>切换页面会继续策划，返回后可查看方案。可主动停止，每批最长等待 10 分钟，超时不会自动重试。</small>
         </p>
       )}
       {error && (
@@ -337,7 +333,7 @@ export function EcommerceDesignPlanner({
         </button>
       )}
       <small>
-        策划完成后打开提示词编辑窗口；确认前不会生成图片。文字模型调用可能计费。
+        按小批次策划 3 个设计方向，每批最多 4 张；已完成内容会保留，失败后可继续剩余内容。确认前不会生成图片，文字模型调用可能计费。
       </small>
       {!model && <p>请在创作配置中添加文字模型。生图模型不能代替策划模型。</p>}
       {(value || plan) && (
@@ -351,6 +347,7 @@ export function EcommerceDesignPlanner({
           <button
             type="button"
             className="ec-ai-primary"
+            disabled={busy}
             onClick={() => setReviewOpen(true)}
           >
             查看并编辑提示词
@@ -361,8 +358,8 @@ export function EcommerceDesignPlanner({
         <EcommerceDesignReview
           total={total}
           imageModel={imageModel}
-          blocked={generationBlocked || (!value ? "请先选择设计方向。" : "")}
-          error={generationError}
+          blocked={(busy ? "正在补齐策划，请完成或停止后再生成。" : "") || generationBlocked || (!value ? "请先选择设计方向。" : "")}
+          error={generationError || error}
           onClose={() => setReviewOpen(false)}
           onGenerate={onGenerate}
         >

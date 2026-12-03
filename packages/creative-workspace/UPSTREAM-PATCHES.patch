@@ -37068,7 +37068,7 @@ index 4df9cd4..f63272a 100644
        createStorageWriteGuard(options)
      );
 diff --git a/packages/drawnix/src/services/media-executor/fallback-executor.ts b/packages/drawnix/src/services/media-executor/fallback-executor.ts
-index 0fefa27..6909c7c 100644
+index 0fefa27..fb7a5f1 100644
 --- a/packages/drawnix/src/services/media-executor/fallback-executor.ts
 +++ b/packages/drawnix/src/services/media-executor/fallback-executor.ts
 @@ -1,3 +1,4 @@
@@ -37085,6 +37085,15 @@ index 0fefa27..6909c7c 100644
  import type {
    IMediaExecutor,
    ImageGenerationParams,
+@@ -27,7 +30,7 @@ import {
+   type ModelRef,
+ } from '../../utils/settings-manager';
+ import { getDefaultImageModel } from '../../constants/model-config';
+-import { extractCompletionText, fetchTextCompletion, safeTextError, textCompletionPath, textRequestBody } from './text-response';
++import { completionIsIncomplete, extractCompletionText, fetchTextCompletion, safeTextError, textCompletionPath, textRequestBody } from './text-response';
+ import {
+   providerTransport,
+   readProviderResponseJson,
 @@ -522,20 +525,17 @@ export class FallbackMediaExecutor implements IMediaExecutor {
            duration,
            errorMessage: errorBody.substring(0, 500),
@@ -37226,7 +37235,15 @@ index 0fefa27..6909c7c 100644
                }
                return response.json();
              });
-@@ -1565,10 +1537,7 @@ export class FallbackMediaExecutor implements IMediaExecutor {
+@@ -1556,6 +1528,7 @@ export class FallbackMediaExecutor implements IMediaExecutor {
+ 
+       return {
+         content: fullResponse,
++        ...(completionIsIncomplete(data) ? { incomplete: true } : {}),
+       };
+     } catch (error: any) {
+       if (options?.signal?.aborted || options?.isCurrentAttempt?.() === false) {
+@@ -1565,10 +1538,7 @@ export class FallbackMediaExecutor implements IMediaExecutor {
          const friendlyMessage = formatFriendlyError(error, 'text');
          await taskStorageWriter.failTask(
            taskId,
@@ -37238,7 +37255,7 @@ index 0fefa27..6909c7c 100644
            undefined,
            createStorageWriteGuard(options)
          );
-@@ -1577,6 +1546,7 @@ export class FallbackMediaExecutor implements IMediaExecutor {
+@@ -1577,6 +1547,7 @@ export class FallbackMediaExecutor implements IMediaExecutor {
          duration: Date.now() - startTime,
          errorMessage: error?.message || 'Text generation failed',
        });
@@ -37246,7 +37263,7 @@ index 0fefa27..6909c7c 100644
        throw safeTextError(error, [config.textConfig.apiKey, ...Object.values(config.textConfig.extraHeaders || {})]);
      }
    }
-@@ -1803,10 +1773,10 @@ export class FallbackMediaExecutor implements IMediaExecutor {
+@@ -1803,10 +1774,10 @@ export class FallbackMediaExecutor implements IMediaExecutor {
          error
        );
  
@@ -37721,10 +37738,26 @@ index 8551041..8912010 100644
            task.invocationRoute = invocationRoute;
          }
 diff --git a/packages/drawnix/src/services/media-executor/text-response.test.ts b/packages/drawnix/src/services/media-executor/text-response.test.ts
-index 2990ebd..2222dab 100644
+index 2990ebd..4f27bdc 100644
 --- a/packages/drawnix/src/services/media-executor/text-response.test.ts
 +++ b/packages/drawnix/src/services/media-executor/text-response.test.ts
-@@ -55,7 +55,7 @@ describe('Tuzi text compatibility', () => {
+@@ -1,3 +1,4 @@
++import { completionIsIncomplete } from "./text-response";
+ import { afterEach, describe, expect, it, vi } from 'vitest';
+ import {
+   extractCompletionText,
+@@ -29,7 +30,9 @@ describe('Tuzi text compatibility', () => {
+         '/v1/chat/completions',
+         true
+       )
+-    ).toBe('/v1/responses');
++    ).toBe('/v1/chat/completions');
++    expect(textCompletionPath('https://api.tu-zi.com', '/responses', false)).toBe('/v1/responses');
++    expect(textCompletionPath('https://other.test', '/responses', false)).toBe('/responses');
+     expect(textCompletionPath('https://api.tu-zi.com', '/custom')).toBe(
+       '/custom'
+     );
+@@ -55,7 +58,7 @@ describe('Tuzi text compatibility', () => {
      vi.stubGlobal('fetch', fetcher);
      vi.stubEnv('VITE_OPENTU_DESKTOP', 'true');
      vi.stubGlobal('__OPENTU_DESKTOP_CHANNEL_PROOF__', 'opentu-desktop-client-channel:3');
@@ -37733,7 +37766,7 @@ index 2990ebd..2222dab 100644
      const init = { method: 'POST', body: '{}' };
      await fetchTextCompletion('https://api.tu-zi.com/v1/chat/completions', init);
      expect(fetcher).toHaveBeenLastCalledWith('https://api.tu-zi.com/v1/chat/completions?ch=3', init);
-@@ -189,4 +189,27 @@ describe('Tuzi text compatibility', () => {
+@@ -189,4 +192,33 @@ describe('Tuzi text compatibility', () => {
        ]).message
      ).toBe('HTTP 401 Bearer [redacted]; key=[redacted]');
    });
@@ -37760,19 +37793,39 @@ index 2990ebd..2222dab 100644
 +      },
 +    });
 +  });
++});
++
++it("preserves truncation metadata even when a response contains text", () => {
++  expect(completionIsIncomplete({choices:[{message:{content:"partial"},finish_reason:"length"}]})).toBe(true);
++  expect(completionIsIncomplete({status:"incomplete",output_text:"partial"})).toBe(true);
++  expect(completionIsIncomplete({choices:[{finish_reason:"stop"}]})).toBe(false);
  });
 diff --git a/packages/drawnix/src/services/media-executor/text-response.ts b/packages/drawnix/src/services/media-executor/text-response.ts
-index 29d66dd..eb730e1 100644
+index 29d66dd..967b383 100644
 --- a/packages/drawnix/src/services/media-executor/text-response.ts
 +++ b/packages/drawnix/src/services/media-executor/text-response.ts
-@@ -1,4 +1,6 @@
+@@ -1,13 +1,17 @@
 +import { accountReferenceFromHeaders, requestAssistantAccount } from '../assistant-account';
  import { isTauriEnvironment } from '../../utils/tauri-env';
 +import { extractGenerationErrorDiagnostics } from '../../utils/generation-error-details';
  import type { GeminiMessage } from '../../utils/gemini-api/types';
  import { fetchWithTuziClientChannel, withTuziClientChannel } from '../tuzi-client-attribution';
  
-@@ -32,6 +34,8 @@ export function textRequestBody(path: string, body: { model: string; messages: G
+ export function textCompletionPath(baseUrl: string, submitPath?: string, multimodal = false): string {
+   if (submitPath && !['/chat/completions', '/v1/chat/completions', '/responses', '/v1/responses'].includes(submitPath)) return submitPath;
+   const url = new URL(baseUrl);
+-  return url.origin === 'https://api.tu-zi.com'
+-    ? multimodal ? '/v1/responses' : '/v1/chat/completions'
+-    : submitPath || '/chat/completions';
++  if (url.origin !== 'https://api.tu-zi.com') return submitPath || '/chat/completions';
++  // A reference image does not grant access to a different API. Honor the
++  // model's declared binding, including Responses for text-only requests.
++  if (submitPath) return submitPath.startsWith('/v1/') ? submitPath : `/v1${submitPath}`;
++  return multimodal ? '/v1/responses' : '/v1/chat/completions';
+ }
+ 
+ export function textRequestBody(path: string, body: { model: string; messages: GeminiMessage[]; stream: boolean; max_tokens?: number; response_format?: unknown; temperature?: number; top_p?: number }) {
+@@ -32,6 +36,8 @@ export function textRequestBody(path: string, body: { model: string; messages: G
  
  // Only the local OpenTu host is known to provide this same-origin proxy.
  export const fetchTextCompletion: typeof fetch = (input, init) => {
@@ -37781,7 +37834,7 @@ index 29d66dd..eb730e1 100644
    if (typeof input === 'string') input = withTuziClientChannel(input);
    if (typeof input === 'string' && typeof window !== 'undefined' && !isTauriEnvironment() &&
        ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) {
-@@ -53,7 +57,10 @@ export function extractCompletionText(payload: unknown): string {
+@@ -53,7 +59,10 @@ export function extractCompletionText(payload: unknown): string {
      choices?: Array<{ message?: { content?: unknown; refusal?: string }; finish_reason?: string }>;
    } | null;
    if (data?.error) {
@@ -37793,7 +37846,21 @@ index 29d66dd..eb730e1 100644
    }
    if (data?.status === 'failed' || data?.status === 'cancelled') throw new Error(`Responses 请求状态：${data.status}`);
    const choice = data?.choices?.[0];
-@@ -79,5 +86,15 @@ export function safeTextError(error: unknown, secrets: string[] = []): Error {
+@@ -71,6 +80,13 @@ export function extractCompletionText(payload: unknown): string {
+   return text;
+ }
+ 
++/** Preserve incomplete output metadata without changing ordinary chat rendering. */
++export function completionIsIncomplete(payload: unknown): boolean {
++  const data = payload as { status?: string; incomplete_details?: unknown; choices?: Array<{ finish_reason?: string }> } | null;
++  return data?.status === 'incomplete' || Boolean(data?.incomplete_details) ||
++    ['length', 'MAX_TOKENS'].includes(data?.choices?.[0]?.finish_reason || '');
++}
++
+ export function safeTextError(error: unknown, secrets: string[] = []): Error {
+   let message = error instanceof Error ? error.message : '文本生成失败';
+   for (const secret of secrets.filter(Boolean).sort((a, b) => b.length - a.length)) {
+@@ -79,5 +95,15 @@ export function safeTextError(error: unknown, secrets: string[] = []): Error {
    }
    message = message.replace(/\bBearer\s+[^\s"',;]+/gi, 'Bearer [redacted]')
      .replace(/\bsk-[a-zA-Z0-9_-]+/g, '[redacted]');
@@ -37810,6 +37877,18 @@ index 29d66dd..eb730e1 100644
 +  }
 +  return result;
  }
+diff --git a/packages/drawnix/src/services/media-executor/types.ts b/packages/drawnix/src/services/media-executor/types.ts
+index 4cf3a19..91a5695 100644
+--- a/packages/drawnix/src/services/media-executor/types.ts
++++ b/packages/drawnix/src/services/media-executor/types.ts
+@@ -155,6 +155,7 @@ export interface AIAnalyzeResult {
+ 
+ export interface TextGenerationResult {
+   content: string;
++  incomplete?: boolean;
+ }
+ 
+ // ============================================================================
 diff --git a/packages/drawnix/src/services/media-generation/image-generation-service.ts b/packages/drawnix/src/services/media-generation/image-generation-service.ts
 index 91e06e3..2c90362 100644
 --- a/packages/drawnix/src/services/media-generation/image-generation-service.ts
@@ -52741,10 +52820,23 @@ index dc97fd4..55082ae 100644
    if (generationAnchorId) {
      patch.generationAnchorId = generationAnchorId;
 diff --git a/packages/drawnix/src/utils/gemini-api/apiCalls.test.ts b/packages/drawnix/src/utils/gemini-api/apiCalls.test.ts
-index ccf0401..e2819a0 100644
+index ccf0401..9f4e3f2 100644
 --- a/packages/drawnix/src/utils/gemini-api/apiCalls.test.ts
 +++ b/packages/drawnix/src/utils/gemini-api/apiCalls.test.ts
-@@ -674,3 +674,11 @@ describe('callGoogleGenerateContentRaw', () => {
+@@ -76,6 +76,12 @@ describe('callGoogleGenerateContentRaw', () => {
+     );
+   });
+ 
++  it('retains Google truncation metadata for planner validation', async () => {
++    sendMock.mockResolvedValue(Response.json({ candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: 'partial' }] } }] }));
++    const result = await callGoogleGenerateContentRaw({ apiKey: 'test-key', baseUrl: 'https://api.example.test/v1', modelName: 'gemini-text', protocol: 'google.generateContent', authType: 'bearer' }, [{role:'user',content:'plan'}]);
++    expect(result.choices[0]).toMatchObject({ finish_reason: 'MAX_TOKENS', message: { content: 'partial' } });
++  });
++
+   it.each(['2K', '4K'])('serializes %s without dropping the image resolution tier', async (imageSize) => {
+     const modelName = `gemini-3.1-flash-image-preview-${imageSize.toLowerCase()}`;
+     await callGoogleGenerateContentRaw({
+@@ -674,3 +680,11 @@ describe('callGoogleGenerateContentRaw', () => {
      );
    });
  });
@@ -52757,7 +52849,7 @@ index ccf0401..e2819a0 100644
 +  });
 +});
 diff --git a/packages/drawnix/src/utils/gemini-api/apiCalls.ts b/packages/drawnix/src/utils/gemini-api/apiCalls.ts
-index 9c18937..e8b606d 100644
+index 9c18937..17f064c 100644
 --- a/packages/drawnix/src/utils/gemini-api/apiCalls.ts
 +++ b/packages/drawnix/src/utils/gemini-api/apiCalls.ts
 @@ -1,3 +1,5 @@
@@ -52775,7 +52867,15 @@ index 9c18937..e8b606d 100644
      if (!response.ok) {
        throw new Error(`Failed to load image input: ${response.status}`);
      }
-@@ -433,21 +435,6 @@ export function normalizeGoogleImageResponse(response: Record<string, any>): {
+@@ -384,6 +386,7 @@ function normalizeGoogleResponse(
+           role: 'assistant',
+           content: normalizeGoogleResponseContent(response, excludeThoughts),
+         },
++        ...(response.candidates?.[0]?.finishReason ? { finish_reason: response.candidates[0].finishReason } : {}),
+       },
+     ],
+   };
+@@ -433,21 +436,6 @@ export function normalizeGoogleImageResponse(response: Record<string, any>): {
    };
  }
  
@@ -52797,7 +52897,7 @@ index 9c18937..e8b606d 100644
  async function callManualHttpTextRaw(
    config: GeminiConfig,
    messages: GeminiMessage[],
-@@ -523,11 +510,7 @@ async function callManualHttpTextRaw(
+@@ -523,11 +511,7 @@ async function callManualHttpTextRaw(
    });
  
    if (!response.ok) {
@@ -52810,7 +52910,7 @@ index 9c18937..e8b606d 100644
    }
  
    const text = await response.text();
-@@ -613,7 +596,8 @@ export async function callGoogleGenerateContentRaw(
+@@ -613,7 +597,8 @@ export async function callGoogleGenerateContentRaw(
  
      if (!response.ok) {
        const duration = Date.now() - startTime;
@@ -52820,7 +52920,7 @@ index 9c18937..e8b606d 100644
        analytics.trackAPICallFailure({
          endpoint,
          model,
-@@ -623,8 +607,7 @@ export async function callGoogleGenerateContentRaw(
+@@ -623,8 +608,7 @@ export async function callGoogleGenerateContentRaw(
          stream: options.stream,
          ...buildAPIAnalyticsContext(config),
        });
@@ -52830,7 +52930,7 @@ index 9c18937..e8b606d 100644
        markAPIFailureTracked(error);
        throw error;
      }
-@@ -814,26 +797,8 @@ export async function callApiRaw(
+@@ -814,26 +798,8 @@ export async function callApiRaw(
  
      if (!response.ok) {
        const duration = Date.now() - startTime;
@@ -52859,7 +52959,7 @@ index 9c18937..e8b606d 100644
        analytics.trackAPICallFailure({
          endpoint,
          model,
-@@ -843,9 +808,7 @@ export async function callApiRaw(
+@@ -843,9 +809,7 @@ export async function callApiRaw(
          stream: false,
          ...buildAPIAnalyticsContext(config),
        });
@@ -52870,7 +52970,7 @@ index 9c18937..e8b606d 100644
        markAPIFailureTracked(error);
        throw error;
      }
-@@ -964,26 +927,8 @@ async function callApiStreamDirect(
+@@ -964,26 +928,8 @@ async function callApiStreamDirect(
  
      if (!response.ok) {
        const duration = Date.now() - startTime;
@@ -52899,7 +52999,7 @@ index 9c18937..e8b606d 100644
        analytics.trackAPICallFailure({
          endpoint,
          model,
-@@ -993,9 +938,7 @@ async function callApiStreamDirect(
+@@ -993,9 +939,7 @@ async function callApiStreamDirect(
          stream: true,
          ...buildAPIAnalyticsContext(config),
        });
@@ -52910,7 +53010,7 @@ index 9c18937..e8b606d 100644
        markAPIFailureTracked(error);
        throw error;
      }
-@@ -1175,26 +1118,8 @@ export async function callVideoApiStreamRaw(
+@@ -1175,26 +1119,8 @@ export async function callVideoApiStreamRaw(
  
      if (!response.ok) {
        const duration = Date.now() - startTime;
@@ -52939,7 +53039,7 @@ index 9c18937..e8b606d 100644
        analytics.trackAPICallFailure({
          endpoint,
          model,
-@@ -1204,9 +1129,7 @@ export async function callVideoApiStreamRaw(
+@@ -1204,9 +1130,7 @@ export async function callVideoApiStreamRaw(
          stream: true,
          ...buildAPIAnalyticsContext(config),
        });

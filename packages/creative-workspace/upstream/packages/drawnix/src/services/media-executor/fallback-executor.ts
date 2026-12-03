@@ -30,7 +30,7 @@ import {
   type ModelRef,
 } from '../../utils/settings-manager';
 import { getDefaultImageModel } from '../../constants/model-config';
-import { extractCompletionText, fetchTextCompletion, safeTextError, textCompletionPath, textRequestBody } from './text-response';
+import { completionIsIncomplete, extractCompletionText, fetchTextCompletion, safeTextError, textCompletionPath, textRequestBody } from './text-response';
 import {
   providerTransport,
   readProviderResponseJson,
@@ -1528,6 +1528,7 @@ export class FallbackMediaExecutor implements IMediaExecutor {
 
       return {
         content: fullResponse,
+        ...(completionIsIncomplete(data) ? { incomplete: true } : {}),
       };
     } catch (error: any) {
       if (options?.signal?.aborted || options?.isCurrentAttempt?.() === false) {

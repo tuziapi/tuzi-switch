@@ -1,9 +1,11 @@
+import type { PlannerCheckpoint } from "./ecommerce-planner-run";
 import { useSyncExternalStore, type SetStateAction } from "react";
 import { readDesignDrafts, saveDesignDrafts, type DesignDraft, type DesignPlan } from "./ecommerce-ai-plan";
 
 export const ECOMMERCE_PLANNER_TIMEOUT_MS = 10 * 60 * 1000;
 
 type PlannerSession = {
+  checkpoint: PlannerCheckpoint | null;
   selected: string;
   count: number;
   editable: boolean;
@@ -46,7 +48,7 @@ class EcommercePlannerSessions {
     if (!this.sessions.has(key)) {
       const draft = this.getDrafts()[key];
       this.sessions.set(key, {
-        selected: "", count: 8, editable: draft?.editable ?? false,
+        checkpoint: null, selected: "", count: 8, editable: draft?.editable ?? false,
         planEditable: draft?.editable ?? false, plan: null, planContext: "",
         busy: false, progress: "", error: "", includeImages: true,
         allowServingSuggestion: false, reviewOpen: false, settingsOpen: false,
@@ -72,11 +74,16 @@ class EcommercePlannerSessions {
     if (this.requests.has(key)) return;
     const controller = new AbortController();
     this.requests.set(key, controller);
-    this.deadlines.set(key, setTimeout(() => {
-      controller.abort(new DOMException("策划等待已达 10 分钟", "TimeoutError"));
-    }, ECOMMERCE_PLANNER_TIMEOUT_MS));
+    this.renewDeadline(key, controller);
     this.patch(key, { busy: true, error: "" });
     return controller;
+  }
+  renewDeadline(key: string, controller: AbortController) {
+    if (!this.owns(key, controller) || controller.signal.aborted) return;
+    clearTimeout(this.deadlines.get(key));
+    this.deadlines.set(key, setTimeout(() => {
+      controller.abort(new DOMException("本批策划等待已达 10 分钟", "TimeoutError"));
+    }, ECOMMERCE_PLANNER_TIMEOUT_MS));
   }
   stop(key: string) { this.requests.get(key)?.abort(); }
   owns(key: string, controller: AbortController) { return this.requests.get(key) === controller; }

@@ -1,5 +1,5 @@
 name: OpenTu five-platform test installers
-run-name: "OpenTu 1.7.0-beta.1 · ${{ github.sha }}"
+run-name: "OpenTu 1.7.1-beta.1 · ${{ github.sha }}"
 on:
   push:
     branches: [codex/test-opentu-1117]
@@ -36,6 +36,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: python3 scripts/test_codex_provider_image.py
+      # The dry-run test resolves the Rust host; install the pinned toolchain
+      # before its bounded rustc probe instead of triggering rustup downloads there.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.95'
       - run: python3 scripts/test_prepare_claude_local_node.py
       - run: python3 scripts/test_publish_opentu_beta.py
       - run: python3 scripts/check-preview-gateway.py
@@ -148,7 +153,7 @@ jobs:
       - name: Install and cold-start Windows candidate
         if: runner.os == 'Windows'
         shell: pwsh
-        run: scripts/qa/opentu-windows-install-smoke.ps1 -Installer opentu-test-artifacts/OpenTu-Preview-1.7.0-beta.1-windows-x64.exe -Output windows-installed-smoke.json
+        run: scripts/qa/opentu-windows-install-smoke.ps1 -Installer opentu-test-artifacts/OpenTu-Preview-1.7.1-beta.1-windows-x64.exe -Output windows-installed-smoke.json
       - name: Upload Windows installation evidence
         if: always() && runner.os == 'Windows'
         uses: actions/upload-artifact@v4

@@ -1,3 +1,4 @@
+import { completionIsIncomplete } from "./text-response";
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   extractCompletionText,
@@ -214,4 +215,10 @@ describe('Tuzi text compatibility', () => {
       },
     });
   });
+});
+
+it("preserves truncation metadata even when a response contains text", () => {
+  expect(completionIsIncomplete({choices:[{message:{content:"partial"},finish_reason:"length"}]})).toBe(true);
+  expect(completionIsIncomplete({status:"incomplete",output_text:"partial"})).toBe(true);
+  expect(completionIsIncomplete({choices:[{finish_reason:"stop"}]})).toBe(false);
 });
