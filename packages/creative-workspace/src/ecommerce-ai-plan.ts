@@ -232,11 +232,13 @@ export type DesignDraft = {
   editable: boolean;
   context: string;
 };
+const MAX_DESIGN_CONTEXT_LENGTH = 64_000;
+const MAX_DESIGN_DRAFTS_LENGTH = 1_200_000;
 const DRAFT_KEY = "opentu-ecommerce-design-drafts-v1";
 export function readDesignDrafts(): Record<string, DesignDraft | null> {
   try {
     const text = localStorage.getItem(DRAFT_KEY);
-    if (!text || text.length > 1_200_000) return {};
+    if (!text || text.length > MAX_DESIGN_DRAFTS_LENGTH) return {};
     const data = JSON.parse(text);
     const result: Record<string, DesignDraft> = {};
     for (const [key, draft] of Object.entries(data) as Array<[string, any]>) {
@@ -244,7 +246,7 @@ export function readDesignDrafts(): Record<string, DesignDraft | null> {
         !/^[a-z-]{1,40}$/.test(key) ||
         !draft ||
         typeof draft.context !== "string" ||
-        draft.context.length > 30_000 ||
+        draft.context.length > MAX_DESIGN_CONTEXT_LENGTH ||
         typeof draft.editable !== "boolean"
       )
         continue;
@@ -278,7 +280,10 @@ export function readDesignDrafts(): Record<string, DesignDraft | null> {
 }
 export function saveDesignDrafts(value: Record<string, DesignDraft | null>) {
   try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(value));
+    if (Object.values(value).some((draft) => draft && (typeof draft.context !== "string" || draft.context.length > MAX_DESIGN_CONTEXT_LENGTH))) return false;
+    const text = JSON.stringify(value);
+    if (text.length > MAX_DESIGN_DRAFTS_LENGTH) return false;
+    localStorage.setItem(DRAFT_KEY, text);
     return true;
   } catch {
     return false;
