@@ -386,6 +386,7 @@ function normalizeGoogleResponse(
           role: 'assistant',
           content: normalizeGoogleResponseContent(response, excludeThoughts),
         },
+        ...(response.candidates?.[0]?.finishReason ? { finish_reason: response.candidates[0].finishReason } : {}),
       },
     ],
   };

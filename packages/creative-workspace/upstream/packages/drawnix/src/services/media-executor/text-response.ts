@@ -80,6 +80,13 @@ export function extractCompletionText(payload: unknown): string {
   return text;
 }
 
+/** Preserve incomplete output metadata without changing ordinary chat rendering. */
+export function completionIsIncomplete(payload: unknown): boolean {
+  const data = payload as { status?: string; incomplete_details?: unknown; choices?: Array<{ finish_reason?: string }> } | null;
+  return data?.status === 'incomplete' || Boolean(data?.incomplete_details) ||
+    ['length', 'MAX_TOKENS'].includes(data?.choices?.[0]?.finish_reason || '');
+}
+
 export function safeTextError(error: unknown, secrets: string[] = []): Error {
   let message = error instanceof Error ? error.message : '文本生成失败';
   for (const secret of secrets.filter(Boolean).sort((a, b) => b.length - a.length)) {

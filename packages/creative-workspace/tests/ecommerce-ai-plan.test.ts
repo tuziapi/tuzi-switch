@@ -62,6 +62,20 @@ describe("AI design plans", () => {
     for (const constraint of ["prompt最多4000", "title最多100", "subtitle最多240", "各最多12项", "无文案时返回空字符串"])
       expect(prompt).toContain(constraint);
   });
+  it("accepts prose-wrapped complete JSON without repairing broken JSON", () => {
+    const p=payload();p.directions[0].modules[0].prompt='主体上方展示 {品牌} 和 "标题"';
+    expect(parseDesignPlan('下面是方案：\n```json\n'+JSON.stringify(p)+'\n```\n请核对').directions).toHaveLength(1);
+    expect(()=>parseDesignPlan(JSON.stringify(p).slice(0,-8))).toThrow("不完整");
+    expect(()=>parseDesignPlan(JSON.stringify(p)+'\n'+JSON.stringify(p))).toThrow("多份冲突");
+  });
+  it("repairs the real provider's trailing commas and missing direction brace without changing strings", () => {
+    const p=payload();p.directions[0].modules[0].prompt='字符串中的逗号, 和括号 } ] 必须保留';
+    const valid=JSON.stringify(p);
+    // Observed packet: modules close, then directions close without the direction's }.
+    const malformed=valid.slice(0,-5)+',}]]}';
+    expect(parseDesignPlan(malformed)).toEqual(parseDesignPlan(valid));
+    expect(()=>parseDesignPlan(valid.slice(0,-1))).toThrow("不完整");
+  });
   it("expands eight modules into sixteen different independent requests and excludes unchecked modules", () => {
     const d = parseDesignPlan(JSON.stringify(payload())).directions[0];
     d.modules.forEach((m) => (m.count = 2));
@@ -80,7 +94,7 @@ describe("AI design plans", () => {
     expect(expandDesignDirection(d, "", false)[0].posterLayout).toBeUndefined();
   });
   it("rejects malformed, oversized and empty paid plans", () => {
-    expect(() => parseDesignPlan("nonsense")).toThrow("有效方案");
+    expect(() => parseDesignPlan("nonsense")).toThrow("没有包含设计方案");
     const p = payload();
     p.directions[0].modules[0].prompt = "";
     expect(() => parseDesignPlan(JSON.stringify(p))).toThrow();
@@ -229,4 +243,8 @@ it("separates product evidence from style-only references and retains constraint
   expect(parsed.styleObservations).toHaveLength(1);
   expect(parseDesignPlan(JSON.stringify(payload())).styleObservations).toEqual([]);
   expect(() => parseDesignPlan(JSON.stringify({ ...payload(), styleObservations: "invalid" }))).toThrow(/风格参考分析/);
+});
+
+it("rejects a complete plan followed by a truncated correction", () => {
+  expect(() => parseDesignPlan('{"directions":[],"missingFacts":[]} 更正如下 {"directions":[')).toThrow("不完整");
 });
