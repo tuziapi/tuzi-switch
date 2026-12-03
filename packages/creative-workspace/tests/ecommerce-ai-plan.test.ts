@@ -32,6 +32,36 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 describe("AI design plans", () => {
+  it("accepts omitted or null optional copy without losing eight modules", () => {
+    const p = payload();
+    Reflect.deleteProperty(p.directions[0].modules[0], "title");
+    Object.assign(p.directions[0].modules[0], { subtitle: null });
+    const modules = parseDesignPlan(JSON.stringify(p)).directions[0].modules;
+    expect(modules).toHaveLength(8);
+    expect(modules[0]).toMatchObject({ title: "", subtitle: "" });
+  });
+  it("identifies the exact invalid module without silently truncating its prompt", () => {
+    const p = payload();
+    p.directions[0].modules[7].prompt = "字".repeat(4001);
+    expect(() => parseDesignPlan(JSON.stringify(p))).toThrow("第1个方向第8个模块的生图提示词过长（4001 字符，上限 4000）");
+    p.directions[0].modules[7].prompt = "  " + "字".repeat(4000) + "  ";
+    expect(parseDesignPlan(JSON.stringify(p)).directions[0].modules[7].prompt).toHaveLength(4000);
+    Object.assign(p.directions[0].modules[7], { title: {} });
+    expect(() => parseDesignPlan(JSON.stringify(p))).toThrow("标题缺失或不是文字");
+  });
+  it("keeps malformed required fields rejected with actionable errors", () => {
+    const p = payload();
+    Object.assign(p, { directions: [null] });
+    expect(() => parseDesignPlan(JSON.stringify(p))).toThrow("图片模块");
+    const q = payload();
+    Object.assign(q.directions[0], { modules: [null] });
+    expect(() => parseDesignPlan(JSON.stringify(q))).toThrow("模块名称缺失");
+  });
+  it("tells the planner the enforced text and array limits", () => {
+    const prompt = designPlannerPrompt({ facts: "", context: "", moduleCount: 8 });
+    for (const constraint of ["prompt最多4000", "title最多100", "subtitle最多240", "各最多12项", "无文案时返回空字符串"])
+      expect(prompt).toContain(constraint);
+  });
   it("expands eight modules into sixteen different independent requests and excludes unchecked modules", () => {
     const d = parseDesignPlan(JSON.stringify(payload())).directions[0];
     d.modules.forEach((m) => (m.count = 2));
