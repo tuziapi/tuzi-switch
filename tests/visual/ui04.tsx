@@ -619,7 +619,7 @@ function Preview() {
       </div>
       <iframe
         title="供应商主页画布"
-        src={`ui04.html?canvas=1&theme=${theme}&scenario=${scenario}`}
+        src={`ui04.html?canvas=1&theme=${theme}&scenario=${scenario}&page=${encodeURIComponent(params.get("page") || "providers")}`}
         style={{
           width,
           height: 760,
