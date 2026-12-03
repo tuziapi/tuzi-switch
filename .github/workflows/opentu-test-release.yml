@@ -36,6 +36,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: python3 scripts/test_codex_provider_image.py
+      # The dry-run test resolves the Rust host; install the pinned toolchain
+      # before its bounded rustc probe instead of triggering rustup downloads there.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.95'
       - run: python3 scripts/test_prepare_claude_local_node.py
       - run: python3 scripts/test_publish_opentu_beta.py
       - run: python3 scripts/check-preview-gateway.py
