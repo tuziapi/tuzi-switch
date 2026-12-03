@@ -155,6 +155,7 @@ export interface AIAnalyzeResult {
 
 export interface TextGenerationResult {
   content: string;
+  incomplete?: boolean;
 }
 
 // ============================================================================

@@ -218,6 +218,11 @@ jobs:
       - run: python3 scripts/test_windows_branding.py
       - run: python3 scripts/test_prepare_windows_msi.py
       - run: python3 scripts/test_signed_candidate_identity.py
+      # The dry-run test resolves the Rust host; install the pinned toolchain
+      # before its bounded rustc probe instead of triggering rustup downloads there.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.95'
       - run: python3 scripts/test_prepare_claude_local_node.py
       - run: python3 scripts/check-preview-gateway.py
       - run: node --test scripts/verify-updater-assets.mjs scripts/verify-update-acceptance.mjs scripts/verify-tauri-compatibility.mjs scripts/test-signed-candidate-pair.mjs

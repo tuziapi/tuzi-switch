@@ -76,6 +76,12 @@ describe('callGoogleGenerateContentRaw', () => {
     );
   });
 
+  it('retains Google truncation metadata for planner validation', async () => {
+    sendMock.mockResolvedValue(Response.json({ candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: 'partial' }] } }] }));
+    const result = await callGoogleGenerateContentRaw({ apiKey: 'test-key', baseUrl: 'https://api.example.test/v1', modelName: 'gemini-text', protocol: 'google.generateContent', authType: 'bearer' }, [{role:'user',content:'plan'}]);
+    expect(result.choices[0]).toMatchObject({ finish_reason: 'MAX_TOKENS', message: { content: 'partial' } });
+  });
+
   it.each(['2K', '4K'])('serializes %s without dropping the image resolution tier', async (imageSize) => {
     const modelName = `gemini-3.1-flash-image-preview-${imageSize.toLowerCase()}`;
     await callGoogleGenerateContentRaw({

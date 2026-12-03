@@ -32,6 +32,50 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 describe("AI design plans", () => {
+  it("accepts omitted or null optional copy without losing eight modules", () => {
+    const p = payload();
+    Reflect.deleteProperty(p.directions[0].modules[0], "title");
+    Object.assign(p.directions[0].modules[0], { subtitle: null });
+    const modules = parseDesignPlan(JSON.stringify(p)).directions[0].modules;
+    expect(modules).toHaveLength(8);
+    expect(modules[0]).toMatchObject({ title: "", subtitle: "" });
+  });
+  it("identifies the exact invalid module without silently truncating its prompt", () => {
+    const p = payload();
+    p.directions[0].modules[7].prompt = "字".repeat(4001);
+    expect(() => parseDesignPlan(JSON.stringify(p))).toThrow("第1个方向第8个模块的生图提示词过长（4001 字符，上限 4000）");
+    p.directions[0].modules[7].prompt = "  " + "字".repeat(4000) + "  ";
+    expect(parseDesignPlan(JSON.stringify(p)).directions[0].modules[7].prompt).toHaveLength(4000);
+    Object.assign(p.directions[0].modules[7], { title: {} });
+    expect(() => parseDesignPlan(JSON.stringify(p))).toThrow("标题缺失或不是文字");
+  });
+  it("keeps malformed required fields rejected with actionable errors", () => {
+    const p = payload();
+    Object.assign(p, { directions: [null] });
+    expect(() => parseDesignPlan(JSON.stringify(p))).toThrow("图片模块");
+    const q = payload();
+    Object.assign(q.directions[0], { modules: [null] });
+    expect(() => parseDesignPlan(JSON.stringify(q))).toThrow("模块名称缺失");
+  });
+  it("tells the planner the enforced text and array limits", () => {
+    const prompt = designPlannerPrompt({ facts: "", context: "", moduleCount: 8 });
+    for (const constraint of ["prompt最多4000", "title最多100", "subtitle最多240", "各最多12项", "无文案时返回空字符串"])
+      expect(prompt).toContain(constraint);
+  });
+  it("accepts prose-wrapped complete JSON without repairing broken JSON", () => {
+    const p=payload();p.directions[0].modules[0].prompt='主体上方展示 {品牌} 和 "标题"';
+    expect(parseDesignPlan('下面是方案：\n```json\n'+JSON.stringify(p)+'\n```\n请核对').directions).toHaveLength(1);
+    expect(()=>parseDesignPlan(JSON.stringify(p).slice(0,-8))).toThrow("不完整");
+    expect(()=>parseDesignPlan(JSON.stringify(p)+'\n'+JSON.stringify(p))).toThrow("多份冲突");
+  });
+  it("repairs the real provider's trailing commas and missing direction brace without changing strings", () => {
+    const p=payload();p.directions[0].modules[0].prompt='字符串中的逗号, 和括号 } ] 必须保留';
+    const valid=JSON.stringify(p);
+    // Observed packet: modules close, then directions close without the direction's }.
+    const malformed=valid.slice(0,-5)+',}]]}';
+    expect(parseDesignPlan(malformed)).toEqual(parseDesignPlan(valid));
+    expect(()=>parseDesignPlan(valid.slice(0,-1))).toThrow("不完整");
+  });
   it("expands eight modules into sixteen different independent requests and excludes unchecked modules", () => {
     const d = parseDesignPlan(JSON.stringify(payload())).directions[0];
     d.modules.forEach((m) => (m.count = 2));
@@ -50,7 +94,7 @@ describe("AI design plans", () => {
     expect(expandDesignDirection(d, "", false)[0].posterLayout).toBeUndefined();
   });
   it("rejects malformed, oversized and empty paid plans", () => {
-    expect(() => parseDesignPlan("nonsense")).toThrow("有效方案");
+    expect(() => parseDesignPlan("nonsense")).toThrow("没有包含设计方案");
     const p = payload();
     p.directions[0].modules[0].prompt = "";
     expect(() => parseDesignPlan(JSON.stringify(p))).toThrow();
@@ -199,4 +243,8 @@ it("separates product evidence from style-only references and retains constraint
   expect(parsed.styleObservations).toHaveLength(1);
   expect(parseDesignPlan(JSON.stringify(payload())).styleObservations).toEqual([]);
   expect(() => parseDesignPlan(JSON.stringify({ ...payload(), styleObservations: "invalid" }))).toThrow(/风格参考分析/);
+});
+
+it("rejects a complete plan followed by a truncated correction", () => {
+  expect(() => parseDesignPlan('{"directions":[],"missingFacts":[]} 更正如下 {"directions":[')).toThrow("不完整");
 });
