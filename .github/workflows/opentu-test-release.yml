@@ -137,7 +137,7 @@ jobs:
         run: cargo test --locked --release --manifest-path src-tauri/Cargo.toml --features claude-desktop-local,opentu-preview --lib claude_desktop_ -- --test-threads=1
       - name: Native websites, renderer boundaries, compression and canvas connector
         run: |
-          for suite in embedded_sites renderer_security creative_compression opentu_connector; do
+          for suite in embedded_sites renderer_security creative_compression creative_codex opentu_connector; do
             cargo test --locked --release --manifest-path src-tauri/Cargo.toml --features claude-desktop-local,opentu-preview --lib "$suite" -- --test-threads=1
           done
       - name: Marketplace rollback and existing tool configuration regression

@@ -58,19 +58,24 @@ export async function localCodexPreviewIPC(command: string, args: any) {
   while (fixture.hold && !fixture.cancelled.has(args.request.requestId))
     await new Promise((r) => setTimeout(r, 50));
   if (fixture.cancelled.delete(args.request.requestId)) throw "codex_cancelled";
-  for (let i = 0; i < fixture.content.length; i += 24) {
+  const content = args.request.purpose === "ecommerce" ? JSON.stringify({
+    imageObservations: ["合成界面测试：商品外观观察"], styleObservations: ["合成界面测试：风格分析"], missingFacts: ["此数据仅供界面测试"],
+    directions: [{ name: "合成策划方向", description: "合成商业视觉规范", palette: "#163b58",
+      modules: Array.from({length: Number(args.request.prompt.match(/每个方向恰好(\d+)个/)?.[1] || 4)}, (_,i)=>({label:`合成模块${i+1}`,prompt:"合成示例：商品居中，柔和侧光。",title:"合成标题",subtitle:"合成副标题"})) }],
+  }) : fixture.content;
+  for (let i = 0; i < content.length; i += 24) {
     if (fixture.cancelled.delete(args.request.requestId))
       throw "codex_cancelled";
     args.onEvent.onmessage({
       type: "delta",
-      content: fixture.content.slice(i, i + 24),
+      content: content.slice(i, i + 24),
       reasoning: "",
     });
     await new Promise((r) => setTimeout(r, 25));
   }
   args.onEvent.onmessage({
     type: "complete",
-    content: fixture.content,
+    content,
     reasoning: "SYNTHETIC CODEX SUMMARY：先整理提示词。",
   });
 }

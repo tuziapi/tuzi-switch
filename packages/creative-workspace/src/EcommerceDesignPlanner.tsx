@@ -1,8 +1,10 @@
+import { defaultPlannerModel, readCodexPlanningImages } from "./ecommerce-planner-backend";
+import { localCodex, requestCodexEcommerce } from "../upstream/packages/drawnix/src/services/text-chat/local-codex";
 import { plannerInputKey, runDesignPlanner, type PlannerInput } from "./ecommerce-planner-run";
 import { commercialDesignBrief } from "./ecommerce-commercial-design";
 import type { ArtDirection } from "./ecommerce-art-direction";
 import { EcommerceDesignReview } from "./EcommerceDesignReview";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { ecommercePlannerSessions, usePlannerSession, plannerField } from "./ecommerce-planner-session";
 import { useConfiguredSelectableModels } from "../upstream/packages/drawnix/src/hooks/use-runtime-models";
 import { ecommerceModelSelectionKey } from "./ecommerce-model-capabilities";
@@ -68,14 +70,13 @@ export function EcommerceDesignPlanner({
   const session = usePlannerSession(sessionKey);
   const [selected, setSelected] = plannerField(sessionKey, session, "selected");
   const preset = getActiveInvocationPreset()?.text.defaultModelRef;
-  const preferred = models.find(
-    (m) =>
-      m.id === preset?.modelId &&
-      (!preset?.profileId || m.sourceProfileId === preset.profileId),
-  );
   const model = selected
     ? models.find((m) => ecommerceModelSelectionKey(m) === selected)
-    : preferred || models[0];
+    : defaultPlannerModel(models, preset);
+  const [source, setSource] = plannerField(sessionKey, session, "source");
+  const codex = useSyncExternalStore(localCodex.subscribe, localCodex.getSnapshot);
+  const codexModel = codex.models.find(m => m.id === codex.model);
+  const ready = source === "supplier" ? Boolean(model) : codex.enabled && !codex.connecting && !codex.error && Boolean(codexModel);
   const [count, setCount] = plannerField(sessionKey, session, "count");
   const [editable, setEditable] = plannerField(sessionKey, session, "editable");
   const [planEditable, setPlanEditable] = plannerField(sessionKey, session, "planEditable");
@@ -97,10 +98,10 @@ export function EcommerceDesignPlanner({
     styleImageCount: styleFiles.length, category: artDirection?.category,
     style: artDirection?.style, allowServingSuggestion, editable,
   };
-  const planningKey = plannerInputKey(planningInput, model ? ecommerceModelSelectionKey(model) : "", [...(includeImages ? files : []), ...styleFiles]);
+  const planningKey = plannerInputKey(planningInput, source === "codex" ? `codex:${codex.model}:${codex.effort || ""}` : `supplier:${model ? ecommerceModelSelectionKey(model) : ""}`, [...(includeImages ? files : []), ...styleFiles]);
   const resumable = session.checkpoint?.key === planningKey && (session.checkpoint.plan.directions.length < 3 || session.checkpoint.plan.directions.some(d => d.modules.length < count));
   const generate = async (fresh = false) => {
-    if (ecommercePlannerSessions.get(sessionKey).busy || !model) return;
+    if (ecommercePlannerSessions.get(sessionKey).busy || !ready) return;
     const productFiles = includeImages ? files : [];
     const planningFiles = [...productFiles, ...styleFiles];
     if (imagePayloadError(planningFiles)) {
@@ -126,8 +127,11 @@ export function EcommerceDesignPlanner({
     setReviewOpen(false);
     let completedThisRun = false;
     try {
-      const references = planningFiles.length
-        ? await Promise.all(
+      const codexSelection = source === "codex" ? localCodex.selection() : undefined;
+      if (source === "codex" && !codexSelection) throw new Error("请先连接本地 Codex。");
+      const references = source === "codex"
+        ? await readCodexPlanningImages(planningFiles, abort.signal)
+        : planningFiles.length ? await Promise.all(
             planningFiles.map((f) => readEcommerceImage(f, abort.signal)),
           )
         : undefined;
@@ -148,9 +152,11 @@ export function EcommerceDesignPlanner({
             value?.direction.id === direction.id ? value.direction
               : session.plan?.directions.find(d => d.id === direction.id) || direction),
         } : undefined,
-        request: (prompt, referenceImages, signal) => executorFactory.getFallbackExecutor().generateText({
-          model: model.id,
-          modelRef: { profileId: model.sourceProfileId || null, modelId: model.id },
+        request: (prompt, referenceImages, signal) => codexSelection
+          ? requestCodexEcommerce({ selected: codexSelection, prompt, images: referenceImages || [], signal })
+          : executorFactory.getFallbackExecutor().generateText({
+          model: model!.id,
+          modelRef: { profileId: model!.sourceProfileId || null, modelId: model!.id },
           prompt, referenceImages,
           params: { max_tokens: 16384, response_format: { type: "json_object" }, response_mime_type: "application/json" },
         }, { signal }),
@@ -204,8 +210,27 @@ export function EcommerceDesignPlanner({
         if (ecommercePlannerSessions.get(sessionKey).settingsOpen !== next) setSettingsOpen(next);
       }}>
         <summary>策划设置 <span>{count} 张 · {editable ? "可编辑文字" : "商业整图"}</span></summary>
+      <label>策划来源
+        <select aria-label="策划来源" value={source} disabled={busy} onChange={e => { setSource(e.target.value as "supplier" | "codex"); setError(""); }}>
+          <option value="supplier">供应商模型</option><option value="codex">本地 Codex CLI</option>
+        </select>
+      </label>
+      {source === "codex" && <div className="ec-codex-planner">
+        <button type="button" disabled={busy || codex.connecting || !!codex.running} onClick={() => void localCodex.connect()}>
+          {codex.connecting ? "正在连接…" : codex.enabled ? "重新检测 Codex" : "一键连接 Codex"}
+        </button>
+        {codex.enabled && <label>Codex 模型<select aria-label="Codex 策划模型" value={codex.model} disabled={busy || !!codex.running} onChange={e => localCodex.select(e.target.value)}>
+          {codex.models.map(m => <option key={m.id} value={m.id}>{m.name || m.id}{m.supportsImages ? " · 支持图片" : " · 仅文字"}</option>)}
+        </select></label>}
+        {!!codexModel?.efforts.length && <label>思考强度<select aria-label="Codex 思考强度" disabled={busy || !!codex.running} value={codex.effort || ""} onChange={e => localCodex.setEffort(e.target.value)}>
+          {!codex.effort && <option value="" disabled>默认</option>}
+          {codexModel.efforts.map(e => <option key={e} value={e}>{e}</option>)}
+        </select></label>}
+        <small>使用本机 Codex 的登录与配置，仅用于理解原图和策划。确认后仍使用所选生图模型生成图片。</small>
+        {codex.error && <p role="alert">{codex.error}</p>}
+      </div>}
       <div className="ecommerce-fields">
-        <label>
+        {source === "supplier" && <label>
           策划文字模型
           <select
             aria-label="策划文字模型"
@@ -228,7 +253,7 @@ export function EcommerceDesignPlanner({
               </option>
             ))}
           </select>
-        </label>
+        </label>}
         <label>
           每套模块数
           <select
@@ -301,11 +326,12 @@ export function EcommerceDesignPlanner({
       <button
         type="button"
         className="ec-ai-primary"
-        disabled={busy || !model}
+        disabled={busy || !ready}
         onClick={() => void generate()}
       >
         {busy ? "正在策划设计方向…" : resumable ? "继续策划剩余方向" : "AI 帮我设计"}
       </button>
+      <small>策划来源：{source === "codex" ? `本地 Codex · ${codexModel?.name || "待连接"}` : `供应商 · ${model?.label || model?.id || "待配置"}`}</small>
       {!busy && resumable && <button type="button" onClick={() => void generate(true)}>重新策划全部方向</button>}
       {busy && (
         <p role="status" className="ec-ai-progress">
@@ -313,17 +339,14 @@ export function EcommerceDesignPlanner({
           <small>切换页面会继续策划，返回后可查看方案。可主动停止，每批最长等待 10 分钟，超时不会自动重试。</small>
         </p>
       )}
+      {source === "codex" && !ready && !busy && <p>请展开策划设置，连接本地 Codex 并选择可用模型。</p>}
       {error && (
         <div role="alert" className="ec-ai-error">
           <strong>本次策划未完成</strong>
           <p>{error}</p>
-          <button
-            type="button"
-            onClick={() =>
-              window.dispatchEvent(new CustomEvent(ASSISTANT_OPEN_SETTINGS))
-            }
-          >
-            检查模型配置
+          <button type="button" disabled={busy || (source === "codex" && (codex.connecting || !!codex.running))}
+            onClick={() => source === "codex" ? void localCodex.connect() : window.dispatchEvent(new CustomEvent(ASSISTANT_OPEN_SETTINGS))}>
+            {source === "codex" ? "重新连接 Codex" : "检查模型配置"}
           </button>
         </div>
       )}
@@ -335,7 +358,7 @@ export function EcommerceDesignPlanner({
       <small>
         按小批次策划 3 个设计方向，每批最多 4 张；已完成内容会保留，失败后可继续剩余内容。确认前不会生成图片，文字模型调用可能计费。
       </small>
-      {!model && <p>请在创作配置中添加文字模型。生图模型不能代替策划模型。</p>}
+      {source === "supplier" && !model && <p>请在创作配置中添加文字模型。生图模型不能代替策划模型。</p>}
       {(value || plan) && (
         <div className="ec-ai-review-summary">
           <div>

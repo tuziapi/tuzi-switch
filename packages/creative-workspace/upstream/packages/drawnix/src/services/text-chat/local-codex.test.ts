@@ -6,7 +6,7 @@ vi.mock("../assistant-account", () => ({
 vi.mock("../../utils/gemini-api/message-utils", () => ({
   normalizeImageUrlForMultimodalInput: async (url: string) => url,
 }));
-import { localCodex, requestCodexDiscussion } from "./local-codex";
+import { localCodex, requestCodexDiscussion, requestCodexEcommerce } from "./local-codex";
 const models = [
   {
     id: "synthetic-codex",
@@ -107,5 +107,37 @@ describe("explicit local Codex selection", () => {
     localCodex.disconnect();
     await expect(pending).rejects.toThrow("stop");
     expect(localCodex.getSnapshot().running).toBe(0);
+  });
+});
+
+describe("ecommerce local planning", () => {
+  const ecommerce = () => ({ selected: localCodex.selection()!, prompt: "product plan", images: Array(12).fill("data:image/png;base64,AAAA"), signal: new AbortController().signal });
+  it("sends all twelve images and the native ecommerce purpose", async () => {
+    await localCodex.connect();
+    await requestCodexEcommerce(ecommerce());
+    expect(mocks.bridge.request).toHaveBeenCalledWith(expect.objectContaining({ purpose: "ecommerce", images: Array(12).fill("data:image/png;base64,AAAA") }));
+    expect(localCodex.getSnapshot().running).toBe(0);
+  });
+  it("rejects excess images and nonlocal images before calling native", async () => {
+    await localCodex.connect();
+    await expect(requestCodexEcommerce({...ecommerce(), images: Array(13).fill("data:image/png;base64,AAAA")})).rejects.toThrow("九张");
+    await expect(requestCodexEcommerce({...ecommerce(), images: ["https://example.org/private.png"]})).rejects.toThrow("无法读取");
+    expect(mocks.bridge.request).not.toHaveBeenCalled();
+  });
+  it("disconnect cancels planning and prevents queued batches using the old connection", async () => {
+    await localCodex.connect(); const input = ecommerce();
+    mocks.bridge.request.mockImplementation(({signal}: any) => new Promise((_,reject) => signal.addEventListener("abort",()=>reject(new DOMException("stop","AbortError")))));
+    const pending = requestCodexEcommerce(input);
+    await vi.waitFor(() => expect(mocks.bridge.request).toHaveBeenCalledTimes(1));
+    localCodex.disconnect(); await expect(pending).rejects.toThrow("stop");
+    await localCodex.connect();
+    await expect(requestCodexEcommerce(input)).rejects.toMatchObject({name:"AbortError"});
+    expect(mocks.bridge.request).toHaveBeenCalledTimes(1);
+  });
+  it("does not send images to a text-only model", async () => {
+    mocks.bridge.probe.mockResolvedValue({ models: [{...models[0], supportsImages:false}], defaultModel:models[0].id });
+    await localCodex.connect();
+    await expect(requestCodexEcommerce(ecommerce())).rejects.toThrow("不支持图片");
+    expect(mocks.bridge.request).not.toHaveBeenCalled();
   });
 });
