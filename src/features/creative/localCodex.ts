@@ -14,10 +14,10 @@ const errors: Record<string, string> = {
     "所选 Codex 模型或思考强度已不可用，请重新连接并选择。",
   codex_images_unsupported:
     "当前 Codex 模型未声明支持图片，请移除引用或选择支持图片的模型。",
-  codex_invalid_input: "讨论内容或图片超出限制，请缩短内容并减少图片。",
+  codex_invalid_input: "策划或讨论内容、图片超出限制，请缩短内容并减少图片。",
   codex_invalid_protocol: "Codex 返回了不兼容的数据，请检查 CLI 版本。",
   codex_tools_unavailable:
-    "此连接用于文本讨论，请让 Codex 返回生成计划，由兔子助手确认执行。",
+    "此连接用于策划与讨论，请让 Codex 返回生成计划，由兔子助手确认执行。",
   codex_output_too_large: "Codex 回复过长，本次已停止，请拆分问题。",
   codex_empty_response: "Codex 没有返回有效回复，请重试。",
   codex_busy: "Codex 正在处理其他请求，请稍后再试。",

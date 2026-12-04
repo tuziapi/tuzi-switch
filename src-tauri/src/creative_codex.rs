@@ -14,7 +14,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-const MAX_LINE: usize = 2 * 1024 * 1024;
+// turn/start replies can echo all bounded input images; output text is bounded separately.
+const MAX_LINE: usize = 40 * 1024 * 1024;
 const MAX_OUTPUT: usize = 2 * 1024 * 1024;
 static PENDING: LazyLock<Mutex<BTreeMap<String, Arc<AtomicBool>>>> =
     LazyLock::new(|| Mutex::new(BTreeMap::new()));
@@ -35,9 +36,19 @@ pub struct CodexProbe {
     models: Vec<CodexModel>,
     default_model: String,
 }
+#[derive(Clone, Copy, Default, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+enum CodexPurpose {
+    #[default]
+    Discussion,
+    Ecommerce,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CodexRequest {
+    #[serde(default)]
+    purpose: CodexPurpose,
     request_id: String,
     model: String,
     effort: Option<String>,
@@ -84,6 +95,21 @@ impl Drop for Rpc {
         let _ = self.child.wait();
     }
 }
+fn read_rpc_line(reader: &mut impl BufRead) -> Result<Option<Value>, String> {
+    let mut bytes = Vec::new();
+    match reader
+        .by_ref()
+        .take((MAX_LINE + 1) as u64)
+        .read_until(b'\n', &mut bytes)
+    {
+        Ok(0) => Ok(None),
+        Ok(n) if n <= MAX_LINE => serde_json::from_slice(&bytes)
+            .map(Some)
+            .map_err(|_| "codex_invalid_protocol".into()),
+        _ => Err("codex_invalid_protocol".into()),
+    }
+}
+
 impl Rpc {
     fn spawn() -> Result<Self, String> {
         let cwd = crate::config::get_app_config_dir().join("codex-discussion");
@@ -121,20 +147,14 @@ impl Rpc {
             };
             let stdin = child.stdin.take().ok_or("codex_pipe_failed")?;
             let stdout = child.stdout.take().ok_or("codex_pipe_failed")?;
-            let (sender, receiver) = mpsc::sync_channel(16);
+            let (sender, receiver) = mpsc::sync_channel(2);
             std::thread::spawn(move || {
                 let mut reader = BufReader::new(stdout);
                 loop {
-                    let mut bytes = Vec::new();
-                    let result = reader
-                        .by_ref()
-                        .take((MAX_LINE + 1) as u64)
-                        .read_until(b'\n', &mut bytes);
-                    let message = match result {
-                        Ok(0) => break,
-                        Ok(n) if n <= MAX_LINE => serde_json::from_slice(&bytes)
-                            .map_err(|_| "codex_invalid_protocol".to_string()),
-                        _ => Err("codex_invalid_protocol".to_string()),
+                    let message = match read_rpc_line(&mut reader) {
+                        Ok(Some(value)) => Ok(value),
+                        Ok(None) => break,
+                        Err(error) => Err(error),
                     };
                     let failed = message.is_err();
                     if sender.send(message).is_err() || failed {
@@ -207,7 +227,29 @@ impl Rpc {
                     .cloned()
                     .ok_or("codex_invalid_protocol".into());
             }
-            if self.events.len() >= 256 {
+            // Only retain events consumed by the output loop; lifecycle/user-message
+            // events can echo input images and must not accumulate while RPC is pending.
+            let method = value["method"].as_str().unwrap_or("");
+            if !matches!(
+                method,
+                "item/agentMessage/delta"
+                    | "item/reasoning/summaryTextDelta"
+                    | "error"
+                    | "turn/completed"
+            ) && !(method == "item/completed"
+                && value["params"]["item"]["type"] == "agentMessage")
+            {
+                continue;
+            }
+            if self.events.len() >= 256
+                || self
+                    .events
+                    .iter()
+                    .map(|v| v.to_string().len())
+                    .sum::<usize>()
+                    + value.to_string().len()
+                    > 2 * MAX_OUTPUT
+            {
                 return Err("codex_invalid_protocol".into());
             }
             self.events.push_back(value);
@@ -233,7 +275,8 @@ fn parse_models(data: &Value) -> Vec<CodexModel> {
                 return None;
             }
             let id = model["model"].as_str().or_else(|| model["id"].as_str())?;
-            if id.is_empty() || id.len() > 200 {
+            // Image-generation models may appear in the CLI catalog but cannot produce a text plan.
+            if id.is_empty() || id.len() > 200 || id.starts_with("gpt-image-") {
                 return None;
             }
             Some(CodexModel {
@@ -307,7 +350,12 @@ fn validate(request: &CodexRequest) -> Result<(), String> {
         || request.model.len() > 200
         || request.prompt.is_empty()
         || request.prompt.len() > 3_200_000
-        || request.images.len() > 6
+        || request.images.len()
+            > if request.purpose == CodexPurpose::Ecommerce {
+                12
+            } else {
+                6
+            }
         || request.images.iter().map(String::len).sum::<usize>() > 16 * 1024 * 1024
         || request.images.iter().any(|v| {
             ![
@@ -323,6 +371,23 @@ fn validate(request: &CodexRequest) -> Result<(), String> {
         return Err("codex_invalid_input".into());
     }
     Ok(())
+}
+
+fn ecommerce_schema() -> Value {
+    let strings = json!({"type":"array","items":{"type":"string"}});
+    json!({"type":"object","additionalProperties":false,
+    "required":["styleObservations","imageObservations","missingFacts","directions"],
+    "properties":{
+        "styleObservations":strings,"imageObservations":strings,"missingFacts":strings,
+        "directions":{"type":"array","items":{"type":"object","additionalProperties":false,
+            "required":["name","description","palette","modules"],"properties":{
+                "name":{"type":"string"},"description":{"type":"string"},"palette":{"type":"string"},
+                "modules":{"type":"array","items":{"type":"object","additionalProperties":false,
+                    "required":["label","prompt","title","subtitle"],"properties":{
+                        "label":{"type":"string"},"prompt":{"type":"string"},"title":{"type":"string"},"subtitle":{"type":"string"}
+                    }}}
+            }}}
+    }})
 }
 
 fn plan_schema() -> Value {
@@ -381,7 +446,7 @@ fn run_with_rpc(
     let started = rpc.call(30, "thread/start", json!({
         "model":request.model,"cwd":rpc.cwd,"ephemeral":true,"sandbox":"read-only","approvalPolicy":"never",
         "config":{"mcp_servers":disabled_mcp},
-        "baseInstructions":"You are a creative discussion planner. Use only the supplied conversation and images. Do not use tools, execute commands, read files or generate media. Return the requested JSON plan, including canvasActions (empty for ordinary discussion). Canvas actions reference supplied element IDs and are validated and applied by the host; never claim they already happened. Generation is performed by the host only after user confirmation."
+        "baseInstructions":if request.purpose == CodexPurpose::Ecommerce { "You are an ecommerce visual design planner. Use only supplied product facts and images. Return exactly the requested ecommerce JSON batch. Separate product observations from style references. Do not invent product claims. Do not use tools, execute commands, read files or generate media. Image generation requires separate user confirmation in the host." } else { "You are a creative discussion planner. Use only the supplied conversation and images. Do not use tools, execute commands, read files or generate media. Return the requested JSON plan, including canvasActions (empty for ordinary discussion). Canvas actions reference supplied element IDs and are validated and applied by the host; never claim they already happened. Generation is performed by the host only after user confirmation." }
     }), cancel)?;
     if started
         .get("model")
@@ -403,11 +468,12 @@ fn run_with_rpc(
             .map(|url| json!({"type":"image","url":url})),
     );
     let turn = rpc.call(31, "turn/start", json!({"threadId":thread,"model":request.model,"effort":request.effort,
-        "input":input,"summary":"auto","outputSchema":plan_schema(),"sandboxPolicy":{"type":"readOnly","networkAccess":false},"approvalPolicy":"never"}), cancel)?;
+        "input":input,"summary":"auto","outputSchema":if request.purpose == CodexPurpose::Ecommerce { ecommerce_schema() } else { plan_schema() },"sandboxPolicy":{"type":"readOnly","networkAccess":false},"approvalPolicy":"never"}), cancel)?;
     let turn_id = turn["turn"]["id"]
         .as_str()
         .ok_or("codex_invalid_protocol")?
         .to_owned();
+    drop(turn);
     let deadline = Instant::now() + Duration::from_secs(600);
     let mut content = String::new();
     let mut reasoning = String::new();
@@ -560,8 +626,19 @@ pub fn creative_codex_cancel(request_id: String) {
 mod tests {
     use super::*;
     #[test]
+    fn protocol_frames_allow_bounded_image_echo_but_reject_oversized_lines() {
+        let value = json!({"method":"turn/started","params":{"input":"x".repeat(3*1024*1024)}});
+        let serialized = serde_json::to_vec(&value).unwrap();
+        assert!(serialized.len() > 2 * 1024 * 1024);
+        assert!(read_rpc_line(&mut std::io::Cursor::new(serialized))
+            .unwrap()
+            .is_some());
+        assert!(read_rpc_line(&mut std::io::Cursor::new(vec![b' '; MAX_LINE + 1])).is_err());
+    }
+    #[test]
     fn validates_input_without_paths_or_remote_images() {
         let mut request = CodexRequest {
+            purpose: CodexPurpose::Discussion,
             request_id: uuid::Uuid::new_v4().to_string(),
             model: "synthetic".into(),
             effort: None,
@@ -579,10 +656,43 @@ mod tests {
         assert!(validate(&request).is_err());
     }
     #[test]
+    fn ecommerce_purpose_is_bounded_and_legacy_requests_keep_discussion() {
+        let legacy = json!({"requestId":uuid::Uuid::new_v4().to_string(),"model":"synthetic","prompt":"hello","images":[]});
+        let mut request: CodexRequest = serde_json::from_value(legacy.clone()).unwrap();
+        assert!(request.purpose == CodexPurpose::Discussion);
+        request.images = vec!["data:image/png;base64,AAAA".into(); 7];
+        assert!(validate(&request).is_err());
+        request.purpose = CodexPurpose::Ecommerce;
+        request
+            .images
+            .resize(12, "data:image/png;base64,AAAA".into());
+        assert!(validate(&request).is_ok());
+        request.images.push("data:image/png;base64,AAAA".into());
+        assert!(validate(&request).is_err());
+        let mut invalid = legacy.clone();
+        invalid["purpose"] = json!("execute");
+        assert!(serde_json::from_value::<CodexRequest>(invalid).is_err());
+        let mut arbitrary = legacy;
+        arbitrary["outputSchema"] = json!({});
+        assert!(serde_json::from_value::<CodexRequest>(arbitrary).is_err());
+        let schema = ecommerce_schema();
+        assert!(schema["properties"].get("canvasActions").is_none());
+        assert_eq!(schema["additionalProperties"], false);
+        assert_eq!(
+            schema["properties"]["directions"]["items"]["properties"]["modules"]["items"]
+                ["required"]
+                .as_array()
+                .unwrap()
+                .len(),
+            4
+        );
+    }
+
+    #[test]
     fn model_catalog_preserves_ids_and_capabilities() {
         let models = parse_models(&json!([
             {"id":"catalog-id","model":"actual-model","displayName":"Synthetic", "supportedReasoningEfforts":[{"reasoningEffort":"high"}],"defaultReasoningEffort":"high","inputModalities":["text","image"]},
-            {"id":"hidden","hidden":true}, {"id":""}
+            {"id":"hidden","hidden":true}, {"id":"gpt-image-2.5","inputModalities":["text","image"]}, {"id":""}
         ]));
         assert_eq!(models.len(), 1);
         assert_eq!(models[0].id, "actual-model");
@@ -617,6 +727,11 @@ for line in sys.stdin:
   value={'thread':{'id':'thread-qa'},'model':'synthetic'}
  elif method=='turn/start':
   assert r['params']['outputSchema']['additionalProperties']==False
+  if mode=='ecommerce':
+   emit({'method':'turn/started','params':{'threadId':'thread-qa','input':'x'*(3*1024*1024)}})
+   assert len(r['params']['input'])==13
+   assert 'directions' in r['params']['outputSchema']['required']
+   assert 'canvasActions' not in r['params']['outputSchema']['required']
   if mode=='images':
    assert len(r['params']['input'])==6
    assert r['params']['input'][0]['type']=='text'
@@ -645,13 +760,17 @@ for line in sys.stdin:
             .unwrap();
         let stdin = child.stdin.take().unwrap();
         let stdout = child.stdout.take().unwrap();
-        let (sender, receiver) = mpsc::sync_channel(16);
+        let (sender, receiver) = mpsc::sync_channel(2);
         std::thread::spawn(move || {
-            for line in BufReader::new(stdout).lines() {
-                let value = line
-                    .map_err(|_| "read".to_string())
-                    .and_then(|s| serde_json::from_str(&s).map_err(|_| "parse".into()));
-                if sender.send(value).is_err() {
+            let mut reader = BufReader::new(stdout);
+            loop {
+                let value = match read_rpc_line(&mut reader) {
+                    Ok(Some(value)) => Ok(value),
+                    Ok(None) => break,
+                    Err(error) => Err(error),
+                };
+                let failed = value.is_err();
+                if sender.send(value).is_err() || failed {
                     break;
                 }
             }
@@ -670,12 +789,22 @@ for line in sys.stdin:
     #[cfg(unix)]
     fn fake_request() -> CodexRequest {
         CodexRequest {
+            purpose: CodexPurpose::Discussion,
             request_id: uuid::Uuid::new_v4().to_string(),
             model: "synthetic".into(),
             effort: None,
             prompt: "synthetic only".into(),
             images: vec![],
         }
+    }
+    #[test]
+    #[cfg(unix)]
+    fn ecommerce_protocol_uses_separate_schema_and_twelve_ordered_images() {
+        let (rpc, _dir) = fake_rpc("ecommerce");
+        let mut request = fake_request();
+        request.purpose = CodexPurpose::Ecommerce;
+        request.images = vec!["data:image/jpeg;base64,YQ==".into(); 12];
+        run_with_rpc(&request, &AtomicBool::new(false), |_| Ok(()), rpc).unwrap();
     }
     #[test]
     #[cfg(unix)]

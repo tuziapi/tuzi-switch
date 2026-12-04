@@ -1,9 +1,9 @@
 #!/bin/bash
-# Tuzi Assistant v1.7.0. Only official, checksum-pinned macOS installers.
+# Tuzi Assistant v1.7.1. Only official, checksum-pinned macOS installers.
 set -euo pipefail
 umask 077
 
-VERSION=1.7.0
+VERSION=1.7.1
 REPO=tuziapi/tuzi-switch
 APP_NAME='兔子助手.app'
 APP_ID=com.tuziswitch.desktop
@@ -44,7 +44,7 @@ trap 'exit 143' TERM
 
 usage() {
   cat <<'EOF'
-兔子助手 v1.7.0 macOS 安装器（仅从 tuziapi/tuzi-switch 下载）
+兔子助手 v1.7.1 macOS 安装器（仅从 tuziapi/tuzi-switch 下载）
   bash install-macos.sh                         交互安装
   bash install-macos.sh --verify-only           仅下载、挂载并校验，不安装
   bash install-macos.sh --verify-only --arch x64 校验 Intel 包
@@ -75,10 +75,10 @@ fi
 case "$ARCH" in
   arm64|aarch64)
     ARCH=arm64; MACH_ARCH=arm64
-    SHA256=2e05c923332f4d0777ea47d5fc3f479a81067da3b965e287c533ae727113bbaf ;;
+    SHA256=d958eba3ff6fcaac6d4a34704f453ca2ed859cbaccebf576adbd2f60e72fc222 ;;
   x64|x86_64)
     ARCH=x64; MACH_ARCH=x86_64
-    SHA256=42a3000d76614330f9d5bbb36e6ae432a05b808b127f3c507a142ec521513d20 ;;
+    SHA256=39a8fe2ba6bdfded36d6a416f1fa9433429f3184d6e111ffa4fa9e523cf4446a ;;
   *) fail "不支持的 Mac 架构：$ARCH" ;;
 esac
 FILE="tuzi-assistant-macos-$ARCH.dmg"

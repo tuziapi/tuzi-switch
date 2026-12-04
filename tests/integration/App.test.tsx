@@ -336,7 +336,8 @@ async function openNavigation(firstRun = false) {
     fireEvent.click(await screen.findByRole("button", { name: "firstRunNotice.confirm" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   }
-  fireEvent.click(await screen.findByRole("button", { name: "兔子助手导航" }));
+  if (!screen.queryByTestId("app-switcher"))
+    fireEvent.click(await screen.findByRole("button", { name: "兔子助手导航" }));
 }
 
 describe("App integration with MSW", () => {
@@ -360,6 +361,27 @@ describe("App integration with MSW", () => {
     toastErrorMock.mockReset();
   });
 
+  it.each(["creative", "direct", "shop"])("keeps %s account visits full width but resets on launch", async (source) => {
+    const { default: App } = await import("@/App");
+    const instance = renderApp(App);
+    await openNavigation(true);
+    expect(screen.getByRole("main")).toHaveStyle({ marginLeft: "228px" });
+    fireEvent.click(screen.getByText(`nav-${source}`));
+    await waitFor(() => expect(screen.queryByTestId("app-switcher")).not.toBeInTheDocument());
+    await openNavigation();
+    fireEvent.click(screen.getByRole("button", { name: "account.title" }));
+    await waitFor(() => expect(screen.queryByTestId("app-switcher")).not.toBeInTheDocument());
+    expect(screen.getByRole("main")).toHaveStyle({ marginLeft: "0px" });
+    await openNavigation();
+    fireEvent.click(screen.getByRole("button", { name: "account.title" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("main")).toHaveStyle({ marginLeft: "0px" });
+    instance.unmount();
+    renderApp(App);
+    await waitFor(() => expect(screen.getByTestId("app-switcher")).toBeVisible());
+    expect(screen.getByRole("main")).toHaveStyle({ marginLeft: "228px" });
+  });
+
   it("reserves native Mac controls on account and website headers", async () => {
     const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
     try {
@@ -370,7 +392,11 @@ describe("App integration with MSW", () => {
         fireEvent.click(within(screen.getByTestId("app-switcher")).getByText(view));
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         const header = screen.getByRole("banner").firstElementChild;
-        expect(header).toHaveStyle({ paddingInlineStart: "96px" });
+        if (view === "account.title") {
+          expect(screen.getByRole("banner")).toHaveStyle({ left: "228px" });
+        } else {
+          expect(header).toHaveStyle({ paddingInlineStart: "96px" });
+        }
         await openNavigation();
       }
     } finally {
@@ -403,6 +429,7 @@ describe("App integration with MSW", () => {
     fireEvent.click(await screen.findByText(`nav-${view}`));
     expect(await screen.findByRole("region", { name: label })).toBeVisible();
     expect(screen.getByText("请在兔子助手桌面应用中使用内嵌网站")).toBeVisible();
+    await waitFor(() => expect(screen.queryByTestId("app-switcher")).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "兔子助手导航" }));
     fireEvent.click(within(screen.getByTestId("app-switcher")).getByText("nav-creative"));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -411,7 +438,7 @@ describe("App integration with MSW", () => {
     fireEvent.click(screen.getByRole("button", { name: "兔子助手导航" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByText("account.title"));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.queryByTestId("app-switcher")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId("app-switcher")).not.toBeInTheDocument());
     expect(screen.queryByTestId("creative-workspace")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "兔子助手导航" })).toBeVisible();
     expect(screen.getByRole("main")).toHaveStyle({ marginLeft: "0px" });
@@ -447,9 +474,10 @@ describe("App integration with MSW", () => {
     expect(screen.getByTestId("current-provider")).toHaveTextContent("codex-1");
     expect(screen.getByRole("main")).toHaveStyle({ marginLeft: collapsed ? "68px" : "228px" });
     fireEvent.click(screen.getByRole("button", { name: "account.title" }));
-    await waitFor(() => expect(screen.queryByTestId("app-switcher")).not.toBeInTheDocument());
-    expect(screen.getByRole("main")).toHaveStyle({ marginLeft: "0px" });
-    expect(screen.getByRole("banner")).toHaveStyle({ left: "0px", top: "0px", height: "44px" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "account.title" })).toHaveAttribute("aria-current", "page"));
+    expect(screen.getByTestId("app-switcher")).toBeVisible();
+    expect(screen.getByRole("main")).toHaveStyle({ marginLeft: collapsed ? "68px" : "228px" });
+    expect(screen.getByRole("banner")).toHaveStyle({ left: collapsed ? "68px" : "228px", height: "52px" });
     await openNavigation();
     fireEvent.click(screen.getByText("assistant-home"));
     await waitFor(() => expect(screen.getByTestId("provider-list")).toBeVisible());
@@ -519,7 +547,7 @@ describe("App integration with MSW", () => {
     async (entry) => {
       const { default: App } = await import("@/App");
       renderApp(App);
-      await screen.findByRole("button", { name: "兔子助手导航" });
+      await screen.findByTestId("app-switcher");
       const notice = await screen.findByRole("button", {
         name: "firstRunNotice.confirm",
       });
@@ -557,7 +585,7 @@ describe("App integration with MSW", () => {
       localStorage.setItem("tuzi-switch-last-app", "codex");
       const { default: App } = await import("@/App");
       renderApp(App);
-      await screen.findByRole("button", { name: "兔子助手导航" });
+      await screen.findByTestId("app-switcher");
       const notice = await screen.findByRole("button", {
         name: "firstRunNotice.confirm",
       });
@@ -573,9 +601,9 @@ describe("App integration with MSW", () => {
       expect(screen.getByText("account.connectRequired")).toBeInTheDocument();
       expect(screen.queryByTestId("provider-list")).not.toBeInTheDocument();
       expect(localStorage.getItem("tuzi-switch-last-app")).toBe("codex");
-      expect(screen.getByText("兔子助手")).toBeInTheDocument();
-      expect(screen.queryByTestId("app-switcher")).not.toBeInTheDocument();
-      expect(screen.getByRole("main")).toHaveStyle({ marginLeft: "0px" });
+      expect(screen.getByTestId("app-switcher")).toBeVisible();
+      expect(screen.queryByRole("button", { name: "兔子助手导航" })).not.toBeInTheDocument();
+      expect(screen.getByRole("main")).toHaveStyle({ marginLeft: "228px" });
       expect(
         screen.queryByRole("button", { name: "account.tools" }),
       ).not.toBeInTheDocument();
@@ -608,7 +636,7 @@ describe("App integration with MSW", () => {
     );
     const { default: App } = await import("@/App");
     renderApp(App);
-    await screen.findByRole("button", { name: "兔子助手导航" });
+    await screen.findByTestId("app-switcher");
     fireEvent.click(
       await screen.findByRole("button", { name: "firstRunNotice.confirm" }),
     );
@@ -654,7 +682,7 @@ describe("App integration with MSW", () => {
       );
       const { default: App } = await import("@/App");
       renderApp(App);
-      await screen.findByRole("button", { name: "兔子助手导航" });
+      await screen.findByTestId("app-switcher");
       fireEvent.click(
         await screen.findByRole("button", { name: "firstRunNotice.confirm" }),
       );

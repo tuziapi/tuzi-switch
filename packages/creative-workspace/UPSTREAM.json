@@ -7082,6 +7082,26 @@
       "path": "packages/drawnix/src/services/gemini-omni-request-budget.test.ts",
       "origin": "assistant-integration",
       "reason": "UC-CANVAS-1117: Gemini Omni request budget source working-tree snapshot; hashes in opentu-canvas-1117-source.json"
+    },
+    {
+      "path": "openspec/changes/add-ecommerce-codex-planner/tasks.md",
+      "origin": "assistant-integration",
+      "reason": "User-approved B: local Codex ecommerce planner purpose and compatibility specification."
+    },
+    {
+      "path": "openspec/changes/add-ecommerce-codex-planner/design.md",
+      "origin": "assistant-integration",
+      "reason": "User-approved B: local Codex ecommerce planner purpose and compatibility specification."
+    },
+    {
+      "path": "openspec/changes/add-ecommerce-codex-planner/proposal.md",
+      "origin": "assistant-integration",
+      "reason": "User-approved B: local Codex ecommerce planner purpose and compatibility specification."
+    },
+    {
+      "path": "openspec/changes/add-ecommerce-codex-planner/specs/agent-discussion/spec.md",
+      "origin": "assistant-integration",
+      "reason": "User-approved B: local Codex ecommerce planner purpose and compatibility specification."
     }
   ],
   "integration": {

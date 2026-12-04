@@ -1394,6 +1394,7 @@ export class FallbackMediaExecutor implements IMediaExecutor {
               options?.signal
             )
           : null;
+      let textTransport: { httpStatus?: number; requestId?: string | null } | undefined;
       const data = manualHttpTemplate
         ? await providerTransport
             .send(buildProviderContext(config.textConfig), {
@@ -1423,6 +1424,7 @@ export class FallbackMediaExecutor implements IMediaExecutor {
               signal: options?.signal,
             })
             .then(async (response) => {
+              textTransport = { httpStatus: response.status, requestId: response.headers?.get?.("x-request-id") || response.headers?.get?.("request-id") };
               if (!response.ok) {
                 throw await readGenerationApiError(response, 'Text generation failed', {modelId: modelName}, readResponseTextPreview);
               }
@@ -1492,6 +1494,7 @@ export class FallbackMediaExecutor implements IMediaExecutor {
               signal: options?.signal,
             })
             .then(async (response) => {
+              textTransport = { httpStatus: response.status, requestId: response.headers?.get?.("x-request-id") || response.headers?.get?.("request-id") };
               if (!response.ok) {
                 throw await readGenerationApiError(response, 'Text generation failed', {modelId: modelName}, readResponseTextPreview);
               }
@@ -1499,7 +1502,7 @@ export class FallbackMediaExecutor implements IMediaExecutor {
             });
       assertCurrentExecutionAttempt(options);
 
-      const fullResponse = extractCompletionText(data);
+      const fullResponse = extractCompletionText(data, textTransport);
       options?.onProgress?.({ progress: 100 });
       assertCurrentExecutionAttempt(options);
       if (taskId) {
