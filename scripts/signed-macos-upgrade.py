@@ -283,6 +283,8 @@ def screenshot(name):
 def assert_native_titlebar_clearance():
     # Exercise the actual installed renderer at the production breakpoint.
     # A previous media rule overrode Mac padding at 1000px despite unit tests.
+    # The account landing page has a full sidebar, not the workspace menu.
+    enter_creative()
     ax('set size of front window of p to {1000, 650}')
     bounds = list(map(float, ax('return {position of front window of p, size of front window of p}').split(', ')))
     body = '''repeat with itemRef in (get entire contents of front window of p)
@@ -354,10 +356,12 @@ def creative_record():
 
 
 def enter_creative():
-    # New account homes use a dropdown; old releases keep a permanent sidebar.
-    if not button(['opentu 创作']):
-        press_label('兔子助手导航')
-    click(['opentu 创作'])
+    # Retry transient AX failures during launch as well as the final press.
+    def navigate():
+        if not button(['opentu 创作']):
+            press_label('兔子助手导航')
+        return button(['opentu 创作'], True)
+    wait_for(navigate, 'Creative navigation unavailable')
 
 
 def create_creative_fixture():
