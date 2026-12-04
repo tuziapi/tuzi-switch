@@ -62,3 +62,7 @@
 昨晚云端除 Mac ARM 外全部成功；Mac ARM 未取得执行器而取消。两个原 run 已重试，仅重跑失败任务，保持 8a168c0f。已下载测试 Windows、Mac Intel、Linux x64/ARM64 四包并核对源码、run 与 SHA256。正式包集合与十四条签名升级尚不完整，不发布。
 
 下载页预备变更尚未提交：必须等新源正式 DMG 出来替换旧候选摘要，并在五平台预览包准备完成后同步 public/preview-release.json；不得发布只有版本号已改的页面。
+
+发布准备补充：正式 Windows EXE/MSI、Linux AppImage/DEB/RPM 与 Mac Intel DMG 共六个安装文件已下载并核对新源摘要；六份更新附件通过既有正式公钥验签。新 Intel DMG 的十一项安装器场景通过，测试模拟 Intel 芯片检测、使用隔离目录与真实挂载/签名校验，不是 Intel 应用实机执行。初次测试 harness 错把 --arch 用于安装被正确拒绝，改用已有工具模拟方式后通过，应用代码未改。
+
+独立下载页复审报告 `/tmp/review-171-download-1204/review-report.md`：历史十四脚本摘要、五场景进程规则与 shell 语法通过；预览元数据和 ARM 摘要须待完整新产物后更新。Mac Intel 新摘要已本地回填，其他发布元数据未提交。正式 PR #93 / 测试 PR #33 仍为 Draft，完整升级验证与公开发布未完成。
