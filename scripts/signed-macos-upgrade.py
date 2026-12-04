@@ -546,6 +546,10 @@ try:
     report['architecture']=capture(['lipo','-archs',str(executable)],text=True).strip()
     assert report['architecture']==('arm64' if platform=='macos-arm64' else 'x86_64')
     assert capture(['uname','-m'],text=True).strip()==report['architecture']
+    report['runner'] = {'label': os.environ['TUZI_TEST_RUNNER_LABEL'],
+                        'macosVersion': capture(['sw_vers', '-productVersion'], text=True).strip(),
+                        'architecture': capture(['uname', '-m'], text=True).strip(),
+                        'environment': os.environ['RUNNER_ENVIRONMENT']}
     report['installedBase']=assert_app(expected_base,BASE_VERSION)
     stage('create temporary TLS certificates')
     # Ephemeral HTTPS trust, separate from the immutable official update key.
