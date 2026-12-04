@@ -10,6 +10,7 @@ from signed_candidate_identity import verify_candidate, BASE_VERSION, TARGET_VER
 from signed_creative_webdriver import PNG
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 import os
 from pathlib import Path
 import plistlib
@@ -280,6 +281,27 @@ def screenshot(name):
     run(['screencapture','-x',str(output/(name+'.png'))],capture_output=True)
 
 
+def validate_titlebar_geometry(bounds, navigation, controls):
+    roles = [control['role'] for control in controls]
+    assert len(roles) == 3 and len(set(roles)) == 3, 'Native window controls missing or duplicated'
+    assert {'AXCloseButton', 'AXMinimizeButton'} <= set(roles)
+    assert len(set(roles) & {'AXZoomButton', 'AXFullScreenButton'}) == 1
+    for rectangle in [bounds, navigation, *[control['bounds'] for control in controls]]:
+        assert len(rectangle) == 4 and all(math.isfinite(value) for value in rectangle)
+        assert rectangle[2] > 0 and rectangle[3] > 0, 'Empty accessibility rectangle'
+    assert 900 <= bounds[2] <= 1000, 'Did not exercise the narrow production window'
+    for control in controls:
+        x, y, width, height = control['bounds']
+        assert bounds[0] <= x and x + width <= bounds[0] + 120, 'Native control outside titlebar leading area'
+        assert bounds[1] <= y and y + height <= bounds[1] + 60, 'Native control outside titlebar height'
+    actual_gap = navigation[0] - max(c['bounds'][0] + c['bounds'][2] for c in controls)
+    assert actual_gap >= 12, 'Workspace navigation overlaps native Mac window controls or their safety gap'
+    assert navigation[0] + navigation[2] <= bounds[0] + bounds[2], 'Workspace navigation clipped'
+    assert bounds[1] <= navigation[1] and navigation[1] + navigation[3] <= bounds[1] + 60, 'Navigation outside titlebar'
+    return {'window': bounds, 'navigation': navigation, 'leadingSpace': navigation[0] - bounds[0],
+            'nativeControls': controls, 'requiredGap': 12, 'actualGap': actual_gap}
+
+
 def assert_native_titlebar_clearance():
     # Exercise the actual installed renderer at the production breakpoint.
     # A previous media rule overrode Mac padding at 1000px despite unit tests.
@@ -297,11 +319,18 @@ end repeat
 return "missing"'''
     raw = wait_for(lambda: (value if (value := ax(body)) != 'missing' else None), 'Native workspace navigation missing')
     navigation = list(map(float, raw.split(', ')))
-    leading_space = navigation[0] - bounds[0]
-    assert 900 <= bounds[2] <= 1000, 'Did not exercise the narrow production window'
-    assert leading_space >= 90, 'Workspace navigation overlaps native Mac window controls'
-    assert navigation[0] + navigation[2] <= bounds[0] + bounds[2], 'Workspace navigation clipped'
-    report['nativeTitlebarGeometry'] = {'window': bounds, 'navigation': navigation, 'leadingSpace': leading_space}
+    native_body = '''set found to {}
+repeat with itemRef in (get buttons of front window of p)
+set controlRole to subrole of itemRef
+if controlRole is in {"AXCloseButton", "AXMinimizeButton", "AXZoomButton", "AXFullScreenButton"} then
+set end of found to {controlRole, position of itemRef, size of itemRef}
+end if
+end repeat
+return found'''
+    native_raw = wait_for(lambda: ax(native_body), 'Native titlebar controls unavailable').split(', ')
+    assert len(native_raw) == 15, 'Cannot read all three native window controls'
+    controls = [{'role': native_raw[i], 'bounds': list(map(float, native_raw[i+1:i+5]))} for i in range(0, 15, 5)]
+    report['nativeTitlebarGeometry'] = validate_titlebar_geometry(bounds, navigation, controls)
     report['checks']['nativeTitlebarClearance'] = 'passed'
 
 
