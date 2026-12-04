@@ -54,3 +54,11 @@
 - 实际原生发布 feature 回归：creative_codex 10、local_ 38、claude_desktop_ 23、embedded_sites 3、renderer_security 1、creative_compression 1（另 1 ignored）、opentu_connector 4、new_skill_paths 3 通过。
 
 本地原图与截图不入仓库。证据及逐文件摘要：`/Users/sdy09/Documents/tuzi-switch-artifacts/2026-12-03-native-codex/native-acceptance.json`。附加供应商 deepseek-v4-pro 三方向各四模块测试已发起，窗口失联，最终结果尚未确认。正式候选 run `47098582600`、测试候选 run `47088806810`，均固定上述应用源码；尚未发布。
+
+## 2026-12-04 供应商与发布补验
+
+恢复原生窗口后，deepseek-v4-pro 的三个完整方向可查看，每方向四模块；八张商品原图仍在。窗口已存在的四张 gpt-image-2.6-1k 任务继续至 4/4 保存，本次只观察，不重复提交。方案名称为暖调冰台、晨光石台、琥珀暖光陶面；商品事实与文字仍需用户核对。证据 14–19 已保存在上述本地目录，未上传真实素材。
+
+昨晚云端除 Mac ARM 外全部成功；Mac ARM 未取得执行器而取消。两个原 run 已重试，仅重跑失败任务，保持 8a168c0f。已下载测试 Windows、Mac Intel、Linux x64/ARM64 四包并核对源码、run 与 SHA256。正式包集合与十四条签名升级尚不完整，不发布。
+
+下载页预备变更尚未提交：必须等新源正式 DMG 出来替换旧候选摘要，并在五平台预览包准备完成后同步 public/preview-release.json；不得发布只有版本号已改的页面。
