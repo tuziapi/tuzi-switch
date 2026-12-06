@@ -114,7 +114,7 @@ export function EcommerceDesignPlanner({
   const planningInput: PlannerInput = {
     facts, context, moduleCount: count, imageCount: includeImages ? files.length : 0,
     styleImageCount: styleFiles.length, category: artDirection?.category,
-    style: artDirection?.style, allowServingSuggestion, editable,
+    style: artDirection?.style, allowServingSuggestion, editable, textMode: artDirection?.textMode,
   };
   const planningKey = plannerInputKey(planningInput, source === "codex" ? `codex:${codex.model}:${codex.effort || ""}` : `supplier:${model ? ecommerceModelSelectionKey(model) : ""}`, [...(includeImages ? files : []), ...styleFiles]);
   const resumable = session.checkpoint?.key === planningKey && (session.checkpoint.plan.directions.length < 3 || session.checkpoint.plan.directions.some(d => d.modules.length < count));
@@ -267,7 +267,7 @@ export function EcommerceDesignPlanner({
         const next = event.currentTarget.open;
         if (ecommercePlannerSessions.get(sessionKey).settingsOpen !== next) setSettingsOpen(next);
       }}>
-        <summary>策划设置 <span>{count} 张 · {editable ? "可编辑文字" : "商业整图"}</span></summary>
+        <summary>策划设置 <span>{count} 张 · {artDirection?.textMode === "none" ? "无新增文字" : editable ? "可编辑文字" : "商业整图"}</span></summary>
       <label>策划来源
         <select aria-label="策划来源" value={source} disabled={busy} onChange={e => { setSource(e.target.value as "supplier" | "codex"); setError(""); }}>
           <option value="supplier">供应商模型</option><option value="codex">本地 Codex CLI</option>
@@ -327,6 +327,7 @@ export function EcommerceDesignPlanner({
           </select>
         </label>
       </div>
+      {artDirection?.textMode !== "none" && <>
       <label>
         文字方式
         <select
@@ -348,6 +349,7 @@ export function EcommerceDesignPlanner({
           ? "生成后可调整标题排版；两种模式都支持在策划弹窗中编辑提示词。"
           : "将字体、卖点与商品一起策划生成；成图文字需核对。已有方案切换模式后建议重新策划。"}
       </small>
+      </>}
       <label className="ec-ai-check">
         <input
           type="checkbox"
@@ -651,7 +653,8 @@ export function EcommerceDesignPlanner({
                       ))}
                     </select>
                   </label>
-                  {(["prompt", "title", "subtitle"] as const).map((key) => (
+                  {artDirection?.textMode === "none" && <small>已选择无新增文字；本次不添加标题、副标题或本地文字层。</small>}
+                  {(["prompt", "title", "subtitle"] as const).filter(key => artDirection?.textMode !== "none" || key === "prompt").map((key) => (
                     <label
                       key={key}
                       className={`ec-ai-field ec-ai-field--${key}`}
@@ -693,6 +696,7 @@ export function EcommerceDesignPlanner({
                         },
                         value.context,
                         value.editable,
+                        artDirection?.textMode,
                       ).map((item, i) => (
                         <label key={i}>
                           {item.label}

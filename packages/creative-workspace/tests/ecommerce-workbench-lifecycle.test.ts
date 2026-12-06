@@ -1425,3 +1425,24 @@ it("falls back to the first editor when replanning fewer modules preserves a vis
   expect(ecommercePlannerSessions.getDrafts()["product-set"]!.direction.modules).toHaveLength(4);
   expect([...document.querySelectorAll(".ec-module-editor .ec-ai-module")].filter(el => !(el as HTMLElement).hidden)).toHaveLength(1);
 });
+
+it("applies the no-copy preference to planning, prompt preview and the submitted image task", async () => {
+  mocks.plan.mockResolvedValue(reviewPlan());
+  mocks.generate.mockImplementation(() => new Promise(() => {}));
+  renderExpandedWorkbench();
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  fireEvent.change(screen.getByLabelText("画面文字"), { target: { value: "none" } });
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [new File(["product"], "product.png", { type: "image/png" })] } });
+  await clickPlanner();
+  const modal = await screen.findByRole("dialog");
+  expect(mocks.plan.mock.calls[0][0].prompt).toContain("title和subtitle必须为空字符串");
+  expect(within(modal).queryAllByLabelText(/ · 标题$/)).toHaveLength(0);
+  const previews = within(modal).getAllByLabelText(/ · 完整提示词 1$/) as HTMLTextAreaElement[];
+  expect(previews[0].value).toContain("最终文字要求：无新增文字");
+  fireEvent.click(within(modal).getByRole("button", { name: "仅选首图" }));
+  fireEvent.click(within(modal).getByRole("button", { name: "确认生成 1 张图片" }));
+  await waitFor(() => expect(mocks.generate).toHaveBeenCalledOnce());
+  const item = mocks.store.getSnapshot().batches[0].items[0];
+  expect(item.posterLayout).toBeUndefined();
+  expect(item.prompt).toBe(previews[0].value);
+});

@@ -1398,6 +1398,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
         designDraft.direction,
         designDraft.context,
         designDraft.editable,
+        artDirection.textMode,
       );
     } catch (cause) {
       imagePlan = [];

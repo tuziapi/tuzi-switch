@@ -286,3 +286,18 @@ it("makes edited copy authoritative without rewriting original packaging referen
   expect(result).toContain('不得同时呈现两版文字');
   expect(designPlannerPrompt({facts:'商品',context:'',moduleCount:4,editable:false})).not.toContain('准确文案、位置');
 });
+
+it("honors no-copy planning and generation even when a model returns titles or editable mode is enabled", () => {
+  const prompt = designPlannerPrompt({ facts: "奶油白耳机", context: "商品摄影", moduleCount: 4, textMode: "none", editable: false });
+  expect(prompt).toContain("title和subtitle必须为空字符串");
+  expect(prompt).not.toContain("不得要求不生成标题");
+  const direction = parseDesignPlan(JSON.stringify(payload())).directions[0];
+  for (const editable of [false, true]) {
+    const outputs = expandDesignDirection(direction, "商品资料", editable, "none");
+    expect(outputs.every(item => !item.posterLayout)).toBe(true);
+    expect(outputs[0].prompt).toContain("最终文字要求：无新增文字");
+    expect(outputs[0].prompt).not.toContain("新增标题：商品展示");
+    expect(outputs[0].prompt).not.toContain("上方留出约28%");
+  }
+  expect(direction.modules[0].title).toBe("商品展示");
+});
