@@ -1612,6 +1612,23 @@
   font-size: 11px;
   white-space: nowrap;
 }
+.ecommerce-history > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ecommerce-history__new {
+  border: 1px solid var(--batch-line);
+  border-radius: 6px;
+  padding: 5px 9px;
+  background: var(--batch-surface);
+  color: var(--batch-text);
+  font: inherit;
+  cursor: pointer;
+}
+.ecommerce-history__new:hover {
+  border-color: var(--batch-success);
+}
 .ecommerce-history select {
   width: 210px;
   min-width: 0;

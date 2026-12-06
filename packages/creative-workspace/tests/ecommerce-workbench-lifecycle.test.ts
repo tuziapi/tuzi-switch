@@ -1017,11 +1017,41 @@ it("does not overwrite a newly uploaded draft with an older generated batch on r
   fireEvent.click(screen.getByRole("button", { name: "移除素材" }));
   const fresh = new File(["fresh bytes"], "fresh.png", { type: "image/png" });
   fireEvent.change(screen.getByLabelText("选择商品原图文件"), { target: { files: [fresh] } });
+  expect(screen.queryByText("已保存 4 / 4 张")).toBeNull();
   ui.unmount();
   ui = renderExpandedWorkbench();
-  await waitFor(() => expect(screen.getByText("已保存 4 / 4 张")).toBeTruthy());
+  await waitFor(() => expect(screen.queryByText("已保存 4 / 4 张")).toBeNull());
   expect(ecommerceInputSession.current?.files).toEqual([fresh]);
   expect(mocks.store.getSnapshot().batches[0].references[0].name).toBe("product.png");
+  expect(screen.getByRole("button", { name: "新建创作" })).toBeTruthy();
+});
+
+it("keeps a fresh task empty while allowing explicit history recovery", async () => {
+  const makeRecord = (id: string, createdAt: number, filename: string) => ({
+    version: 1, id, createdAt, title: "Synthetic", tool: "product-set", owner: null,
+    modelRef: { modelId: "synthetic-image", profileId: null }, size: "auto",
+    references: [new File([filename], filename, { type: "image/png" })], referenceRoles: ["product"],
+    items: [{ id: `${id}-item`, label: "旧结果", prompt: "旧商品", status: "complete", attempts: [], image: new Blob(["image"], { type: "image/png" }) }],
+  });
+  const records = new Map<string, any>([
+    ["batch:older", makeRecord("older", 1, "old.png")],
+    ["batch:latest", makeRecord("latest", 2, "latest.png")],
+  ]);
+  const db = {
+    keys: async () => [...records.keys()],
+    getItem: async <T,>(key: string) => records.get(key) as T,
+    setItem: async <T,>(key: string, value: T) => { records.set(key, value); return value; },
+  };
+  mocks.store = new EcommerceJobStore(db);
+  renderExpandedWorkbench();
+  await waitFor(() => expect(screen.getByRole("button", { name: "新建创作" })).toBeTruthy());
+  fireEvent.click(screen.getByRole("button", { name: "新建创作" }));
+  expect(screen.queryByText("已保存 1 / 1 张")).toBeNull();
+  expect(screen.getByText("上传原图后开始策划，确认方案才会生图")).toBeTruthy();
+  const history = screen.getByLabelText("生成记录") as HTMLSelectElement;
+  fireEvent.change(history, { target: { value: "older" } });
+  await waitFor(() => expect(screen.getByText(/1 张已保存/)).toBeTruthy());
+  await waitFor(() => expect(ecommerceInputSession.current?.files[0]?.name).toBe("old.png"));
 });
 
 it("keeps originals and the selected category when switching tools and returning to the page", async () => {
@@ -1377,7 +1407,7 @@ it("restores inputs from a deleted-result record instead of older visible histor
   mocks.store = new EcommerceJobStore(db);
   const ui = renderExpandedWorkbench();
   await waitFor(() => expect(ecommerceInputSession.current?.files[0]?.name).toBe("latest.png"));
-  expect((screen.getByLabelText("生成记录") as HTMLSelectElement).options).toHaveLength(1);
+  expect(Array.from((screen.getByLabelText("生成记录") as HTMLSelectElement).options).filter((option) => option.value)).toHaveLength(1);
   expect((screen.getByLabelText("生成记录") as HTMLSelectElement).value).toBe("older");
   fireEvent.click(screen.getByRole("button", { name: "移除素材" }));
   ui.unmount(); ecommerceInputSession.current = undefined;
