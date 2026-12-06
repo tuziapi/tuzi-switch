@@ -96,3 +96,37 @@ it.each(["last", "whole"])("preserves original and style inputs durably when del
   expect(record.referenceRoles).toEqual(["product", "style"]);
   expect(db.removeItem).not.toHaveBeenCalled();
 });
+
+it("deletes a selection atomically, rejects stale/empty IDs, and preserves inputs on the final selection", async () => {
+  const db = storage();
+  db.data.set("batch:batch", { ...batch(), references: [new File(["original"], "p.png")], referenceRoles: ["product"] });
+  const store = new EcommerceJobStore(db); await store.load();
+  await expect(store.remove("batch", "owner", [], true)).rejects.toThrow("图片已不存在");
+  await expect(store.remove("batch", "owner", ["one", "missing"], true)).rejects.toThrow("图片已不存在");
+  expect(db.setItem).not.toHaveBeenCalled();
+  db.setItem.mockRejectedValueOnce(new Error("disk"));
+  await expect(store.remove("batch", "owner", ["one", "two"], true)).rejects.toThrow("原图片和记录已保留");
+  expect(store.getSnapshot().batches[0].items).toHaveLength(2);
+  await store.remove("batch", "owner", ["one", "two"], true);
+  const reopened = new EcommerceJobStore(db); await reopened.load();
+  expect(reopened.getSnapshot().batches[0].items).toEqual([]);
+  expect(reopened.getSnapshot().batches[0].references).toHaveLength(1);
+  expect(db.removeItem).not.toHaveBeenCalled();
+});
+it("exports only selected saved results and snapshots bulk deletion for retry", async () => {
+  const onSaveSelected = vi.fn();
+  const onDeleteSelected = vi.fn().mockRejectedValueOnce(new Error("synthetic disk failure")).mockResolvedValue(undefined);
+  render(createElement(EcommerceBatchPanel, { batch: batch(), busy: false, onResume: vi.fn(), onRetry: vi.fn(), onSave: vi.fn(), onDelete: vi.fn(), onSaveSelected, onDeleteSelected }));
+  fireEvent.click(screen.getByLabelText("选择成果：主图"));
+  fireEvent.click(screen.getByText("下载选中 1 张"));
+  expect(onSaveSelected).toHaveBeenCalledWith(["one"]);
+  fireEvent.click(screen.getByText("全选成果"));
+  fireEvent.click(screen.getByText("删除选中"));
+  expect(onDeleteSelected).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("确认删除"));
+  await screen.findByText("synthetic disk failure");
+  expect(onDeleteSelected).toHaveBeenCalledWith(["one", "two"]);
+  fireEvent.click(screen.getByText("确认删除"));
+  await waitFor(() => expect(screen.queryByText("确认删除")).toBeNull());
+  expect(screen.getByText("已选 0 张")).toBeTruthy();
+});

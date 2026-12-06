@@ -1,10 +1,11 @@
+import { createPortal } from "react-dom";
 import { defaultPlannerModel, plannerImageSupport, readCodexPlanningImages } from "./ecommerce-planner-backend";
 import { localCodex, requestCodexEcommerce } from "../upstream/packages/drawnix/src/services/text-chat/local-codex";
 import { plannerInputKey, runDesignPlanner, type PlannerInput } from "./ecommerce-planner-run";
 import { commercialDesignBrief } from "./ecommerce-commercial-design";
 import type { ArtDirection } from "./ecommerce-art-direction";
 import { EcommerceDesignReview } from "./EcommerceDesignReview";
-import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ecommercePlannerSessions, usePlannerSession, plannerField } from "./ecommerce-planner-session";
 import { useConfiguredSelectableModels } from "../upstream/packages/drawnix/src/hooks/use-runtime-models";
 import { ecommerceModelSelectionKey } from "./ecommerce-model-capabilities";
@@ -21,6 +22,7 @@ import {
 } from "./ecommerce-request";
 export function EcommerceDesignPlanner({
   sessionKey,
+  actionContainer,
   active = true,
   onManual,
   facts,
@@ -38,6 +40,7 @@ export function EcommerceDesignPlanner({
   imageModel,
 }: {
   sessionKey: string;
+  actionContainer?: HTMLElement | null;
   active?: boolean;
   onManual?: () => void;
   onGenerate: () => Promise<boolean | void>;
@@ -97,6 +100,8 @@ export function EcommerceDesignPlanner({
   const [openModules, setOpenModules] = plannerField(sessionKey, session, "openModules");
   const [settingsOpen, setSettingsOpen] = plannerField(sessionKey, session, "settingsOpen");
   const busy = session.busy;
+  const [activeModuleId, setActiveModuleId] = useState("");
+  const [showAllModules, setShowAllModules] = useState(false);
   useLayoutEffect(() => {
     ecommercePlannerSessions.bindProduct(sessionKey, sourceToken);
   }, [sessionKey, sourceToken]);
@@ -218,8 +223,46 @@ export function EcommerceDesignPlanner({
     value?.direction.modules
       .filter((m) => m.selected)
       .reduce((n, m) => n + m.count, 0) || 0;
+  const currentModuleId = value?.direction.modules.some(module => module.id === activeModuleId)
+    ? activeModuleId : value?.direction.modules[0]?.id;
+  const actions = <div className="ec-planner-actions">
+      <button
+        type="button"
+        className={value ? "ec-replan" : "ec-ai-primary"}
+        disabled={busy || !ready || !sourceKey || !!capabilityError}
+        onClick={() => void generate()}
+      >
+        {busy ? "正在策划设计方向…" : resumable ? "继续策划剩余方向" : value ? "重新策划" : "AI 帮我设计"}
+      </button>
+      <small>策划来源：{source === "codex" ? `本地 Codex · ${codexModel?.name || "待连接"}` : `供应商 · ${model?.label || model?.id || "待配置"}`}</small>
+      {(value || plan) && (
+        <div className="ec-ai-review-summary">
+          <div>
+            <strong>{value?.direction.name || "策划方案已就绪"}</strong>
+            <small>
+              {value ? `已选 ${total} 张 · 提示词可修改` : "查看方案后确认生成"}
+            </small>
+          </div>
+          <button
+            type="button"
+            className="ec-ai-primary"
+            disabled={busy}
+            onClick={() => setReviewOpen(true)}
+          >
+            查看并编辑提示词
+          </button>
+        </div>
+      )}
+      {busy && (
+        <button type="button" onClick={() => ecommercePlannerSessions.stop(sessionKey)}>
+          停止策划
+        </button>
+      )}
+    {busy && <small role="status">{progress}</small>}
+  </div>;
   return (
     <section className="ec-ai-planner" aria-label="AI整套策划">
+      {active && (actionContainer ? createPortal(actions, actionContainer) : actions)}
       <details className="ecommerce-advanced ec-planner-settings" open={settingsOpen} onToggle={event => {
         const next = event.currentTarget.open;
         if (ecommercePlannerSessions.get(sessionKey).settingsOpen !== next) setSettingsOpen(next);
@@ -338,15 +381,6 @@ export function EcommerceDesignPlanner({
         </label>
       )}
       </details>
-      <button
-        type="button"
-        className="ec-ai-primary"
-        disabled={busy || !ready || !sourceKey || !!capabilityError}
-        onClick={() => void generate()}
-      >
-        {busy ? "正在策划设计方向…" : resumable ? "继续策划剩余方向" : "AI 帮我设计"}
-      </button>
-      <small>策划来源：{source === "codex" ? `本地 Codex · ${codexModel?.name || "待连接"}` : `供应商 · ${model?.label || model?.id || "待配置"}`}</small>
       {!busy && resumable && <button type="button" onClick={() => void generate(true)}>重新策划全部方向</button>}
       {busy && (
         <p role="status" className="ec-ai-progress">
@@ -368,33 +402,10 @@ export function EcommerceDesignPlanner({
           </button>}
         </div>
       )}
-      {busy && (
-        <button type="button" onClick={() => ecommercePlannerSessions.stop(sessionKey)}>
-          停止策划
-        </button>
-      )}
       <small>
-        按小批次策划 3 个设计方向，每批最多 4 张；已完成内容会保留，失败后可继续剩余内容。确认前不会生成图片，文字模型调用可能计费。
+        提供 3 个设计方向，修改后再确认生图。策划可能计费，已完成内容自动保留。
       </small>
       {source === "supplier" && !model && <p>请在创作配置中添加文字模型。生图模型不能代替策划模型。</p>}
-      {(value || plan) && (
-        <div className="ec-ai-review-summary">
-          <div>
-            <strong>{value?.direction.name || "策划方案已就绪"}</strong>
-            <small>
-              {value ? `已选 ${total} 张 · 提示词可修改` : "查看方案后确认生成"}
-            </small>
-          </div>
-          <button
-            type="button"
-            className="ec-ai-primary"
-            disabled={busy}
-            onClick={() => setReviewOpen(true)}
-          >
-            查看并编辑提示词
-          </button>
-        </div>
-      )}
       {reviewOpen && active && (
         <EcommerceDesignReview
           total={total}
@@ -456,6 +467,8 @@ export function EcommerceDesignPlanner({
                         sourceKey: session.planSourceKey || undefined,
                       });
                       setOpenModules({});
+                      setActiveModuleId("");
+                      setShowAllModules(false);
                     }}
                   >
                     <i style={{ background: d.palette || "#e5e7eb" }} title={d.palette || "未指定主色，按视觉规范与提示词生成"} />
@@ -559,33 +572,32 @@ export function EcommerceDesignPlanner({
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    setOpenModules(
-                      Object.fromEntries(
-                        value.direction.modules.map((m) => [m.id, true]),
-                      ),
-                    )
-                  }
+                  onClick={() => { setShowAllModules(true); setOpenModules(Object.fromEntries(value.direction.modules.map(m => [m.id, true]))); }}
                 >
                   展开全部提示词
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    setOpenModules(
-                      Object.fromEntries(
-                        value.direction.modules.map((m) => [m.id, false]),
-                      ),
-                    )
-                  }
+                  onClick={() => { setShowAllModules(false); setOpenModules({}); }}
                 >
                   收起全部
                 </button>
               </div>
+              <div className="ec-module-workspace">
+                <nav className="ec-module-list" aria-label="方案图片清单">
+                  {value.direction.modules.map((m, index) => <div key={m.id}>
+                    <input type="checkbox" aria-label={`选择${m.label}`} checked={m.selected} onChange={event => update({ modules: value.direction.modules.map(x => x.id === m.id ? { ...x, selected: event.target.checked } : x) })} />
+                    <button type="button" aria-pressed={m.id === currentModuleId} onClick={() => { setActiveModuleId(m.id); setShowAllModules(false); setOpenModules(current => ({ ...current, [m.id]: true })); }}>
+                      <span>{String(index + 1).padStart(2, "0")} · {m.label}</span><small>{m.selected ? `${m.count} 张` : "不生成"}</small>
+                    </button>
+                  </div>)}
+                </nav>
+                <div className="ec-module-editor">
               {value.direction.modules.map((m, index) => (
                 <details
                   key={m.id}
                   className="ec-ai-module"
+                  hidden={!showAllModules && m.id !== currentModuleId}
                   open={openModules[m.id] ?? index === 0}
                   onToggle={(event) => {
                     const open = event.currentTarget.open;
@@ -698,6 +710,8 @@ export function EcommerceDesignPlanner({
                   </details>
                 </details>
               ))}
+                </div>
+              </div>
             </>
           )}
         </EcommerceDesignReview>

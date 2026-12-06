@@ -14,6 +14,16 @@ export function EcommerceArtDirection({
 }) {
   return (
     <section className="ec-art-direction" aria-label="商品品类与视觉效果">
+        <label>
+          商品信息
+          <textarea
+            aria-label="已确认的商品资料"
+            value={value.facts}
+            maxLength={6000}
+            onChange={(e) => onChange({ ...value, facts: e.target.value })}
+            placeholder="名称、品牌、真实卖点、产地、规格/SKU、成分、工艺、储存或使用方式。请仅填写已确认的内容。"
+          />
+        </label>
       <div className="ec-section-heading">
         <strong>品类与视觉效果</strong>
         <small>{detail ? "整套统一 · 每张独立构图" : "按商品优化质感"}</small>
@@ -53,17 +63,7 @@ export function EcommerceArtDirection({
         以商品原色与包装为准
       </p>
       <details className="ecommerce-advanced">
-        <summary>商品资料与统一排版</summary>
-        <label>
-          已确认的商品资料
-          <textarea
-            aria-label="已确认的商品资料"
-            value={value.facts}
-            maxLength={6000}
-            onChange={(e) => onChange({ ...value, facts: e.target.value })}
-            placeholder="名称、品牌、真实卖点、产地、规格/SKU、成分、工艺、储存或使用方式。请仅填写已确认的内容。"
-          />
-        </label>
+        <summary>文字与配色（选填）</summary>
         <div className="ec-art-direction__fields">
           <label>
             辅助色

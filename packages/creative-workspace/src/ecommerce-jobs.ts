@@ -353,7 +353,7 @@ export class EcommerceJobStore {
     this.active.stopped = true;
     this.active.controller?.abort(new Error("ecommerce_paused"));
   }
-  async remove(id: string, owner?: string | null, itemId?: string, preserveInputs = false) {
+  async remove(id: string, owner?: string | null, itemId?: string | string[], preserveInputs = false) {
     if (!this.snapshot.ready) throw new Error("正在读取本地记录，请稍候。");
     if (this.active || this.editing)
       throw new Error("请先等待或暂停当前生成，再删除记录。");
@@ -361,15 +361,16 @@ export class EcommerceJobStore {
     if (!batch) throw new Error("生成记录已不存在。");
     if (owner !== undefined && batch.owner !== owner)
       throw new Error("请切回创建此任务时使用的账户。");
-    if (itemId && !batch.items.some(item => item.id === itemId))
+    const removing = itemId === undefined ? null : new Set(Array.isArray(itemId) ? itemId : [itemId]);
+    if (removing && (!removing.size || [...removing].some(id => !batch.items.some(item => item.id === id))))
       throw new Error("图片已不存在，请刷新记录。");
     // Reserve synchronously before awaiting pending writes. start/resume/edit/delete
     // share this lock, so a late write cannot resurrect the deleted result.
     this.editing = true;
     try {
       await this.writes.catch(() => {});
-      const items = itemId ? batch.items.filter(item => item.id !== itemId).map(item =>
-        item.duplicateOf === itemId ? { ...item, duplicateOf: undefined } : item) : [];
+      const items = removing ? batch.items.filter(item => !removing.has(item.id)).map(item =>
+        item.duplicateOf && removing.has(item.duplicateOf) ? { ...item, duplicateOf: undefined } : item) : [];
       // Retain original inputs in the same atomic record when deleting ecommerce results.
       // Empty records are recovery sources, not visible generation history.
       if (items.length || (preserveInputs && batch.references.length)) {
