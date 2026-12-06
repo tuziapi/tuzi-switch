@@ -1446,3 +1446,17 @@ it("applies the no-copy preference to planning, prompt preview and the submitted
   expect(item.posterLayout).toBeUndefined();
   expect(item.prompt).toBe(previews[0].value);
 });
+
+it("prefers vision-capable DeepSeek and blocks explicitly selected text-only Pro before sending images", async () => {
+  mocks.models={text:[{id:"deepseek-v4-pro",sourceProfileId:"a",recommendedScore:100},{id:"deepseek-v4-flash",sourceProfileId:"b",recommendedScore:1}]};
+  renderExpandedWorkbench();
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"),{target:{files:[new File(["synthetic"],"p.png",{type:"image/png"})]}});
+  const selection=screen.getByLabelText("策划文字模型") as HTMLSelectElement;
+  await waitFor(()=>expect(selection.value).toContain("deepseek-v4-flash"));
+  const pro=Array.from(selection.options).find(o=>o.value.includes("deepseek-v4-pro"))!.value;
+  fireEvent.change(selection,{target:{value:pro}});
+  expect(screen.getByText(/所选策划模型明确不支持图片/)).toBeTruthy();
+  expect((screen.getByRole("button",{name:"AI 帮我设计"}) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button",{name:"AI 帮我设计"}));
+  expect(mocks.plan).not.toHaveBeenCalled();
+});

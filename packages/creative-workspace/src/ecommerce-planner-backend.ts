@@ -12,11 +12,19 @@ export function savePlannerPreferences(value: { source: PlannerSource; selected:
   try { localStorage.setItem(KEY, JSON.stringify(value)); return true; } catch { return false; }
 }
 type PlannerModel = { id: string; label?: string; sourceProfileId?: string | null; recommendedScore?: number; tags?: string[] };
-/** Only explicit metadata may rule out images; model names are not capability proof. */
+// Official exact model IDs, verified 2026-12-06:
+// https://api-docs.deepseek.com/quick_start/pricing (Vision row).
+// Provider metadata takes precedence for explicitly remapped routes.
+const DEEPSEEK_IMAGE_SUPPORT: Record<string, "yes" | "no"> = {
+  "deepseek-flash": "yes",
+  "deepseek-v4-flash": "yes",
+  "deepseek-v4-flash-vision-exp": "yes",
+  "deepseek-v4-pro": "no",
+};
 export function plannerImageSupport(model?: PlannerModel): "yes" | "no" | "unknown" {
   if (model?.tags?.some(tag => ["text-only", "no-vision"].includes(tag))) return "no";
   if (model?.tags?.some(tag => ["vision", "image-input", "multimodal"].includes(tag))) return "yes";
-  return "unknown";
+  return DEEPSEEK_IMAGE_SUPPORT[model?.id.toLowerCase() || ""] || "unknown";
 }
 export function defaultPlannerModel<T extends PlannerModel>(
   models: T[], preset?: { modelId: string; profileId?: string | null } | null,
@@ -24,9 +32,11 @@ export function defaultPlannerModel<T extends PlannerModel>(
 ): T | undefined {
   const eligible = models.filter(m => !needsImages || plannerImageSupport(m) !== "no");
   const preferred = eligible.find(m => m.id === preset?.modelId && (!preset.profileId || m.sourceProfileId === preset.profileId));
+  const imageRank = (m: T) => needsImages && plannerImageSupport(m) === "yes" ? 1 : 0;
   const deepseek = eligible.filter(m => /deepseek/i.test(m.id)).sort((a, b) =>
-    (b.recommendedScore || 0) - (a.recommendedScore || 0) || a.id.localeCompare(b.id) || (a.sourceProfileId || "").localeCompare(b.sourceProfileId || ""));
-  return preferred && /deepseek/i.test(preferred.id) ? preferred : deepseek[0] || preferred || eligible[0];
+    imageRank(b) - imageRank(a) || (b.recommendedScore || 0) - (a.recommendedScore || 0) || a.id.localeCompare(b.id) || (a.sourceProfileId || "").localeCompare(b.sourceProfileId || ""));
+  return preferred && /deepseek/i.test(preferred.id) && (!deepseek[0] || imageRank(preferred) >= imageRank(deepseek[0]))
+    ? preferred : deepseek[0] || preferred || eligible.find(m => imageRank(m)) || eligible[0];
 }
 
 /** Compress planning copies only; original files remain available for generation/export. */

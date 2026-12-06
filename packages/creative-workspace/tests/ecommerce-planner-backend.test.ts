@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { defaultPlannerModel, readPlannerPreferences, savePlannerPreferences, readCodexPlanningImages } from "../src/ecommerce-planner-backend";
+import { plannerImageSupport, defaultPlannerModel, readPlannerPreferences, savePlannerPreferences, readCodexPlanningImages } from "../src/ecommerce-planner-backend";
 import { ecommercePlannerSessions as sessions } from "../src/ecommerce-planner-session";
 beforeEach(() => { localStorage.clear(); sessions.reset(); vi.restoreAllMocks(); });
 it("prefers only actually configured DeepSeek, then the explicit preset", () => {
@@ -35,4 +35,19 @@ it("prefers a configured DeepSeek preset, otherwise uses stable recommendation o
   expect(defaultPlannerModel(models,{modelId:"deepseek-z",profileId:"a"})?.id).toBe("deepseek-z");
   expect(defaultPlannerModel([{id:"deepseek-text",tags:["text-only"]},{id:"vision-model",tags:["vision"]}],null,true)?.id).toBe("vision-model");
   expect(defaultPlannerModel([{id:"deepseek-unknown"}],null,true)?.id).toBe("deepseek-unknown");
+});
+
+it("uses exact official DeepSeek capabilities when the provider omits metadata", () => {
+  expect(plannerImageSupport({id:"deepseek-v4-pro"})).toBe("no");
+  expect(plannerImageSupport({id:"deepseek-v4-flash"})).toBe("yes");
+  expect(plannerImageSupport({id:"deepseek-flash"})).toBe("yes");
+  expect(plannerImageSupport({id:"deepseek-v4-flash-vision-exp"})).toBe("yes");
+  expect(plannerImageSupport({id:"custom-deepseek-v4-pro"})).toBe("unknown");
+  expect(plannerImageSupport({id:"deepseek-v4-pro",tags:["vision"]})).toBe("yes");
+  expect(plannerImageSupport({id:"deepseek-v4-flash",tags:["text-only"]})).toBe("no");
+  const models=[{id:"deepseek-v4-pro",recommendedScore:100},{id:"deepseek-unknown",recommendedScore:99},{id:"deepseek-v4-flash",recommendedScore:1}];
+  expect(defaultPlannerModel(models,{modelId:"deepseek-v4-pro"},true)?.id).toBe("deepseek-v4-flash");
+  expect(defaultPlannerModel(models,{modelId:"deepseek-unknown"},true)?.id).toBe("deepseek-v4-flash");
+  expect(defaultPlannerModel(models,{modelId:"deepseek-v4-pro"},false)?.id).toBe("deepseek-v4-pro");
+  expect(defaultPlannerModel(models.slice(0,1),null,true)).toBeUndefined();
 });
