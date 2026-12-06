@@ -34,7 +34,8 @@ export async function runDesignPlanner({ input, references, signal, previous, re
       const result = await waitForEcommerceRequest(request(designPlannerPrompt({
         ...input, moduleCount: batchCount, totalModules: input.moduleCount, moduleOffset: offset, directionIndex: index,
         previousDirections: plan.directions.filter((_, i) => i !== index).map(d => `${d.name}：${d.description}`),
-        establishedDirection: existing && { name: existing.name, description: existing.description, palette: existing.palette, modules: existing.modules.map(m => ({ label: m.label })) },
+        establishedDirection: existing && { name: existing.name, description: existing.description, palette: existing.palette, modules: existing.modules.map(m => ({ label: m.label, prompt: m.prompt.slice(0, 600) })) },
+        priorObservations: plan.directions.length ? { product: plan.imageObservations, style: plan.styleObservations, missingFacts: plan.missingFacts } : undefined,
       }), references, signal), signal);
       signal.throwIfAborted();
       if (result.incomplete) throw new Error(`第 ${index + 1} 个方向的模型输出被截断，已完成内容已保留；请继续策划剩余内容或调整模型。`);

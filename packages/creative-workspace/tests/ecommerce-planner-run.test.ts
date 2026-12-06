@@ -63,6 +63,9 @@ it("checkpoints within a direction and resumes after the last completed module w
   const plan = await runDesignPlanner({ ...a, previous: checkpoint, request });
   expect(request).toHaveBeenCalledTimes(5);
   expect(request.mock.calls[0][0]).toContain("仅输出第5至8张");
+  expect(request.mock.calls[0][0]).toContain('"prompt":"用户编辑已保存"');
+  expect(request.mock.calls[0][0]).toContain('"product":["深蓝色鲍鱼包装"]');
+  expect(request.mock.calls[0][0]).toContain('"missingFacts":["核实1"]');
   expect(plan.directions.map(d => d.modules.length)).toEqual([8,8,8]);
   expect(plan.directions[0].modules[0].prompt).toBe("用户编辑已保存");
   expect(plan.directions[0].modules.map(m => m.id)).toEqual(Array.from({length:8},(_,i)=>`module-${i}`));
