@@ -1,10 +1,10 @@
-import { defaultPlannerModel, readCodexPlanningImages } from "./ecommerce-planner-backend";
+import { defaultPlannerModel, plannerImageSupport, readCodexPlanningImages } from "./ecommerce-planner-backend";
 import { localCodex, requestCodexEcommerce } from "../upstream/packages/drawnix/src/services/text-chat/local-codex";
 import { plannerInputKey, runDesignPlanner, type PlannerInput } from "./ecommerce-planner-run";
 import { commercialDesignBrief } from "./ecommerce-commercial-design";
 import type { ArtDirection } from "./ecommerce-art-direction";
 import { EcommerceDesignReview } from "./EcommerceDesignReview";
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import { ecommercePlannerSessions, usePlannerSession, plannerField } from "./ecommerce-planner-session";
 import { useConfiguredSelectableModels } from "../upstream/packages/drawnix/src/hooks/use-runtime-models";
 import { ecommerceModelSelectionKey } from "./ecommerce-model-capabilities";
@@ -24,6 +24,8 @@ export function EcommerceDesignPlanner({
   active = true,
   onManual,
   facts,
+  sourceKey,
+  sourceToken,
   context,
   files,
   styleFiles = [],
@@ -43,6 +45,8 @@ export function EcommerceDesignPlanner({
   generationError: string;
   imageModel: string;
   facts: string;
+  sourceKey: string;
+  sourceToken: string;
   context: string;
   files: File[];
   styleFiles?: File[];
@@ -51,12 +55,14 @@ export function EcommerceDesignPlanner({
     direction: DesignDirection;
     editable: boolean;
     context: string;
+    sourceKey?: string;
   } | null;
   onChange: (
     value: {
       direction: DesignDirection;
       editable: boolean;
       context: string;
+      sourceKey?: string;
     } | null,
   ) => void;
 }) {
@@ -70,9 +76,10 @@ export function EcommerceDesignPlanner({
   const session = usePlannerSession(sessionKey);
   const [selected, setSelected] = plannerField(sessionKey, session, "selected");
   const preset = getActiveInvocationPreset()?.text.defaultModelRef;
-  const model = selected
-    ? models.find((m) => ecommerceModelSelectionKey(m) === selected)
-    : defaultPlannerModel(models, preset);
+  const needsImages = (session.includeImages && files.length > 0) || styleFiles.length > 0;
+  const explicitModel = models.find(m => ecommerceModelSelectionKey(m) === selected);
+  const model = explicitModel || defaultPlannerModel(models, preset, needsImages);
+  const modelFallback = Boolean(selected && !explicitModel && model);
   const [source, setSource] = plannerField(sessionKey, session, "source");
   const codex = useSyncExternalStore(localCodex.subscribe, localCodex.getSnapshot);
   const codexModel = codex.models.find(m => m.id === codex.model);
@@ -90,6 +97,12 @@ export function EcommerceDesignPlanner({
   const [openModules, setOpenModules] = plannerField(sessionKey, session, "openModules");
   const [settingsOpen, setSettingsOpen] = plannerField(sessionKey, session, "settingsOpen");
   const busy = session.busy;
+  useLayoutEffect(() => {
+    ecommercePlannerSessions.bindProduct(sessionKey, sourceToken);
+  }, [sessionKey, sourceToken]);
+  const capabilityError = needsImages && (source === "codex" ? codexModel?.supportsImages === false : plannerImageSupport(model) === "no")
+    ? "所选策划模型明确不支持图片，请选择支持识图的模型；不会自动忽略商品原图。" : "";
+
   useEffect(() => {
     if (value && value.editable !== editable) setEditable(value.editable);
   }, [value?.editable]);
@@ -101,7 +114,8 @@ export function EcommerceDesignPlanner({
   const planningKey = plannerInputKey(planningInput, source === "codex" ? `codex:${codex.model}:${codex.effort || ""}` : `supplier:${model ? ecommerceModelSelectionKey(model) : ""}`, [...(includeImages ? files : []), ...styleFiles]);
   const resumable = session.checkpoint?.key === planningKey && (session.checkpoint.plan.directions.length < 3 || session.checkpoint.plan.directions.some(d => d.modules.length < count));
   const generate = async (fresh = false) => {
-    if (ecommercePlannerSessions.get(sessionKey).busy || !ready) return;
+    if (ecommercePlannerSessions.get(sessionKey).busy || !ready || !sourceKey) return;
+    if (capabilityError) { setError(capabilityError); return; }
     const productFiles = includeImages ? files : [];
     const planningFiles = [...productFiles, ...styleFiles];
     if (imagePayloadError(planningFiles)) {
@@ -163,6 +177,7 @@ export function EcommerceDesignPlanner({
         onProgress: message => { ecommercePlannerSessions.renewDeadline(sessionKey, abort); setProgress(message); },
         onCheckpoint: parsed => {
           if (!ecommercePlannerSessions.owns(sessionKey, abort) || abort.signal.aborted) return;
+          if (ecommercePlannerSessions.get(sessionKey).productToken !== sourceToken) throw new Error("商品资料或图片已变更，旧策划响应未采用，请重新策划。");
           const current = ecommercePlannerSessions.get(sessionKey);
           const retained = (completedThisRun || (!fresh && resumable)) && current.checkpoint?.key === planningKey
             ? ecommercePlannerSessions.getDrafts()[sessionKey]?.direction : undefined;
@@ -171,9 +186,9 @@ export function EcommerceDesignPlanner({
           setPlanEditable(editable);
           const nextContext = `${commercialDesignBrief({ category: artDirection?.category, style: artDirection?.style, allowServingSuggestion })}\n${context}\n风格参考分析（仅视觉方法）：${parsed.styleObservations.join("；")}\n用户商品资料：${facts || "未提供，不得补造"}\n原图观察（仅外观参考，未经用户核实的参数不得用于宣传）：${parsed.imageObservations.join("；")}\n待核对、不得视为已知事实：${parsed.missingFacts.join("；")}`;
           setPlanContext(nextContext);
-          ecommercePlannerSessions.patch(sessionKey, { checkpoint: { key: planningKey, plan: parsed } });
+          ecommercePlannerSessions.patch(sessionKey, { checkpoint: { key: planningKey, plan: parsed }, planSourceKey: sourceKey });
           ecommercePlannerSessions.setDraft(sessionKey, {
-            direction: retained ? parsed.directions.find(d => d.id === retained.id) || retained : parsed.directions[0], editable, context: nextContext,
+            direction: retained ? parsed.directions.find(d => d.id === retained.id) || retained : parsed.directions[0], editable, context: nextContext, sourceKey,
           });
         },
       });
@@ -182,7 +197,7 @@ export function EcommerceDesignPlanner({
     } catch (cause) {
       if (!ecommercePlannerSessions.owns(sessionKey, abort)) return;
       if (abort.signal.aborted)
-        setError(abort.signal.reason?.name === "TimeoutError"
+        setError(ecommercePlannerSessions.get(sessionKey).productToken !== sourceToken ? "商品资料或图片已变更，旧策划已停止，请重新策划。" : abort.signal.reason?.name === "TimeoutError"
           ? "本批策划等待已达 10 分钟，现有方案已保留；服务端可能仍在处理，请核对调用记录后再重试。"
           : "策划已停止，现有方案已保留。可重新发起。");
       else
@@ -192,7 +207,7 @@ export function EcommerceDesignPlanner({
             : "策划失败，请检查文字模型配置。",
         );
     } finally {
-      if (completedThisRun || (!fresh && resumable)) setReviewOpen(true);
+      if ((completedThisRun || (!fresh && resumable)) && ecommercePlannerSessions.get(sessionKey).productToken === sourceToken) setReviewOpen(true);
       ecommercePlannerSessions.finish(sessionKey, abort);
     }
   };
@@ -326,7 +341,7 @@ export function EcommerceDesignPlanner({
       <button
         type="button"
         className="ec-ai-primary"
-        disabled={busy || !ready}
+        disabled={busy || !ready || !sourceKey || !!capabilityError}
         onClick={() => void generate()}
       >
         {busy ? "正在策划设计方向…" : resumable ? "继续策划剩余方向" : "AI 帮我设计"}
@@ -339,15 +354,18 @@ export function EcommerceDesignPlanner({
           <small>切换页面会继续策划，返回后可查看方案。可主动停止，每批最长等待 10 分钟，超时不会自动重试。</small>
         </p>
       )}
+      {modelFallback && <p role="status">原先选择的模型已不可用，已回到默认模型：{model?.label || model?.id}。点击策划才会发送请求。</p>}
+      {capabilityError && <p role="alert">{capabilityError}</p>}
+      {source === "supplier" && needsImages && plannerImageSupport(model) === "unknown" && <small>供应商目录未声明此模型的识图能力；请核对返回的原图理解，不会自动改为纯文字请求。</small>}
       {source === "codex" && !ready && !busy && <p>请展开策划设置，连接本地 Codex 并选择可用模型。</p>}
       {error && (
         <div role="alert" className="ec-ai-error">
           <strong>本次策划未完成</strong>
           <p>{error}</p>
-          <button type="button" disabled={busy || (source === "codex" && (codex.connecting || !!codex.running))}
+          {/策划结果|方案|模块|主体|商品|被截断/.test(error) ? <button type="button" disabled={busy || !ready || !sourceKey || !!capabilityError} onClick={() => void generate()}>重新策划未完成内容</button> : <button type="button" disabled={busy || (source === "codex" && (codex.connecting || !!codex.running))}
             onClick={() => source === "codex" ? void localCodex.connect() : window.dispatchEvent(new CustomEvent(ASSISTANT_OPEN_SETTINGS))}>
             {source === "codex" ? "重新连接 Codex" : "检查模型配置"}
-          </button>
+          </button>}
         </div>
       )}
       {busy && (
@@ -435,6 +453,7 @@ export function EcommerceDesignPlanner({
                         direction: d,
                         editable: planEditable,
                         context: planContext,
+                        sourceKey: session.planSourceKey || undefined,
                       });
                       setOpenModules({});
                     }}

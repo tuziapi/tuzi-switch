@@ -16,6 +16,7 @@ export function EcommerceBatchPanel({
   onResume,
   onRetry,
   onRegenerate,
+  onDelete,
   onSave,
   onSaveAll,
   exportBusy,
@@ -30,6 +31,7 @@ export function EcommerceBatchPanel({
   busy: boolean;
   onResume: () => void;
   onRetry: (id: string) => void;
+  onDelete?: (id?: string) => Promise<void>;
   onRegenerate?: (id: string, prompt?: string) => void;
   onSave: (blob: Blob, name: string) => void;
   onCopy?: (blob: Blob) => void;
@@ -41,6 +43,9 @@ export function EcommerceBatchPanel({
   selectedItemId?: string;
   onPreview?: (id: string) => void;
 }) {
+  const [deleting, setDeleting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState("");
   const [redoPrompt, setRedoPrompt] = useState("");
   const [confirmId, setConfirmId] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
@@ -72,6 +77,7 @@ export function EcommerceBatchPanel({
           </span>
         </div>
         {history}
+        {onDelete && <button type="button" disabled={busy || deleting} onClick={() => { setDeleteError(""); setDeleteTarget("all"); }}>删除整批</button>}
         {onSaveAll && completed > 0 && (
           <button type="button" disabled={exportBusy} onClick={onSaveAll}>
             {exportBusy ? "正在打包…" : `打包下载 ${completed} 张`}
@@ -93,6 +99,17 @@ export function EcommerceBatchPanel({
           </p>
         )}
       </header>
+      {deleteTarget && onDelete && <div role="alert" className="ecommerce-retry-confirm">
+        <p>{deleteTarget === "all" ? `删除整批 ${batch.items.length} 张图片及生成记录？` : `删除「${batch.items.find(item => item.id === deleteTarget)?.label || "这张图片"}」及其记录？`} 本机结果会被清除，无法撤销；已导出文件、画布副本和当前上传的商品原图不受影响。</p>
+        {deleteError && <p>{deleteError}</p>}
+        <button type="button" disabled={busy || deleting} onClick={async () => {
+          setDeleting(true); setDeleteError("");
+          try { await onDelete(deleteTarget === "all" ? undefined : deleteTarget); setDeleteTarget(null); }
+          catch (error) { setDeleteError(error instanceof Error ? error.message : "删除失败，图片已保留。"); }
+          finally { setDeleting(false); }
+        }}>{deleting ? "正在删除…" : "确认删除"}</button>
+        <button type="button" disabled={deleting} onClick={() => { setDeleteTarget(null); setDeleteError(""); }}>取消删除</button>
+      </div>}
       <ol>
         {batch.items.map((item) => {
           const attempt = item.attempts.at(-1);
@@ -161,6 +178,7 @@ export function EcommerceBatchPanel({
                   </span>
                 </div>
                 <div className="ecommerce-batch__actions">
+                  {onDelete && <button type="button" disabled={busy || deleting} onClick={() => { setDeleteError(""); setDeleteTarget(item.id); }}>删除这一张</button>}
                   {item.image && (
                     <button
                       className="ecommerce-batch__save"

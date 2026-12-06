@@ -28,3 +28,11 @@ it("retains twelve small images in order and respects cancellation", async () =>
   await expect(readCodexPlanningImages(files,controller.signal)).rejects.toMatchObject({name:"AbortError"});
   await expect(readCodexPlanningImages([...files,files[0]],new AbortController().signal)).rejects.toThrow("九张");
 });
+it("prefers a configured DeepSeek preset, otherwise uses stable recommendation order", () => {
+  const models=[{id:"deepseek-z",sourceProfileId:"a",recommendedScore:1},{id:"gpt",recommendedScore:100},{id:"deepseek-a",sourceProfileId:"b",recommendedScore:5}];
+  expect(defaultPlannerModel(models)?.id).toBe("deepseek-a");
+  expect(defaultPlannerModel([...models].reverse())?.id).toBe("deepseek-a");
+  expect(defaultPlannerModel(models,{modelId:"deepseek-z",profileId:"a"})?.id).toBe("deepseek-z");
+  expect(defaultPlannerModel([{id:"deepseek-text",tags:["text-only"]},{id:"vision-model",tags:["vision"]}],null,true)?.id).toBe("vision-model");
+  expect(defaultPlannerModel([{id:"deepseek-unknown"}],null,true)?.id).toBe("deepseek-unknown");
+});

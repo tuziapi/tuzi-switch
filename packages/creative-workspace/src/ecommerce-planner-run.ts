@@ -1,3 +1,4 @@
+import { productSubjectConflict } from "./ecommerce-product-identity";
 import { designPlannerPrompt, parseDesignPlan, type DesignPlan } from "./ecommerce-ai-plan";
 import { waitForEcommerceRequest } from "./ecommerce-request";
 
@@ -38,6 +39,8 @@ export async function runDesignPlanner({ input, references, signal, previous, re
       signal.throwIfAborted();
       if (result.incomplete) throw new Error(`第 ${index + 1} 个方向的模型输出被截断，已完成内容已保留；请继续策划剩余内容或调整模型。`);
       const parsed = parseDesignPlan(result.content);
+      const conflict = productSubjectConflict(input.facts, parsed.directions);
+      if (conflict) throw new Error(conflict);
       if (input.imageCount && !parsed.imageObservations.length)
         throw new Error("策划未返回原图理解，请确认文字模型支持识图后重试；未提交生图任务。");
       if (input.styleImageCount && !parsed.styleObservations.length)

@@ -353,16 +353,41 @@ export class EcommerceJobStore {
     this.active.stopped = true;
     this.active.controller?.abort(new Error("ecommerce_paused"));
   }
-  async remove(id: string) {
+  async remove(id: string, owner?: string | null, itemId?: string, preserveInputs = false) {
+    if (!this.snapshot.ready) throw new Error("正在读取本地记录，请稍候。");
     if (this.active || this.editing)
       throw new Error("请先等待或暂停当前生成，再删除记录。");
-    if (!this.storage.removeItem) throw new Error("当前存储不支持删除。");
-    await this.writes.catch(() => {});
-    if (this.active || this.editing)
-      throw new Error("有新的生成任务，请稍后再删除。");
-    await this.storage.removeItem(`batch:${id}`);
-    this.batches = this.batches.filter((batch) => batch.id !== id);
-    this.emit();
+    const batch = this.batches.find(b => b.id === id);
+    if (!batch) throw new Error("生成记录已不存在。");
+    if (owner !== undefined && batch.owner !== owner)
+      throw new Error("请切回创建此任务时使用的账户。");
+    if (itemId && !batch.items.some(item => item.id === itemId))
+      throw new Error("图片已不存在，请刷新记录。");
+    // Reserve synchronously before awaiting pending writes. start/resume/edit/delete
+    // share this lock, so a late write cannot resurrect the deleted result.
+    this.editing = true;
+    try {
+      await this.writes.catch(() => {});
+      const items = itemId ? batch.items.filter(item => item.id !== itemId).map(item =>
+        item.duplicateOf === itemId ? { ...item, duplicateOf: undefined } : item) : [];
+      // Retain original inputs in the same atomic record when deleting ecommerce results.
+      // Empty records are recovery sources, not visible generation history.
+      if (items.length || (preserveInputs && batch.references.length)) {
+        const next = { ...batch, items };
+        await this.save(next);
+        this.batches = this.batches.map(b => b.id === id ? next : b);
+      } else {
+        if (!this.storage.removeItem) throw new Error("当前存储不支持删除。");
+        await this.storage.removeItem(`batch:${id}`);
+        this.batches = this.batches.filter(b => b.id !== id);
+      }
+      this.snapshot.storageError = "";
+      this.emit();
+    } catch {
+      throw new Error("删除未保存，原图片和记录已保留。请检查本地存储后重试。");
+    } finally {
+      this.editing = false;
+    }
   }
   async savePoster(
     id: string,

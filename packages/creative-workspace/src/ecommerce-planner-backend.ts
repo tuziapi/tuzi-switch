@@ -11,11 +11,22 @@ export function readPlannerPreferences(): { source: PlannerSource; selected: str
 export function savePlannerPreferences(value: { source: PlannerSource; selected: string }) {
   try { localStorage.setItem(KEY, JSON.stringify(value)); return true; } catch { return false; }
 }
-export function defaultPlannerModel<T extends { id: string; label?: string; sourceProfileId?: string | null }>(
+type PlannerModel = { id: string; label?: string; sourceProfileId?: string | null; recommendedScore?: number; tags?: string[] };
+/** Only explicit metadata may rule out images; model names are not capability proof. */
+export function plannerImageSupport(model?: PlannerModel): "yes" | "no" | "unknown" {
+  if (model?.tags?.some(tag => ["text-only", "no-vision"].includes(tag))) return "no";
+  if (model?.tags?.some(tag => ["vision", "image-input", "multimodal"].includes(tag))) return "yes";
+  return "unknown";
+}
+export function defaultPlannerModel<T extends PlannerModel>(
   models: T[], preset?: { modelId: string; profileId?: string | null } | null,
+  needsImages = false,
 ): T | undefined {
-  return models.find(m => /deepseek/i.test(m.id)) ||
-    models.find(m => m.id === preset?.modelId && (!preset.profileId || m.sourceProfileId === preset.profileId)) || models[0];
+  const eligible = models.filter(m => !needsImages || plannerImageSupport(m) !== "no");
+  const preferred = eligible.find(m => m.id === preset?.modelId && (!preset.profileId || m.sourceProfileId === preset.profileId));
+  const deepseek = eligible.filter(m => /deepseek/i.test(m.id)).sort((a, b) =>
+    (b.recommendedScore || 0) - (a.recommendedScore || 0) || a.id.localeCompare(b.id) || (a.sourceProfileId || "").localeCompare(b.sourceProfileId || ""));
+  return preferred && /deepseek/i.test(preferred.id) ? preferred : deepseek[0] || preferred || eligible[0];
 }
 
 /** Compress planning copies only; original files remain available for generation/export. */

@@ -1,3 +1,4 @@
+import { useProductSourceKey, designBindingError } from "./ecommerce-product-identity";
 import { useImagePreviewUrls } from "./useImagePreviewUrls";
 import { EcommerceElapsed } from "./EcommerceElapsed";
 import { ecommercePlannerSessions } from "./ecommerce-planner-session";
@@ -1067,7 +1068,9 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   );
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(inputDraft?.selectedBatchId || null);
   const resultPreview = useRef<HTMLDivElement>(null);
-  const batches = jobState.batches.filter((batch) => batch.tool === tool);
+  const inputRecords = jobState.batches.filter((batch) => batch.tool === tool);
+  const batches = inputRecords.filter((batch) => batch.items.length > 0);
+  const recoveryBatch = inputRecords.find((record) => record.id === selectedBatchId) || inputRecords[0];
   const batch =
     batches.find((batch) => batch.id === selectedBatchId) || batches[0];
   const busy = videoBusy || Boolean(jobState.activeId);
@@ -1081,23 +1084,25 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   useEffect(() => {
     // Keep the current input authoritative, even when it is intentionally empty.
     // History is an initial fallback or an explicit user selection, never a draft reset.
-    if (batch && !hasInputDraft.current) {
+    if (recoveryBatch && !hasInputDraft.current) {
       hasInputDraft.current = true;
-      const dismissed = dismissedInputs(batch.id);
+      const dismissed = dismissedInputs(recoveryBatch.id);
       setFiles(
-        batch.references.filter(
-          (_, index) => batch.referenceRoles?.[index] !== "style" && !dismissed.has(index),
+        recoveryBatch.references.filter(
+          (_, index) => recoveryBatch.referenceRoles?.[index] !== "style" && !dismissed.has(index),
         ),
       );
-      if (referenceKinds[batch.tool as ToolId]) {
+      if (referenceKinds[recoveryBatch.tool as ToolId]) {
         setReferencesByTool((current) => ({
           ...current,
-          [batch.tool]: batch.references.filter(
-            (_, index) => batch.referenceRoles?.[index] === "style",
+          [recoveryBatch.tool]: recoveryBatch.references.filter(
+            (_, index) => recoveryBatch.referenceRoles?.[index] === "style",
           ),
         }));
       }
     }
+  }, [recoveryBatch?.id]);
+  useEffect(() => {
     setActiveResult(0);
     setPreviewGroup("all");
   }, [batch?.id]);
@@ -1362,6 +1367,11 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     (sum, count) => sum + count,
     0,
   );
+  const plannerFacts = [artDirection.facts, prompt].filter(Boolean).join("\n");
+  const plannerContext = `${currentTool.title}。${platformGuide.prompt}。市场：${market}。语言：${language}。${artDirectionPrompt(artDirection, tool === "detail-page")}`;
+  const productIdentity = useProductSourceKey({ facts: plannerFacts, context: plannerContext, files, styleFiles });
+  const bindingError = currentTool.media === "image" && creationMode === "ai"
+    ? productIdentity.error || designBindingError(designDraft, productIdentity.key, plannerFacts) : "";
   const planInput = {
     tool,
     structure,
@@ -1393,7 +1403,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     }
   }
   const outputPlanError =
-    designError ||
+    bindingError || designError ||
     (designDraft
       ? ""
       : separateOutputs &&
@@ -1417,6 +1427,13 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "无法继续任务。");
     }
+  };
+  const deleteResult = async (itemId?: string) => {
+    if (!batch) throw new Error("请先选择生成记录。");
+    await ecommerceJobs.remove(batch.id, taskOwner, itemId, true);
+    setEditingItem(null);
+    setActiveResult(0);
+    setPreviewGroup("all");
   };
   const regenerateItem = async (itemId: string, promptOverride?: string) => {
     if (!batch) return;
@@ -1510,7 +1527,8 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   const removeProductFile = (index: number) => {
     hasInputDraft.current = true;
     const removed = files[index];
-    if (batch && removed && !dismissInput(batch.id, batch.references.indexOf(removed)))
+    const source = inputRecords.find(record => record.references.includes(removed));
+    if (source && removed && !dismissInput(source.id, source.references.indexOf(removed)))
       setError("图片已从本次输入移除，但本地偏好保存失败，重新打开后可能恢复。请检查本地存储空间。");
     setFiles((current) => current.filter((_, i) => i !== index));
   };
@@ -1994,6 +2012,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   setEditingItem({ batchId: batch.id, itemId: id })
                 }
                 onRegenerate={regenerateItem}
+                onDelete={deleteResult}
                 key={batch.id}
                 batch={batch}
                 busy={busy}
@@ -2536,10 +2555,10 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   sessionKey={tool}
                   active={creationMode === "ai"}
                   onManual={() => setCreationModes(c => ({ ...c, [tool]: "manual" }))}
-                  facts={[artDirection.facts, prompt]
-                    .filter(Boolean)
-                    .join("\n")}
-                  context={`${currentTool.title}。${platformGuide.prompt}。市场：${market}。语言：${language}。${artDirectionPrompt(artDirection, tool === "detail-page")}`}
+                  facts={plannerFacts}
+                  sourceKey={productIdentity.key}
+                  sourceToken={productIdentity.token}
+                  context={plannerContext}
                   files={files}
                   styleFiles={referenceKind === "person" ? [] : styleFiles}
                   artDirection={artDirection}
