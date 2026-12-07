@@ -1,0 +1,14 @@
+{
+  "checkedAt": "2026-12-07T12:19:00+08:00",
+  "pagesRunId": 47748175721,
+  "pagesSource": "a8e5bf5011b0f954cf1f990528908c3d56d5ef24",
+  "version": "1.7.1-beta.3",
+  "installerSource": "ee1f770de075cdfa793955eebbd722b51b543648",
+  "publicPreviewMatchesProof": true,
+  "fiveAnonymousDownloadRangesPassed": true,
+  "pageVersionAndMacArmLinkObserved": true,
+  "stableFeed": "v1.7.1",
+  "stableFeedAndDownloadFilesCI": 12,
+  "mcpPrState": "OPEN",
+  "mcpActionsExecuteAdvertised": false
+}
