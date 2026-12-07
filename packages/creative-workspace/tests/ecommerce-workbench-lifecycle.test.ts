@@ -1043,15 +1043,33 @@ it("keeps a fresh task empty while allowing explicit history recovery", async ()
     setItem: async <T,>(key: string, value: T) => { records.set(key, value); return value; },
   };
   mocks.store = new EcommerceJobStore(db);
-  renderExpandedWorkbench();
+  let ui = renderExpandedWorkbench();
   await waitFor(() => expect(screen.getByRole("button", { name: "新建创作" })).toBeTruthy());
+  // Loading persisted records must not select a previous product on a cold start.
+  expect((screen.getByLabelText("生成记录") as HTMLSelectElement).value).toBe("");
+  expect(screen.queryByText(/1 张已保存/)).toBeNull();
+  fireEvent.change(screen.getByLabelText("生成记录"), { target: { value: "latest" } });
+  await waitFor(() => expect(ecommerceInputSession.current?.files[0]?.name).toBe("latest.png"));
   fireEvent.click(screen.getByRole("button", { name: "新建创作" }));
   expect(screen.queryByText("已保存 1 / 1 张")).toBeNull();
   expect(screen.getByText("上传原图后开始策划，确认方案才会生图")).toBeTruthy();
+  ui.unmount();
+  ecommerceInputSession.current = undefined;
+  mocks.store = new EcommerceJobStore(db);
+  ui = renderExpandedWorkbench();
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  expect((screen.getByLabelText("生成记录") as HTMLSelectElement).value).toBe("");
+  expect(screen.queryByText(/1 张已保存/)).toBeNull();
+  expect(ecommerceInputSession.current?.files).toEqual([]);
   const history = screen.getByLabelText("生成记录") as HTMLSelectElement;
   fireEvent.change(history, { target: { value: "older" } });
   await waitFor(() => expect(screen.getByText(/1 张已保存/)).toBeTruthy());
   await waitFor(() => expect(ecommerceInputSession.current?.files[0]?.name).toBe("old.png"));
+  ui.unmount();
+  renderExpandedWorkbench();
+  expect((screen.getByLabelText("生成记录") as HTMLSelectElement).value).toBe("older");
+  expect(ecommerceInputSession.current?.files[0]?.name).toBe("old.png");
+  expect(mocks.generate).not.toHaveBeenCalled();
 });
 
 it("keeps originals and the selected category when switching tools and returning to the page", async () => {
@@ -1414,7 +1432,7 @@ it("defaults to the requested Flash revision for product planning and retains a 
   expect(mocks.plan).toHaveBeenCalledOnce();
 });
 
-it("restores inputs from a deleted-result record instead of older visible history, and remembers removal", async () => {
+it("does not restore deleted-result inputs or older results on cold start, and remembers removal", async () => {
   const makeRecord = (id: string, createdAt: number, filename: string, items: any[]) => ({
     version: 1, id, createdAt, title: "Synthetic", tool: "product-set", owner: null,
     modelRef: { modelId: "synthetic-image", profileId: null }, size: "auto",
@@ -1428,9 +1446,12 @@ it("restores inputs from a deleted-result record instead of older visible histor
     setItem: async <T,>(key: string, value: T) => { records.set(key, value); return value; } };
   mocks.store = new EcommerceJobStore(db);
   const ui = renderExpandedWorkbench();
-  await waitFor(() => expect(ecommerceInputSession.current?.files[0]?.name).toBe("latest.png"));
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  expect(ecommerceInputSession.current?.files).toEqual([]);
   expect(Array.from((screen.getByLabelText("生成记录") as HTMLSelectElement).options).filter((option) => option.value)).toHaveLength(1);
-  expect((screen.getByLabelText("生成记录") as HTMLSelectElement).value).toBe("older");
+  expect((screen.getByLabelText("生成记录") as HTMLSelectElement).value).toBe("");
+  fireEvent.change(screen.getByLabelText("生成记录"), { target: { value: "older" } });
+  await waitFor(() => expect(ecommerceInputSession.current?.files[0]?.name).toBe("old.png"));
   fireEvent.click(screen.getByRole("button", { name: "移除素材" }));
   ui.unmount(); ecommerceInputSession.current = undefined;
   mocks.store = new EcommerceJobStore(db);

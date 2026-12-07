@@ -1,0 +1,73 @@
+{
+  "startedAt": "2026-12-07T02:38:28.799Z",
+  "kind": "bounded-direct-http-image-test",
+  "nativeUI": false,
+  "requests": [
+    {
+      "index": 1,
+      "status": 200,
+      "elapsedMs": 53668,
+      "requestId": "4f4da824-9baf-4afe-b473-ffb3c8fa4b25",
+      "responseRequestId": "7ffd272e",
+      "usage": {
+        "completion_tokens": 1650,
+        "completion_tokens_details": {
+          "image_tokens": 1650,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "estimated": true,
+        "input_tokens": 2941,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "image_tokens": 2218,
+          "text_tokens": 723
+        },
+        "output_tokens": 1650,
+        "output_tokens_details": {
+          "image_tokens": 1650,
+          "reasoning_tokens": 0,
+          "text_tokens": 0
+        },
+        "prompt_tokens": 2941,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "image_tokens": 2218,
+          "text_tokens": 723
+        },
+        "total_tokens": 4591
+      },
+      "errorMessage": "",
+      "file": "image-1.png",
+      "bytes": 2552392,
+      "sha256": "7eca84677ad8221aef472349ab22e16c32ba50cea956886b3b81dddc44b2c7a7"
+    },
+    {
+      "index": 2,
+      "status": 200,
+      "elapsedMs": 30067,
+      "requestId": "5f4f5903-bdbd-4529-a5cb-071d238218b5",
+      "responseRequestId": "e7a784254d1445bd",
+      "usage": {
+        "input_tokens": 3259,
+        "output_tokens": 1056,
+        "total_tokens": 4315,
+        "input_tokens_details": {
+          "text_tokens": 1041,
+          "image_tokens": 2218,
+          "cached_tokens": 0
+        },
+        "output_tokens_details": {
+          "text_tokens": 0,
+          "image_tokens": 1056,
+          "reasoning_tokens": 0
+        }
+      },
+      "errorMessage": ""
+    }
+  ],
+  "model": "gpt-image-2.6-1k",
+  "success": false,
+  "error": "Image response contains no image bytes",
+  "finishedAt": "2026-12-07T02:40:17.782Z"
+}

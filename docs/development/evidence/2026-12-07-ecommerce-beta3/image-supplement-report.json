@@ -1,0 +1,64 @@
+{
+  "startedAt": "2026-12-07T02:50:05.688Z",
+  "kind": "single-authorized-supplement-with-current-request-builder-and-parser",
+  "nativeUI": false,
+  "model": "gpt-image-2.6-1k",
+  "requestId": "eaf69d06-ac5b-48eb-9c76-583bbdfcd98c",
+  "requestFields": [
+    "model",
+    "prompt",
+    "response_format",
+    "size",
+    "image",
+    "n"
+  ],
+  "status": 200,
+  "elapsedMs": 25516,
+  "responseRequestId": "5ba0e1c5",
+  "usage": {
+    "completion_tokens": 1650,
+    "completion_tokens_details": {
+      "image_tokens": 1650,
+      "reasoning_tokens": 0,
+      "text_tokens": 0
+    },
+    "estimated": true,
+    "input_tokens": 2927,
+    "input_tokens_details": {
+      "cached_tokens": 0,
+      "image_tokens": 2218,
+      "text_tokens": 709
+    },
+    "output_tokens": 1650,
+    "output_tokens_details": {
+      "image_tokens": 1650,
+      "reasoning_tokens": 0,
+      "text_tokens": 0
+    },
+    "prompt_tokens": 2927,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "image_tokens": 2218,
+      "text_tokens": 709
+    },
+    "total_tokens": 4577
+  },
+  "responseKeys": [
+    "created",
+    "data",
+    "usage"
+  ],
+  "dataCount": 1,
+  "dataKeys": [
+    [
+      "b64_json",
+      "revised_prompt",
+      "url"
+    ]
+  ],
+  "file": "image-supplement.png",
+  "bytes": 2470089,
+  "sha256": "b6c089bfb745b83aabc7db4a470363e88d5ecd31709d4d0d2a1a155f3bd3681f",
+  "success": true,
+  "finishedAt": "2026-12-07T02:50:44.242Z"
+}

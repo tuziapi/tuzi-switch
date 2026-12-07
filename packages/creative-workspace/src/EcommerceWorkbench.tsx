@@ -1068,20 +1068,21 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     ecommerceJobs.getSnapshot,
   );
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(inputDraft?.selectedBatchId || null);
-  const [workspaceMode, setWorkspaceMode] = useState<"initial" | "fresh" | "record">(
-    () => inputDraft?.workspaceMode || (inputDraft?.selectedBatchId ? "record" : "initial"),
+  const [workspaceMode, setWorkspaceMode] = useState<"fresh" | "record">(
+    () => inputDraft?.workspaceMode !== "fresh" && inputDraft?.selectedBatchId ? "record" : "fresh",
   );
   const resultPreview = useRef<HTMLDetailsElement>(null);
   const [previewExpanded, setPreviewExpanded] = useState(false);
   const inputRecords = jobState.batches.filter((batch) => batch.tool === tool);
   const batches = inputRecords.filter((batch) => batch.items.length > 0);
-  const recoveryBatch = workspaceMode === "fresh"
-    ? undefined
-    : inputRecords.find((record) => record.id === selectedBatchId) || inputRecords[0];
-  const batch =
-    workspaceMode === "fresh"
-      ? undefined
-      : batches.find((batch) => batch.id === selectedBatchId) || batches[0];
+  // A cold start has no selected product. Restore only an explicitly chosen
+  // record; a missing/deleted record must never fall back to another product.
+  const recoveryBatch = workspaceMode === "record"
+    ? inputRecords.find((record) => record.id === selectedBatchId)
+    : undefined;
+  const batch = workspaceMode === "record"
+    ? batches.find((batch) => batch.id === selectedBatchId)
+    : undefined;
   const busy = videoBusy || Boolean(jobState.activeId);
   const imageBlobs =
     batch?.items.filter((item) => item.image).map((item) => item.image!) || [];
@@ -1092,7 +1093,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   }, []);
   useEffect(() => {
     // Keep the current input authoritative, even when it is intentionally empty.
-    // History is an initial fallback or an explicit user selection, never a draft reset.
+    // History is an explicit user selection, never a draft reset.
     if (recoveryBatch && !hasInputDraft.current) {
       hasInputDraft.current = true;
       const dismissed = dismissedInputs(recoveryBatch.id);
@@ -1758,7 +1759,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     setFiles(draft?.files || []);
     setReferenceVideo(draft?.referenceVideo || null);
     setSelectedBatchId(draft?.selectedBatchId || null);
-    setWorkspaceMode(draft?.workspaceMode || (draft?.selectedBatchId ? "record" : "initial"));
+    setWorkspaceMode(draft?.workspaceMode !== "fresh" && draft?.selectedBatchId ? "record" : "fresh");
   };
   const startFreshTask = () => {
     hasInputDraft.current = true;
