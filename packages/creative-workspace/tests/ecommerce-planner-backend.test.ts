@@ -8,6 +8,20 @@ it("prefers only actually configured DeepSeek, then the explicit preset", () => 
   expect(defaultPlannerModel(models.slice(0,1),{modelId:"gpt"})?.id).toBe("gpt");
   expect(defaultPlannerModel([])).toBeUndefined();
 });
+it("defaults to the requested exact Flash revision only when configured and eligible", () => {
+  const requested = {id:"deepseek-v4.1-flash-1017",sourceProfileId:"b"};
+  const old = {id:"deepseek-v4-flash",sourceProfileId:"a",recommendedScore:100};
+  for (const needsImages of [false,true]) {
+    expect(defaultPlannerModel([old,requested],{modelId:old.id},needsImages)).toBe(requested);
+    expect(defaultPlannerModel([requested,old],null,needsImages)).toBe(requested);
+  }
+  expect(plannerImageSupport(requested)).toBe("unknown");
+  expect(defaultPlannerModel([old])).toBe(old);
+  expect(defaultPlannerModel([old,{...requested,tags:["no-vision"]}],null,true)).toBe(old);
+  const otherRoute = {...requested,sourceProfileId:"c"};
+  expect(defaultPlannerModel([otherRoute,requested],{modelId:requested.id,profileId:"c"},true)).toBe(otherRoute);
+  expect(defaultPlannerModel([otherRoute,requested],null,true)).toBe(requested);
+});
 it("persists explicit source and model reference across session recreation without drafts or credentials", () => {
   sessions.set("a","source","codex"); sessions.set("a","selected","provider:model"); sessions.reset();
   expect(sessions.get("a")).toMatchObject({source:"codex",selected:"provider:model",busy:false});

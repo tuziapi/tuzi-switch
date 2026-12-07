@@ -12,6 +12,9 @@ export function savePlannerPreferences(value: { source: PlannerSource; selected:
   try { localStorage.setItem(KEY, JSON.stringify(value)); return true; } catch { return false; }
 }
 type PlannerModel = { id: string; label?: string; sourceProfileId?: string | null; recommendedScore?: number; tags?: string[] };
+// User-selected planning default. Only use a route that is actually configured;
+// this preference is not evidence of image support or upstream availability.
+const DEFAULT_PLANNER_MODEL_ID = "deepseek-v4.1-flash-1017";
 // Official exact model IDs, verified 2026-12-06:
 // https://api-docs.deepseek.com/quick_start/pricing (Vision row).
 // Provider metadata takes precedence for explicitly remapped routes.
@@ -32,6 +35,11 @@ export function defaultPlannerModel<T extends PlannerModel>(
 ): T | undefined {
   const eligible = models.filter(m => !needsImages || plannerImageSupport(m) !== "no");
   const preferred = eligible.find(m => m.id === preset?.modelId && (!preset.profileId || m.sourceProfileId === preset.profileId));
+  const requested = eligible.filter(m => m.id === DEFAULT_PLANNER_MODEL_ID).sort((a, b) =>
+    Number(b === preferred) - Number(a === preferred) ||
+    (b.recommendedScore || 0) - (a.recommendedScore || 0) ||
+    (a.sourceProfileId || "").localeCompare(b.sourceProfileId || ""));
+  if (requested[0]) return requested[0];
   const imageRank = (m: T) => needsImages && plannerImageSupport(m) === "yes" ? 1 : 0;
   const deepseek = eligible.filter(m => /deepseek/i.test(m.id)).sort((a, b) =>
     imageRank(b) - imageRank(a) || (b.recommendedScore || 0) - (a.recommendedScore || 0) || a.id.localeCompare(b.id) || (a.sourceProfileId || "").localeCompare(b.sourceProfileId || ""));

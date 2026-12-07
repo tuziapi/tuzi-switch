@@ -1392,6 +1392,28 @@ it("defaults to DeepSeek, persists manual choice, and visibly recovers from an u
   expect(screen.getByText(/原先选择的模型已不可用/)).toBeTruthy();expect(mocks.plan).not.toHaveBeenCalled();
 });
 
+it("defaults to the requested Flash revision for product planning and retains a manual override", async () => {
+  mocks.models={text:[{id:"deepseek-v4-flash",sourceProfileId:"a",recommendedScore:100},{id:"deepseek-v4.1-flash-1017",sourceProfileId:"b"}]};
+  let ui=renderExpandedWorkbench();
+  fireEvent.change(screen.getByLabelText("选择商品原图文件"),{target:{files:[new File(["synthetic"],"product.png",{type:"image/png"})]}});
+  const selection=()=>screen.getByLabelText("策划文字模型") as HTMLSelectElement;
+  await waitFor(()=>expect(selection().value).toContain("deepseek-v4.1-flash-1017"));
+  expect(mocks.plan).not.toHaveBeenCalled();
+  mocks.plan.mockRejectedValue(new Error("Synthetic planning failure"));
+  await clickPlanner();
+  await screen.findByText(/Synthetic planning failure/);
+  expect(mocks.plan).toHaveBeenCalledOnce();
+  expect(mocks.plan.mock.calls[0][0]).toMatchObject({
+    model:"deepseek-v4.1-flash-1017",
+    modelRef:{modelId:"deepseek-v4.1-flash-1017",profileId:"b"},
+  });
+  const old=Array.from(selection().options).find(o=>o.value.includes("deepseek-v4-flash"))!.value;
+  fireEvent.change(selection(),{target:{value:old}});
+  ui.unmount();ui=renderExpandedWorkbench();
+  expect(selection().value).toBe(old);
+  expect(mocks.plan).toHaveBeenCalledOnce();
+});
+
 it("restores inputs from a deleted-result record instead of older visible history, and remembers removal", async () => {
   const makeRecord = (id: string, createdAt: number, filename: string, items: any[]) => ({
     version: 1, id, createdAt, title: "Synthetic", tool: "product-set", owner: null,
