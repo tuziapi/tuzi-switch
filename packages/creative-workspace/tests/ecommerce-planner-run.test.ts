@@ -38,6 +38,22 @@ it("does not silently accept fewer modules than requested", async () => {
   const a=args(); await expect(runDesignPlanner({...a,request:vi.fn().mockResolvedValue(response(1,2))})).rejects.toThrow("完整的 4 个模块");
   expect(a.onCheckpoint).not.toHaveBeenCalled();
 });
+it("retains eight usable modules when the last response omits modules, then resumes only that direction", async () => {
+  let checkpoint: DesignPlan | undefined;
+  const request = vi.fn().mockResolvedValueOnce(response(1)).mockResolvedValueOnce(response(2))
+    .mockResolvedValueOnce({ content: JSON.stringify({ imageObservations: ["鲍鱼包装"], missingFacts: [], directions: [{ name: "只返回概述", description: "未返回任何模块" }] }) });
+  await expect(runDesignPlanner({ ...args(), request, onCheckpoint: p => { checkpoint = p; } }))
+    .rejects.toThrow("第 3 个方向未完成：每个方向需要 1–12 个图片模块。 已完成内容已保留；请继续策划剩余方向");
+  expect(request).toHaveBeenCalledTimes(3);
+  expect(checkpoint!.directions.map(d => d.modules.length)).toEqual([4, 4]);
+  checkpoint!.directions[0].modules[0].prompt = "用户已确认的鲍鱼原包装构图";
+  const resume = vi.fn().mockResolvedValue(response(3));
+  const plan = await runDesignPlanner({ ...args(), request: resume, previous: checkpoint });
+  expect(resume).toHaveBeenCalledOnce();
+  expect(resume.mock.calls[0][0]).toContain("第3/3个设计方向");
+  expect(plan.directions.map(d => d.modules.length)).toEqual([4, 4, 4]);
+  expect(plan.directions[0].modules[0].prompt).toBe("用户已确认的鲍鱼原包装构图");
+});
 it("rejects late responses after cancellation without scheduling another direction", async () => {
   const abort=new AbortController(); let done!:(x:any)=>void;
   const request=vi.fn(()=>new Promise<{content:string}>(r=>{done=r;}));const a=args();

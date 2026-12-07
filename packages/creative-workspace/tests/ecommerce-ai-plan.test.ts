@@ -90,6 +90,19 @@ describe("AI design plans", () => {
     for (const constraint of ["prompt最多4000", "title最多100", "subtitle最多240", "各最多12项", "无文案时返回空字符串"])
       expect(prompt).toContain(constraint);
   });
+  it.each([
+    { moduleCount: 4, directionIndex: 2, totalModules: 4 },
+    { moduleCount: 2, directionIndex: 1, moduleOffset: 4, totalModules: 6 },
+    { moduleCount: 8 },
+  ])("provides the complete output shape for the requested batch %j", batch => {
+    const prompt = designPlannerPrompt({ facts: "鲍鱼包装", context: "真实电商摄影", textMode: "none", ...batch });
+    const template = JSON.parse(prompt.split("输出结构(JSON)：")[1]);
+    expect(template.directions).toHaveLength(batch.directionIndex === undefined ? 3 : 1);
+    expect(template.directions.every((d: any) => d.modules.length === batch.moduleCount)).toBe(true);
+    expect(prompt).toContain("不能用概述替代modules");
+    expect(prompt).toContain("只有未拆封包装图时，保持包装闭合");
+    expect(prompt).toContain("不要让三方向都复用同一类布景和道具");
+  });
   it("accepts prose-wrapped complete JSON without repairing broken JSON", () => {
     const p=payload();p.directions[0].modules[0].prompt='主体上方展示 {品牌} 和 "标题"';
     expect(parseDesignPlan('下面是方案：\n```json\n'+JSON.stringify(p)+'\n```\n请核对').directions).toHaveLength(1);
