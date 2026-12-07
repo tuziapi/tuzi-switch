@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "candidateCommit": "3488f4e153216138012896af8467cfa6b732cbf1",
+  "candidateRun": "47763215977",
+  "acceptedUpgradePaths": 14,
+  "publicationFileCount": 23,
+  "reviewedIntegrationCommit": "687cacb05ad965aaf8e127b6bc57439a5e557961",
+  "acceptanceSha256": "cca370580e772b95dd5dcb96595c239e89611a9f026c7c5ca661b2ef23e40292",
+  "candidateManifestSha256": "2e9b760e2d7362f5717cca60dd7e510ffd588eeb7f4801b97cfe275aa4168225",
+  "evidence": "Independent review: 14 API run/artifact identities and zip/report hashes; exact source/base/target/key; real installed signatures, restart, persistence, failure/retry and API-blocked central discovery; Mac actual gaps 14/14/22/22px; all 23 publication hashes, all updater signatures and seven installer provenance; all 80 reported Mac installed-file hashes match signed candidate archives. Native providers are synthetic. Two real product images separately verified against beta.3 reports and preserved actual bytes. No additional paid model calls."
+}

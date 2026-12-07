@@ -1,0 +1,63 @@
+{
+  "status": "passed",
+  "checkedAt": "2026-12-07T07:56:49.912807+00:00",
+  "feedRepository": "tuziapi/tuzi-switch",
+  "tag": "v1.7.2",
+  "releaseId": 471958466,
+  "publicationFiles": 23,
+  "anonymousInstallerRanges": [
+    {
+      "name": "tuzi-assistant-linux-x64.AppImage",
+      "status": 206,
+      "bytes": 1024,
+      "size": 177707512,
+      "sha256": "2d03814b692cec43e559803bbdad7a34b4186f723681039c9d91d167f78e3ff5"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.deb",
+      "status": 206,
+      "bytes": 1024,
+      "size": 105708726,
+      "sha256": "991ea8d280c9a81a8bcd073df34780741f63256c3bb3dea3cffd3ea0b24d7378"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.rpm",
+      "status": 206,
+      "bytes": 1024,
+      "size": 105698712,
+      "sha256": "adb21adf517b03a5c9fa4b1954a5e450e3bab4e8b48163bc3036d49279e45c58"
+    },
+    {
+      "name": "tuzi-assistant-macos-arm64.dmg",
+      "status": 206,
+      "bytes": 1024,
+      "size": 94168735,
+      "sha256": "812963f0be58f8b85bf3d66f58b88b8617d7c4b34205e32ed82afa31a33fae09"
+    },
+    {
+      "name": "tuzi-assistant-macos-x64.dmg",
+      "status": 206,
+      "bytes": 1024,
+      "size": 98480892,
+      "sha256": "f7ea18f66c07d3de99a1c3335466a4fe36d691274873d43b4723b0df25eb89fc"
+    },
+    {
+      "name": "tuzi-assistant-windows-x64.exe",
+      "status": 206,
+      "bytes": 1024,
+      "size": 72120475,
+      "sha256": "079b2e16c875a15d74f6ce3550649789a93e5e383ff70aca457fdbd023714508"
+    },
+    {
+      "name": "tuzi-assistant-windows-x64.msi",
+      "status": 206,
+      "bytes": 1024,
+      "size": 90611712,
+      "sha256": "1fc0a48b2f37a8de2ecd962fc4f4aa2756b72fa97e80187e9e1d5ad0aa9537dd"
+    }
+  ],
+  "pinnedInstaller": true,
+  "bootstrap": true,
+  "signedManifestDigest": true,
+  "previewVersion": "1.7.1-beta.3"
+}
