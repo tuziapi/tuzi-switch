@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "directions": 3,
+  "moduleCounts": [
+    4,
+    4,
+    4
+  ],
+  "newCopyEmpty": true,
+  "allPromptsIdentifyAbalone": true,
+  "requests": 3,
+  "elapsedMs": 358897,
+  "totalTokens": 25034,
+  "manualReview": "冰台、晨窗木案、暗场三方向已区分；包装保持闭合，无其他商品主体。包装小字与商品细节仍需人工核对，未据一次样本承诺模型永不遗漏。"
+}

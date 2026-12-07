@@ -11,11 +11,40 @@ export function readPlannerPreferences(): { source: PlannerSource; selected: str
 export function savePlannerPreferences(value: { source: PlannerSource; selected: string }) {
   try { localStorage.setItem(KEY, JSON.stringify(value)); return true; } catch { return false; }
 }
-export function defaultPlannerModel<T extends { id: string; label?: string; sourceProfileId?: string | null }>(
+type PlannerModel = { id: string; label?: string; sourceProfileId?: string | null; recommendedScore?: number; tags?: string[] };
+// User-selected planning default. Only use a route that is actually configured;
+// this preference is not evidence of image support or upstream availability.
+const DEFAULT_PLANNER_MODEL_ID = "deepseek-v4.1-flash-1017";
+// Official exact model IDs, verified 2026-12-06:
+// https://api-docs.deepseek.com/quick_start/pricing (Vision row).
+// Provider metadata takes precedence for explicitly remapped routes.
+const DEEPSEEK_IMAGE_SUPPORT: Record<string, "yes" | "no"> = {
+  "deepseek-flash": "yes",
+  "deepseek-v4-flash": "yes",
+  "deepseek-v4-flash-vision-exp": "yes",
+  "deepseek-v4-pro": "no",
+};
+export function plannerImageSupport(model?: PlannerModel): "yes" | "no" | "unknown" {
+  if (model?.tags?.some(tag => ["text-only", "no-vision"].includes(tag))) return "no";
+  if (model?.tags?.some(tag => ["vision", "image-input", "multimodal"].includes(tag))) return "yes";
+  return DEEPSEEK_IMAGE_SUPPORT[model?.id.toLowerCase() || ""] || "unknown";
+}
+export function defaultPlannerModel<T extends PlannerModel>(
   models: T[], preset?: { modelId: string; profileId?: string | null } | null,
+  needsImages = false,
 ): T | undefined {
-  return models.find(m => /deepseek/i.test(m.id)) ||
-    models.find(m => m.id === preset?.modelId && (!preset.profileId || m.sourceProfileId === preset.profileId)) || models[0];
+  const eligible = models.filter(m => !needsImages || plannerImageSupport(m) !== "no");
+  const preferred = eligible.find(m => m.id === preset?.modelId && (!preset.profileId || m.sourceProfileId === preset.profileId));
+  const requested = eligible.filter(m => m.id === DEFAULT_PLANNER_MODEL_ID).sort((a, b) =>
+    Number(b === preferred) - Number(a === preferred) ||
+    (b.recommendedScore || 0) - (a.recommendedScore || 0) ||
+    (a.sourceProfileId || "").localeCompare(b.sourceProfileId || ""));
+  if (requested[0]) return requested[0];
+  const imageRank = (m: T) => needsImages && plannerImageSupport(m) === "yes" ? 1 : 0;
+  const deepseek = eligible.filter(m => /deepseek/i.test(m.id)).sort((a, b) =>
+    imageRank(b) - imageRank(a) || (b.recommendedScore || 0) - (a.recommendedScore || 0) || a.id.localeCompare(b.id) || (a.sourceProfileId || "").localeCompare(b.sourceProfileId || ""));
+  return preferred && /deepseek/i.test(preferred.id) && (!deepseek[0] || imageRank(preferred) >= imageRank(deepseek[0]))
+    ? preferred : deepseek[0] || preferred || eligible.find(m => imageRank(m)) || eligible[0];
 }
 
 /** Compress planning copies only; original files remain available for generation/export. */

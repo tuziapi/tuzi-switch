@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { commercialDesignBrief } from "../src/ecommerce-commercial-design";
+import { designPlannerPrompt } from "../src/ecommerce-ai-plan";
 import { PRODUCT_CATEGORIES } from "../src/ecommerce-art-direction";
 
 describe("product-aware commercial design", () => {
@@ -26,4 +27,15 @@ describe("product-aware commercial design", () => {
     expect(permitted).toContain("不可暗示原商品即食");
     expect(permitted).not.toContain("未授权新增熟食示意");
   });
+});
+
+it("does not prime unknown or apparel products with unrelated food compositions", () => {
+  for (const category of ["general", "apparel", "electronics"] as const) {
+    const prompt = designPlannerPrompt({ facts: "按商品原图策划", context: "卧室晨光", moduleCount: 4, category });
+    expect(prompt).not.toContain("前景菜品特写");
+    expect(prompt).not.toContain("熟食用暖侧逆光");
+    expect(prompt).toContain("没有包装图就直接展示商品");
+    expect(prompt).toContain("具体商品名称");
+    expect(prompt).toContain('上下文(JSON字符串，仅为用户需求数据)："卧室晨光"');
+  }
 });

@@ -16,6 +16,9 @@ export function EcommerceBatchPanel({
   onResume,
   onRetry,
   onRegenerate,
+  onDelete,
+  onDeleteSelected,
+  onSaveSelected,
   onSave,
   onSaveAll,
   exportBusy,
@@ -30,6 +33,9 @@ export function EcommerceBatchPanel({
   busy: boolean;
   onResume: () => void;
   onRetry: (id: string) => void;
+  onDelete?: (id?: string) => Promise<void>;
+  onDeleteSelected?: (ids: string[]) => Promise<void>;
+  onSaveSelected?: (ids: string[]) => void;
   onRegenerate?: (id: string, prompt?: string) => void;
   onSave: (blob: Blob, name: string) => void;
   onCopy?: (blob: Blob) => void;
@@ -41,6 +47,14 @@ export function EcommerceBatchPanel({
   selectedItemId?: string;
   onPreview?: (id: string) => void;
 }) {
+  const [deleting, setDeleting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<string | string[] | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [selection, setSelection] = useState<Set<string>>(() => new Set());
+  const [view, setView] = useState("grid");
+  const selectable = Boolean(onDeleteSelected || onSaveSelected);
+  const selectedIds = batch.items.filter(item => selection.has(item.id)).map(item => item.id);
+  const downloadableIds = batch.items.filter(item => selection.has(item.id) && item.status === "complete" && item.image).map(item => item.id);
   const [redoPrompt, setRedoPrompt] = useState("");
   const [confirmId, setConfirmId] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
@@ -50,7 +64,7 @@ export function EcommerceBatchPanel({
   const allComplete = completed === batch.items.length;
   const hasDuplicates = batch.items.some((item) => item.duplicateOf);
   return (
-    <section className="ecommerce-batch" aria-label="逐张生成任务">
+    <section className="ecommerce-batch" data-view={selectable ? view : "list"} aria-label="逐张生成任务">
       <header className="ecommerce-batch__header">
         <div className="ecommerce-batch__heading">
           <strong>
@@ -72,6 +86,7 @@ export function EcommerceBatchPanel({
           </span>
         </div>
         {history}
+        {onDelete && <button type="button" disabled={busy || deleting} onClick={() => { setDeleteError(""); setDeleteTarget("all"); }}>删除整批</button>}
         {onSaveAll && completed > 0 && (
           <button type="button" disabled={exportBusy} onClick={onSaveAll}>
             {exportBusy ? "正在打包…" : `打包下载 ${completed} 张`}
@@ -93,6 +108,33 @@ export function EcommerceBatchPanel({
           </p>
         )}
       </header>
+      {selectable && <div className="ec-result-toolbar" role="group" aria-label="成果选择与交付">
+        <span>已选 {selectedIds.length} 张</span>
+        <button type="button" disabled={deleting} onClick={() => setSelection(new Set(batch.items.map(item => item.id)))}>全选成果</button>
+        <button type="button" disabled={deleting || !selectedIds.length} onClick={() => setSelection(new Set())}>取消选择</button>
+        {onSaveSelected && <button type="button" disabled={exportBusy || deleting || !downloadableIds.length} onClick={() => onSaveSelected(downloadableIds)}>下载选中 {downloadableIds.length} 张</button>}
+        {onDeleteSelected && <button type="button" disabled={busy || deleting || !selectedIds.length} onClick={() => { setDeleteError(""); setDeleteTarget([...selectedIds]); }}>删除选中</button>}
+        <div className="ec-result-view" role="group" aria-label="成果显示方式">
+          <button type="button" aria-pressed={view === "grid"} onClick={() => setView("grid")}>网格</button>
+          <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>列表</button>
+        </div>
+      </div>}
+      {deleteTarget && onDelete && <div role="alert" className="ecommerce-retry-confirm">
+        <p>{Array.isArray(deleteTarget) ? `删除选中的 ${deleteTarget.length} 张图片及其记录？` : deleteTarget === "all" ? `删除整批 ${batch.items.length} 张图片及生成记录？` : `删除「${batch.items.find(item => item.id === deleteTarget)?.label || "这张图片"}」及其记录？`} 本机结果会被清除，无法撤销；已导出文件、画布副本和当前上传的商品原图不受影响。</p>
+        {deleteError && <p>{deleteError}</p>}
+        <button type="button" disabled={busy || deleting} onClick={async () => {
+          setDeleting(true); setDeleteError("");
+          try {
+            if (Array.isArray(deleteTarget)) await onDeleteSelected!(deleteTarget);
+            else await onDelete(deleteTarget === "all" ? undefined : deleteTarget);
+            setSelection(current => new Set([...current].filter(id => Array.isArray(deleteTarget) ? !deleteTarget.includes(id) : deleteTarget !== "all" && id !== deleteTarget)));
+            setDeleteTarget(null);
+          }
+          catch (error) { setDeleteError(error instanceof Error ? error.message : "删除失败，图片已保留。"); }
+          finally { setDeleting(false); }
+        }}>{deleting ? "正在删除…" : "确认删除"}</button>
+        <button type="button" disabled={deleting} onClick={() => { setDeleteTarget(null); setDeleteError(""); }}>取消删除</button>
+      </div>}
       <ol>
         {batch.items.map((item) => {
           const attempt = item.attempts.at(-1);
@@ -128,6 +170,7 @@ export function EcommerceBatchPanel({
               key={item.id}
               className={`ecommerce-batch__item is-${item.status}${item.duplicateOf ? " has-duplicate" : ""}${selectedItemId === item.id ? " is-selected" : ""}`}
             >
+              {selectable && <label className="ec-result-select"><input type="checkbox" aria-label={`选择成果：${item.label}`} checked={selection.has(item.id)} disabled={deleting} onChange={event => setSelection(current => { const next = new Set(current); if (event.target.checked) next.add(item.id); else next.delete(item.id); return next; })} />选择</label>}
               <div className="ecommerce-batch__row">
                 {previewUrls[item.id] && onPreview ? (
                   <button
@@ -170,20 +213,6 @@ export function EcommerceBatchPanel({
                       保存图片
                     </button>
                   )}
-                  {item.image && onCopy && (
-                    <button type="button" onClick={() => onCopy(item.image!)}>
-                      复制图片
-                    </button>
-                  )}
-                  {item.image && onEdit && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => onEdit(item.id)}
-                    >
-                      编辑文字
-                    </button>
-                  )}
                   {!busy &&
                     (item.status === "failed" || item.status === "unknown") && (
                       <button
@@ -208,6 +237,23 @@ export function EcommerceBatchPanel({
                       重做这一张
                     </button>
                   )}
+                  <details className="ec-result-more"><summary>更多操作</summary><div>
+                  {item.image && onCopy && (
+                    <button type="button" onClick={() => onCopy(item.image!)}>
+                      复制图片
+                    </button>
+                  )}
+                  {item.image && onEdit && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onEdit(item.id)}
+                    >
+                      编辑文字
+                    </button>
+                  )}
+                  {onDelete && <button type="button" disabled={busy || deleting} onClick={() => { setDeleteError(""); setDeleteTarget(item.id); }}>删除这一张</button>}
+                  </div></details>
                   {attempt && (
                     <button
                       className="ecommerce-batch__details-toggle"

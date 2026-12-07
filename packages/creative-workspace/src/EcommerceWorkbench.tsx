@@ -1,3 +1,4 @@
+import { useProductSourceKey, designBindingError } from "./ecommerce-product-identity";
 import { useImagePreviewUrls } from "./useImagePreviewUrls";
 import { EcommerceElapsed } from "./EcommerceElapsed";
 import { ecommercePlannerSessions } from "./ecommerce-planner-session";
@@ -932,6 +933,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     itemId: string;
   } | null>(null);
   const [exportBusy, setExportBusy] = useState(false);
+  const [actionContainer, setActionContainer] = useState<HTMLDivElement | null>(null);
   const [copyNotice, setCopyNotice] = useState("");
   const plannerRef = useRef<HTMLDivElement>(null);
   const [videoMode, setVideoMode] = useState("商品替换优先");
@@ -1066,10 +1068,21 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     ecommerceJobs.getSnapshot,
   );
   const [selectedBatchId, setSelectedBatchId] = useState<string | null>(inputDraft?.selectedBatchId || null);
-  const resultPreview = useRef<HTMLDivElement>(null);
-  const batches = jobState.batches.filter((batch) => batch.tool === tool);
-  const batch =
-    batches.find((batch) => batch.id === selectedBatchId) || batches[0];
+  const [workspaceMode, setWorkspaceMode] = useState<"fresh" | "record">(
+    () => inputDraft?.workspaceMode !== "fresh" && inputDraft?.selectedBatchId ? "record" : "fresh",
+  );
+  const resultPreview = useRef<HTMLDetailsElement>(null);
+  const [previewExpanded, setPreviewExpanded] = useState(false);
+  const inputRecords = jobState.batches.filter((batch) => batch.tool === tool);
+  const batches = inputRecords.filter((batch) => batch.items.length > 0);
+  // A cold start has no selected product. Restore only an explicitly chosen
+  // record; a missing/deleted record must never fall back to another product.
+  const recoveryBatch = workspaceMode === "record"
+    ? inputRecords.find((record) => record.id === selectedBatchId)
+    : undefined;
+  const batch = workspaceMode === "record"
+    ? batches.find((batch) => batch.id === selectedBatchId)
+    : undefined;
   const busy = videoBusy || Boolean(jobState.activeId);
   const imageBlobs =
     batch?.items.filter((item) => item.image).map((item) => item.image!) || [];
@@ -1080,35 +1093,37 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   }, []);
   useEffect(() => {
     // Keep the current input authoritative, even when it is intentionally empty.
-    // History is an initial fallback or an explicit user selection, never a draft reset.
-    if (batch && !hasInputDraft.current) {
+    // History is an explicit user selection, never a draft reset.
+    if (recoveryBatch && !hasInputDraft.current) {
       hasInputDraft.current = true;
-      const dismissed = dismissedInputs(batch.id);
+      const dismissed = dismissedInputs(recoveryBatch.id);
       setFiles(
-        batch.references.filter(
-          (_, index) => batch.referenceRoles?.[index] !== "style" && !dismissed.has(index),
+        recoveryBatch.references.filter(
+          (_, index) => recoveryBatch.referenceRoles?.[index] !== "style" && !dismissed.has(index),
         ),
       );
-      if (referenceKinds[batch.tool as ToolId]) {
+      if (referenceKinds[recoveryBatch.tool as ToolId]) {
         setReferencesByTool((current) => ({
           ...current,
-          [batch.tool]: batch.references.filter(
-            (_, index) => batch.referenceRoles?.[index] === "style",
+          [recoveryBatch.tool]: recoveryBatch.references.filter(
+            (_, index) => recoveryBatch.referenceRoles?.[index] === "style",
           ),
         }));
       }
     }
+  }, [recoveryBatch?.id]);
+  useEffect(() => {
     setActiveResult(0);
     setPreviewGroup("all");
   }, [batch?.id]);
   useEffect(() => {
-    inputDraftsByTool.current[tool] = { files, referenceVideo, selectedBatchId };
+    inputDraftsByTool.current[tool] = { files, referenceVideo, selectedBatchId, workspaceMode };
     ecommerceInputSession.current = {
-      category, tool, files, referencesByTool, referenceVideo, selectedBatchId,
+      category, tool, files, referencesByTool, referenceVideo, selectedBatchId, workspaceMode,
       byTool: { ...inputDraftsByTool.current },
       creationModes,
     };
-  }, [category, tool, files, referencesByTool, referenceVideo, selectedBatchId, creationModes]);
+  }, [category, tool, files, referencesByTool, referenceVideo, selectedBatchId, workspaceMode, creationModes]);
   const [activeResult, setActiveResult] = useState(0);
   const runningItem = batch?.items.find((item) => item.status === "running");
   const runningStartedAt = jobState.batches
@@ -1362,6 +1377,11 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     (sum, count) => sum + count,
     0,
   );
+  const plannerFacts = [artDirection.facts, prompt].filter(Boolean).join("\n");
+  const plannerContext = `${currentTool.title}。${platformGuide.prompt}。市场：${market}。语言：${language}。${artDirectionPrompt(artDirection, tool === "detail-page")}`;
+  const productIdentity = useProductSourceKey({ facts: plannerFacts, context: plannerContext, files, styleFiles });
+  const bindingError = currentTool.media === "image" && creationMode === "ai"
+    ? productIdentity.error || designBindingError(designDraft, productIdentity.key, plannerFacts) : "";
   const planInput = {
     tool,
     structure,
@@ -1386,6 +1406,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
         designDraft.direction,
         designDraft.context,
         designDraft.editable,
+        artDirection.textMode,
       );
     } catch (cause) {
       imagePlan = [];
@@ -1393,7 +1414,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     }
   }
   const outputPlanError =
-    designError ||
+    bindingError || designError ||
     (designDraft
       ? ""
       : separateOutputs &&
@@ -1417,6 +1438,13 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "无法继续任务。");
     }
+  };
+  const deleteResult = async (itemId?: string | string[]) => {
+    if (!batch) throw new Error("请先选择生成记录。");
+    await ecommerceJobs.remove(batch.id, taskOwner, itemId, true);
+    setEditingItem(null);
+    setActiveResult(0);
+    setPreviewGroup("all");
   };
   const regenerateItem = async (itemId: string, promptOverride?: string) => {
     if (!batch) return;
@@ -1505,12 +1533,19 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     hasInputDraft.current = true;
     const next = mergeProductImages(files, incoming, maxProductImages);
     setFiles(next.files);
+    // Uploading a new product starts a new creative task. History stays available
+    // through the selector, but it must never remain the active result by accident.
+    setWorkspaceMode("fresh");
+    setSelectedBatchId(null);
+    setActiveResult(0);
+    setPreviewGroup("all");
     setError(next.message);
   };
   const removeProductFile = (index: number) => {
     hasInputDraft.current = true;
     const removed = files[index];
-    if (batch && removed && !dismissInput(batch.id, batch.references.indexOf(removed)))
+    const source = inputRecords.find(record => record.references.includes(removed));
+    if (source && removed && !dismissInput(source.id, source.references.indexOf(removed)))
       setError("图片已从本次输入移除，但本地偏好保存失败，重新打开后可能恢复。请检查本地存储空间。");
     setFiles((current) => current.filter((_, i) => i !== index));
   };
@@ -1531,7 +1566,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
       );
     }
   };
-  const saveAllImages = async () => {
+  const saveAllImages = async (ids?: string[]) => {
     if (!batch || exportBusy) return;
     setExportBusy(true);
     setError("");
@@ -1539,7 +1574,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
       const { ecommerceBatchArchive } = await import(
         "./ecommerce-batch-export"
       );
-      const archive = await ecommerceBatchArchive(batch);
+      const archive = await ecommerceBatchArchive(ids ? { ...batch, items: batch.items.filter(item => ids.includes(item.id)) } : batch);
       if (accountBridge?.saveMedia)
         await accountBridge.saveMedia(
           archive,
@@ -1668,6 +1703,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
           createEcommerceExecutor(accountBridge),
         );
         setSelectedBatchId(id);
+        setWorkspaceMode("record");
         setActiveResult(0);
         return true;
       } catch (cause) {
@@ -1723,6 +1759,19 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     setFiles(draft?.files || []);
     setReferenceVideo(draft?.referenceVideo || null);
     setSelectedBatchId(draft?.selectedBatchId || null);
+    setWorkspaceMode(draft?.workspaceMode !== "fresh" && draft?.selectedBatchId ? "record" : "fresh");
+  };
+  const startFreshTask = () => {
+    hasInputDraft.current = true;
+    setWorkspaceMode("fresh");
+    setSelectedBatchId(null);
+    setFiles([]);
+    setReferenceVideo(null);
+    setReferencesByTool((current) => ({ ...current, [tool]: [] }));
+    setActiveResult(0);
+    setPreviewGroup("all");
+    setError("");
+    ecommercePlannerSessions.setDraft(tool, null);
   };
   const changeCategory = (next: Category) => {
     setCategory(next);
@@ -1742,6 +1791,34 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     setActiveResult(0);
     setError("");
   };
+
+  const ecommerceHistory = resultKind === "image" && batches.length ? (
+    <div className="ecommerce-history" aria-label="生成记录管理">
+      <button type="button" className="ecommerce-history__new" onClick={startFreshTask}>
+        新建创作
+      </button>
+      <label>
+        生成记录
+        <select
+          aria-label="生成记录"
+          value={workspaceMode === "fresh" ? "" : batch?.id || ""}
+          onChange={(event) => {
+            hasInputDraft.current = false;
+            setSelectedBatchId(event.target.value);
+            setWorkspaceMode("record");
+            setActiveResult(0);
+          }}
+        >
+          <option value="" disabled>选择历史记录</option>
+          {batches.map((record) => (
+            <option key={record.id} value={record.id}>
+              {new Date(record.createdAt).toLocaleString()} · {record.items.filter((item) => item.status === "complete").length}/{record.items.length} 张
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  ) : null;
 
   return (
     <section
@@ -1842,7 +1919,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
             </div>
             <div className="ec-plan-overview" aria-label="新任务作品概览">
               <div>
-                <span>{awaitingDesign ? "开始创作" : "准备生成"}</span>
+                <span>{awaitingDesign ? "当前方案 · 尚未策划" : "当前方案 · 待确认"}</span>
                 <strong>
                   {awaitingDesign ? "上传商品，交给 AI 策划" : currentTool.media === "video"
                     ? `${outputCount} 条视频`
@@ -1864,7 +1941,13 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 ))}
               </div>
             </div>
-            <div className="ec-preview-region" ref={resultPreview}>
+            <div className="ec-results-heading">
+              <h2>{batch ? "生成成果" : "商品预览"}</h2>
+              <span>{batch ? `${new Date(batch.createdAt).toLocaleString()} · ${batch.items.filter(item => item.image).length} 张已保存` : "上传原图后开始策划，确认方案才会生图"}</span>
+              {ecommerceHistory}
+            </div>
+            <details className="ec-preview-region ec-preview-disclosure" ref={resultPreview} open={!batch || previewExpanded} onToggle={event => { if (batch) setPreviewExpanded(event.currentTarget.open); }}>
+              <summary>大图与素材预览 <span>点击成果缩略图可查看细节</span></summary>
               {resultKind === "image" ? (
                 <EcommerceImagePreview
                   key={tool + ":" + (batch?.id || "draft")}
@@ -1965,7 +2048,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   </div>
                 </div>
               )}
-            </div>
+            </details>
             {resultKind === "image" && batch?.tool === "detail-page" && (
               <EcommerceDetailExport
                 key={`detail-export:${batch.id}`}
@@ -1994,6 +2077,9 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   setEditingItem({ batchId: batch.id, itemId: id })
                 }
                 onRegenerate={regenerateItem}
+                onDelete={deleteResult}
+                onDeleteSelected={deleteResult}
+                onSaveSelected={(ids) => void saveAllImages(ids)}
                 key={batch.id}
                 batch={batch}
                 busy={busy}
@@ -2020,6 +2106,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                     .filter((item) => item.image)
                     .findIndex((item) => item.id === id);
                   if (index >= 0) {
+                    setPreviewExpanded(true);
                     setPreviewGroup("all");
                     setActiveResult(index);
                     resultPreview.current?.scrollIntoView?.({
@@ -2027,32 +2114,6 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                     });
                   }
                 }}
-                history={
-                  <label className="ecommerce-history">
-                    生成记录
-                    <select
-                      aria-label="生成记录"
-                      value={batch?.id || ""}
-                      onChange={(event) => {
-                        hasInputDraft.current = false;
-                        setSelectedBatchId(event.target.value);
-                        setActiveResult(0);
-                      }}
-                    >
-                      {batches.map((record) => (
-                        <option key={record.id} value={record.id}>
-                          {new Date(record.createdAt).toLocaleString()} ·{" "}
-                          {
-                            record.items.filter(
-                              (item) => item.status === "complete",
-                            ).length
-                          }
-                          /{record.items.length} 张
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                }
               />
             )}
             {resultKind === "video" && videoJob && (
@@ -2145,6 +2206,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
             )}
           </main>
           <aside className="ecommerce-workbench__panel" aria-label="创作设置（可上下滚动）" tabIndex={0}>
+            <div className="ec-settings-scroll">
             <div className="ecommerce-panel-title">
               <span>商品素材</span>
               <small>
@@ -2234,13 +2296,13 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   ? "商品卖点（可选）"
                   : category === "apparel"
                     ? "补充要求"
-                    : "商品卖点与要求"}
+                    : "画面要求"}
               </span>
               <textarea
-                aria-label="商品卖点与要求"
+                aria-label={currentTool.media === "video" ? "商品卖点（可选）" : category === "apparel" ? "补充要求" : "画面要求"}
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
-                placeholder="例如：突出材质、核心卖点、使用场景和画面风格"
+                placeholder={currentTool.media === "video" ? "例如：突出材质、核心卖点、使用场景和画面风格" : "例如：卧室晨光、暖色背景、突出面料细节。商品名称与真实卖点请填在商品信息中。"}
               />
             </div>
             <details className="ecommerce-advanced ec-creation-settings" open={currentTool.media === "video" ? true : undefined}>
@@ -2534,12 +2596,13 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 <EcommerceDesignPlanner
                   key={tool}
                   sessionKey={tool}
+                  actionContainer={actionContainer}
                   active={creationMode === "ai"}
                   onManual={() => setCreationModes(c => ({ ...c, [tool]: "manual" }))}
-                  facts={[artDirection.facts, prompt]
-                    .filter(Boolean)
-                    .join("\n")}
-                  context={`${currentTool.title}。${platformGuide.prompt}。市场：${market}。语言：${language}。${artDirectionPrompt(artDirection, tool === "detail-page")}`}
+                  facts={plannerFacts}
+                  sourceKey={productIdentity.key}
+                  sourceToken={productIdentity.token}
+                  context={plannerContext}
                   files={files}
                   styleFiles={referenceKind === "person" ? [] : styleFiles}
                   artDirection={artDirection}
@@ -2826,6 +2889,9 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 <small>每条单独请求和计费；失败暂停后续任务。</small>
               </div>
             )}
+            </div>
+            <div className="ec-action-dock">
+              <div ref={setActionContainer} hidden={currentTool.media !== "image" || creationMode !== "ai"} />
             {currentTool.media === "image" &&
               (imageInputError || outputPlanError) && (
                 <p className="ecommerce-error" role="status">
@@ -2897,6 +2963,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 停止等待视频
               </button>
             )}
+            </div>
           </aside>
         </>
       )}

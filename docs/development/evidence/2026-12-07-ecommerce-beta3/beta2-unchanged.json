@@ -1,0 +1,65 @@
+{
+  "id": 471117498,
+  "tag": "opentu-preview-v1.7.1-beta.2",
+  "draft": false,
+  "prerelease": true,
+  "published_at": "2026-12-06T11:11:48Z",
+  "assets": [
+    {
+      "id": 840601901,
+      "name": "build-manifest.json",
+      "size": 4475,
+      "digest": "sha256:28464fefc5ee4cde5c9f015e5645a0b434c7ed77e9cc8312ad0e09431d493892",
+      "browser_download_url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.7.1-beta.2/build-manifest.json"
+    },
+    {
+      "id": 840600691,
+      "name": "OpenTu-Preview-1.7.1-beta.2-linux-arm64.deb",
+      "size": 104798168,
+      "digest": "sha256:e3b462e7b2498540409751384f9c874db0ce4a231a870256677fec6130035550",
+      "browser_download_url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.7.1-beta.2/OpenTu-Preview-1.7.1-beta.2-linux-arm64.deb"
+    },
+    {
+      "id": 840601014,
+      "name": "OpenTu-Preview-1.7.1-beta.2-linux-x64.deb",
+      "size": 105706048,
+      "digest": "sha256:00b1135c723afa3ac786ed1222ec6a018394d0222a974ced437219c2f0cc016e",
+      "browser_download_url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.7.1-beta.2/OpenTu-Preview-1.7.1-beta.2-linux-x64.deb"
+    },
+    {
+      "id": 840601271,
+      "name": "OpenTu-Preview-1.7.1-beta.2-macos-arm64.dmg",
+      "size": 94163909,
+      "digest": "sha256:0557a54abfa902f6d961b74009f028564143fd3b0905bbd7131af42d9d83d2db",
+      "browser_download_url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.7.1-beta.2/OpenTu-Preview-1.7.1-beta.2-macos-arm64.dmg"
+    },
+    {
+      "id": 840601493,
+      "name": "OpenTu-Preview-1.7.1-beta.2-macos-x64.dmg",
+      "size": 98495355,
+      "digest": "sha256:31a10bb5bc890c03919bc0acfa7e6f7357abaa69a62ca485a422476cb86d2647",
+      "browser_download_url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.7.1-beta.2/OpenTu-Preview-1.7.1-beta.2-macos-x64.dmg"
+    },
+    {
+      "id": 840601692,
+      "name": "OpenTu-Preview-1.7.1-beta.2-windows-x64.exe",
+      "size": 72126404,
+      "digest": "sha256:b868e6f5dc4c8133527ad9659767464522415d14308755bb640c28656d392b5f",
+      "browser_download_url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.7.1-beta.2/OpenTu-Preview-1.7.1-beta.2-windows-x64.exe"
+    },
+    {
+      "id": 840601954,
+      "name": "opentu-preview-source-cecd35047246897c31b2ff6b13ea1bc5047b7cab.tar.gz",
+      "size": 35703934,
+      "digest": "sha256:ffdce7faa1d1d47ff6eb7366e38da92ef798f08873201cb8b986876883152a4f",
+      "browser_download_url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.7.1-beta.2/opentu-preview-source-cecd35047246897c31b2ff6b13ea1bc5047b7cab.tar.gz"
+    },
+    {
+      "id": 840601845,
+      "name": "SHA256SUMS",
+      "size": 768,
+      "digest": "sha256:99eb1675314f0f1443f7ddb234ba4fa800d2e9209bafa0c15e9f18bba83d0941",
+      "browser_download_url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.7.1-beta.2/SHA256SUMS"
+    }
+  ]
+}

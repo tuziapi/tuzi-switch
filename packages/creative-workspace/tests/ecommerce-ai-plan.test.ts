@@ -90,6 +90,19 @@ describe("AI design plans", () => {
     for (const constraint of ["prompt最多4000", "title最多100", "subtitle最多240", "各最多12项", "无文案时返回空字符串"])
       expect(prompt).toContain(constraint);
   });
+  it.each([
+    { moduleCount: 4, directionIndex: 2, totalModules: 4 },
+    { moduleCount: 2, directionIndex: 1, moduleOffset: 4, totalModules: 6 },
+    { moduleCount: 8 },
+  ])("provides the complete output shape for the requested batch %j", batch => {
+    const prompt = designPlannerPrompt({ facts: "鲍鱼包装", context: "真实电商摄影", textMode: "none", ...batch });
+    const template = JSON.parse(prompt.split("输出结构(JSON)：")[1]);
+    expect(template.directions).toHaveLength(batch.directionIndex === undefined ? 3 : 1);
+    expect(template.directions.every((d: any) => d.modules.length === batch.moduleCount)).toBe(true);
+    expect(prompt).toContain("不能用概述替代modules");
+    expect(prompt).toContain("只有未拆封包装图时，保持包装闭合");
+    expect(prompt).toContain("不要让三方向都复用同一类布景和道具");
+  });
   it("accepts prose-wrapped complete JSON without repairing broken JSON", () => {
     const p=payload();p.directions[0].modules[0].prompt='主体上方展示 {品牌} 和 "标题"';
     expect(parseDesignPlan('下面是方案：\n```json\n'+JSON.stringify(p)+'\n```\n请核对').directions).toHaveLength(1);
@@ -285,4 +298,19 @@ it("makes edited copy authoritative without rewriting original packaging referen
   expect(result).toContain('空字段不绘制');expect(result).toContain('原包装上保留旧品牌');
   expect(result).toContain('不得同时呈现两版文字');
   expect(designPlannerPrompt({facts:'商品',context:'',moduleCount:4,editable:false})).not.toContain('准确文案、位置');
+});
+
+it("honors no-copy planning and generation even when a model returns titles or editable mode is enabled", () => {
+  const prompt = designPlannerPrompt({ facts: "奶油白耳机", context: "商品摄影", moduleCount: 4, textMode: "none", editable: false });
+  expect(prompt).toContain("title和subtitle必须为空字符串");
+  expect(prompt).not.toContain("不得要求不生成标题");
+  const direction = parseDesignPlan(JSON.stringify(payload())).directions[0];
+  for (const editable of [false, true]) {
+    const outputs = expandDesignDirection(direction, "商品资料", editable, "none");
+    expect(outputs.every(item => !item.posterLayout)).toBe(true);
+    expect(outputs[0].prompt).toContain("最终文字要求：无新增文字");
+    expect(outputs[0].prompt).not.toContain("新增标题：商品展示");
+    expect(outputs[0].prompt).not.toContain("上方留出约28%");
+  }
+  expect(direction.modules[0].title).toBe("商品展示");
 });

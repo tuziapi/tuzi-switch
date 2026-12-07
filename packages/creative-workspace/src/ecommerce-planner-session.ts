@@ -14,6 +14,8 @@ type PlannerSession = {
   planEditable: boolean;
   plan: DesignPlan | null;
   planContext: string;
+  planSourceKey: string;
+  productToken: string;
   busy: boolean;
   progress: string;
   error: string;
@@ -51,7 +53,7 @@ class EcommercePlannerSessions {
       const draft = this.getDrafts()[key];
       this.sessions.set(key, {
         checkpoint: null, ...readPlannerPreferences(), count: 8, editable: draft?.editable ?? false,
-        planEditable: draft?.editable ?? false, plan: null, planContext: "",
+        planEditable: draft?.editable ?? false, plan: null, planContext: "", planSourceKey: "", productToken: "",
         busy: false, progress: "", error: "", includeImages: true,
         allowServingSuggestion: false, reviewOpen: false, settingsOpen: false,
         openModules: {},
@@ -76,6 +78,13 @@ class EcommercePlannerSessions {
       if (!savePlannerPreferences({ source, selected }))
         this.patch(key, { error: "当前选择已生效，但偏好保存失败；重启后需重新选择。" });
     }
+  }
+  bindProduct(key: string, token: string) {
+    const current = this.get(key);
+    if (current.productToken && current.productToken !== token) {
+      this.requests.get(key)?.abort(new Error("商品资料或图片已变更，旧策划已停止，请重新策划。"));
+    }
+    this.patch(key, { productToken: token });
   }
   begin(key: string) {
     if (this.requests.has(key)) return;

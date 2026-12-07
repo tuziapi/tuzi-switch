@@ -1,0 +1,82 @@
+{
+  "startedAt": "2026-12-07T02:32:15.443Z",
+  "credentialSource": "user-supplied-in-memory",
+  "model": "deepseek-v4.1-flash-1017",
+  "date": "2026-12-07",
+  "kind": "configured-provider-http-planner",
+  "nativeUI": false,
+  "requests": [
+    {
+      "index": 1,
+      "status": 200,
+      "elapsedMs": 64689,
+      "usage": {
+        "completion_tokens": 3262,
+        "prompt_tokens": 2925,
+        "total_tokens": 6187,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1808
+        }
+      },
+      "finishReason": "stop",
+      "errorMessage": ""
+    },
+    {
+      "index": 2,
+      "status": 200,
+      "elapsedMs": 223860,
+      "usage": {
+        "completion_tokens": 6096,
+        "prompt_tokens": 3539,
+        "total_tokens": 9635,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4671
+        }
+      },
+      "finishReason": "stop",
+      "errorMessage": ""
+    },
+    {
+      "index": 3,
+      "status": 200,
+      "elapsedMs": 59161,
+      "usage": {
+        "completion_tokens": 5476,
+        "prompt_tokens": 3736,
+        "total_tokens": 9212,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 4096
+        }
+      },
+      "finishReason": "stop",
+      "errorMessage": ""
+    }
+  ],
+  "success": true,
+  "directions": 3,
+  "moduleCounts": [
+    4,
+    4,
+    4
+  ],
+  "imageObservations": [
+    "竖版真空袋装冷冻鲍鱼，上半部为深藏青底配金色字，印刷“海文铭”标识与“活冻深海鲍鱼/FROZEN ABALONE”。",
+    "袋身中部为透明视窗，可见密集堆叠的浅乳白至米黄色冷冻鲍鱼，形状为不规则椭圆，表面带霜。",
+    "包装下方蓝色波浪色带上印有卡通婴儿抱鲍鱼插画，属装饰图案，非认证信息。",
+    "右侧有白色圆形贴标，可读“粒粒均匀 充分解冻后漂烫60秒即可食用”。",
+    "左上角品牌方标旁有一个圆形小徽章，图案细节模糊，无法确认其性质与含义。",
+    "左下角小字可读“计量称重”及“图片仅供参考 以产品实物为准”。",
+    "原图为白底正面平铺照，包装处于闭合未拆封状态，未见散装或开袋画面。",
+    "未见包装侧标与背标，配料表、储存条件与净含量等信息均不可读。"
+  ],
+  "elapsedMs": 358897
+}

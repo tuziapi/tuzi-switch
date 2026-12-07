@@ -38,6 +38,22 @@ it("does not silently accept fewer modules than requested", async () => {
   const a=args(); await expect(runDesignPlanner({...a,request:vi.fn().mockResolvedValue(response(1,2))})).rejects.toThrow("完整的 4 个模块");
   expect(a.onCheckpoint).not.toHaveBeenCalled();
 });
+it("retains eight usable modules when the last response omits modules, then resumes only that direction", async () => {
+  let checkpoint: DesignPlan | undefined;
+  const request = vi.fn().mockResolvedValueOnce(response(1)).mockResolvedValueOnce(response(2))
+    .mockResolvedValueOnce({ content: JSON.stringify({ imageObservations: ["鲍鱼包装"], missingFacts: [], directions: [{ name: "只返回概述", description: "未返回任何模块" }] }) });
+  await expect(runDesignPlanner({ ...args(), request, onCheckpoint: p => { checkpoint = p; } }))
+    .rejects.toThrow("第 3 个方向未完成：每个方向需要 1–12 个图片模块。 已完成内容已保留；请继续策划剩余方向");
+  expect(request).toHaveBeenCalledTimes(3);
+  expect(checkpoint!.directions.map(d => d.modules.length)).toEqual([4, 4]);
+  checkpoint!.directions[0].modules[0].prompt = "用户已确认的鲍鱼原包装构图";
+  const resume = vi.fn().mockResolvedValue(response(3));
+  const plan = await runDesignPlanner({ ...args(), request: resume, previous: checkpoint });
+  expect(resume).toHaveBeenCalledOnce();
+  expect(resume.mock.calls[0][0]).toContain("第3/3个设计方向");
+  expect(plan.directions.map(d => d.modules.length)).toEqual([4, 4, 4]);
+  expect(plan.directions[0].modules[0].prompt).toBe("用户已确认的鲍鱼原包装构图");
+});
 it("rejects late responses after cancellation without scheduling another direction", async () => {
   const abort=new AbortController(); let done!:(x:any)=>void;
   const request=vi.fn(()=>new Promise<{content:string}>(r=>{done=r;}));const a=args();
@@ -63,6 +79,9 @@ it("checkpoints within a direction and resumes after the last completed module w
   const plan = await runDesignPlanner({ ...a, previous: checkpoint, request });
   expect(request).toHaveBeenCalledTimes(5);
   expect(request.mock.calls[0][0]).toContain("仅输出第5至8张");
+  expect(request.mock.calls[0][0]).toContain('"prompt":"用户编辑已保存"');
+  expect(request.mock.calls[0][0]).toContain('"product":["深蓝色鲍鱼包装"]');
+  expect(request.mock.calls[0][0]).toContain('"missingFacts":["核实1"]');
   expect(plan.directions.map(d => d.modules.length)).toEqual([8,8,8]);
   expect(plan.directions[0].modules[0].prompt).toBe("用户编辑已保存");
   expect(plan.directions[0].modules.map(m => m.id)).toEqual(Array.from({length:8},(_,i)=>`module-${i}`));

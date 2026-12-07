@@ -1,3 +1,4 @@
+import { productSubjectConflict } from "./ecommerce-product-identity";
 import { designPlannerPrompt, parseDesignPlan, type DesignPlan } from "./ecommerce-ai-plan";
 import { waitForEcommerceRequest } from "./ecommerce-request";
 
@@ -33,11 +34,20 @@ export async function runDesignPlanner({ input, references, signal, previous, re
       const result = await waitForEcommerceRequest(request(designPlannerPrompt({
         ...input, moduleCount: batchCount, totalModules: input.moduleCount, moduleOffset: offset, directionIndex: index,
         previousDirections: plan.directions.filter((_, i) => i !== index).map(d => `${d.name}：${d.description}`),
-        establishedDirection: existing && { name: existing.name, description: existing.description, palette: existing.palette, modules: existing.modules.map(m => ({ label: m.label })) },
+        establishedDirection: existing && { name: existing.name, description: existing.description, palette: existing.palette, modules: existing.modules.map(m => ({ label: m.label, prompt: m.prompt.slice(0, 600) })) },
+        priorObservations: plan.directions.length ? { product: plan.imageObservations, style: plan.styleObservations, missingFacts: plan.missingFacts } : undefined,
       }), references, signal), signal);
       signal.throwIfAborted();
       if (result.incomplete) throw new Error(`第 ${index + 1} 个方向的模型输出被截断，已完成内容已保留；请继续策划剩余内容或调整模型。`);
-      const parsed = parseDesignPlan(result.content);
+      let parsed: DesignPlan;
+      try {
+        parsed = parseDesignPlan(result.content);
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : "策划结果格式无效。";
+        throw new Error(`第 ${index + 1} 个方向未完成：${detail} 已完成内容已保留；请继续策划剩余方向，未提交生图任务。`);
+      }
+      const conflict = productSubjectConflict(input.facts, parsed.directions);
+      if (conflict) throw new Error(conflict);
       if (input.imageCount && !parsed.imageObservations.length)
         throw new Error("策划未返回原图理解，请确认文字模型支持识图后重试；未提交生图任务。");
       if (input.styleImageCount && !parsed.styleObservations.length)
