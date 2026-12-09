@@ -1,3 +1,6 @@
+import { preferredImageEditSchema } from '../model-adapters/image-request-schemas';
+import { FLUX_31_MODEL_ID, FLUX_31_EDIT_SCHEMA } from '../../constants/flux-31-image';
+import { isWanImageModel } from '../../constants/wan-image';
 /**
  * Adapter routes for FallbackMediaExecutor
  *
@@ -35,7 +38,6 @@ import { unifiedCacheService } from '../unified-cache-service';
 import {
   getAdapterContextFromSettings,
   getTuziGPTImageRequestPath,
-  GPT_IMAGE_EDIT_REQUEST_SCHEMAS,
   isGPTImageEditRequestSchema,
 } from '../model-adapters';
 import type { ImageModelAdapter, VideoModelAdapter } from '../model-adapters';
@@ -96,6 +98,8 @@ function getStringParam(
 }
 
 function resolvePreferredRequestSchema(params: {
+  model: string;
+  modelRef?: ModelRef | null;
   generationMode?: ImageGenerationMode;
   maskImage?: string;
   referenceImages?: string[];
@@ -113,7 +117,7 @@ function resolvePreferredRequestSchema(params: {
     params.maskImage ||
     getStringParam(params, ['maskImage', 'mask_image'])
   ) {
-    return params.preferredRequestSchema || GPT_IMAGE_EDIT_REQUEST_SCHEMAS;
+    return params.preferredRequestSchema || preferredImageEditSchema(params.modelRef?.modelId || params.model);
   }
 
   return params.preferredRequestSchema;
@@ -199,6 +203,8 @@ export async function executeImageViaAdapter(
         {
           ...options,
           preserveUrl: (imgUrl) =>
+            // These adapters read the original files themselves.
+            requestModel === FLUX_31_MODEL_ID || isWanImageModel(requestModel) ||
             // Mask coordinates require the original image dimensions.
             (adapter.id === 'tuzi-gpt-image-adapter' &&
               !!(params.maskImage?.trim() ||
@@ -252,7 +258,7 @@ export async function executeImageViaAdapter(
         size: params.size,
         generationMode:
           params.generationMode ||
-          (isGPTImageEditRequestSchema(preferredRequestSchema)
+          (preferredRequestSchema === FLUX_31_EDIT_SCHEMA || isGPTImageEditRequestSchema(preferredRequestSchema)
             ? 'image_to_image'
             : 'text_to_image'),
         referenceImages: processedImages,
@@ -308,7 +314,7 @@ export async function executeImageViaAdapter(
         recoveryUrl ||
         buildImageRecoveryUrl(adapterContext.baseUrl, submissionRequestId),
       status: 'succeeded',
-      urls: allUrls,
+      urls: requestModel === FLUX_31_MODEL_ID ? cachedUrls : allUrls,
       checkedAt: Date.now(),
     });
 

@@ -26,6 +26,9 @@ export {
   createCanvasFromImage,
   parsePixelSize,
   normalizeImageBlobToSize,
+  prepareRasterImageBlob,
+  sniffRasterMimeType,
+  upscaleImageBlobToMinEdge,
   // 压缩
   getCompressionStrategy,
   compressImageBlob,

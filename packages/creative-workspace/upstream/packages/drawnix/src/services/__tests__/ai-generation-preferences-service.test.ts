@@ -15,6 +15,58 @@ vi.hoisted(() => {
 });
 
 describe('ai-generation-preferences-service', () => {
+  it('restores FLUX 3.1 framing and resolution in the canvas bar and image tool', async () => {
+    const service = await import('../ai-generation-preferences-service');
+    const model = 'flux-3.1-image';
+    expect(service.sanitizeImageToolExtraParams(model, { size: '1536x1024' }))
+      .toMatchObject({ size: '3x2', resolution: 'auto' });
+    for (const resolution of ['1k', '2k', '4k']) {
+      const selectedParams = { size: '9x16', resolution, output_format: 'jpeg', response_format: 'b64_json', safety_tolerance: '0' };
+      service.saveAIInputPreferences({ generationType: 'image', selectedModel: model,
+        selectedCount: 1, selectedSkillId: '', selectedParams });
+      expect(service.loadAIInputPreferences().selectedParams).toEqual(selectedParams);
+      service.saveAIImageToolPreferences({ currentModel: model, currentSelectionKey: 'tuzi::' + model,
+        extraParams: selectedParams, aspectRatio: '9:16' });
+      expect(service.loadScopedAIImageToolPreferences(model, 'tuzi::' + model))
+        .toMatchObject({ extraParams: selectedParams, aspectRatio: '9:16' });
+    }
+  });
+
+  describe('canvas generation count on reload', () => {
+    const sharedPreferences = {
+      generationType: 'image' as const,
+      selectedModel: 'gpt-image-2.5-sunburst',
+      selectedParams: {},
+      selectedSkillId: 'auto',
+      selectedCount: 5,
+    };
+
+    it('opens with one even when an old shared or restored chat count is five', async () => {
+      const service = await import('../ai-generation-preferences-service');
+      expect(service.loadCanvasGenerationCount()).toBe(1);
+      service.saveAIInputPreferences(sharedPreferences);
+      expect(service.loadAIInputPreferences().selectedCount).toBe(5);
+      expect(service.loadCanvasGenerationCount()).toBe(1);
+    });
+
+    it('restores only the last explicit canvas choice, including a change back to one', async () => {
+      const service = await import('../ai-generation-preferences-service');
+      for (const count of [5, 2, 1]) {
+        service.saveCanvasGenerationCount(count);
+        service.saveAIInputPreferences({ ...sharedPreferences, selectedCount: count === 5 ? 1 : 5 });
+        expect(service.loadCanvasGenerationCount()).toBe(count);
+      }
+    });
+
+    it('falls back to one for invalid stored counts', async () => {
+      const { LS_KEYS } = await import('../../constants/storage-keys');
+      const service = await import('../ai-generation-preferences-service');
+      localStorage.setItem(LS_KEYS.CANVAS_GENERATION_COUNT, JSON.stringify({ value: 99 }));
+      service.saveCanvasGenerationCount(0);
+      expect(service.loadCanvasGenerationCount()).toBe(1);
+    });
+  });
+
   it('restores advanced video fields per model and provider without embedding media bytes', async () => {
     const service = await import('../ai-generation-preferences-service');
     const media = JSON.stringify([{ type: 'reference_videos', url: 'https://media.example.test/a.mp4' }]);
@@ -242,6 +294,17 @@ describe('ai-generation-preferences-service', () => {
         'provider-b::suno_music'
       )
     ).toMatchObject({ sunoAction: 'lyrics' });
+  });
+
+  it('restores a provider-scoped Nano Banana 3 edit with its 8K tier', async () => {
+    const { loadScopedAIImageToolPreferences, saveAIImageToolPreferences } = await import('../ai-generation-preferences-service');
+    const currentModel = 'gemini-nano-banana-3';
+    const currentSelectionKey = 'tuzi::' + currentModel;
+    saveAIImageToolPreferences({ currentModel, currentSelectionKey, aspectRatio: '9:16',
+      extraParams: { size: '9x16', imageSize: '8K', thinking: 'high' } });
+    const restored = loadScopedAIImageToolPreferences(currentModel, currentSelectionKey);
+    expect(restored.extraParams).toMatchObject({ size: '9x16', imageSize: '8K' });
+    expect(restored.extraParams).not.toHaveProperty('thinking');
   });
 
   it.each([

@@ -1,3 +1,4 @@
+import { FLUX_31_MODEL_ID, FLUX_31_LEGACY_SIZES } from '../constants/flux-31-image';
 import { normalizeTuziVideoParams, getTuziVideoModelConfig } from '../constants/tuzi-video-models';
 import { isSunoNativeModel } from './suno-native';
 import { getSunoNativeParams } from './suno-native-params';
@@ -223,7 +224,9 @@ function sanitizeSelectedParams(
     !excludeParamIds.has('size') &&
     options?.keepDefaultSize !== false
   ) {
-    const persistedSize = persistedParams.size;
+    const persistedSize = modelId === FLUX_31_MODEL_ID
+      ? FLUX_31_LEGACY_SIZES.get(persistedParams.size) ?? persistedParams.size
+      : persistedParams.size;
     const isValidPersistedSize = sizeParam.options?.some(
       (option) => option.value === persistedSize
     );
@@ -560,6 +563,18 @@ function mergeImageToolAspectRatioParams(
 
   const size = getSupportedImageToolSizeFromAspectRatio(modelId, aspectRatio);
   return size ? { ...params, size } : params;
+}
+
+export function loadCanvasGenerationCount(): number {
+  // The legacy shared count can come from a restored chat session or generation card.
+  const count = readStoredValue<number>(LS_KEYS.CANVAS_GENERATION_COUNT);
+  return count !== null && COUNT_OPTIONS.has(count) ? count : 1;
+}
+
+export function saveCanvasGenerationCount(count: number): void {
+  if (COUNT_OPTIONS.has(count)) {
+    writeStoredValue(LS_KEYS.CANVAS_GENERATION_COUNT, count);
+  }
 }
 
 export function loadAIInputPreferences(): AIInputPreferences {

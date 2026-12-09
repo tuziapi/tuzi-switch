@@ -172,7 +172,7 @@ async fn execute(
                 .and_then(|v| v.to_str().ok())
                 .unwrap_or("application/octet-stream")
                 .to_owned();
-            let headers = ["x-request-id", "x-oneapi-request-id", "retry-after"]
+            let headers = ["x-request-id", "x-oneapi-request-id", "retry-after", "content-range", "etag"]
                 .iter()
                 .filter_map(|name| {
                     response

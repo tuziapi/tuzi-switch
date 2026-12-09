@@ -1,3 +1,6 @@
+import { FLUX_31_MODEL_ID, FLUX_31_GENERATION_SCHEMA, FLUX_31_EDIT_SCHEMA, FLUX_31_MAX_REFERENCES } from '../../constants/flux-31-image';
+import { NANO_BANANA_3_MODEL_ID, usesNanoBananaImageBinding } from '../../constants/nano-banana';
+import { isWanImageModel, WAN_IMAGE_REQUEST_SCHEMA } from '../../constants/wan-image';
 import { getSunoNativeAction, isSunoNativeModel } from '../suno-native';
 import {
   isAsyncImageModel,
@@ -420,8 +423,16 @@ function inferImageBindings(
   const isGPTImageCompatibleModel =
     isGptImageModel(model) ||
     (isTuziProfile(profile) && isTuziGPTImageAlias(model.id));
-  const isNanoBanana21 = model.id === 'gemini-nano-banana-2.1';
+  const nativeNanoBanana = usesNanoBananaImageBinding(model.id);
 
+  if (isTuziProfile(profile) && isWanImageModel(model.id)) {
+    return [buildBinding(profile, model, {
+      protocol: 'openai.images.generations', requestSchema: WAN_IMAGE_REQUEST_SCHEMA,
+      responseSchema: 'openai.image.data', submitPath: '/images/generations', baseUrlStrategy: 'ensure-v1',
+      metadata: { image: { action: 'generation', maxImageCount: 9, supportsMask: false } },
+      priority: 630, confidence: 'high', source: 'template',
+    })];
+  }
   if (isTuziProfile(profile) && model.id === 'flux-3-image') {
     return [buildBinding(profile, model, {
       protocol: 'openai.images.generations',
@@ -482,7 +493,7 @@ function inferImageBindings(
 
   if (
     (profile.providerType === 'gemini-compatible' && isGeminiImageModel) ||
-    (isTuziProfile(profile) && isNanoBanana21)
+    (isTuziProfile(profile) && nativeNanoBanana)
   ) {
     bindings.push(
       buildBinding(profile, model, {
@@ -490,11 +501,11 @@ function inferImageBindings(
         requestSchema: 'google.generate-content.image-inline',
         responseSchema: 'google.generate-content.parts',
         submitPath: '/v1beta/models/{model}:generateContent',
-      baseUrlStrategy: 'trim-v1',
-      priority: 480,
-      ...(isNanoBanana21
-        ? { metadata: { image: { maxImageCount: 14 } } }
-        : {}),
+        baseUrlStrategy: 'trim-v1',
+        priority: 480,
+        ...(nativeNanoBanana
+          ? { metadata: { image: { maxImageCount: 14 } } }
+          : {}),
         confidence: 'high',
         source: 'template',
       })
@@ -504,7 +515,7 @@ function inferImageBindings(
   if (
     (profile.providerType === 'openai-compatible' ||
       profile.providerType === 'custom') &&
-    !(isTuziProfile(profile) && isNanoBanana21)
+    !(isTuziProfile(profile) && nativeNanoBanana)
   ) {
     const genericPriority =
       profile.providerType === 'openai-compatible' ? 320 : 160;
@@ -902,6 +913,10 @@ function shouldUseDiscoveredEndpointHintForModel(
   model: ModelConfig
 ): boolean {
   if (['anthropic.messages', 'openai.responses'].includes(hint.protocol)) return model.type === 'text';
+  if (isTuziProfile(profile) && model.id === NANO_BANANA_3_MODEL_ID) {
+    return hint.protocol === 'google.generateContent';
+  }
+  if (isTuziProfile(profile) && isWanImageModel(model.id)) return false;
   if (isSunoNativeModel(model.id)) return false;
   if (isSunoV2Model(model.id)) {
     const action = getSunoV2Action(model.id);
@@ -950,6 +965,24 @@ export function inferBindingsForProviderModel(
   // Preserve explicitly authored manual models/bindings.
   if (isGeminiOmniModel(model.id) && !model.tags?.includes('manual'))
     model = { ...model, type: 'video' };
+  if (isTuziProfile(profile) && model.id === FLUX_31_MODEL_ID) {
+    // Marketplace metadata also lists chat and async-video endpoints for this image ID.
+    const imageModel: ModelConfig = { ...model, type: 'image' };
+    const shared = { responseSchema: 'openai.image.data', baseUrlStrategy: 'ensure-v1',
+      confidence: 'high', source: 'template' } as const;
+    return [
+      buildBinding(profile, imageModel, {
+        ...shared, protocol: 'openai.images.generations', requestSchema: FLUX_31_GENERATION_SCHEMA,
+        submitPath: '/images/generations', priority: 631,
+        metadata: { image: { action: 'generation', supportsMask: false } },
+      }),
+      buildBinding(profile, imageModel, {
+        ...shared, protocol: 'openai.images.edits', requestSchema: FLUX_31_EDIT_SCHEMA,
+        submitPath: '/images/edits', priority: 630,
+        metadata: { image: { action: 'edit', maxImageCount: FLUX_31_MAX_REFERENCES, supportsMask: true } },
+      }),
+    ];
+  }
   let bindings: ProviderModelBinding[];
   // Native Suno IDs remain audio even in stale catalogs marked as chat models.
   if (isSunoNativeModel(model.id) || isSunoV2Model(model.id)) model = { ...model, type: 'audio' };

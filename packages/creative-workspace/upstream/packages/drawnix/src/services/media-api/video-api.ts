@@ -31,13 +31,11 @@ import { getTuziVideoModelConfig } from '../../constants/tuzi-video-models';
 import { providerTransport } from '../provider-routing/provider-transport';
 import {
   appendVideoOutputParams,
-  downloadVideoContentToLocalUrl,
-  extractInlineVideoUrl,
+  resolveCompletedVideoUrl,
   isMiniMaxH3Model,
   normalizeMiniMaxH3VideoResponse,
   resolveVideoPollPathForModel,
   resolveVideoSubmission,
-  shouldDownloadVideoContent,
   resolveVideoReferenceField,
 } from '../video-binding-utils';
 import { buildTuziVideoRequest } from '../tuzi-video-request';
@@ -598,26 +596,14 @@ export async function generateVideo(
   ).catch((error) => {
     throw error instanceof Error ? withVideoRequestId(error, apiRequestId) : error;
   });
-  const videoUrl =
-    (!isGeminiOmniModel(result.model || params.model || config.defaultModel) && extractInlineVideoUrl(result as Record<string, any>)) ||
-    (shouldDownloadVideoContent(
-      result.model || params.model || config.defaultModel,
-      config.binding,
-      result as Record<string, any>
-    )
-      ? await downloadVideoContentToLocalUrl({
-          videoId: remoteId,
-          provider: buildProviderContextFromApiConfig(
-            config,
-            normalizeApiBase(config.baseUrl)
-          ),
-          binding: config.binding,
-          modelId: result.model || params.model || config.defaultModel,
-          cacheKey: remoteId,
-          signal,
-          fetcher: config.fetchImpl,
-        })
-      : undefined);
+  const videoUrl = await resolveCompletedVideoUrl(result as Record<string, any>, {
+    videoId: remoteId,
+    provider: buildProviderContextFromApiConfig(config, normalizeApiBase(config.baseUrl)),
+    binding: config.binding,
+    fetcher: config.fetchImpl,
+    modelId: params.model || config.defaultModel || result.model,
+    signal,
+  });
   if (!videoUrl) {
     throw new Error('No video URL in completed response');
   }
@@ -646,26 +632,14 @@ export async function resumeVideoPolling(
   options: PollingOptions = {}
 ): Promise<VideoGenerationResult> {
   const result = await pollVideoUntilComplete(remoteId, config, options);
-  const videoUrl =
-    (!isGeminiOmniModel(result.model || config.defaultModel) && extractInlineVideoUrl(result as Record<string, any>)) ||
-    (shouldDownloadVideoContent(
-      result.model || config.defaultModel,
-      config.binding,
-      result as Record<string, any>
-    )
-      ? await downloadVideoContentToLocalUrl({
-          videoId: remoteId,
-          provider: buildProviderContextFromApiConfig(
-            config,
-            normalizeApiBase(config.baseUrl)
-          ),
-          binding: config.binding,
-          modelId: result.model || config.defaultModel,
-          cacheKey: remoteId,
-          signal: options.signal,
-          fetcher: config.fetchImpl,
-        })
-      : undefined);
+  const videoUrl = await resolveCompletedVideoUrl(result as Record<string, any>, {
+    videoId: remoteId,
+    provider: buildProviderContextFromApiConfig(config, normalizeApiBase(config.baseUrl)),
+    binding: config.binding,
+    fetcher: config.fetchImpl,
+    modelId: config.defaultModel || result.model,
+    signal: options.signal,
+  });
   if (!videoUrl) {
     throw new Error('No video URL in completed response');
   }

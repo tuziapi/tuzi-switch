@@ -235,7 +235,8 @@ export async function imageInputToBlob(
   value: string,
   filenamePrefix: string,
   fetcher: typeof fetch = fetch,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  modelLabel = 'GPT Image'
 ): Promise<{ blob: Blob; filename: string }> {
   signal?.throwIfAborted();
   try {
@@ -248,7 +249,7 @@ export async function imageInputToBlob(
   } catch (error) {
     if (signal?.aborted) throw signal.reason;
     throw new Error(
-      `GPT Image 编辑图片读取失败: ${
+      `${modelLabel} 编辑图片读取失败: ${
         error instanceof Error ? error.message : String(error)
       }`
     );
@@ -432,7 +433,8 @@ function readImageDimensions(
 
 export function parseGPTImageResponse(
   response: unknown,
-  fallbackFormat?: string
+  fallbackFormat?: string,
+  modelLabel = 'GPT Image'
 ): ImageGenerationResult {
   const data = response as {
     data?: Array<Record<string, unknown>>;
@@ -469,7 +471,7 @@ export function parseGPTImageResponse(
     }
   }
 
-  throw new Error('GPT Image API 未返回有效的图片数据');
+  throw new Error(`${modelLabel} API 未返回有效的图片数据`);
 }
 
 export async function resolveGeneratedImageDimensions(

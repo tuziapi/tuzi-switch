@@ -38,12 +38,17 @@ export interface LayerArtifact {
   providerMetadata?: Record<string, unknown>;
 }
 
+export const SEEDREAM_55_LAYER_RESOLUTIONS = ['auto', '1K', '1.5K', '2K'] as const;
+
+export type Seedream55LayerResolution =
+  (typeof SEEDREAM_55_LAYER_RESOLUTIONS)[number];
+
 export interface LayerDecompositionRequest {
   image: string;
   prompt?: string;
   mode?: Exclude<LayerDecompositionMode, 'bbox'>;
   maxLayers: number;
-  size?: 'auto' | '1K' | '1.5K' | '2K';
+  size?: Seedream55LayerResolution;
   textRecognition?: boolean;
   outputFormat?: 'png' | 'jpeg';
 }

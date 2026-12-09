@@ -167,6 +167,7 @@ export async function generateEcommerceImage(params: {
         image: params.referenceImages,
         size: params.size,
         count: params.count,
+        params: params.generationParams,
         quality: params.generationParams?.quality as
           | "1k"
           | "2k"
@@ -394,6 +395,7 @@ export async function generateEcommerceVideo(params: {
             binding: plan.binding,
             modelId: plan.modelRef.modelId,
             cacheKey: taskId,
+            signal: params.signal,
           })
         : undefined);
     params.signal?.throwIfAborted();

@@ -7102,6 +7102,72 @@
       "path": "openspec/changes/add-ecommerce-codex-planner/specs/agent-discussion/spec.md",
       "origin": "assistant-integration",
       "reason": "User-approved B: local Codex ecommerce planner purpose and compatibility specification."
+    },
+    {
+      "path": "openspec/changes/sync-web-models-1209/proposal.md",
+      "origin": "assistant-integration",
+      "sha256": "c61862f99e2ab0581230120fc50e4c00f64b02da62faa65680c1e0cd81354944",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "openspec/changes/sync-web-models-1209/specs/creative-integration/spec.md",
+      "origin": "assistant-integration",
+      "sha256": "28a12f2d178beccb12a7c897e31fe75ba6c3f1411c4b476e95a917f20166ede0",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "openspec/changes/sync-web-models-1209/tasks.md",
+      "origin": "assistant-integration",
+      "sha256": "5da474d2779836fa8ed14dc3febf88aceaf67645d31d90815a984a655ba377e6",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "packages/drawnix/src/constants/flux-31-image.ts",
+      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
+      "sha256": "b96136d60cf8b99136b634866b2da7de9aeb6e4df47aced2be79169877f63747",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "packages/drawnix/src/constants/nano-banana.ts",
+      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
+      "sha256": "798180fa6f9cff6be683c4f72b7612b1fb9556ad9a6e94ea4254e2d3ad2998c6",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "packages/drawnix/src/constants/wan-image.ts",
+      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
+      "sha256": "7db78ec713f8ff752166f6792a90769b9bdc20d28da4733afad796c90d5a101b",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/tuzi-flux-31-image-adapter.test.ts",
+      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
+      "sha256": "5b5718be9382d8c9387c66a34a3a1587bbbc699ee770f22cc2755a2d8cec5597",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/wan-image-adapter.test.ts",
+      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
+      "sha256": "5f8b045342bfeada3801888c09c6a05a421422575d4130fd793048ac9c8dcd12",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/flux-31-image-result.ts",
+      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
+      "sha256": "7bed5e924d9fe9a30cfaf113bf4ef0986ca64b6f81bbe866330c37eb0d27ff47",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/tuzi-flux-31-image-adapter.ts",
+      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
+      "sha256": "6a822e1022006570303c3c82c7deab91bd67b23d312e10dd18b9fb2680873eb7",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/wan-image-adapter.ts",
+      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
+      "sha256": "359cb08726d61c97910926a4039c1b3a30e1bdfd07f7c955964463df224cec46",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
     }
   ],
   "integration": {
@@ -7152,6 +7218,17 @@
       "desktopBase": "d3e96c3e1ad57307db21d60a862b2c492c379e09",
       "date": "2026-11-17",
       "workingTreeSnapshot": "docs/development/opentu-canvas-1117-source.json#additionalWorkingTreeSnapshot"
+    },
+    {
+      "task": "UC-OPENTU-SYNC-1209",
+      "sourceThread": "01a25a68-e392-73f0-8df0-9459b7956602",
+      "sourceRevision": "3a13f069e384dc4cd017e8e5c024d46f87a00820",
+      "previousSourceRevision": "9358b102ae4b26a65c2f371236afb2c79a802233",
+      "desktopBase": "6321a515ec8fdae7ffd8a97949aafbb4cf0a0d7e",
+      "date": "2026-12-09",
+      "strategy": "approved option B: three-way incremental source adaptation preserving desktop/native behavior",
+      "record": "docs/development/2026-12-09-opentu-web-sync.md",
+      "sourceManifest": "docs/development/opentu-web-1209-source.json"
     }
   ]
 }

@@ -36,6 +36,8 @@ pub struct ModelRequest {
     binding_id: String,
     request_id: String,
     upstream_request_id: Option<String>,
+    #[serde(default)]
+    range: Option<String>,
     action: String,
     #[serde(default)]
     model: String,
@@ -258,6 +260,14 @@ fn valid_task_id(id: &str) -> bool {
 
 // Only known model actions, never renderer-supplied URLs or arbitrary headers.
 fn target(request: &ModelRequest) -> Result<(&'static str, String), String> {
+    if let Some(range) = &request.range {
+        let valid = range.strip_prefix("bytes=").and_then(|value| value.split_once('-'))
+            .filter(|(start, end)| !start.is_empty() && !end.is_empty()
+                && start.bytes().all(|b| b.is_ascii_digit()) && end.bytes().all(|b| b.is_ascii_digit()))
+            .and_then(|(start, end)| Some((start.parse::<u64>().ok()?, end.parse::<u64>().ok()?)))
+            .is_some_and(|(start, end)| end >= start && end - start < 1024 * 1024);
+        if request.action != "video.content" || !valid { return Err("invalid_video_range".into()); }
+    }
     let id = &request.task_id;
     if let Some(entry) = media_action(&request.action) {
         if entry.path.contains("{taskId}") && !valid_task_id(id) {
@@ -721,6 +731,7 @@ async fn execute(
                 .bearer_auth(secret.as_str())
                 .header("X-Request-Id", upstream_id)
                 .timeout(Duration::from_secs(600));
+            if let Some(range) = &request.range { builder = builder.header("Range", range); }
             if request.action == "anthropic.messages" {
                 builder = builder.header("anthropic-version", "2023-06-01");
             }
@@ -758,7 +769,7 @@ async fn execute(
             {
                 return Err("response_too_large".into());
             }
-            let headers = ["x-oneapi-request-id", "x-request-id"]
+            let headers = ["x-oneapi-request-id", "x-request-id", "content-range", "etag"]
                 .iter()
                 .filter_map(|name| {
                     response

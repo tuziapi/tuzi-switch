@@ -1589,6 +1589,33 @@ describe('task-queue-service image edit retry persistence', () => {
     expect(storedTasks.size).toBe(0);
   });
 
+  it.each([['1536x1024', undefined], ['2x3', '4k']] as const)('restores FLUX 3.1 references and sizing %s / %s on retry', async (size, resolution) => {
+    const { taskQueueService, mocks } = await setupTaskQueueServiceHarness([TaskStatus.FAILED, TaskStatus.COMPLETED]);
+    const params = { prompt: 'edit', model: 'flux-3.1-image', size, ...(resolution ? { params: { resolution, output_format: 'png', safety_tolerance: '0', response_format: 'b64_json' },
+        maskImage: 'data:image/png;base64,mask' } : {}),
+      referenceImages: ['data:image/png;base64,first', 'data:image/png;base64,second'] };
+    const task = taskQueueService.createTask(params, TaskType.IMAGE);
+    await flushAsyncWork();
+    taskQueueService.retryTask(task.id);
+    await flushAsyncWork();
+    expect(mocks.generateImage).toHaveBeenCalledTimes(2);
+    expect(mocks.generateImage.mock.calls[1]?.[0]).toMatchObject(params);
+  });
+
+  it('rehydrates the Nano Banana 3 model, references and 8K selection on retry', async () => {
+    const { taskQueueService, mocks } = await setupTaskQueueServiceHarness([TaskStatus.FAILED, TaskStatus.COMPLETED]);
+    const params = {
+      prompt: 'edit', model: 'gemini-nano-banana-3', size: '9x16', params: { imageSize: '8K' },
+      referenceImages: ['data:image/png;base64,front', 'data:image/png;base64,back'],
+    };
+    const task = taskQueueService.createTask(params, TaskType.IMAGE);
+    await flushAsyncWork();
+    taskQueueService.retryTask(task.id);
+    await flushAsyncWork();
+    expect(mocks.generateImage).toHaveBeenCalledTimes(2);
+    expect(mocks.generateImage.mock.calls[1]?.[0]).toMatchObject(params);
+  });
+
   it('keeps stripped image edit params in IndexedDB so retry can rehydrate them', async () => {
     const { taskQueueService, storedTasks, mocks } =
       await setupTaskQueueServiceHarness([
@@ -2233,6 +2260,58 @@ describe('task-queue-service image edit retry persistence', () => {
     expect(taskQueueService.getTask(task.id)?.insertedToCanvas).toBe(true);
 
     subscription.unsubscribe();
+  });
+
+  it('persists the accepted video ID when delivery fails before the in-memory task sees it', async () => {
+    const { taskQueueService, mocks, storedTasks } = await setupTaskQueueServiceHarness([]);
+    mocks.generateVideo.mockRejectedValueOnce(Object.assign(new TypeError('Failed to fetch'), {
+      code: 'VIDEO_CONTENT_PROXY_UNAVAILABLE', remoteId: 'accepted-video',
+      diagnostics: { apiRequestId: 'original-submit' },
+    }));
+    const task = taskQueueService.createTask({
+      prompt: 'test', model: 'doubao-seedance-2-5-260628',
+    }, TaskType.VIDEO);
+    await vi.waitFor(() => expect(taskQueueService.getTask(task.id)?.status).toBe(TaskStatus.FAILED));
+    await taskQueueService.waitForTaskPersistence(task.id);
+    expect(storedTasks.get(task.id)).toMatchObject({
+      remoteId: 'accepted-video', apiRequestId: 'original-submit',
+      executionPhase: TaskExecutionPhase.POLLING,
+      error: { code: 'VIDEO_CONTENT_PROXY_UNAVAILABLE' },
+    });
+    taskQueueService.retryTask(task.id);
+    await flushAsyncWork();
+    expect(mocks.generateVideo).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['EXECUTION_ERROR', '视频内容下载失败: 502 - Bad Gateway'],
+    ['VIDEO_CONTENT_PROXY_UNAVAILABLE', '代理暂不可用'],
+  ])('keeps the accepted Seedance task on delivery retry (%s)', async (code, message) => {
+    const { taskQueueService, mocks, storedTasks } = await setupTaskQueueServiceHarness([]);
+    const task: Task = {
+      id: 'video-delivery-retry',
+      type: TaskType.VIDEO,
+      status: TaskStatus.FAILED,
+      remoteId: 'accepted-video',
+      apiRequestId: 'submission-id',
+      params: { prompt: 'test', model: 'doubao-seedance-2-5-260628' },
+      createdAt: 1,
+      updatedAt: 1,
+      error: { code, message },
+    };
+    taskQueueService.trackExternalTask(clone(task));
+    taskQueueService.retryTask(task.id);
+    taskQueueService.retryTask(task.id);
+    await taskQueueService.waitForTaskPersistence(task.id);
+    const expected = {
+      status: TaskStatus.PROCESSING,
+      executionPhase: TaskExecutionPhase.POLLING,
+      remoteId: 'accepted-video',
+      apiRequestId: 'submission-id',
+    };
+    expect(taskQueueService.getTask(task.id)).toMatchObject(expected);
+    expect(storedTasks.get(task.id)).toMatchObject(expected);
+    expect(mocks.generateVideo).not.toHaveBeenCalled();
   });
 
   it('clears the previous API submission ID when retrying an ordinary video', async () => {

@@ -1,4 +1,6 @@
 import { isAccountReference, hasAssistantTransport } from '../services/assistant-account';
+import { FLUX_31_MODEL_ID } from '../constants/flux-31-image';
+import { NANO_BANANA_3_MODEL_ID, usesNanoBananaImageBinding } from '../constants/nano-banana';
 import { isSunoNativeModel } from '../services/suno-native';
 import {
   isCurrentTuziEndpoint,
@@ -1297,7 +1299,8 @@ function adaptRuntimeModel(model: RemoteModelListItem): ModelConfig | null {
       GPT_IMAGE_25_MODEL_IDS.includes(staticConfig.id) ||
       GPT_IMAGE_1K_MODEL_IDS.includes(staticConfig.id) ||
       GPT_IMAGE_2_MODEL_IDS.includes(staticConfig.id) ||
-      staticConfig.id === 'gemini-nano-banana-2.1' ||
+      staticConfig.id === FLUX_31_MODEL_ID ||
+      usesNanoBananaImageBinding(staticConfig.id) ||
       staticConfig.id === 'gemini-omni-1.1-flash' ||
       staticConfig.id === 'gemini-omni-1.2-flash'
     ) {
@@ -1478,7 +1481,7 @@ function decorateRuntimeModels(
     .find((cache) => cache.profileId === profileId)?.modelCatalog;
   return models.map((model) => {
     if (
-      (model.id === 'gemini-omni-1.1-flash' || model.id === 'gemini-omni-1.2-flash') &&
+      (model.id === 'gemini-omni-1.1-flash' || model.id === 'gemini-omni-1.2-flash' || model.id === FLUX_31_MODEL_ID || model.id === NANO_BANANA_3_MODEL_ID) &&
       !(model.tags || []).includes('manual')
     ) {
       return attachRuntimeSource(profileId, refreshPersistedModelConfig(model, useRemoteDisplayName));

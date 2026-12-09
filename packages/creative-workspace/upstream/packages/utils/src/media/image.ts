@@ -7,6 +7,7 @@
  * - 去白边/透明边
  */
 
+import { readBlobAsArrayBuffer } from '../blob';
 import type {
   CompressionStrategy,
   CompressionResult,
@@ -339,6 +340,38 @@ function createCanvasSurface(width: number, height: number): CanvasSurface {
   };
 }
 
+/** Raster signatures used by image generation and original-file downloads. */
+export function sniffRasterMimeType(header: Uint8Array): string | undefined {
+  if (header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff) return 'image/jpeg';
+  const signature = String.fromCharCode(...header.subarray(0, 12));
+  if (signature.startsWith('\x89PNG\r\n\x1a\n')) return 'image/png';
+  if (signature.startsWith('RIFF') && signature.slice(8) === 'WEBP') return 'image/webp';
+  return undefined;
+}
+
+/** Preserve matching bytes and re-encode mismatches at the decoded image's native size. */
+export async function prepareRasterImageBlob(blob: Blob, format?: 'png' | 'jpeg'): Promise<Blob> {
+  const mime = sniffRasterMimeType(new Uint8Array(await readBlobAsArrayBuffer(blob.slice(0, 12))));
+  if (!mime) throw new Error('无法识别图片文件内容，需要 PNG、JPEG 或 WebP 图片');
+  const source = blob.type === mime ? blob : blob.slice(0, blob.size, mime);
+  if (!format || mime === `image/${format}`) return source;
+
+  const loaded = await loadCanvasSourceFromBlob(source);
+  try {
+    const { ctx, toBlob } = createCanvasSurface(loaded.width, loaded.height);
+    if (format === 'jpeg') {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, loaded.width, loaded.height);
+    }
+    ctx.drawImage(loaded.source, 0, 0);
+    const encoded = await toBlob(`image/${format}`, format === 'jpeg' ? 0.95 : undefined);
+    if (!encoded.size || encoded.type !== `image/${format}`) throw new Error(`无法编码为 ${format.toUpperCase()}`);
+    return encoded;
+  } finally {
+    loaded.cleanup();
+  }
+}
+
 function resolveCanvasOutputType(
   blob: Blob,
   preferredType?: string
@@ -352,6 +385,33 @@ function resolveCanvasOutputType(
     return candidate;
   }
   return 'image/png';
+}
+
+/** Enlarge a local reference without cropping. Preserve compliant files byte for byte. */
+export async function upscaleImageBlobToMinEdge(
+  blob: Blob,
+  minEdge: number,
+  maxEdge: number
+): Promise<Blob> {
+  const loaded = await loadCanvasSourceFromBlob(blob);
+  try {
+    const shortEdge = Math.min(loaded.width, loaded.height);
+    if (shortEdge >= minEdge) return blob;
+    if (shortEdge <= 0) throw new Error('无法读取参考图尺寸');
+    // Integer scaling keeps both dimensions in exactly the original proportion.
+    const scale = Math.ceil(minEdge / shortEdge);
+    const width = loaded.width * scale;
+    const height = loaded.height * scale;
+    if (Math.max(width, height) > maxEdge) {
+      throw new Error(`等比放大后参考图边长超过 ${maxEdge} 像素，请调整图片比例`);
+    }
+    const { ctx, toBlob } = createCanvasSurface(width, height);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(loaded.source, 0, 0, width, height);
+    return await toBlob('image/png');
+  } finally {
+    loaded.cleanup();
+  }
 }
 
 export async function normalizeImageBlobToSize(

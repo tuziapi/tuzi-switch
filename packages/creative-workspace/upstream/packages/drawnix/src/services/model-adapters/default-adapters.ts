@@ -1,3 +1,7 @@
+import { FLUX_31_MODEL_ID } from '../../constants/flux-31-image';
+import { tuziFlux31ImageAdapter } from './tuzi-flux-31-image-adapter';
+import { NANO_BANANA_3_MODEL_ID } from '../../constants/nano-banana';
+import { registerWanImageAdapter } from './wan-image-adapter';
 import { defaultGeminiClient } from '../../utils/gemini-api';
 import { asyncImageAPIService } from '../async-image-api-service';
 import {
@@ -58,7 +62,7 @@ const imageModelIds = [...IMAGE_MODEL_VIP_OPTIONS, ...IMAGE_MODEL_MORE_OPTIONS]
       !modelId.startsWith('mj-') &&
       !modelId.startsWith('bfl-flux-') &&
       !modelId.startsWith('flux-kontext-') &&
-      modelId !== 'flux-3-image' &&
+      modelId !== 'flux-3-image' && modelId !== FLUX_31_MODEL_ID &&
       !modelId.includes('seedream') // 所有 Seedream 统一由 seedream-adapter 处理
   );
 
@@ -228,6 +232,9 @@ export const geminiImageAdapter: ImageModelAdapter = {
       image: request.referenceImages,
       omitDefaultResponseFormat: isGptImageModel(model),
       quality,
+      ...(model === NANO_BANANA_3_MODEL_ID
+        ? { params: { imageSize: request.params?.imageSize ?? request.params?.resolution } }
+        : {}),
       ...(model === 'gemini-nano-banana-2.1'
         ? { thinking: thinking as 'minimal' | 'medium' | 'high' | undefined }
         : {}),
@@ -398,9 +405,11 @@ export const sunoAudioAdapter: AudioModelAdapter = {
 
 export function registerDefaultModelAdapters(): void {
   registerCustomHttpAdapters();
+  registerWanImageAdapter();
   registerGPTImageAdapter();
   registerTuziGPTImageAdapter();
   registerTuziFlux3ImageAdapter();
+  registerModelAdapter(tuziFlux31ImageAdapter);
   registerModelAdapter(geminiImageAdapter);
   registerHappyHorseAdapter();
   registerSeedance2Adapter();

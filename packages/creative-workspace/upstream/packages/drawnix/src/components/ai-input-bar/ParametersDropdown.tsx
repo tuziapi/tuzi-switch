@@ -1,3 +1,4 @@
+import { isWanImageModel } from '../../constants/wan-image';
 import { normalizeTuziVideoParams } from '../../constants/tuzi-video-models';
 import { getComposerPortalContainer } from '../dialog/dialog';
 import { SunoFileInput } from '../shared/SunoFileInput';
@@ -27,6 +28,7 @@ import {
 import { ATTACHED_ELEMENT_CLASS_NAME } from '@plait/core';
 import {
   getCompatibleParams,
+  getEffectiveWanImageParams,
   type ParamConfig,
 } from '../../constants/model-config';
 import { Z_INDEX } from '../../constants/z-index';
@@ -101,6 +103,7 @@ export interface ParametersDropdownProps {
   compatibleParams?: ParamConfig[];
   /** 当前选中的模型 ID */
   modelId: string;
+  referenceImageCount?: number;
   /** 语言 */
   language?: 'zh' | 'en';
   /** 是否禁用 */
@@ -123,6 +126,7 @@ export const ParametersDropdown: React.FC<ParametersDropdownProps> = ({
   onParamChange,
   compatibleParams: compatibleParamsProp,
   modelId,
+  referenceImageCount = 0,
   language = 'zh',
   disabled = false,
   isOpen: controlledIsOpen,
@@ -147,14 +151,17 @@ export const ParametersDropdown: React.FC<ParametersDropdownProps> = ({
 
   // 获取当前模型兼容的所有参数（排除已有专用 UI 的参数）
   const allParams = useMemo(() => {
-    const params = (compatibleParamsProp ?? getCompatibleParams(modelId))
+    const modelParams = isWanImageModel(modelId)
+      ? getEffectiveWanImageParams(modelId, selectedParams, referenceImageCount)
+      : compatibleParamsProp ?? getCompatibleParams(modelId);
+    const params = modelParams
       .filter((param) => param.control !== 'video-media')
       .filter((param) => modelId !== 'wan3.0-video' || param.id !== 'reference_mode');
     if (excludeParamIds && excludeParamIds.length > 0) {
       return params.filter((p) => !excludeParamIds.includes(p.id));
     }
     return params;
-  }, [compatibleParamsProp, modelId, excludeParamIds]);
+  }, [compatibleParamsProp, modelId, excludeParamIds, selectedParams, referenceImageCount]);
 
   const hasAdvancedParams = allParams.some((param) => param.advanced);
   const compatibleParams = useMemo(() => {
