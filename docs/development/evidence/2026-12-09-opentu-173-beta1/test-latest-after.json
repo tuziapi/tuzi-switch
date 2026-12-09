@@ -1,0 +1,144 @@
+{
+  "id": 433896872,
+  "tag_name": "v1.5.4",
+  "assets": [
+    {
+      "id": 709444142,
+      "name": "latest.json",
+      "size": 7236,
+      "digest": "sha256:3f4ba1f4bf6464d4528618b50fbaa48fd3969a1c3df5a959ada25fe63351f866"
+    },
+    {
+      "id": 709444144,
+      "name": "manifest-linux-x64.json",
+      "size": 858,
+      "digest": "sha256:14dd5c3462c6b2303d3f3562101de54895ec8f3cbeeda88e45eb47c56912ba3d"
+    },
+    {
+      "id": 709444148,
+      "name": "manifest-macos-arm64.json",
+      "size": 516,
+      "digest": "sha256:60c49d696a42328bf831fb18a80b39fe16e4030f004042bfe78d6cc885c3499e"
+    },
+    {
+      "id": 709444141,
+      "name": "manifest-macos-x64.json",
+      "size": 513,
+      "digest": "sha256:b9b4ec62ca8e75310b42a1a0b705bae170db9ca16897e3baf080c605e8fb2112"
+    },
+    {
+      "id": 709444184,
+      "name": "manifest-windows-x64.json",
+      "size": 711,
+      "digest": "sha256:b4c8d33ca26de505c38a1864976bdfdb4765c1bafa26db62d02a7a40146bbd44"
+    },
+    {
+      "id": 709444146,
+      "name": "SHA256SUMS",
+      "size": 1695,
+      "digest": "sha256:a13b1a3b804bb818f69dcfa05a632b90d1b1d5c4a16b05072759d5cecf2a8acc"
+    },
+    {
+      "id": 709444187,
+      "name": "tuzi-assistant-linux-x64.AppImage",
+      "size": 102894072,
+      "digest": "sha256:0c732bd4839099d8111f3759d2686fb7be2b6578924fd33e8322f46f0a351491"
+    },
+    {
+      "id": 709444199,
+      "name": "tuzi-assistant-linux-x64.AppImage.sig",
+      "size": 424,
+      "digest": "sha256:d5fb47b65c20769f6eb9f2ed28b64d3783c46fc7d6297120a1dc447d01dfc7d8"
+    },
+    {
+      "id": 709444201,
+      "name": "tuzi-assistant-linux-x64.deb",
+      "size": 23707960,
+      "digest": "sha256:08c31221032b9c343ac87a46da0745569522f066346e44a501d55c10178435bd"
+    },
+    {
+      "id": 709444204,
+      "name": "tuzi-assistant-linux-x64.deb.sig",
+      "size": 420,
+      "digest": "sha256:28f3d60f1cb048e9234c7508d07f407e1471e3b34db94e369c2c2c911a112e1a"
+    },
+    {
+      "id": 709444221,
+      "name": "tuzi-assistant-linux-x64.rpm",
+      "size": 23707501,
+      "digest": "sha256:66c2a1788eeea85642189d0f5a9c767d5c19118d8575308c1b8c4ac23eb4fd29"
+    },
+    {
+      "id": 709444232,
+      "name": "tuzi-assistant-linux-x64.rpm.sig",
+      "size": 420,
+      "digest": "sha256:ebb85342ea76a3426212acda21e16381da438492aa0d9437e6b83dddf020fb44"
+    },
+    {
+      "id": 709444238,
+      "name": "tuzi-assistant-macos-arm64.app.tar.gz",
+      "size": 24110358,
+      "digest": "sha256:3a676b54d55cfb642e97ee5ed720a260c196a33ae1a681868be47f951a628e25"
+    },
+    {
+      "id": 709444270,
+      "name": "tuzi-assistant-macos-arm64.app.tar.gz.sig",
+      "size": 432,
+      "digest": "sha256:9ff81b6ba961d5cb6b30438c8796d3aee3c00e8b06b46434ae28dd0e9cffb47e"
+    },
+    {
+      "id": 709444283,
+      "name": "tuzi-assistant-macos-arm64.dmg",
+      "size": 24394461,
+      "digest": "sha256:923946a0ca7ba6dc71f86e984b1d24ec630fc575c255df622ad574f511adeca5"
+    },
+    {
+      "id": 709444299,
+      "name": "tuzi-assistant-macos-x64.app.tar.gz",
+      "size": 25004308,
+      "digest": "sha256:bc62ac78e3e80d6c43ee86924123e4b7c2af26413d6dd245b8b4a960cf1aff07"
+    },
+    {
+      "id": 709444309,
+      "name": "tuzi-assistant-macos-x64.app.tar.gz.sig",
+      "size": 428,
+      "digest": "sha256:84ad0fc8e78fc130a455cba3230458414a393456d936e371eae37d7de1864636"
+    },
+    {
+      "id": 709444354,
+      "name": "tuzi-assistant-macos-x64.dmg",
+      "size": 25390349,
+      "digest": "sha256:797163f1502dd9bd6da7e38a4d05860bef60229b3c3898058945ca15453da088"
+    },
+    {
+      "id": 709444368,
+      "name": "tuzi-assistant-source.tar.gz",
+      "size": 23956228,
+      "digest": "sha256:1c4340229153f9b59d800eff38b66957fb6dea03cf847f18d7c8b6cfdf9769ea"
+    },
+    {
+      "id": 709444401,
+      "name": "tuzi-assistant-windows-x64.exe",
+      "size": 20310383,
+      "digest": "sha256:c9f9edd3616fa3da25f6c7a1d7412f9aacef90ac3b4cf9a85c23f0c09d81cc34"
+    },
+    {
+      "id": 709444404,
+      "name": "tuzi-assistant-windows-x64.exe.sig",
+      "size": 420,
+      "digest": "sha256:47c118938ab89066ecbc61f777639fa81ed24e199ff3e417e2ee663acb4b824d"
+    },
+    {
+      "id": 709444427,
+      "name": "tuzi-assistant-windows-x64.msi",
+      "size": 23605248,
+      "digest": "sha256:7f31e18634729b5521d30ee671f8a9b1888e70f7877a26f3becd4537f75323ca"
+    },
+    {
+      "id": 709444445,
+      "name": "tuzi-assistant-windows-x64.msi.sig",
+      "size": 420,
+      "digest": "sha256:9e40cf4f996e002f3d8a428c67a21b0ebbc80fbc3ffa543922562dbd431c2c6f"
+    }
+  ]
+}
