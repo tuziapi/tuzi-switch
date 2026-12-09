@@ -53362,7 +53362,7 @@ index 1ac9def..f66ddf4 100644
      });
  
 diff --git a/packages/drawnix/src/services/video-binding-utils.ts b/packages/drawnix/src/services/video-binding-utils.ts
-index 6171a67..461d69d 100644
+index 6171a67..7d92a1c 100644
 --- a/packages/drawnix/src/services/video-binding-utils.ts
 +++ b/packages/drawnix/src/services/video-binding-utils.ts
 @@ -1,8 +1,10 @@
@@ -53545,7 +53545,7 @@ index 6171a67..461d69d 100644
    videoId: string;
    provider: ResolvedProviderContext;
    binding?: ProviderModelBinding | null;
-@@ -795,28 +854,167 @@ export async function downloadVideoContentToLocalUrl(params: {
+@@ -795,28 +854,171 @@ export async function downloadVideoContentToLocalUrl(params: {
    signal?: AbortSignal;
    fetcher?: typeof fetch;
    fallbackToObjectUrl?: boolean;
@@ -53585,7 +53585,11 @@ index 6171a67..461d69d 100644
 +    error.name !== 'AbortError' &&
 +    (error instanceof TypeError ||
 +      error.name === 'NetworkError' ||
-+      error.name === 'TimeoutError')
++      error.name === 'TimeoutError' ||
++      // Native transports preserve structured codes instead of fetch error names.
++      // This predicate is used only for read-only video content, never generation.
++      ['creative_stream_interrupted', 'creative_connection_failed', 'creative_request_timeout']
++        .includes((error as Error & { code?: string }).code || ''))
 +  );
 +}
 +

@@ -192,6 +192,12 @@ fs.mkdirSync(out, { recursive: true });
         await page
           .getByRole("button", { name: "电商生图", exact: true })
           .click();
+        const settingsDisclosure = page.locator(".ec-creation-settings");
+        if (await settingsDisclosure.count()) {
+          if (!(await settingsDisclosure.evaluate((element) => element.open))) {
+            await settingsDisclosure.locator("summary").click();
+          }
+        }
         const selectModel = async (id, label = "生成模型") => {
           const select = page.getByLabel(label, { exact: true });
           await select.waitFor();
@@ -204,6 +210,13 @@ fs.mkdirSync(out, { recursive: true });
             );
           assert(value, `missing model option: ${id}`);
           await select.selectOption(value);
+          if (label === "生成模型" && (await settingsDisclosure.count())) {
+            if (
+              !(await settingsDisclosure.evaluate((element) => element.open))
+            ) {
+              await settingsDisclosure.locator("summary").click();
+            }
+          }
         };
         const optionValues = async (label) =>
           page
@@ -302,15 +315,13 @@ fs.mkdirSync(out, { recursive: true });
       } catch (error) {
         await page.screenshot({ path: `${out}/${mode}-failure.png` });
         console.error(
-          await page
-            .locator("select")
-            .evaluateAll((items) =>
-              items.map((item) => ({
-                label: item.getAttribute("aria-label"),
-                value: item.value,
-                options: [...item.options].map((option) => option.value),
-              })),
-            ),
+          await page.locator("select").evaluateAll((items) =>
+            items.map((item) => ({
+              label: item.getAttribute("aria-label"),
+              value: item.value,
+              options: [...item.options].map((option) => option.value),
+            })),
+          ),
         );
         console.error(
           mode,

@@ -889,7 +889,11 @@ function isTransientContentError(error: unknown): boolean {
     error.name !== 'AbortError' &&
     (error instanceof TypeError ||
       error.name === 'NetworkError' ||
-      error.name === 'TimeoutError')
+      error.name === 'TimeoutError' ||
+      // Native transports preserve structured codes instead of fetch error names.
+      // This predicate is used only for read-only video content, never generation.
+      ['creative_stream_interrupted', 'creative_connection_failed', 'creative_request_timeout']
+        .includes((error as Error & { code?: string }).code || ''))
   );
 }
 
