@@ -1,0 +1,21 @@
+{
+  "jobId": 148270212533,
+  "conclusion": "success",
+  "checks": [
+    "2026-12-09T11:53:36.9458719Z test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 1598 filtered out; finished in 0.34s",
+    "2026-12-09T11:56:32.8021874Z test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 1613 filtered out; finished in 0.02s",
+    "2026-12-09T11:56:33.1248888Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1633 filtered out; finished in 0.00s",
+    "2026-12-09T11:56:33.4296534Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1635 filtered out; finished in 0.00s",
+    "2026-12-09T11:56:33.7569446Z test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 1634 filtered out; finished in 0.00s",
+    "2026-12-09T11:56:34.1668530Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 1626 filtered out; finished in 0.11s",
+    "2026-12-09T11:56:34.4708659Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 1632 filtered out; finished in 0.00s",
+    "2026-12-09T11:56:35.1512871Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 1627 filtered out; finished in 0.38s",
+    "2026-12-09T11:56:35.6079435Z test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 1621 filtered out; finished in 0.15s",
+    "2026-12-09T11:56:35.9251300Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 1633 filtered out; finished in 0.00s",
+    "2026-12-09T12:03:25.7870525Z test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.15s",
+    "2026-12-09T12:03:26.2659602Z test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s",
+    "2026-12-09T12:03:26.5087061Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s",
+    "2026-12-09T12:10:28.7971360Z     \"native-runtime-probe\",",
+    "2026-12-09T12:10:28.7972303Z     \"packaged-node-script-executed\""
+  ]
+}

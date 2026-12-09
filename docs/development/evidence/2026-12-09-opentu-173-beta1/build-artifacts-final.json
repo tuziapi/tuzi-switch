@@ -1,0 +1,125 @@
+{
+  "total_count": 6,
+  "artifacts": [
+    {
+      "id": 16296153829,
+      "node_id": "MDg6QXJ0aWZhY3QxNjI5NjE1MzgyOQ==",
+      "name": "opentu-beta-macos-arm64",
+      "size_in_bytes": 93675865,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/16296153829",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/16296153829/zip",
+      "expired": false,
+      "digest": "sha256:644b33231e95c11edda47a51b06a64d454c9f3e856848e5943250be972f7b125",
+      "created_at": "2026-12-09T14:46:17Z",
+      "updated_at": "2026-12-09T14:46:17Z",
+      "expires_at": "2027-01-08T14:46:11Z",
+      "workflow_run": {
+        "id": 48293326598,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/release-opentu-173-beta1-1209",
+        "head_sha": "7c9657ea846fc01edadfe021605b1aa7fe9bb812"
+      }
+    },
+    {
+      "id": 16286395371,
+      "node_id": "MDg6QXJ0aWZhY3QxNjI4NjM5NTM3MQ==",
+      "name": "windows-installed-smoke",
+      "size_in_bytes": 359,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/16286395371",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/16286395371/zip",
+      "expired": false,
+      "digest": "sha256:9398020a2d5478038b5b258ead4df6cd7a6674871545c7cc525ebb80aa4b2409",
+      "created_at": "2026-12-09T12:51:48Z",
+      "updated_at": "2026-12-09T12:51:48Z",
+      "expires_at": "2027-03-09T11:37:53Z",
+      "workflow_run": {
+        "id": 48293326598,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/release-opentu-173-beta1-1209",
+        "head_sha": "7c9657ea846fc01edadfe021605b1aa7fe9bb812"
+      }
+    },
+    {
+      "id": 16285904001,
+      "node_id": "MDg6QXJ0aWZhY3QxNjI4NTkwNDAwMQ==",
+      "name": "opentu-beta-macos-x64",
+      "size_in_bytes": 98012740,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/16285904001",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/16285904001/zip",
+      "expired": false,
+      "digest": "sha256:9992ca9d1170d953c217f87599c4765a6149f2e8a4774d1e26bf86edced64387",
+      "created_at": "2026-12-09T13:01:01Z",
+      "updated_at": "2026-12-09T13:01:01Z",
+      "expires_at": "2027-01-08T13:00:55Z",
+      "workflow_run": {
+        "id": 48293326598,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/release-opentu-173-beta1-1209",
+        "head_sha": "7c9657ea846fc01edadfe021605b1aa7fe9bb812"
+      }
+    },
+    {
+      "id": 16283834776,
+      "node_id": "MDg6QXJ0aWZhY3QxNjI4MzgzNDc3Ng==",
+      "name": "opentu-beta-windows-x64",
+      "size_in_bytes": 72139433,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/16283834776",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/16283834776/zip",
+      "expired": false,
+      "digest": "sha256:eb3d9b1b31e0dbc05688c7b17326f6a6c958521334a020bf81e2604283487b39",
+      "created_at": "2026-12-09T12:51:51Z",
+      "updated_at": "2026-12-09T12:51:51Z",
+      "expires_at": "2027-01-08T12:51:48Z",
+      "workflow_run": {
+        "id": 48293326598,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/release-opentu-173-beta1-1209",
+        "head_sha": "7c9657ea846fc01edadfe021605b1aa7fe9bb812"
+      }
+    },
+    {
+      "id": 16281468486,
+      "node_id": "MDg6QXJ0aWZhY3QxNjI4MTQ2ODQ4Ng==",
+      "name": "opentu-beta-linux-arm64",
+      "size_in_bytes": 104532769,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/16281468486",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/16281468486/zip",
+      "expired": false,
+      "digest": "sha256:ad99dbe801708ceceeaa62e06105eedfd89eaa21dee2ff0981cbfa22b66eaa7f",
+      "created_at": "2026-12-09T12:21:11Z",
+      "updated_at": "2026-12-09T12:21:11Z",
+      "expires_at": "2027-01-08T12:21:07Z",
+      "workflow_run": {
+        "id": 48293326598,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/release-opentu-173-beta1-1209",
+        "head_sha": "7c9657ea846fc01edadfe021605b1aa7fe9bb812"
+      }
+    },
+    {
+      "id": 16281237259,
+      "node_id": "MDg6QXJ0aWZhY3QxNjI4MTIzNzI1OQ==",
+      "name": "opentu-beta-linux-x64",
+      "size_in_bytes": 105449037,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/16281237259",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/16281237259/zip",
+      "expired": false,
+      "digest": "sha256:048cdde845eb21ccbed6828c68763201414b0e0f985bbbb28823179ccfc9a828",
+      "created_at": "2026-12-09T12:10:31Z",
+      "updated_at": "2026-12-09T12:10:31Z",
+      "expires_at": "2027-01-08T12:10:28Z",
+      "workflow_run": {
+        "id": 48293326598,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/release-opentu-173-beta1-1209",
+        "head_sha": "7c9657ea846fc01edadfe021605b1aa7fe9bb812"
+      }
+    }
+  ]
+}
