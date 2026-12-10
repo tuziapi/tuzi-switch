@@ -26,7 +26,9 @@
     "build:creative": "pnpm --filter @tuzi/creative-workspace build",
     "preview:creative": "pnpm build:creative && vite --config tests/visual/vite.config.ts --port 5197",
     "build:download": "pnpm --filter @tuzi/download-page build",
-    "test:creative": "pnpm --filter @tuzi/creative-workspace exec vitest run --config vitest.config.ts"
+    "test:creative": "pnpm run test:creative:functional && pnpm run test:creative:performance",
+    "test:creative:functional": "pnpm --filter @tuzi/creative-workspace exec vitest run --config vitest.config.ts --exclude upstream/packages/drawnix/src/services/__tests__/settings-routing-performance.test.ts",
+    "test:creative:performance": "pnpm --filter @tuzi/creative-workspace exec vitest run --config vitest.config.ts upstream/packages/drawnix/src/services/__tests__/settings-routing-performance.test.ts --maxWorkers=1 --minWorkers=1"
   },
   "keywords": [],
   "author": "Jason Young",
