@@ -13,8 +13,10 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 const MAX_BYTES: usize = 64 * 1024 * 1024;
-const MAX_PIXELS: u64 = 32 * 1024 * 1024;
-static IMAGE_OPERATIONS: Mutex<()> = Mutex::new(());
+// 8K square images contain 67,108,864 pixels; allow ratio rounding while
+// retaining explicit compressed-size, pixel and decoder allocation limits.
+const MAX_PIXELS: u64 = 72_000_000;
+pub(crate) static IMAGE_OPERATIONS: Mutex<()> = Mutex::new(());
 // Keep ownership alive on Linux after returning from the command.
 static CLIPBOARD: Mutex<Option<arboard::Clipboard>> = Mutex::new(None);
 
@@ -39,10 +41,15 @@ pub(crate) fn decode(data: &str) -> Result<(Vec<u8>, DynamicImage, &'static str)
         return Err("图片超过 64 MB".into());
     }
     let bytes = STANDARD.decode(data).map_err(|_| "图片数据无效")?;
+    let (decoded, extension) = decode_bytes(&bytes)?;
+    Ok((bytes, decoded, extension))
+}
+
+pub(crate) fn decode_bytes(bytes: &[u8]) -> Result<(DynamicImage, &'static str), String> {
     if bytes.is_empty() || bytes.len() > MAX_BYTES {
         return Err("图片为空或超过 64 MB".into());
     }
-    let format = image::guess_format(&bytes).map_err(|_| "无法识别图片格式")?;
+    let format = image::guess_format(bytes).map_err(|_| "无法识别图片格式")?;
     let extension = match format {
         ImageFormat::Png => "png",
         ImageFormat::Jpeg => "jpg",
@@ -50,20 +57,20 @@ pub(crate) fn decode(data: &str) -> Result<(Vec<u8>, DynamicImage, &'static str)
         ImageFormat::Gif => "gif",
         _ => return Err("暂支持 PNG、JPEG、WebP 和 GIF 图片".into()),
     };
-    let (width, height) = ImageReader::with_format(Cursor::new(&bytes), format)
+    let (width, height) = ImageReader::with_format(Cursor::new(bytes), format)
         .into_dimensions()
         .map_err(|_| "图片尺寸无效")?;
     if width == 0 || height == 0 || u64::from(width) * u64::from(height) > MAX_PIXELS {
-        return Err("图片尺寸过大，暂支持不超过 3200 万像素的图片".into());
+        return Err("图片尺寸过大，暂支持不超过 7200 万像素的图片".into());
     }
-    let mut reader = ImageReader::with_format(Cursor::new(&bytes), format);
+    let mut reader = ImageReader::with_format(Cursor::new(bytes), format);
     let mut limits = Limits::default();
-    limits.max_alloc = Some(256 * 1024 * 1024);
+    limits.max_alloc = Some(512 * 1024 * 1024);
     reader.limits(limits);
     let decoded = reader
         .decode()
         .map_err(|_| "图片无法解码，请检查原文件是否完整")?;
-    Ok((bytes, decoded, extension))
+    Ok((decoded, extension))
 }
 
 pub(crate) fn export_name(name: Option<&str>, extension: &str) -> String {
@@ -188,6 +195,11 @@ pub async fn creative_image_action(
         return Err("仅主窗口可操作创作图片".into());
     }
     tauri::async_runtime::spawn_blocking(move || {
+        // Share the same lock with MCP previews so full-resolution decodes and
+        // clipboard conversion cannot multiply the 8K memory footprint.
+        let _lock = IMAGE_OPERATIONS
+            .lock()
+            .map_err(|_| "图片操作正忙，请重试")?;
         let (bytes, decoded, extension) = decode(&request.data)?;
         match request.action {
             ImageAction::Copy => {
@@ -208,6 +220,10 @@ pub async fn creative_image_action(
                 Ok("copied".into())
             }
             ImageAction::Save => {
+                // Validation is complete. Do not retain a full 8K allocation
+                // or block other exports while the user chooses a destination.
+                drop(decoded);
+                drop(_lock);
                 let name = export_name(request.name.as_deref(), extension);
                 let Some(path) = app
                     .dialog()
@@ -224,9 +240,7 @@ pub async fn creative_image_action(
                 Ok("saved".into())
             }
             ImageAction::Reveal => {
-                let _lock = IMAGE_OPERATIONS
-                    .lock()
-                    .map_err(|_| "图片保存正忙，请重试")?;
+                drop(decoded);
                 let path = ensure_export_copy(&picture_root()?, &bytes, extension)?;
                 app.opener().reveal_item_in_dir(&path).map_err(|_| {
                     "图片已保存，但无法打开文件管理器，请到系统图片目录的“兔子助手”文件夹查看"
