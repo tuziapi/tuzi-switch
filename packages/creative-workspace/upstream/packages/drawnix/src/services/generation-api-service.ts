@@ -1,3 +1,4 @@
+import { SEEDREAM_FLASH_MODEL_ID } from '../constants/seedream-flash';
 import { SubmissionPersistenceError } from './submission-persistence';
 /**
  * Generation API Service
@@ -18,6 +19,8 @@ import {
   extractAudioGenerationResult,
 } from './audio-api-service';
 import { videoAPIService } from './video-api-service';
+import { getHappyWanResultMetadata } from './happywan-video-result';
+import { isHappyWanModel } from '../constants/happywan-video-models';
 import { TASK_TIMEOUT } from '../constants/TASK_CONSTANTS';
 import { analytics } from '../utils/umami-analytics';
 import { legacyTaskQueueService as taskQueueService } from './task-queue';
@@ -397,7 +400,7 @@ class GenerationAPIService {
     if (Array.isArray(uploadedImages)) {
       for (const img of uploadedImages) {
         if (img?.url) {
-          if (img.type === 'url') {
+          if (img.type === 'url' && !isHappyWanModel(params.model) && params.model !== SEEDREAM_FLASH_MODEL_ID) {
             const imageData = await unifiedCacheService.getImageForAI(img.url);
             referenceImages.push(imageData.value);
           } else {
@@ -790,6 +793,7 @@ class GenerationAPIService {
         format: result.format || 'mp4',
         size: 0,
         duration: result.duration || 0,
+        ...(result.lastFrameUrl ? { lastFrameUrl: result.lastFrameUrl } : {}),
         ...(cacheWarning ? { cacheWarning } : {}),
       };
     } catch (error: any) {
@@ -993,6 +997,14 @@ class GenerationAPIService {
         format: 'mp4',
         size: 0,
         duration: parseInt(result.seconds) || 8,
+        ...getHappyWanResultMetadata(
+          modelName,
+          result as unknown as Record<string, unknown>,
+          taskQueueService.getTask(taskId)?.params.params,
+          isHappyWanModel(modelName)
+            ? getAdapterContextFromSettings('video', routeModel || modelName).baseUrl
+            : undefined
+        ),
       };
     } catch (error: any) {
       const duration = Date.now() - startTime;

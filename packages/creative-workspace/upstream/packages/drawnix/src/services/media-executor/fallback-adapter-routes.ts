@@ -1,3 +1,5 @@
+import { imageRecoveryCredentialIdentity } from '../image-recovery-credential';
+import { isHappyWanModel } from '../../constants/happywan-video-models';
 import { preferredImageEditSchema } from '../model-adapters/image-request-schemas';
 import { FLUX_31_MODEL_ID, FLUX_31_EDIT_SCHEMA } from '../../constants/flux-31-image';
 import { isWanImageModel } from '../../constants/wan-image';
@@ -22,7 +24,7 @@ import type { ExecutionOptions } from './types';
 import { taskStorageWriter } from './task-storage-writer';
 import { SubmissionPersistenceError } from '../submission-persistence';
 import { createTaskInvocationRouteSnapshot } from '../task-invocation-route';
-import { imageRecoveryCredentialIdentity } from '../image-recovery-credential';
+import { SEEDREAM_FLASH_MODEL_ID } from '../../constants/seedream-flash';
 import {
   startLLMApiLog,
   completeLLMApiLog,
@@ -204,7 +206,7 @@ export async function executeImageViaAdapter(
           ...options,
           preserveUrl: (imgUrl) =>
             // These adapters read the original files themselves.
-            requestModel === FLUX_31_MODEL_ID || isWanImageModel(requestModel) ||
+            requestModel === SEEDREAM_FLASH_MODEL_ID || requestModel === FLUX_31_MODEL_ID || isWanImageModel(requestModel) ||
             // Mask coordinates require the original image dimensions.
             (adapter.id === 'tuzi-gpt-image-adapter' &&
               !!(params.maskImage?.trim() ||
@@ -236,6 +238,8 @@ export async function executeImageViaAdapter(
         onResponse: (response) => {
           recoveryRequestId =
             readImageRecoveryRequestId(response) || recoveryRequestId;
+          // Keep diagnostic IDs, but Flash has no documented v1 recovery endpoint.
+          if (requestModel === SEEDREAM_FLASH_MODEL_ID) return;
           recoveryUrl =
             buildImageRecoveryUrl(
               adapterContext.baseUrl,
@@ -311,8 +315,9 @@ export async function executeImageViaAdapter(
     await taskStorageWriter.updateImageRecovery(taskId, {
       requestId: recoveryRequestId || submissionRequestId,
       url:
-        recoveryUrl ||
-        buildImageRecoveryUrl(adapterContext.baseUrl, submissionRequestId),
+        requestModel === SEEDREAM_FLASH_MODEL_ID
+          ? undefined
+          : recoveryUrl || buildImageRecoveryUrl(adapterContext.baseUrl, submissionRequestId),
       status: 'succeeded',
       urls: requestModel === FLUX_31_MODEL_ID ? cachedUrls : allUrls,
       checkedAt: Date.now(),
@@ -424,7 +429,7 @@ export async function executeVideoViaAdapter(
     if (refUrls && refUrls.length > 0) {
       processedImages = await materializeReferenceImagesSequentially(refUrls, {
         ...options,
-        preserveUrl: (url) => !isVirtualPath(url),
+        preserveUrl: (url) => isHappyWanModel(params.model) || !isVirtualPath(url),
       });
     }
     assertCurrentExecutionAttempt(options);
@@ -525,6 +530,7 @@ export async function executeVideoViaAdapter(
         format: videoFmt,
         size: 0,
         duration: result.duration,
+        ...(result.lastFrameUrl ? { lastFrameUrl: result.lastFrameUrl } : {}),
         ...(cacheWarning ? { cacheWarning } : {}),
       },
       undefined,

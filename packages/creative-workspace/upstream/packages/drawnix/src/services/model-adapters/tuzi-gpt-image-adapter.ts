@@ -23,11 +23,17 @@ import {
   readProviderResponseText,
 } from '../provider-routing';
 import { registerModelAdapter } from './registry';
-import { normalizeGPTImage26Request } from './gpt-image-26-request';
+import {
+  getGPTImage26OutputFields,
+  isGPTImage26GifEditRequest,
+  normalizeGPTImage26Request,
+  validateGPTImage26Output,
+} from './gpt-image-26-request';
 import type { ImageGenerationRequest, ImageModelAdapter } from './types';
 import {
   GPT_IMAGE_25_EXTENDED_MODEL_IDS,
   GPT_IMAGE_2_MODEL_IDS,
+  isGPTImage26ModelId,
   isGPTImage2ModelId,
 } from '../../constants/model-config';
 
@@ -113,7 +119,7 @@ export function buildTuziGPTImageRequestOptions(
   imageSize?: string;
   resolution?: string;
   background?: ImageGenerationRequest['background'];
-  output_format?: 'png' | 'jpeg' | 'webp';
+  output_format?: 'png' | 'jpeg' | 'webp' | 'gif';
   output_compression?: number;
   moderation?: 'auto' | 'low';
   user?: string;
@@ -141,6 +147,7 @@ export function buildTuziGPTImageRequestOptions(
     request.params,
     'output_format'
   );
+  const gifEdit = isGPTImage26GifEditRequest(request, model);
   const outputCompression = getNumberFieldOrParam(
     request.outputCompression,
     request.params,
@@ -179,8 +186,9 @@ export function buildTuziGPTImageRequestOptions(
         ? background
         : undefined,
     output_format:
-      outputFormat && TUZI_IMAGE_OUTPUT_FORMATS.has(outputFormat)
-        ? (outputFormat as 'png' | 'jpeg' | 'webp')
+      outputFormat && (TUZI_IMAGE_OUTPUT_FORMATS.has(outputFormat) ||
+        (gifEdit && outputFormat === 'gif'))
+        ? (outputFormat as 'png' | 'jpeg' | 'webp' | 'gif')
         : undefined,
     output_compression:
       outputCompression !== undefined &&
@@ -204,6 +212,10 @@ export function buildTuziGPTImageRequestBody(
   request: ImageGenerationRequest,
   bindingModelId?: string | null
 ): Record<string, unknown> {
+  request = normalizeGPTImage26Request(
+    request,
+    bindingModelId?.trim() || request.modelRef?.modelId?.trim() || request.model
+  );
   const options = buildTuziGPTImageRequestOptions(request, bindingModelId);
   const body: Record<string, unknown> = {
     model: options.model,
@@ -248,8 +260,11 @@ export function buildTuziGPTImageRequestBody(
   if (options.user) {
     body.user = options.user;
   }
+  if (isGPTImage26ModelId(options.model) && request.referenceImages?.length && request.inputFidelity) {
+    body.input_fidelity = request.inputFidelity;
+  }
 
-  return body;
+  return Object.assign(body, getGPTImage26OutputFields(request));
 }
 
 function getTuziMaskImage(request: ImageGenerationRequest): string | undefined {
@@ -274,7 +289,7 @@ export async function buildTuziGPTImageEditFormData(
   if (referenceImages.length === 0) {
     throw new Error('Tuzi GPT Image 编辑请求缺少参考图片');
   }
-  if (!maskImage) {
+  if (!maskImage && !isGPTImage26GifEditRequest(request, bindingModelId || request.model)) {
     throw new Error('Tuzi GPT Image 编辑请求缺少蒙版');
   }
 
@@ -297,7 +312,7 @@ export async function buildTuziGPTImageEditFormData(
     'input_fidelity'
   );
   if (inputFidelity === 'high' || inputFidelity === 'low') {
-    formData.append('input_fidelity', inputFidelity);
+    formData.set('input_fidelity', inputFidelity);
   }
 
   for (const [index, referenceImage] of referenceImages.entries()) {
@@ -309,22 +324,27 @@ export async function buildTuziGPTImageEditFormData(
     );
     formData.append('image[]', blob, filename);
   }
-  const { blob, filename } = await imageInputToBlob(
-    maskImage,
-    'mask',
-    fetcher,
-    signal
-  );
-  formData.append('mask', blob, filename);
+  if (maskImage) {
+    const { blob, filename } = await imageInputToBlob(
+      maskImage,
+      'mask',
+      fetcher,
+      signal
+    );
+    formData.append('mask', blob, filename);
+  }
   signal?.throwIfAborted();
   return formData;
 }
 
 
 export function getTuziGPTImageRequestPath(
-  request: ImageGenerationRequest
+  request: ImageGenerationRequest,
+  modelId = request.model
 ): string {
-  return getTuziMaskImage(request) ? '/images/edits' : '/images/generations';
+  return getTuziMaskImage(request) || isGPTImage26GifEditRequest(request, modelId)
+    ? '/images/edits'
+    : '/images/generations';
 }
 
 export const tuziGPTImageAdapter: ImageModelAdapter = {
@@ -340,7 +360,7 @@ export const tuziGPTImageAdapter: ImageModelAdapter = {
   async generateImage(context, request) {
     const requestModel =
       context.binding?.modelId || request.modelRef?.modelId || request.model;
-    const path = getTuziGPTImageRequestPath(request);
+    const path = getTuziGPTImageRequestPath(request, requestModel);
     const isEditRequest = path === '/images/edits';
     const sendRequest = async (modelId?: string | null) => {
       const body = isEditRequest
@@ -382,9 +402,12 @@ export const tuziGPTImageAdapter: ImageModelAdapter = {
     ).output_format;
 
     return resolveGeneratedImageDimensions(
-      parseGPTImageResponse(
-        result,
-        responseFormat === 'b64_json' ? outputFormat || 'png' : undefined
+      validateGPTImage26Output(
+        { ...request, model: requestModel },
+        parseGPTImageResponse(
+          result,
+          responseFormat === 'b64_json' ? outputFormat || 'png' : undefined
+        )
       ),
       context.signal
     );

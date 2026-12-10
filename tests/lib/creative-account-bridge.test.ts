@@ -446,3 +446,17 @@ describe("ordered native transport failures", () => {
     await expect(send()).rejects.toMatchObject({code:"creative_connection_failed",message:expect.stringContaining("无法连接")});
   });
 });
+
+it.each(['doubao-seedream-5-5-261028', 'doubao-seedream-5-0-flash-260915'])('maps %s v3 generation into the closed native action', async model => {
+  mocks.invoke.mockImplementation(async (command, args) => {
+    expect(command).toBe('creative_account_request');
+    expect(args.request).toMatchObject({ action: 'seedream.image.generate', body: { model, prompt: 'synthetic' } });
+    expect(args.request).not.toHaveProperty('url');
+    args.onChunk.onmessage({ type: 'start', status: 200, content_type: 'application/json' });
+    args.onChunk.onmessage({ type: 'data', data: btoa('{}') });
+    args.onChunk.onmessage({ type: 'end' });
+  });
+  const response = await send('/api/v3/images/generations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, prompt: 'synthetic' }) });
+  expect(response.status).toBe(200);
+  expect(mocks.invoke).toHaveBeenCalledOnce();
+});

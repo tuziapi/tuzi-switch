@@ -1,4 +1,5 @@
 import { fetchOutputMedia, hasAssistantTransport } from '../assistant-account';
+import { getHappyWanResultMetadata, type HappyWanResultMetadata } from '../happywan-video-result';
 /**
  * Fallback Executor 辅助函数
  *
@@ -195,14 +196,12 @@ export async function pollVideoStatus(
   onProgress: (progress: number) => void,
   signal?: AbortSignal,
   isCurrentAttempt: () => boolean = () => true
-): Promise<{ url: string }> {
-  const isMiniMaxH3 = isMiniMaxH3Model(config.model);
-  // H3 jobs can exceed an hour. Match the main poller's bounded 90-minute
-  // budget on recovery rather than abandoning an accepted job after 10 minutes.
-  const maxAttempts = isMiniMaxH3 ? 1080 : 120;
+): Promise<{ url: string } & HappyWanResultMetadata> {
+  const maxAttempts = isMiniMaxH3Model(config.model) ? 1080 : 120;
   const interval = 5000; // 5 秒轮询间隔
   const maxConsecutiveErrors = 3; // 连续 HTTP 错误超过此数才放弃
   let consecutiveErrors = 0;
+  const isMiniMaxH3 = isMiniMaxH3Model(config.model);
   const assertPollingActive = () => {
     signal?.throwIfAborted();
     if (!isCurrentAttempt()) {
@@ -307,7 +306,7 @@ export async function pollVideoStatus(
       if (!url) {
         throw new Error('No video URL in completed response');
       }
-      return { url };
+      return { url, ...getHappyWanResultMetadata(config.model || data.model, data, config.params, config.baseUrl) };
     }
 
     if (status === 'failed' || status === 'error') {

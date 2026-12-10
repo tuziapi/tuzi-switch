@@ -8,6 +8,7 @@ import {
   audioAPIService,
   extractAudioGenerationResult,
 } from '../audio-api-service';
+import { getHappyWanResultMetadata } from '../happywan-video-result';
 import { videoAPIService } from '../video-api-service';
 import { isGeminiOmniModel, getGeminiOmniVideoMetadata } from '../../utils/gemini-omni-model';
 import { getTuziVideoModelConfig } from '../../constants/tuzi-video-models';
@@ -39,14 +40,15 @@ import { registerHappyHorseAdapter } from './happyhorse-adapter';
 import { registerMJImageAdapter } from './mj-image-adapter';
 import { registerFluxAdapter } from './flux-adapter';
 import { registerSeedreamAdapter } from './seedream-adapter';
+import { registerSeedreamFlashAdapter } from './seedream-flash-adapter';
 import { registerSeedanceAdapter } from './seedance-adapter';
 import {
   registerGPTImageAdapter,
   parseGPTImageResponse,
   resolveGeneratedImageDimensions,
 } from './gpt-image-adapter';
-import { normalizeGPTImage26Request } from './gpt-image-26-request';
-import { registerTuziGPTImageAdapter } from './tuzi-gpt-image-adapter';
+import { normalizeGPTImage26Request, validateGPTImage26Output } from './gpt-image-26-request';
+import { registerTuziGPTImageAdapter, tuziGPTImageAdapter } from './tuzi-gpt-image-adapter';
 import { registerTuziFlux3ImageAdapter } from './tuzi-flux-3-image-adapter';
 import { registerCustomHttpAdapters } from './custom-http-adapter';
 import { registerSeedance2Adapter } from './seedance2-adapter';
@@ -177,6 +179,14 @@ export const geminiImageAdapter: ImageModelAdapter = {
       context.binding?.modelId || request.modelRef?.modelId || request.model
     );
     const model = request.model || DEFAULT_IMAGE_MODEL_ID;
+    // Use the native-compatible contract for format and image controls that the
+    // basic client cannot forward, preserving the selected provider.
+    if (isGPTImage26ModelId(model) && (
+      request.params?.output_format || request.background || request.inputFidelity ||
+      request.params?.quality || request.params?.moderation || request.params?.user
+    )) {
+      return tuziGPTImageAdapter.generateImage(context, request);
+    }
 
     if (shouldUseAsyncImageEndpoint(context, model)) {
       const result = await asyncImageAPIService.generateWithPolling(
@@ -208,15 +218,15 @@ export const geminiImageAdapter: ImageModelAdapter = {
     }
 
     const quality =
-      resolveImageResolutionTier(request.params) ||
-      (isGPTImage2Model(model) ? '1k' : undefined);
+      isGPTImage26ModelId(model) ? undefined : (
+        resolveImageResolutionTier(request.params) ||
+        (isGPTImage2Model(model) ? '1k' : undefined)
+      );
     const thinking = request.params?.thinking;
     if (
       model === 'gemini-nano-banana-2.1' &&
       thinking !== undefined &&
-      thinking !== 'minimal' &&
-      thinking !== 'medium' &&
-      thinking !== 'high'
+      thinking !== 'minimal' && thinking !== 'medium' && thinking !== 'high'
     ) {
       throw new Error('Nano Banana 2.1 Thinking 必须为 minimal、medium 或 high');
     }
@@ -260,7 +270,7 @@ export const geminiImageAdapter: ImageModelAdapter = {
 
     return isGPTImage26ModelId(model)
       ? resolveGeneratedImageDimensions(
-          parseGPTImageResponse(result),
+          validateGPTImage26Output(request, parseGPTImageResponse(result)),
           context.signal
         )
       : extractImageUrl(result, request.prompt);
@@ -347,6 +357,7 @@ export const geminiVideoAdapter: VideoModelAdapter = {
       url,
       format: 'mp4',
       duration: parseInt(result.seconds || seconds || '0', 10),
+      ...getHappyWanResultMetadata(model, result as unknown as Record<string, unknown>, adapterParams, _context.baseUrl),
       raw: result,
     };
   },
@@ -418,6 +429,7 @@ export function registerDefaultModelAdapters(): void {
   registerKlingAdapter();
   registerMJImageAdapter();
   registerFluxAdapter();
+  registerSeedreamFlashAdapter();
   registerSeedreamAdapter();
   registerSeedanceAdapter();
 }

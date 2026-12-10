@@ -1,3 +1,5 @@
+import { normalizeSeedream55Params } from '../../constants/seedream55-params';
+import { isHappyWanModel } from '../../constants/happywan-video-models';
 import { isWanImageModel } from '../../constants/wan-image';
 import { normalizeTuziVideoParams } from '../../constants/tuzi-video-models';
 import { getComposerPortalContainer } from '../dialog/dialog';
@@ -29,6 +31,8 @@ import { ATTACHED_ELEMENT_CLASS_NAME } from '@plait/core';
 import {
   getCompatibleParams,
   getEffectiveWanImageParams,
+  isGPTImage26ModelId,
+  getGPTImage26SizeOptions,
   type ParamConfig,
 } from '../../constants/model-config';
 import { Z_INDEX } from '../../constants/z-index';
@@ -36,6 +40,9 @@ import { useControllableState } from '../../hooks/useControllableState';
 import './parameters-dropdown.scss';
 import { KeyboardDropdown, type DropdownPlacement } from './KeyboardDropdown';
 import { HoverTip } from '../shared/hover';
+import { SvgWriterModelSelect } from './SvgWriterModelSelect';
+import { isGPTImage26ParamVisible, resolveGPTImage26OutputMode } from '../../services/model-adapters/gpt-image-26-request';
+import { normalizeGPTImage26RasterParams } from '../../services/model-adapters/image-size-quality-resolver';
 
 function getCompactEnumSummaryLabel(
   paramId: string,
@@ -134,10 +141,16 @@ export const ParametersDropdown: React.FC<ParametersDropdownProps> = ({
   excludeParamIds,
   placement = 'auto',
 }) => {
-  const selectedParams = useMemo(
-    () => normalizeTuziVideoParams(modelId, savedParams),
-    [modelId, savedParams]
-  );
+  const selectedParams = useMemo(() => {
+    const params = normalizeGPTImage26RasterParams(modelId, normalizeSeedream55Params(modelId, normalizeTuziVideoParams(modelId, savedParams)));
+    if (!isGPTImage26ModelId(modelId) || !params.gpt_image_26_output) {
+      return params;
+    }
+    return {
+      ...params,
+      gpt_image_26_output: resolveGPTImage26OutputMode(modelId, params.gpt_image_26_output),
+    };
+  }, [modelId, savedParams]);
   const { value: isOpen, setValue: setIsOpen } = useControllableState({
     controlledValue: controlledIsOpen,
     defaultValue: false,
@@ -156,7 +169,12 @@ export const ParametersDropdown: React.FC<ParametersDropdownProps> = ({
       : compatibleParamsProp ?? getCompatibleParams(modelId);
     const params = modelParams
       .filter((param) => param.control !== 'video-media')
-      .filter((param) => modelId !== 'wan3.0-video' || param.id !== 'reference_mode');
+      .filter((param) => modelId !== 'wan3.0-video' || param.id !== 'reference_mode')
+      .filter(
+        (param) => !isGPTImage26ModelId(modelId) || isGPTImage26ParamVisible(param.id, selectedParams)
+      ).map((param) => isGPTImage26ModelId(modelId) && param.id === 'size'
+      ? { ...param, options: getGPTImage26SizeOptions(modelId, selectedParams.gpt_image_26_output || 'auto') }
+      : param);
     if (excludeParamIds && excludeParamIds.length > 0) {
       return params.filter((p) => !excludeParamIds.includes(p.id));
     }
@@ -238,6 +256,13 @@ export const ParametersDropdown: React.FC<ParametersDropdownProps> = ({
   );
 
   const selectParamValue = useCallback((paramId: string, value: string) => {
+    if (modelId === 'doubao-seedream-5-5-261028' || isGPTImage26ModelId(modelId)) {
+      for (const key of ['size', 'aspect_ratio', 'resolution']) {
+        if (key !== paramId && selectedParams[key] && selectedParams[key] !== savedParams[key]) {
+          onParamChange(key, selectedParams[key], { keepOpen: true });
+        }
+      }
+    }
     // Carry the other half of a legacy combined size into the parent's draft.
     if (paramId === 'size' || paramId === 'ratio') {
       const other = paramId === 'size' ? 'ratio' : 'size';
@@ -246,7 +271,7 @@ export const ParametersDropdown: React.FC<ParametersDropdownProps> = ({
       }
     }
     onParamChange(paramId, value);
-  }, [onParamChange, savedParams, selectedParams]);
+  }, [modelId, onParamChange, savedParams, selectedParams]);
 
   const handleOpenKey = useCallback(
     (key: string) => {
@@ -416,6 +441,8 @@ export const ParametersDropdown: React.FC<ParametersDropdownProps> = ({
                   className={`parameters-dropdown__menu parameters-dropdown__menu--flat ${ATTACHED_ELEMENT_CLASS_NAME}`}
                   style={{
                     ...menuStyle,
+                    width: 320,
+                    maxWidth: 'min(320px, calc(100vw - 24px))',
                     zIndex: Z_INDEX.DROPDOWN_PORTAL,
                   }}
                   onMouseDown={(e) => e.stopPropagation()}
@@ -451,12 +478,19 @@ export const ParametersDropdown: React.FC<ParametersDropdownProps> = ({
                           <div className="parameters-dropdown__section-title">
                             {param.label}
                           </div>
-                          {param.description && (param.advanced || modelId.startsWith('suno/')) && (
+                          {param.description && (param.advanced || isHappyWanModel(modelId) || modelId.startsWith('suno/') || param.id === 'gpt_image_26_output') && (
                             <div className="parameters-dropdown__section-description">
                               {param.description}
                             </div>
                           )}
-                          {param.control === 'file' ? (
+                          {param.id === 'svg_model' && isGPTImage26ModelId(modelId) ? (
+                            <SvgWriterModelSelect
+                              value={currentValue}
+                              onChange={(value) => handleFieldInput(param.id, value)}
+                              disabled={disabled}
+                              language={language}
+                            />
+                          ) : param.control === 'file' ? (
                             <SunoFileInput label={param.label} value={currentValue} onChange={(value) => handleFieldInput(param.id, value)} />
                           ) : param.control === 'textarea' ? (
                             <textarea

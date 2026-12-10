@@ -1,3 +1,4 @@
+import { isDesktopAssetUrl } from '../utils/desktop-asset-url';
 import { isVirtualMediaUrl } from '../utils/virtual-media-url';
 
 export function isPublicVideoMediaUrl(value: string): boolean {
@@ -10,7 +11,7 @@ export function isPublicVideoMediaUrl(value: string): boolean {
       !/\/(?:v1\/videos\/[^/]+\/content|api\/content-assets\/[^/]+)(?:\/|$)/.test(
         url.pathname
       ) &&
-      !isVirtualMediaUrl(value) &&
+      !isVirtualMediaUrl(value) && !isDesktopAssetUrl(value) &&
       !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
     );
   } catch {
