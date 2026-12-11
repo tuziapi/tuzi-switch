@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "candidateCommit": "eb610560b6d7575e9a53909bb094d360e2d78ed2",
+  "candidateRun": "48508832692",
+  "candidateAttempt": 3,
+  "acceptedUpgradePaths": 14,
+  "publicationFileCount": 23,
+  "reviewedIntegrationCommit": "dd17aeb0822777189871fe89eec4728a115e12b7",
+  "acceptanceSha256": "1c6b56d7e2770ec8ef689b0bd623344488698a36a0fba26dcc2dbc2eedd1e129",
+  "candidateManifestSha256": "837d0ee15c743859c20e6d279b19eeda1277b2c0055f6c5272f53cf051e145ce",
+  "reviewedAt": "2026-12-11T01:39:55.167429+00:00",
+  "evidence": "Independent review verified all 14 artifact API identities and ZIP/report hashes, exact candidate/base/version/key binding, successful matching jobs and run attempts, native signature/install/restart/persistence/failure/retry checks, and central-feed discovery with releases/latest API blocked. All 23 publication hashes, seven direct installer provenance manifests, updater cryptographic signatures, 80 Mac installed-file hashes against signed archives, and all 4468 source archive Git blobs verified. Native titlebar gaps meet the 12px threshold. Real gemini-nano-banana-3 8192x8192 original bytes match the separate native export/recovery report; upgrade providers remain synthetic. Publication script differences from accepted v1.7.2 reviewed. Download-page historical installer omission was fixed; all 16 archived installer hashes/versions and 8 installer tests pass. No new release blocker found; this record approves candidate evidence, not proof of public release or website deployment."
+}
