@@ -1,3 +1,8 @@
+import { isDesktopAssetUrl } from '../../utils/desktop-asset-url';
+import { getHappyWanResultMetadata } from '../happywan-video-result';
+import { encodeTuziVideoBytes } from '../tuzi-video-media';
+import { getTuziVideoModelConfig } from '../../constants/tuzi-video-models';
+import { buildTuziVideoRequest } from '../tuzi-video-request';
 import {
   createGenerationApiError,
   readGenerationApiError,
@@ -26,8 +31,6 @@ import {
   parseErrorMessage,
   sleep,
 } from './utils';
-import { encodeTuziVideoBytes } from '../tuzi-video-media';
-import { getTuziVideoModelConfig } from '../../constants/tuzi-video-models';
 import { providerTransport } from '../provider-routing/provider-transport';
 import {
   appendVideoOutputParams,
@@ -38,7 +41,6 @@ import {
   resolveVideoSubmission,
   resolveVideoReferenceField,
 } from '../video-binding-utils';
-import { buildTuziVideoRequest } from '../tuzi-video-request';
 import { prepareVideoReferenceImageBlob } from '../video-reference-image-utils';
 import { prepareReferenceImageForMultipart } from '../reference-image-form-data';
 import { mapWithConcurrency } from '../../utils/map-with-concurrency';
@@ -225,6 +227,12 @@ export async function submitVideoGeneration(
       duration: secondsParam,
     },
     async (url) => {
+      if (isDesktopAssetUrl(url)) {
+        const { unifiedCacheService } = await import('../unified-cache-service');
+        const blob = await unifiedCacheService.getCachedBlob(url);
+        if (!blob) throw new Error('本地参考素材读取失败，请重新选择文件');
+        return encodeTuziVideoBytes(new Uint8Array(await blob.arrayBuffer()), blob.type);
+      }
       const response = await fetchFn(url, { signal });
       if (!response.ok) throw new Error('参考图片读取失败');
       const mimeType = response.headers.get('Content-Type')?.split(';')[0] || 'application/octet-stream';
@@ -614,6 +622,7 @@ export async function generateVideo(
     width: result.width,
     height: result.height,
     duration: result.seconds ? parseInt(result.seconds, 10) : undefined,
+    ...getHappyWanResultMetadata(params.model || result.model, result as unknown as Record<string, unknown>, params.params, config.baseUrl),
   };
 }
 
@@ -650,5 +659,6 @@ export async function resumeVideoPolling(
     width: result.width,
     height: result.height,
     duration: result.seconds ? parseInt(result.seconds, 10) : undefined,
+    ...getHappyWanResultMetadata(config.defaultModel || result.model, result as unknown as Record<string, unknown>, config.params, config.baseUrl),
   };
 }

@@ -159,7 +159,9 @@ export const seedreamImageAdapter: ImageModelAdapter = {
     const response = await sendAdapterRequest(
       context,
       {
-        path: '/images/generations',
+        path: context.binding?.submitPath || (model === SEEDREAM55_MODEL_ID ? '/api/v3/images/generations' : '/images/generations'),
+        ...(context.binding?.baseUrlStrategy ? { baseUrlStrategy: context.binding.baseUrlStrategy } :
+          model === SEEDREAM55_MODEL_ID && !context.binding?.submitPath ? { baseUrlStrategy: 'trim-v1' as const } : {}),
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

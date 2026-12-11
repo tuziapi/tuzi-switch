@@ -6119,484 +6119,16 @@
   ],
   "localFiles": [
     {
-      "path": "packages/drawnix/src/canvas.ts",
-      "origin": "ljquan/opentu@9358b102ae4b26a65c2f371236afb2c79a802233",
-      "reason": "UC-OPENTU-SYNC-1125: dedicated canvas lazy entry"
-    },
-    {
-      "path": "packages/drawnix/src/constants/vidu-video-models.ts",
-      "origin": "ljquan/opentu@9358b102ae4b26a65c2f371236afb2c79a802233",
-      "reason": "UC-OPENTU-SYNC-1125: Vidu Q3/Q4 and Mix contracts"
-    },
-    {
-      "path": "packages/drawnix/src/plugins/with-gradient-fill.test.ts",
-      "origin": "ljquan/opentu@9358b102ae4b26a65c2f371236afb2c79a802233",
-      "reason": "UC-OPENTU-SYNC-1125: per-board gradient initialization regression"
-    },
-    {
-      "path": "packages/drawnix/src/services/vidu-video-request.test.ts",
-      "origin": "ljquan/opentu@9358b102ae4b26a65c2f371236afb2c79a802233",
-      "reason": "UC-OPENTU-SYNC-1125: Vidu contracts adapted to desktop native transport"
-    },
-    {
-      "path": "packages/drawnix/src/services/query-image-result.ts",
-      "derivedFrom": "packages/drawnix/src/workflow-mode/web/src/services/api/image-recovery.ts",
-      "sourceSha256": "c1d044b0d3c043a0701f34a2dc644a686f8fc55efdc0f82c2f1d81b6ad242591"
-    },
-    {
-      "path": "packages/drawnix/src/components/settings-dialog/AssistantAccountBinding.tsx",
-      "origin": "assistant-integration",
-      "reason": "Original supplier-form account/manual source UI for assistant integration"
-    },
-    {
-      "path": "packages/drawnix/src/components/settings-dialog/assistant-account-binding.scss",
-      "origin": "assistant-integration",
-      "reason": "Original assistant settings layout and source UI styles"
-    },
-    {
-      "path": "packages/drawnix/src/services/assistant-account.ts",
-      "origin": "assistant-integration",
-      "reason": "Original public host bridge and non-secret reference routing"
-    },
-    {
-      "path": "packages/drawnix/src/utils/bundled-assets.ts",
-      "origin": "assistant-integration",
-      "reason": "Bundle built-in provider logo while preserving saved profile paths"
-    },
-    {
-      "path": "packages/drawnix/src/services/backup-restore/backup-preflight.ts",
-      "origin": "assistant-integration",
-      "reason": "Read-only archive preflight before import mutations; validates JSON, declared checksums and unsafe paths"
-    },
-    {
-      "path": "packages/drawnix/src/components/CanvasImageContextMenu.tsx",
-      "origin": "assistant-integration",
-      "reason": "Approved canvas image context menu and original-image copy/save/reveal (UC-IMG-MENU-01)"
-    },
-    {
-      "path": "packages/drawnix/src/components/canvas-image-context-menu.scss",
-      "origin": "assistant-integration",
-      "reason": "Approved canvas image context menu and original-image copy/save/reveal (UC-IMG-MENU-01)"
-    },
-    {
-      "path": "packages/drawnix/src/utils/canvas-image-actions.ts",
-      "origin": "assistant-integration",
-      "reason": "Approved canvas image context menu and original-image copy/save/reveal (UC-IMG-MENU-01)"
-    },
-    {
-      "path": "openspec/changes/add-canvas-image-menu/proposal.md",
-      "origin": "assistant-integration",
-      "reason": "Approved canvas image context menu and original-image copy/save/reveal (UC-IMG-MENU-01)"
-    },
-    {
-      "path": "openspec/changes/add-canvas-image-menu/specs/canvas-image-actions/spec.md",
-      "origin": "assistant-integration",
-      "reason": "Approved canvas image context menu and original-image copy/save/reveal (UC-IMG-MENU-01)"
-    },
-    {
-      "path": "openspec/changes/add-canvas-image-menu/tasks.md",
-      "origin": "assistant-integration",
-      "reason": "Approved canvas image context menu and original-image copy/save/reveal (UC-IMG-MENU-01)"
-    },
-    {
-      "path": "openspec/changes/sync-assistant-creative-features/proposal.md",
-      "origin": "assistant-integration",
-      "reason": "Current assistant feature sync requirements and source compatibility (UC-SYNC-FEATURE-01)"
-    },
-    {
-      "path": "openspec/changes/sync-assistant-creative-features/specs/creative-integration/spec.md",
-      "origin": "assistant-integration",
-      "reason": "Current assistant feature sync requirements and source compatibility (UC-SYNC-FEATURE-01)"
-    },
-    {
-      "path": "openspec/changes/sync-assistant-creative-features/tasks.md",
-      "origin": "assistant-integration",
-      "reason": "Current assistant feature sync requirements and source compatibility (UC-SYNC-FEATURE-01)"
-    },
-    {
-      "path": "packages/drawnix/src/components/dialog/ConfirmDialog.test.tsx",
-      "reason": "Assistant regression: scoped confirmation and single-click model discovery."
-    },
-    {
-      "path": "packages/drawnix/src/components/settings-dialog/__tests__/model-fetch-interaction.test.tsx",
-      "reason": "Assistant regression: scoped confirmation and single-click model discovery."
-    },
-    {
-      "path": "packages/drawnix/src/plugins/components/native-media-overlay.tsx",
-      "origin": "assistant-integration",
-      "reason": "UC-MEDIA-01 account media and native presentation acceptance"
-    },
-    {
-      "path": "packages/drawnix/src/plugins/components/native-media-overlay.test.tsx",
-      "origin": "assistant-integration",
-      "reason": "UC-MEDIA-01 account media and native presentation acceptance"
-    },
-    {
-      "path": "openspec/changes/complete-assistant-media/tasks.md",
-      "origin": "assistant-integration",
-      "reason": "UC-MEDIA-01 account media and native presentation acceptance"
-    },
-    {
-      "path": "openspec/changes/complete-assistant-media/proposal.md",
-      "origin": "assistant-integration",
-      "reason": "UC-MEDIA-01 account media and native presentation acceptance"
-    },
-    {
-      "path": "openspec/changes/complete-assistant-media/specs/creative-integration/spec.md",
-      "origin": "assistant-integration",
-      "reason": "UC-MEDIA-01 account media and native presentation acceptance"
-    },
-    {
-      "path": "packages/drawnix/src/components/settings-dialog/__tests__/model-discovery-selection.test.tsx",
-      "origin": "assistant-integration",
-      "reason": "UC-MEDIA-01 prevent catalogue refresh from discarding selected models"
-    },
-    {
-      "path": "packages/drawnix/src/components/image-generation-anchor/ImageGenerationCopyButton.tsx",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "42ea98f2997fb4f16e30809d370a906ed60d415f9746ae1524dbe02887fb7836"
-    },
-    {
-      "path": "packages/drawnix/src/components/image-generation-anchor/ImageGenerationErrorDetails.test.tsx",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "a599287034e8083fadaab892e70370ae3a17ac668922533259dd8434e8937e17"
-    },
-    {
-      "path": "packages/drawnix/src/components/image-generation-anchor/ImageGenerationErrorDetails.tsx",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "dc46bc514f99d890c61e88a015a296c5bd46e9139abc3322b76ce6365fefd40c"
-    },
-    {
-      "path": "packages/drawnix/src/components/shared/GenerationFailureDetails.test.tsx",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "5ffa98e8bdfeebafc6527da480c79875aacf84714a9f87dc9ec857053560ec95"
-    },
-    {
-      "path": "packages/drawnix/src/components/shared/GenerationFailureDetails.tsx",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "839fffeddd61d4a23a0757b7093b0f033a6b6c90a2a92697494cc8edab6db469"
-    },
-    {
-      "path": "packages/drawnix/src/components/shared/NativeGenerationFailureDetails.tsx",
-      "origin": "assistant-integration",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics"
-    },
-    {
-      "path": "packages/drawnix/src/components/shared/generation-failure-details.scss",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "0072a5b5fcb3b2babba1f97584952fff148187a7a3d68063de00416a20c2d72d"
-    },
-    {
-      "path": "packages/drawnix/src/services/__tests__/gpt-image-26-integration.test.ts",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "1a0c625caad6a1e64f9cf95dfec4d86c4e3618680b6a227419f564041f0b6def"
-    },
-    {
-      "path": "packages/drawnix/src/services/media-api/video-error-details.test.ts",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "5263ac7113e664a8d544914c83def6735eab511e83a3e041435d26dd315a7295"
-    },
-    {
-      "path": "packages/drawnix/src/services/model-adapters/gpt-image-26-request.ts",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "049c07e2bd6dcca3a9da82328b31db5d46a59207a9f5abab0de01d73b2ceec75"
-    },
-    {
-      "path": "packages/drawnix/src/services/workflow-engine/error-details.test.ts",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "179c7908c31823de3f2a351caf595f78aff7a1a369e3746f703ef83f15cadcb7"
-    },
-    {
-      "path": "packages/drawnix/src/utils/__tests__/image-error-details.test.ts",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "24b714a70a271018b0db15854df075bb5a2b5afbe92e20e9c153dddc4575748e"
-    },
-    {
-      "path": "packages/drawnix/src/utils/__tests__/image-generation-anchor-bounds.test.ts",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "08b52f96cef5718b5a16820d2e855aeda52710cdb4ab18b54972dfb051bbdc27"
-    },
-    {
-      "path": "packages/drawnix/src/utils/__tests__/video-request-id.test.ts",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "b8b8a90a6237621b5c0cd3a341566ae9ce8701ef4a1afa038ce8d6c99fad8563"
-    },
-    {
-      "path": "packages/drawnix/src/utils/__tests__/workflow-error-details.test.ts",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "6bb91207a7e89f183ba31f53c74936668653267300643f61d171aa70d113ff0c"
-    },
-    {
-      "path": "packages/drawnix/src/utils/generation-error-details.ts",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "f24b161d19c723ab7d76b9b2343dc8070e809370dfca37025dfaccbb5fe1be7f"
-    },
-    {
-      "path": "packages/drawnix/src/utils/image-error-details.ts",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "56cd4e2cf07a832d5369cc0bd7b50a8a22edd28292d5f9511dd733f8e51a2fd6"
-    },
-    {
-      "path": "packages/drawnix/src/utils/image-generation-anchor-bounds.ts",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "7783f029fbaa6e486c33367e2308ede1d6a4efe2216af00e2f1cded04dc0822a"
-    },
-    {
-      "path": "packages/drawnix/src/utils/video-request-id.ts",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "3e35cd57a0b1710e4491a044fc88c72e8191dd446c8176a24c4a062d03a6d1e8"
-    },
-    {
-      "path": "packages/drawnix/src/utils/workflow-error-details.ts",
-      "origin": "opentu-develop-1.2.6",
-      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
-      "sourceRepository": "ljquan/opentu",
-      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
-      "sourceSha256": "297be496704e7322e422cf6164c64d94991deea4a4c503c8e66edab78732ae9e"
-    },
-    {
-      "path": "packages/drawnix/src/utils/image-batch-reservations.ts",
-      "origin": "assistant-local",
-      "reason": "UC-PERF-02 approved batch preparation, reserved grid and cancellation regression"
-    },
-    {
-      "path": "packages/drawnix/src/utils/image-batch-preparation.ts",
-      "origin": "assistant-local",
-      "reason": "UC-PERF-02 approved batch preparation, reserved grid and cancellation regression"
-    },
-    {
-      "path": "packages/drawnix/src/utils/__tests__/image-batch-preparation.test.ts",
-      "origin": "assistant-local",
-      "reason": "UC-PERF-02 approved batch preparation, reserved grid and cancellation regression"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/backup.test.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/conversation.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/protocol.test.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/protocol.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/request.test.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/request.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/routing.test.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/runtime.test.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/runtime.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/components/text-chat/TextChatWorkspace.tsx",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/components/text-chat/TextMarkdown.test.tsx",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/components/text-chat/TextMarkdown.tsx",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/components/text-chat/text-chat.scss",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/components/chat-drawer/WorkflowResultImage.tsx",
-      "origin": "assistant-integration",
-      "reason": "Resolve creative assistant result images through desktop cache with display-only retry"
-    },
-    {
-      "path": "packages/drawnix/src/components/canvas-interaction-mode.tsx",
-      "origin": "assistant-integration",
-      "reason": "UC-CANVAS-MODE-01 approved desktop browse/edit modes, local preference and safe temporary pan"
-    },
-    {
-      "path": "packages/drawnix/src/hooks/use-canvas-temporary-pan.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-CANVAS-MODE-01 approved desktop browse/edit modes, local preference and safe temporary pan"
-    },
-    {
-      "path": "packages/drawnix/src/hooks/use-canvas-temporary-pan.test.tsx",
-      "origin": "assistant-integration",
-      "reason": "UC-CANVAS-MODE-01 approved desktop browse/edit modes, local preference and safe temporary pan"
-    },
-    {
-      "path": "openspec/changes/add-canvas-browse-edit/proposal.md",
-      "origin": "assistant-integration",
-      "reason": "UC-CANVAS-MODE-01 approved desktop browse/edit modes, local preference and safe temporary pan"
-    },
-    {
-      "path": "openspec/changes/add-canvas-browse-edit/tasks.md",
-      "origin": "assistant-integration",
-      "reason": "UC-CANVAS-MODE-01 approved desktop browse/edit modes, local preference and safe temporary pan"
-    },
-    {
-      "path": "openspec/changes/add-canvas-browse-edit/specs/canvas-interaction/spec.md",
-      "origin": "assistant-integration",
-      "reason": "UC-CANVAS-MODE-01 approved desktop browse/edit modes, local preference and safe temporary pan"
-    },
-    {
-      "path": "openspec/changes/add-text-chat-attachments/proposal.md",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
-    },
-    {
-      "path": "openspec/changes/add-text-chat-attachments/specs/text-chat-attachments/spec.md",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
-    },
-    {
-      "path": "openspec/changes/add-text-chat-attachments/tasks.md",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
-    },
-    {
-      "path": "packages/drawnix/src/components/text-chat/TextAttachments.tsx",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/attachment-pdf.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/attachment-prepare.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/attachments.test.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/attachments.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
-    },
-    {
-      "path": "openspec/changes/add-text-chat-attachments/design.md",
-      "origin": "assistant-integration",
-      "reason": "UC-TEXT-ATTACH-01 local storage, lazy PDF/CJK resources and compatibility decisions"
-    },
-    {
-      "path": "packages/drawnix/src/components/ai-input-bar/DiscussionStrip.tsx",
-      "origin": "assistant-integration",
-      "reason": "UC-AGENT-CHAT-02 approved shared Agent discussion, compact composer status and isolated verification"
-    },
-    {
-      "path": "packages/drawnix/src/components/text-chat/DiscussionResults.tsx",
-      "origin": "assistant-integration",
-      "reason": "UC-AGENT-CHAT-02 approved shared Agent discussion, compact composer status and isolated verification"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/discussion-ui.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-AGENT-CHAT-02 approved shared Agent discussion, compact composer status and isolated verification"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/discussion.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-AGENT-CHAT-02 approved shared Agent discussion, compact composer status and isolated verification"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/discussion.test.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-AGENT-CHAT-02 approved shared Agent discussion, compact composer status and isolated verification"
-    },
-    {
-      "path": "openspec/changes/add-agent-discussion/tasks.md",
-      "origin": "assistant-integration",
-      "reason": "UC-AGENT-CHAT-02 approved shared Agent discussion, compact composer status and isolated verification"
+      "path": "docs/qa-canvas-generation-nodes.md",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "docs/qa-canvas-reroll.md",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
     },
     {
       "path": "openspec/changes/add-agent-discussion/design.md",
@@ -6614,166 +6146,39 @@
       "reason": "UC-AGENT-CHAT-02 approved shared Agent discussion, compact composer status and isolated verification"
     },
     {
-      "path": "packages/drawnix/src/components/ai-input-bar/AttachedDiscussion.tsx",
+      "path": "openspec/changes/add-agent-discussion/tasks.md",
       "origin": "assistant-integration",
-      "reason": "UC-AGENT-CHAT-05 approved attached discussion, single composer and viewport-bounded reading mode"
+      "reason": "UC-AGENT-CHAT-02 approved shared Agent discussion, compact composer status and isolated verification"
     },
     {
-      "path": "packages/drawnix/src/services/text-chat/discussion-plan.ts",
-      "reason": "UC-DISCUSSION-MEDIA-01 approved cross-media planning, durable preview and explicit text placement"
-    },
-    {
-      "path": "openspec/changes/add-cross-media-discussion/tasks.md",
-      "reason": "UC-DISCUSSION-MEDIA-01 approved cross-media planning, durable preview and explicit text placement"
-    },
-    {
-      "path": "openspec/changes/add-cross-media-discussion/design.md",
-      "reason": "UC-DISCUSSION-MEDIA-01 approved cross-media planning, durable preview and explicit text placement"
-    },
-    {
-      "path": "openspec/changes/add-cross-media-discussion/proposal.md",
-      "reason": "UC-DISCUSSION-MEDIA-01 approved cross-media planning, durable preview and explicit text placement"
-    },
-    {
-      "path": "openspec/changes/add-cross-media-discussion/specs/agent-discussion/spec.md",
-      "reason": "UC-DISCUSSION-MEDIA-01 approved cross-media planning, durable preview and explicit text placement"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/local-codex.ts",
-      "reason": "UC-CODEX-DISCUSS-01 explicit optional local Codex discussion backend, isolated native bridge and validation"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/local-codex.test.ts",
-      "reason": "UC-CODEX-DISCUSS-01 explicit optional local Codex discussion backend, isolated native bridge and validation"
-    },
-    {
-      "path": "packages/drawnix/src/components/text-chat/DiscussionBackend.tsx",
-      "reason": "UC-CODEX-DISCUSS-01 explicit optional local Codex discussion backend, isolated native bridge and validation"
-    },
-    {
-      "path": "openspec/changes/add-local-codex-discussion/tasks.md",
-      "reason": "UC-CODEX-DISCUSS-01 explicit optional local Codex discussion backend, isolated native bridge and validation"
-    },
-    {
-      "path": "openspec/changes/add-local-codex-discussion/design.md",
-      "reason": "UC-CODEX-DISCUSS-01 explicit optional local Codex discussion backend, isolated native bridge and validation"
-    },
-    {
-      "path": "openspec/changes/add-local-codex-discussion/proposal.md",
-      "reason": "UC-CODEX-DISCUSS-01 explicit optional local Codex discussion backend, isolated native bridge and validation"
-    },
-    {
-      "path": "openspec/changes/add-local-codex-discussion/specs/agent-discussion/spec.md",
-      "reason": "UC-CODEX-DISCUSS-01 explicit optional local Codex discussion backend, isolated native bridge and validation"
-    },
-    {
-      "path": "packages/drawnix/src/utils/gemini-omni-model.ts",
-      "reason": "UC-OMNI-VIDEO-01 exact-model JSON video adaptation and isolated regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/services/gemini-omni-video.ts",
-      "reason": "UC-OMNI-VIDEO-01 exact-model JSON video adaptation and isolated regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/services/__tests__/gemini-omni-video.test.ts",
-      "reason": "UC-OMNI-VIDEO-01 exact-model JSON video adaptation and isolated regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/services/text-chat/discussion-canvas.ts",
+      "path": "openspec/changes/add-canvas-browse-edit/proposal.md",
       "origin": "assistant-integration",
-      "reason": "UC-DISCUSS-CANVAS-01: reserve discussion media task slots on the source canvas."
+      "reason": "UC-CANVAS-MODE-01 approved desktop browse/edit modes, local preference and safe temporary pan"
     },
     {
-      "path": "packages/drawnix/src/services/text-chat/discussion-canvas.test.ts",
+      "path": "openspec/changes/add-canvas-browse-edit/specs/canvas-interaction/spec.md",
       "origin": "assistant-integration",
-      "reason": "UC-DISCUSS-CANVAS-01: reserve discussion media task slots on the source canvas."
+      "reason": "UC-CANVAS-MODE-01 approved desktop browse/edit modes, local preference and safe temporary pan"
     },
     {
-      "path": "packages/drawnix/src/services/assistant-creation-setup.ts",
-      "reason": "Desktop send-time configuration handoff; preserves drafts and reuses host creative settings.",
-      "origin": "assistant-integration"
-    },
-    {
-      "path": "packages/drawnix/src/services/assistant-creation-setup.test.ts",
-      "reason": "Desktop send-time configuration handoff; preserves drafts and reuses host creative settings.",
-      "origin": "assistant-integration"
-    },
-    {
-      "path": "openspec/changes/add-seedream55-desktop/proposal.md",
+      "path": "openspec/changes/add-canvas-browse-edit/tasks.md",
       "origin": "assistant-integration",
-      "reason": "Introduced after pinned baseline in tracked repository commit a986a3d03c8d1bd84214e8916d8378b314d6bc2d; retained in reconstruction patch"
+      "reason": "UC-CANVAS-MODE-01 approved desktop browse/edit modes, local preference and safe temporary pan"
     },
     {
-      "path": "openspec/changes/add-seedream55-desktop/specs/seedream55/spec.md",
+      "path": "openspec/changes/add-canvas-image-menu/proposal.md",
       "origin": "assistant-integration",
-      "reason": "Introduced after pinned baseline in tracked repository commit a986a3d03c8d1bd84214e8916d8378b314d6bc2d; retained in reconstruction patch"
+      "reason": "Approved canvas image context menu and original-image copy/save/reveal (UC-IMG-MENU-01)"
     },
     {
-      "path": "openspec/changes/add-seedream55-desktop/tasks.md",
+      "path": "openspec/changes/add-canvas-image-menu/specs/canvas-image-actions/spec.md",
       "origin": "assistant-integration",
-      "reason": "Introduced after pinned baseline in tracked repository commit a986a3d03c8d1bd84214e8916d8378b314d6bc2d; retained in reconstruction patch"
+      "reason": "Approved canvas image context menu and original-image copy/save/reveal (UC-IMG-MENU-01)"
     },
     {
-      "path": "packages/drawnix/src/components/ai-input-bar/ParametersDropdown.kling.test.tsx",
+      "path": "openspec/changes/add-canvas-image-menu/tasks.md",
       "origin": "assistant-integration",
-      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch"
-    },
-    {
-      "path": "packages/drawnix/src/components/ai-input-bar/__tests__/tuzi-video-workflow.test.ts",
-      "origin": "assistant-integration",
-      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch"
-    },
-    {
-      "path": "packages/drawnix/src/constants/tuzi-video-models.ts",
-      "origin": "assistant-integration",
-      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch"
-    },
-    {
-      "path": "packages/drawnix/src/mcp/tools/tuzi-video-generation.test.ts",
-      "origin": "assistant-integration",
-      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch"
-    },
-    {
-      "path": "packages/drawnix/src/services/model-adapters/seedream55.ts",
-      "origin": "assistant-integration",
-      "reason": "Introduced after pinned baseline in tracked repository commit a986a3d03c8d1bd84214e8916d8378b314d6bc2d; retained in reconstruction patch"
-    },
-    {
-      "path": "packages/drawnix/src/services/tuzi-video-advanced.test.ts",
-      "origin": "assistant-integration",
-      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch"
-    },
-    {
-      "path": "packages/drawnix/src/services/tuzi-video-media.ts",
-      "origin": "assistant-integration",
-      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch"
-    },
-    {
-      "path": "packages/drawnix/src/services/tuzi-video-request.test.ts",
-      "origin": "assistant-integration",
-      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch"
-    },
-    {
-      "path": "packages/drawnix/src/services/tuzi-video-request.ts",
-      "origin": "assistant-integration",
-      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch"
-    },
-    {
-      "path": "packages/drawnix/src/components/CanvasImageContextMenu.test.tsx",
-      "origin": "assistant-integration",
-      "reason": "Regression coverage for canvas image/video menus, native overlay targeting and delayed WebKit scroll dismissal"
-    },
-    {
-      "path": "docs/qa-canvas-generation-nodes.md",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
-    },
-    {
-      "path": "docs/qa-canvas-reroll.md",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+      "reason": "Approved canvas image context menu and original-image copy/save/reveal (UC-IMG-MENU-01)"
     },
     {
       "path": "openspec/changes/add-canvas-reroll-and-reference-connections/design.md",
@@ -6812,111 +6217,20 @@
       "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
     },
     {
-      "path": "packages/drawnix/src/components/ai-input-bar/AIInputBar.generation-discussion.test.ts",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+      "path": "openspec/changes/add-cross-media-discussion/design.md",
+      "reason": "UC-DISCUSSION-MEDIA-01 approved cross-media planning, durable preview and explicit text placement"
     },
     {
-      "path": "packages/drawnix/src/components/ai-input-bar/AIInputBar.reroll.test.ts",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+      "path": "openspec/changes/add-cross-media-discussion/proposal.md",
+      "reason": "UC-DISCUSSION-MEDIA-01 approved cross-media planning, durable preview and explicit text placement"
     },
     {
-      "path": "packages/drawnix/src/components/toolbar/popup-toolbar/generation-node-actions.test.tsx",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+      "path": "openspec/changes/add-cross-media-discussion/specs/agent-discussion/spec.md",
+      "reason": "UC-DISCUSSION-MEDIA-01 approved cross-media planning, durable preview and explicit text placement"
     },
     {
-      "path": "packages/drawnix/src/components/toolbar/popup-toolbar/generation-node-actions.tsx",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
-    },
-    {
-      "path": "packages/drawnix/src/hooks/useAutoCompleteShapePicker.test.tsx",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
-    },
-    {
-      "path": "packages/drawnix/src/hooks/useGenerationNodeDraft.test.tsx",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
-    },
-    {
-      "path": "packages/drawnix/src/hooks/useGenerationNodeDraft.ts",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
-    },
-    {
-      "path": "packages/drawnix/src/plugins/with-generation-node.test.ts",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
-    },
-    {
-      "path": "packages/drawnix/src/plugins/with-generation-node.ts",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
-    },
-    {
-      "path": "packages/drawnix/src/services/generation-node-thumbnail.test.ts",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
-    },
-    {
-      "path": "packages/drawnix/src/services/generation-node-thumbnail.ts",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
-    },
-    {
-      "path": "packages/drawnix/src/services/generation-node.test.ts",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
-    },
-    {
-      "path": "packages/drawnix/src/services/generation-node.ts",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
-    },
-    {
-      "path": "packages/drawnix/src/services/image-generation-recipe.test.ts",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
-    },
-    {
-      "path": "packages/drawnix/src/services/image-generation-recipe.ts",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
-    },
-    {
-      "path": "packages/drawnix/src/services/image-reference-ports.test.ts",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
-    },
-    {
-      "path": "packages/drawnix/src/services/image-reference-ports.ts",
-      "origin": "canvas-generation-session-integration",
-      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
-      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
-    },
-    {
-      "path": "packages/drawnix/src/components/toolbar/popup-toolbar/popup-toolbar-position.test.ts",
-      "origin": "desktop-canvas-integration",
-      "reason": "Regress desktop header/editor collision discovered during PR338/339 integration UI verification"
+      "path": "openspec/changes/add-cross-media-discussion/tasks.md",
+      "reason": "UC-DISCUSSION-MEDIA-01 approved cross-media planning, durable preview and explicit text placement"
     },
     {
       "path": "openspec/changes/add-discussion-canvas-awareness/design.md",
@@ -6939,29 +6253,90 @@
       "reason": "UC-DISCUSS-CANVAS-02: approved sampled-video discussion, canvas snapshot, reversible actions and regression validation"
     },
     {
-      "path": "packages/drawnix/src/services/text-chat/canvas-context.test.ts",
+      "path": "openspec/changes/add-ecommerce-codex-planner/design.md",
       "origin": "assistant-integration",
-      "reason": "UC-DISCUSS-CANVAS-02: approved sampled-video discussion, canvas snapshot, reversible actions and regression validation"
+      "reason": "User-approved B: local Codex ecommerce planner purpose and compatibility specification."
     },
     {
-      "path": "packages/drawnix/src/services/text-chat/canvas-context.ts",
+      "path": "openspec/changes/add-ecommerce-codex-planner/proposal.md",
       "origin": "assistant-integration",
-      "reason": "UC-DISCUSS-CANVAS-02: approved sampled-video discussion, canvas snapshot, reversible actions and regression validation"
+      "reason": "User-approved B: local Codex ecommerce planner purpose and compatibility specification."
     },
     {
-      "path": "packages/drawnix/src/services/text-chat/canvas-control.test.ts",
+      "path": "openspec/changes/add-ecommerce-codex-planner/specs/agent-discussion/spec.md",
       "origin": "assistant-integration",
-      "reason": "UC-DISCUSS-CANVAS-02: approved sampled-video discussion, canvas snapshot, reversible actions and regression validation"
+      "reason": "User-approved B: local Codex ecommerce planner purpose and compatibility specification."
     },
     {
-      "path": "packages/drawnix/src/services/text-chat/canvas-control.ts",
+      "path": "openspec/changes/add-ecommerce-codex-planner/tasks.md",
       "origin": "assistant-integration",
-      "reason": "UC-DISCUSS-CANVAS-02: approved sampled-video discussion, canvas snapshot, reversible actions and regression validation"
+      "reason": "User-approved B: local Codex ecommerce planner purpose and compatibility specification."
     },
     {
-      "path": "packages/drawnix/src/services/text-chat/canvas-schema.ts",
+      "path": "openspec/changes/add-local-codex-discussion/design.md",
+      "reason": "UC-CODEX-DISCUSS-01 explicit optional local Codex discussion backend, isolated native bridge and validation"
+    },
+    {
+      "path": "openspec/changes/add-local-codex-discussion/proposal.md",
+      "reason": "UC-CODEX-DISCUSS-01 explicit optional local Codex discussion backend, isolated native bridge and validation"
+    },
+    {
+      "path": "openspec/changes/add-local-codex-discussion/specs/agent-discussion/spec.md",
+      "reason": "UC-CODEX-DISCUSS-01 explicit optional local Codex discussion backend, isolated native bridge and validation"
+    },
+    {
+      "path": "openspec/changes/add-local-codex-discussion/tasks.md",
+      "reason": "UC-CODEX-DISCUSS-01 explicit optional local Codex discussion backend, isolated native bridge and validation"
+    },
+    {
+      "path": "openspec/changes/add-seedream55-desktop/proposal.md",
       "origin": "assistant-integration",
-      "reason": "UC-DISCUSS-CANVAS-02: approved sampled-video discussion, canvas snapshot, reversible actions and regression validation"
+      "reason": "Introduced after pinned baseline in tracked repository commit a986a3d03c8d1bd84214e8916d8378b314d6bc2d; retained in reconstruction patch"
+    },
+    {
+      "path": "openspec/changes/add-seedream55-desktop/specs/seedream55/spec.md",
+      "origin": "assistant-integration",
+      "reason": "Introduced after pinned baseline in tracked repository commit a986a3d03c8d1bd84214e8916d8378b314d6bc2d; retained in reconstruction patch"
+    },
+    {
+      "path": "openspec/changes/add-seedream55-desktop/tasks.md",
+      "origin": "assistant-integration",
+      "reason": "Introduced after pinned baseline in tracked repository commit a986a3d03c8d1bd84214e8916d8378b314d6bc2d; retained in reconstruction patch"
+    },
+    {
+      "path": "openspec/changes/add-text-chat-attachments/design.md",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-ATTACH-01 local storage, lazy PDF/CJK resources and compatibility decisions"
+    },
+    {
+      "path": "openspec/changes/add-text-chat-attachments/proposal.md",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
+    },
+    {
+      "path": "openspec/changes/add-text-chat-attachments/specs/text-chat-attachments/spec.md",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
+    },
+    {
+      "path": "openspec/changes/add-text-chat-attachments/tasks.md",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
+    },
+    {
+      "path": "openspec/changes/complete-assistant-media/proposal.md",
+      "origin": "assistant-integration",
+      "reason": "UC-MEDIA-01 account media and native presentation acceptance"
+    },
+    {
+      "path": "openspec/changes/complete-assistant-media/specs/creative-integration/spec.md",
+      "origin": "assistant-integration",
+      "reason": "UC-MEDIA-01 account media and native presentation acceptance"
+    },
+    {
+      "path": "openspec/changes/complete-assistant-media/tasks.md",
+      "origin": "assistant-integration",
+      "reason": "UC-MEDIA-01 account media and native presentation acceptance"
     },
     {
       "path": "openspec/changes/complete-seedream-55-editing/proposal.md",
@@ -6982,6 +6357,39 @@
       "path": "openspec/changes/complete-seedream-55-editing/tasks.md",
       "origin": "assistant-integration",
       "reason": "UC-CANVAS-1117: source ac719253 incremental desktop adaptation and regression coverage"
+    },
+    {
+      "path": "openspec/changes/sync-assistant-creative-features/proposal.md",
+      "origin": "assistant-integration",
+      "reason": "Current assistant feature sync requirements and source compatibility (UC-SYNC-FEATURE-01)"
+    },
+    {
+      "path": "openspec/changes/sync-assistant-creative-features/specs/creative-integration/spec.md",
+      "origin": "assistant-integration",
+      "reason": "Current assistant feature sync requirements and source compatibility (UC-SYNC-FEATURE-01)"
+    },
+    {
+      "path": "openspec/changes/sync-assistant-creative-features/tasks.md",
+      "origin": "assistant-integration",
+      "reason": "Current assistant feature sync requirements and source compatibility (UC-SYNC-FEATURE-01)"
+    },
+    {
+      "path": "openspec/changes/sync-web-models-1209/proposal.md",
+      "origin": "assistant-integration",
+      "sha256": "c61862f99e2ab0581230120fc50e4c00f64b02da62faa65680c1e0cd81354944",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "openspec/changes/sync-web-models-1209/specs/creative-integration/spec.md",
+      "origin": "assistant-integration",
+      "sha256": "28a12f2d178beccb12a7c897e31fe75ba6c3f1411c4b476e95a917f20166ede0",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "openspec/changes/sync-web-models-1209/tasks.md",
+      "origin": "assistant-integration",
+      "sha256": "5da474d2779836fa8ed14dc3febf88aceaf67645d31d90815a984a655ba377e6",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
     },
     {
       "path": "openspec/changes/update-generation-node-in-place/design.md",
@@ -7009,6 +6417,227 @@
       "reason": "UC-CANVAS-1117: source ac719253 incremental desktop adaptation and regression coverage"
     },
     {
+      "path": "packages/drawnix/src/canvas.ts",
+      "origin": "ljquan/opentu@9358b102ae4b26a65c2f371236afb2c79a802233",
+      "reason": "UC-OPENTU-SYNC-1125: dedicated canvas lazy entry"
+    },
+    {
+      "path": "packages/drawnix/src/components/CanvasImageContextMenu.test.tsx",
+      "origin": "assistant-integration",
+      "reason": "Regression coverage for canvas image/video menus, native overlay targeting and delayed WebKit scroll dismissal"
+    },
+    {
+      "path": "packages/drawnix/src/components/CanvasImageContextMenu.tsx",
+      "origin": "assistant-integration",
+      "reason": "Approved canvas image context menu and original-image copy/save/reveal (UC-IMG-MENU-01)"
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/AIInputBar.generation-discussion.test.ts",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/AIInputBar.reroll.test.ts",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/AttachedDiscussion.tsx",
+      "origin": "assistant-integration",
+      "reason": "UC-AGENT-CHAT-05 approved attached discussion, single composer and viewport-bounded reading mode"
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/DiscussionStrip.tsx",
+      "origin": "assistant-integration",
+      "reason": "UC-AGENT-CHAT-02 approved shared Agent discussion, compact composer status and isolated verification"
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/ParametersDropdown.happywan.test.tsx",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "49bed5798e98e8a3ea7cb28ef1d4d08b3330d98ef6686a290e9c64f582274f1f",
+      "sourceSha256": "49bed5798e98e8a3ea7cb28ef1d4d08b3330d98ef6686a290e9c64f582274f1f",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/ParametersDropdown.kling.test.tsx",
+      "origin": "assistant-integration",
+      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch"
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/SvgWriterModelSelect.tsx",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "b006a56f4ef019e92b24aa528c908051631569d7c2f204f1ac5c424bb3b74f2c",
+      "sourceSha256": "b006a56f4ef019e92b24aa528c908051631569d7c2f204f1ac5c424bb3b74f2c",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/__tests__/tuzi-video-workflow.test.ts",
+      "origin": "assistant-integration",
+      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch"
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/happywan-media-input.test.ts",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "10b3e68d7ceb0980186850bfbe6dced6052d54f314aeb6d34fc81e24e78a5efd",
+      "sourceSha256": "10b3e68d7ceb0980186850bfbe6dced6052d54f314aeb6d34fc81e24e78a5efd",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/happywan-media-input.ts",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "11a1813ccd855d65310e2309d20b80772872f2ddc855f9d71a948741ed3b7ad0",
+      "sourceSha256": "11a1813ccd855d65310e2309d20b80772872f2ddc855f9d71a948741ed3b7ad0",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/components/canvas-image-context-menu.scss",
+      "origin": "assistant-integration",
+      "reason": "Approved canvas image context menu and original-image copy/save/reveal (UC-IMG-MENU-01)"
+    },
+    {
+      "path": "packages/drawnix/src/components/canvas-interaction-mode.tsx",
+      "origin": "assistant-integration",
+      "reason": "UC-CANVAS-MODE-01 approved desktop browse/edit modes, local preference and safe temporary pan"
+    },
+    {
+      "path": "packages/drawnix/src/components/chat-drawer/WorkflowResultImage.tsx",
+      "origin": "assistant-integration",
+      "reason": "Resolve creative assistant result images through desktop cache with display-only retry"
+    },
+    {
+      "path": "packages/drawnix/src/components/dialog/ConfirmDialog.test.tsx",
+      "reason": "Assistant regression: scoped confirmation and single-click model discovery."
+    },
+    {
+      "path": "packages/drawnix/src/components/image-generation-anchor/ImageGenerationCopyButton.tsx",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "42ea98f2997fb4f16e30809d370a906ed60d415f9746ae1524dbe02887fb7836"
+    },
+    {
+      "path": "packages/drawnix/src/components/image-generation-anchor/ImageGenerationErrorDetails.test.tsx",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "a599287034e8083fadaab892e70370ae3a17ac668922533259dd8434e8937e17"
+    },
+    {
+      "path": "packages/drawnix/src/components/image-generation-anchor/ImageGenerationErrorDetails.tsx",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "dc46bc514f99d890c61e88a015a296c5bd46e9139abc3322b76ce6365fefd40c"
+    },
+    {
+      "path": "packages/drawnix/src/components/settings-dialog/AssistantAccountBinding.tsx",
+      "origin": "assistant-integration",
+      "reason": "Original supplier-form account/manual source UI for assistant integration"
+    },
+    {
+      "path": "packages/drawnix/src/components/settings-dialog/__tests__/model-discovery-selection.test.tsx",
+      "origin": "assistant-integration",
+      "reason": "UC-MEDIA-01 prevent catalogue refresh from discarding selected models"
+    },
+    {
+      "path": "packages/drawnix/src/components/settings-dialog/__tests__/model-fetch-interaction.test.tsx",
+      "reason": "Assistant regression: scoped confirmation and single-click model discovery."
+    },
+    {
+      "path": "packages/drawnix/src/components/settings-dialog/assistant-account-binding.scss",
+      "origin": "assistant-integration",
+      "reason": "Original assistant settings layout and source UI styles"
+    },
+    {
+      "path": "packages/drawnix/src/components/shared/GenerationFailureDetails.test.tsx",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "5ffa98e8bdfeebafc6527da480c79875aacf84714a9f87dc9ec857053560ec95"
+    },
+    {
+      "path": "packages/drawnix/src/components/shared/GenerationFailureDetails.tsx",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "839fffeddd61d4a23a0757b7093b0f033a6b6c90a2a92697494cc8edab6db469"
+    },
+    {
+      "path": "packages/drawnix/src/components/shared/NativeGenerationFailureDetails.tsx",
+      "origin": "assistant-integration",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics"
+    },
+    {
+      "path": "packages/drawnix/src/components/shared/generation-failure-details.scss",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "0072a5b5fcb3b2babba1f97584952fff148187a7a3d68063de00416a20c2d72d"
+    },
+    {
+      "path": "packages/drawnix/src/components/text-chat/DiscussionBackend.tsx",
+      "reason": "UC-CODEX-DISCUSS-01 explicit optional local Codex discussion backend, isolated native bridge and validation"
+    },
+    {
+      "path": "packages/drawnix/src/components/text-chat/DiscussionResults.tsx",
+      "origin": "assistant-integration",
+      "reason": "UC-AGENT-CHAT-02 approved shared Agent discussion, compact composer status and isolated verification"
+    },
+    {
+      "path": "packages/drawnix/src/components/text-chat/TextAttachments.tsx",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
+    },
+    {
+      "path": "packages/drawnix/src/components/text-chat/TextChatWorkspace.tsx",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/components/text-chat/TextMarkdown.test.tsx",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/components/text-chat/TextMarkdown.tsx",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/components/text-chat/text-chat.scss",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/components/toolbar/popup-toolbar/generation-node-actions.test.tsx",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/components/toolbar/popup-toolbar/generation-node-actions.tsx",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/components/toolbar/popup-toolbar/popup-toolbar-position.test.ts",
+      "origin": "desktop-canvas-integration",
+      "reason": "Regress desktop header/editor collision discovered during PR338/339 integration UI verification"
+    },
+    {
       "path": "packages/drawnix/src/components/toolbar/popup-toolbar/seedream-continue-button.test.tsx",
       "origin": "assistant-integration",
       "reason": "UC-CANVAS-1117: source ac719253 incremental desktop adaptation and regression coverage"
@@ -7019,9 +6648,231 @@
       "reason": "UC-CANVAS-1117: source ac719253 incremental desktop adaptation and regression coverage"
     },
     {
+      "path": "packages/drawnix/src/constants/flux-31-image.ts",
+      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
+      "sha256": "b96136d60cf8b99136b634866b2da7de9aeb6e4df47aced2be79169877f63747",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "packages/drawnix/src/constants/happywan-video-models.ts",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "99ff07a8324bb4023344d24325607b3b53e56278ec028cbe5ff9aab494bb840d",
+      "sourceSha256": "99ff07a8324bb4023344d24325607b3b53e56278ec028cbe5ff9aab494bb840d",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/constants/nano-banana.ts",
+      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
+      "sha256": "798180fa6f9cff6be683c4f72b7612b1fb9556ad9a6e94ea4254e2d3ad2998c6",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "packages/drawnix/src/constants/seedream-flash.ts",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "28a194c45ce4591c13b789863ae6c8104788f48a3151dedb01f1edcc7e60b9d0",
+      "sourceSha256": "28a194c45ce4591c13b789863ae6c8104788f48a3151dedb01f1edcc7e60b9d0",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/constants/seedream55-params.ts",
+      "origin": "tuzi-switch desktop adaptation",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "841507506f4ffec0fac42a42a041dc50c57be99f5351eddc50c86255041ad447",
+      "sourceSha256": null,
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/constants/tuzi-video-models.ts",
+      "origin": "assistant-integration",
+      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch",
+      "adaptedSha256": "232ed5a3b888cc9dbd20ab4556c2e56c35c609054e686dec52508c00c3472fb3",
+      "lastIntegration": "UC-OPENTU-PARITY-1210"
+    },
+    {
+      "path": "packages/drawnix/src/constants/vidu-video-models.ts",
+      "origin": "ljquan/opentu@9358b102ae4b26a65c2f371236afb2c79a802233",
+      "reason": "UC-OPENTU-SYNC-1125: Vidu Q3/Q4 and Mix contracts"
+    },
+    {
+      "path": "packages/drawnix/src/constants/wan-image.ts",
+      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
+      "sha256": "7db78ec713f8ff752166f6792a90769b9bdc20d28da4733afad796c90d5a101b",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "packages/drawnix/src/hooks/use-canvas-temporary-pan.test.tsx",
+      "origin": "assistant-integration",
+      "reason": "UC-CANVAS-MODE-01 approved desktop browse/edit modes, local preference and safe temporary pan"
+    },
+    {
+      "path": "packages/drawnix/src/hooks/use-canvas-temporary-pan.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-CANVAS-MODE-01 approved desktop browse/edit modes, local preference and safe temporary pan"
+    },
+    {
+      "path": "packages/drawnix/src/hooks/useAutoCompleteShapePicker.test.tsx",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/hooks/useGenerationNodeDraft.test.tsx",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/hooks/useGenerationNodeDraft.ts",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/mcp/tools/tuzi-video-generation.test.ts",
+      "origin": "assistant-integration",
+      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch"
+    },
+    {
+      "path": "packages/drawnix/src/plugins/components/native-media-overlay.test.tsx",
+      "origin": "assistant-integration",
+      "reason": "UC-MEDIA-01 account media and native presentation acceptance"
+    },
+    {
+      "path": "packages/drawnix/src/plugins/components/native-media-overlay.tsx",
+      "origin": "assistant-integration",
+      "reason": "UC-MEDIA-01 account media and native presentation acceptance"
+    },
+    {
       "path": "packages/drawnix/src/plugins/with-arrow-line-auto-complete-extend.test.ts",
       "origin": "assistant-integration",
       "reason": "UC-CANVAS-1117: source ac719253 incremental desktop adaptation and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/plugins/with-generation-node.test.ts",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/plugins/with-generation-node.ts",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/plugins/with-gradient-fill.test.ts",
+      "origin": "ljquan/opentu@9358b102ae4b26a65c2f371236afb2c79a802233",
+      "reason": "UC-OPENTU-SYNC-1125: per-board gradient initialization regression"
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/gemini-omni-video.test.ts",
+      "reason": "UC-OMNI-VIDEO-01 exact-model JSON video adaptation and isolated regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/gpt-image-26-gif-size.test.ts",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "189d49b1e240d388022d82b2ac18d9039956ab2aaf3140994e788742f049d018",
+      "sourceSha256": "189d49b1e240d388022d82b2ac18d9039956ab2aaf3140994e788742f049d018",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/gpt-image-26-integration.test.ts",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "1a0c625caad6a1e64f9cf95dfec4d86c4e3618680b6a227419f564041f0b6def",
+      "adaptedSha256": "417451dbfb351ced9dfcea9130acf392d529979e5dae0d4d169b8cde1ec3219c",
+      "lastIntegration": "UC-OPENTU-PARITY-1210"
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/gpt-image-26-output.test.ts",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "81684e475ead2444e0ec97615ed40c4f47d101f13fc158d4ee32e79890533b89",
+      "sourceSha256": "dc69eb624d2c73f736a22118a1625ddd7ff58b5c58650ad194ca5ba20ad0593a",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/gpt-image-26-resolution.test.ts",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "fc4f1d8000900628ebec6961a624147d97e10801acb061ba073b4874b3e1f7aa",
+      "sourceSha256": "fc4f1d8000900628ebec6961a624147d97e10801acb061ba073b4874b3e1f7aa",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/seedream-flash-adapter.test.ts",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "c9429a4cb81bc0c0a2ebaba3fca99f1cefbbf9481894e78b930be9aa4c44f3e7",
+      "sourceSha256": "97b637990332fedf887c33324e6a3ba231875d9eca335a6af8d592d920ab770f",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/seedream-flash-dimensions.test.ts",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "1624d40eaf145b14968f4a39c6d9b7bf6583ce47f009fd4966f3be0fa991e970",
+      "sourceSha256": "1624d40eaf145b14968f4a39c6d9b7bf6583ce47f009fd4966f3be0fa991e970",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/tuzi-flux-31-image-adapter.test.ts",
+      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
+      "sha256": "5b5718be9382d8c9387c66a34a3a1587bbbc699ee770f22cc2755a2d8cec5597",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/wan-image-adapter.test.ts",
+      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
+      "sha256": "5f8b045342bfeada3801888c09c6a05a421422575d4130fd793048ac9c8dcd12",
+      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "packages/drawnix/src/services/assistant-account.ts",
+      "origin": "assistant-integration",
+      "reason": "Original public host bridge and non-secret reference routing"
+    },
+    {
+      "path": "packages/drawnix/src/services/assistant-creation-setup.test.ts",
+      "reason": "Desktop send-time configuration handoff; preserves drafts and reuses host creative settings.",
+      "origin": "assistant-integration"
+    },
+    {
+      "path": "packages/drawnix/src/services/assistant-creation-setup.ts",
+      "reason": "Desktop send-time configuration handoff; preserves drafts and reuses host creative settings.",
+      "origin": "assistant-integration"
+    },
+    {
+      "path": "packages/drawnix/src/services/backup-restore/backup-preflight.ts",
+      "origin": "assistant-integration",
+      "reason": "Read-only archive preflight before import mutations; validates JSON, declared checksums and unsafe paths"
+    },
+    {
+      "path": "packages/drawnix/src/services/gemini-omni-request-budget.test.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-CANVAS-1117: Gemini Omni request budget source working-tree snapshot; hashes in opentu-canvas-1117-source.json"
+    },
+    {
+      "path": "packages/drawnix/src/services/gemini-omni-request-budget.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-CANVAS-1117: Gemini Omni request budget source working-tree snapshot; hashes in opentu-canvas-1117-source.json"
+    },
+    {
+      "path": "packages/drawnix/src/services/gemini-omni-video.ts",
+      "reason": "UC-OMNI-VIDEO-01 exact-model JSON video adaptation and isolated regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/services/generation-api-happywan.test.ts",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "9597d1d2da5c069c898f7c8a2685161d0767502e1fa00ac789944206491d3e82",
+      "sourceSha256": "9597d1d2da5c069c898f7c8a2685161d0767502e1fa00ac789944206491d3e82",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
     },
     {
       "path": "packages/drawnix/src/services/generation-node-lifecycle.test.ts",
@@ -7032,6 +6883,78 @@
       "path": "packages/drawnix/src/services/generation-node-lifecycle.ts",
       "origin": "assistant-integration",
       "reason": "UC-CANVAS-1117: source ac719253 incremental desktop adaptation and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/services/generation-node-thumbnail.test.ts",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/services/generation-node-thumbnail.ts",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/services/generation-node.test.ts",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/services/generation-node.ts",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/services/happywan-video-request.test.ts",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "77d2daa318b3dfd0a7922ebff6ea742b3095bb0be8d6dbbf92316ffc4844ed03",
+      "sourceSha256": "77d2daa318b3dfd0a7922ebff6ea742b3095bb0be8d6dbbf92316ffc4844ed03",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/services/happywan-video-request.ts",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "c99112817289f9ae9a25d012bba32439cacd40cdb997e6c04bcefe441f44f71f",
+      "sourceSha256": "c99112817289f9ae9a25d012bba32439cacd40cdb997e6c04bcefe441f44f71f",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/services/happywan-video-result.ts",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "f4cab09c4155c03f68c5ee7d9db33969331612634a546a8a0cf45be3c1c19e58",
+      "sourceSha256": "f4cab09c4155c03f68c5ee7d9db33969331612634a546a8a0cf45be3c1c19e58",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/services/image-generation-recipe.test.ts",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/services/image-generation-recipe.ts",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/services/image-reference-ports.test.ts",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
+    },
+    {
+      "path": "packages/drawnix/src/services/image-reference-ports.ts",
+      "origin": "canvas-generation-session-integration",
+      "reason": "PR338/339 canvas generation integration and desktop compatibility verification",
+      "featureSourceRevision": "debc11bc56b59c0e06dc8185ae529668a8245cfb"
     },
     {
       "path": "packages/drawnix/src/services/layer-decomposition/canvas-ocr.test.ts",
@@ -7064,98 +6987,51 @@
       "reason": "UC-CANVAS-1117: source ac719253 incremental desktop adaptation and regression coverage"
     },
     {
-      "path": "packages/drawnix/src/utils/restore-generation-model.test.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-CANVAS-1117: source ac719253 incremental desktop adaptation and regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/utils/restore-generation-model.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-CANVAS-1117: source ac719253 incremental desktop adaptation and regression coverage"
-    },
-    {
-      "path": "packages/drawnix/src/services/gemini-omni-request-budget.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-CANVAS-1117: Gemini Omni request budget source working-tree snapshot; hashes in opentu-canvas-1117-source.json"
-    },
-    {
-      "path": "packages/drawnix/src/services/gemini-omni-request-budget.test.ts",
-      "origin": "assistant-integration",
-      "reason": "UC-CANVAS-1117: Gemini Omni request budget source working-tree snapshot; hashes in opentu-canvas-1117-source.json"
-    },
-    {
-      "path": "openspec/changes/add-ecommerce-codex-planner/tasks.md",
-      "origin": "assistant-integration",
-      "reason": "User-approved B: local Codex ecommerce planner purpose and compatibility specification."
-    },
-    {
-      "path": "openspec/changes/add-ecommerce-codex-planner/design.md",
-      "origin": "assistant-integration",
-      "reason": "User-approved B: local Codex ecommerce planner purpose and compatibility specification."
-    },
-    {
-      "path": "openspec/changes/add-ecommerce-codex-planner/proposal.md",
-      "origin": "assistant-integration",
-      "reason": "User-approved B: local Codex ecommerce planner purpose and compatibility specification."
-    },
-    {
-      "path": "openspec/changes/add-ecommerce-codex-planner/specs/agent-discussion/spec.md",
-      "origin": "assistant-integration",
-      "reason": "User-approved B: local Codex ecommerce planner purpose and compatibility specification."
-    },
-    {
-      "path": "openspec/changes/sync-web-models-1209/proposal.md",
-      "origin": "assistant-integration",
-      "sha256": "c61862f99e2ab0581230120fc50e4c00f64b02da62faa65680c1e0cd81354944",
-      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
-    },
-    {
-      "path": "openspec/changes/sync-web-models-1209/specs/creative-integration/spec.md",
-      "origin": "assistant-integration",
-      "sha256": "28a12f2d178beccb12a7c897e31fe75ba6c3f1411c4b476e95a917f20166ede0",
-      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
-    },
-    {
-      "path": "openspec/changes/sync-web-models-1209/tasks.md",
-      "origin": "assistant-integration",
-      "sha256": "5da474d2779836fa8ed14dc3febf88aceaf67645d31d90815a984a655ba377e6",
-      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
-    },
-    {
-      "path": "packages/drawnix/src/constants/flux-31-image.ts",
-      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
-      "sha256": "b96136d60cf8b99136b634866b2da7de9aeb6e4df47aced2be79169877f63747",
-      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
-    },
-    {
-      "path": "packages/drawnix/src/constants/nano-banana.ts",
-      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
-      "sha256": "798180fa6f9cff6be683c4f72b7612b1fb9556ad9a6e94ea4254e2d3ad2998c6",
-      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
-    },
-    {
-      "path": "packages/drawnix/src/constants/wan-image.ts",
-      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
-      "sha256": "7db78ec713f8ff752166f6792a90769b9bdc20d28da4733afad796c90d5a101b",
-      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
-    },
-    {
-      "path": "packages/drawnix/src/services/__tests__/tuzi-flux-31-image-adapter.test.ts",
-      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
-      "sha256": "5b5718be9382d8c9387c66a34a3a1587bbbc699ee770f22cc2755a2d8cec5597",
-      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
-    },
-    {
-      "path": "packages/drawnix/src/services/__tests__/wan-image-adapter.test.ts",
-      "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
-      "sha256": "5f8b045342bfeada3801888c09c6a05a421422575d4130fd793048ac9c8dcd12",
-      "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+      "path": "packages/drawnix/src/services/media-api/video-error-details.test.ts",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "5263ac7113e664a8d544914c83def6735eab511e83a3e041435d26dd315a7295"
     },
     {
       "path": "packages/drawnix/src/services/model-adapters/flux-31-image-result.ts",
       "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
       "sha256": "7bed5e924d9fe9a30cfaf113bf4ef0986ca64b6f81bbe866330c37eb0d27ff47",
       "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/gpt-image-26-request.ts",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "049c07e2bd6dcca3a9da82328b31db5d46a59207a9f5abab0de01d73b2ceec75",
+      "adaptedSha256": "f20fb0b4dbb222bcd8cbb888ce2932526af8375997bf0e30f9c008887a987716",
+      "lastIntegration": "UC-OPENTU-PARITY-1210"
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/image-request-prompt.ts",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "171cf45e9e3533cb23ca34aaad3c217c6ab5493b950939e2ae289112ca43b37a",
+      "sourceSha256": "171cf45e9e3533cb23ca34aaad3c217c6ab5493b950939e2ae289112ca43b37a",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/seedream-flash-adapter.ts",
+      "origin": "ljquan/opentu@485876c1f93df7d125f2f7ea1109d836c816296b",
+      "featureSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "sha256": "2569e741b7d9c2d22c69bf4bdb94e843e3b16a62a6573fb92477edd935399b4b",
+      "sourceSha256": "54198efe5b9b07ce5f3e87b96fff8f1a6bdf4a9d7eaa68dc1d920aea49152f12",
+      "reason": "UC-OPENTU-PARITY-1210: web model parameter, request and result parity; preserve desktop native transport and legacy preferences"
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/seedream55.ts",
+      "origin": "assistant-integration",
+      "reason": "Introduced after pinned baseline in tracked repository commit a986a3d03c8d1bd84214e8916d8378b314d6bc2d; retained in reconstruction patch",
+      "adaptedSha256": "4ac29be8b9d50b378391265f866236bfd0e8a29e0bb70b514ba98980e0f8d9bb",
+      "lastIntegration": "UC-OPENTU-PARITY-1210"
     },
     {
       "path": "packages/drawnix/src/services/model-adapters/tuzi-flux-31-image-adapter.ts",
@@ -7168,6 +7044,286 @@
       "origin": "ljquan/opentu@3a13f069e384dc4cd017e8e5c024d46f87a00820",
       "sha256": "359cb08726d61c97910926a4039c1b3a30e1bdfd07f7c955964463df224cec46",
       "reason": "UC-OPENTU-SYNC-1209: approved web 1.2.22 incremental model integration with desktop/native adaptations"
+    },
+    {
+      "path": "packages/drawnix/src/services/query-image-result.ts",
+      "derivedFrom": "packages/drawnix/src/workflow-mode/web/src/services/api/image-recovery.ts",
+      "sourceSha256": "c1d044b0d3c043a0701f34a2dc644a686f8fc55efdc0f82c2f1d81b6ad242591"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/attachment-pdf.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/attachment-prepare.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/attachments.test.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/attachments.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-ATTACH-01 approved image, PDF and text attachments with local payload storage and protocol adapters"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/backup.test.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/canvas-context.test.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-DISCUSS-CANVAS-02: approved sampled-video discussion, canvas snapshot, reversible actions and regression validation"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/canvas-context.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-DISCUSS-CANVAS-02: approved sampled-video discussion, canvas snapshot, reversible actions and regression validation"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/canvas-control.test.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-DISCUSS-CANVAS-02: approved sampled-video discussion, canvas snapshot, reversible actions and regression validation"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/canvas-control.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-DISCUSS-CANVAS-02: approved sampled-video discussion, canvas snapshot, reversible actions and regression validation"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/canvas-schema.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-DISCUSS-CANVAS-02: approved sampled-video discussion, canvas snapshot, reversible actions and regression validation"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/conversation.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/discussion-canvas.test.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-DISCUSS-CANVAS-01: reserve discussion media task slots on the source canvas."
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/discussion-canvas.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-DISCUSS-CANVAS-01: reserve discussion media task slots on the source canvas."
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/discussion-plan.ts",
+      "reason": "UC-DISCUSSION-MEDIA-01 approved cross-media planning, durable preview and explicit text placement"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/discussion-ui.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-AGENT-CHAT-02 approved shared Agent discussion, compact composer status and isolated verification"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/discussion.test.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-AGENT-CHAT-02 approved shared Agent discussion, compact composer status and isolated verification"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/discussion.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-AGENT-CHAT-02 approved shared Agent discussion, compact composer status and isolated verification"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/local-codex.test.ts",
+      "reason": "UC-CODEX-DISCUSS-01 explicit optional local Codex discussion backend, isolated native bridge and validation"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/local-codex.ts",
+      "reason": "UC-CODEX-DISCUSS-01 explicit optional local Codex discussion backend, isolated native bridge and validation"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/protocol.test.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/protocol.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/request.test.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/request.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/routing.test.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/runtime.test.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/services/text-chat/runtime.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-TEXT-01 approved configured text conversations, protocol adapters and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/services/tuzi-video-advanced.test.ts",
+      "origin": "assistant-integration",
+      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch"
+    },
+    {
+      "path": "packages/drawnix/src/services/tuzi-video-media.ts",
+      "origin": "assistant-integration",
+      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch",
+      "adaptedSha256": "f12170dca0b2ae9f011077a6a7e729f76477a08f8d19cf50fac59720bfca6b23",
+      "lastIntegration": "UC-OPENTU-PARITY-1210"
+    },
+    {
+      "path": "packages/drawnix/src/services/tuzi-video-request.test.ts",
+      "origin": "assistant-integration",
+      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch"
+    },
+    {
+      "path": "packages/drawnix/src/services/tuzi-video-request.ts",
+      "origin": "assistant-integration",
+      "reason": "Introduced after pinned baseline in tracked repository commit e5313891c3ffc5c0a57dfaef5c7bc170cda0dbce; retained in reconstruction patch",
+      "adaptedSha256": "274fe979caf1c048fecdfffcc7a395698d24d5353542a6bdcc2b8a81a0410181",
+      "lastIntegration": "UC-OPENTU-PARITY-1210"
+    },
+    {
+      "path": "packages/drawnix/src/services/vidu-video-request.test.ts",
+      "origin": "ljquan/opentu@9358b102ae4b26a65c2f371236afb2c79a802233",
+      "reason": "UC-OPENTU-SYNC-1125: Vidu contracts adapted to desktop native transport"
+    },
+    {
+      "path": "packages/drawnix/src/services/workflow-engine/error-details.test.ts",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "179c7908c31823de3f2a351caf595f78aff7a1a369e3746f703ef83f15cadcb7"
+    },
+    {
+      "path": "packages/drawnix/src/utils/__tests__/image-batch-preparation.test.ts",
+      "origin": "assistant-local",
+      "reason": "UC-PERF-02 approved batch preparation, reserved grid and cancellation regression"
+    },
+    {
+      "path": "packages/drawnix/src/utils/__tests__/image-error-details.test.ts",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "24b714a70a271018b0db15854df075bb5a2b5afbe92e20e9c153dddc4575748e"
+    },
+    {
+      "path": "packages/drawnix/src/utils/__tests__/image-generation-anchor-bounds.test.ts",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "08b52f96cef5718b5a16820d2e855aeda52710cdb4ab18b54972dfb051bbdc27"
+    },
+    {
+      "path": "packages/drawnix/src/utils/__tests__/video-request-id.test.ts",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "b8b8a90a6237621b5c0cd3a341566ae9ce8701ef4a1afa038ce8d6c99fad8563"
+    },
+    {
+      "path": "packages/drawnix/src/utils/__tests__/workflow-error-details.test.ts",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "6bb91207a7e89f183ba31f53c74936668653267300643f61d171aa70d113ff0c"
+    },
+    {
+      "path": "packages/drawnix/src/utils/bundled-assets.ts",
+      "origin": "assistant-integration",
+      "reason": "Bundle built-in provider logo while preserving saved profile paths"
+    },
+    {
+      "path": "packages/drawnix/src/utils/canvas-image-actions.ts",
+      "origin": "assistant-integration",
+      "reason": "Approved canvas image context menu and original-image copy/save/reveal (UC-IMG-MENU-01)"
+    },
+    {
+      "path": "packages/drawnix/src/utils/gemini-omni-model.ts",
+      "reason": "UC-OMNI-VIDEO-01 exact-model JSON video adaptation and isolated regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/utils/generation-error-details.ts",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "f24b161d19c723ab7d76b9b2343dc8070e809370dfca37025dfaccbb5fe1be7f"
+    },
+    {
+      "path": "packages/drawnix/src/utils/image-batch-preparation.ts",
+      "origin": "assistant-local",
+      "reason": "UC-PERF-02 approved batch preparation, reserved grid and cancellation regression"
+    },
+    {
+      "path": "packages/drawnix/src/utils/image-batch-reservations.ts",
+      "origin": "assistant-local",
+      "reason": "UC-PERF-02 approved batch preparation, reserved grid and cancellation regression"
+    },
+    {
+      "path": "packages/drawnix/src/utils/image-error-details.ts",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "56cd4e2cf07a832d5369cc0bd7b50a8a22edd28292d5f9511dd733f8e51a2fd6"
+    },
+    {
+      "path": "packages/drawnix/src/utils/image-generation-anchor-bounds.ts",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "7783f029fbaa6e486c33367e2308ede1d6a4efe2216af00e2f1cded04dc0822a"
+    },
+    {
+      "path": "packages/drawnix/src/utils/restore-generation-model.test.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-CANVAS-1117: source ac719253 incremental desktop adaptation and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/utils/restore-generation-model.ts",
+      "origin": "assistant-integration",
+      "reason": "UC-CANVAS-1117: source ac719253 incremental desktop adaptation and regression coverage"
+    },
+    {
+      "path": "packages/drawnix/src/utils/video-request-id.ts",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "3e35cd57a0b1710e4491a044fc88c72e8191dd446c8176a24c4a062d03a6d1e8"
+    },
+    {
+      "path": "packages/drawnix/src/utils/workflow-error-details.ts",
+      "origin": "opentu-develop-1.2.6",
+      "reason": "UC-SYNC-02 approved incremental develop sync and native desktop diagnostics",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
+      "sourceSha256": "297be496704e7322e422cf6164c64d94991deea4a4c503c8e66edab78732ae9e"
     }
   ],
   "integration": {
@@ -7229,6 +7385,17 @@
       "strategy": "approved option B: three-way incremental source adaptation preserving desktop/native behavior",
       "record": "docs/development/2026-12-09-opentu-web-sync.md",
       "sourceManifest": "docs/development/opentu-web-1209-source.json"
+    },
+    {
+      "task": "UC-OPENTU-PARITY-1210",
+      "sourceThread": "01a25a68-e392-73f0-8df0-9459b7956602",
+      "sourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "previousSourceRevision": "3a13f069e384dc4cd017e8e5c024d46f87a00820",
+      "desktopBase": "489f0128da8a8d49fe7678c8ba0d58af0e137e07",
+      "date": "2026-12-10",
+      "strategy": "approved option B: incremental parameter/request/result adaptation, preserve desktop behavior",
+      "record": "docs/development/2026-12-10-opentu-parameter-parity.md",
+      "sourceManifest": "docs/development/opentu-parameter-parity-1210-source.json"
     }
   ]
 }

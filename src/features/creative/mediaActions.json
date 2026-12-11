@@ -445,5 +445,18 @@
     "method": "GET",
     "path": "/suno/api/v1/generate/credit",
     "models": ["suno_music"]
+  },
+  {
+    "action": "seedream.image.generate",
+    "method": "POST",
+    "path": "/api/v3/images/generations",
+    "modelField": "model",
+    "aliases": [
+      "openai-image",
+      "openai-images",
+      "image-generation",
+      "generate"
+    ],
+    "compatiblePaths": ["/v1/images/generations"]
   }
 ]

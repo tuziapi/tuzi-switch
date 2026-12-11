@@ -873,12 +873,13 @@ mod tests {
                 }
             } else if let Some(field) = &entry.model_field {
                 r.body = Some(json!({field:"synthetic-video"}));
-                let catalog = json!({"items":[{"model_name":"synthetic-video","supported_endpoint_types":["openai-video"]}]});
+                let alias = entry.aliases.first().expect("model action endpoint alias");
+                let catalog = json!({"items":[{"model_name":"synthetic-video","supported_endpoint_types":[alias]}]});
                 assert!(validate_model(&r, &catalog).is_ok(), "{}", entry.action);
-                assert!(validate_model(&r, &json!({"items":[{"model_name":"synthetic-video","supported_endpoint_types":["openai"]}]})).is_err());
+                assert!(validate_model(&r, &json!({"items":[{"model_name":"synthetic-video","supported_endpoint_types":["synthetic-unsupported"]}]})).is_err());
                 assert!(validate_model(&r, &json!({"items":[]})).is_err());
                 assert!(!supports_action(
-                    &json!({"supported_endpoint_types":["openai-video"],"endpoints":{"openai-video":{"path":"/admin/private","method":"POST"}}}),
+                    &json!({"supported_endpoint_types":[alias],"endpoints":{alias:{"path":"/admin/private","method":"POST"}}}),
                     &entry.action
                 ));
                 r.body = Some(json!({"model":"wrong-field"}));
@@ -887,6 +888,20 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn seedream_image_action_requires_image_endpoint_and_fixed_v3_route() {
+        let mut r = request("seedream.image.generate");
+        r.body = Some(json!({"model":"doubao-seedream-5-0-260128"}));
+        assert_eq!(target(&r).unwrap(), ("POST", "/api/v3/images/generations".into()));
+        for endpoint in ["image-generation", "openai-image"] {
+            let catalog = json!({"items":[{"model_name":"doubao-seedream-5-0-260128","supported_endpoint_types":[endpoint]}]});
+            assert!(validate_model(&r, &catalog).is_ok());
+        }
+        let video_catalog = json!({"items":[{"model_name":"doubao-seedream-5-0-260128","supported_endpoint_types":["openai-video"]}]});
+        assert!(validate_model(&r, &video_catalog).is_err());
+        assert!(!supports_action(&json!({"endpoints":{"image-generation":{"path":"/admin/private","method":"POST"}}}), &r.action));
     }
 
     #[test]

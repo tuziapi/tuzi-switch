@@ -34,32 +34,30 @@ vi.mock('../unified-cache-service', () => ({
 }));
 
 describe('default image adapter compatibility', () => {
-  it.each(['gpt-image-2.6-1k', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'])('forwards an explicit %s size in basic compatibility mode', async (model) => {
-    const gif = 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-    mocks.generateImage.mockResolvedValue({ data: [{ b64_json: gif, width: 1, height: 1 }] });
-    await geminiImageAdapter.generateImage({ baseUrl: 'https://gateway.example.com/v1' }, {
-      model, prompt: '静态图', size: '4096x4096',
-      params: { size: '1536x1024', quality: 'high', resolution: '4k' },
+  it.each(['gpt-image-2.6-1k', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'])('forwards %s advanced image fields through the selected provider', async model => {
+    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: [{ url: 'https://cdn.example.com/result.png', width: 1, height: 1 }] })));
+    await geminiImageAdapter.generateImage({ baseUrl: 'https://gateway.example.com/v1', fetcher }, {
+      model, prompt: '静态图', params: { size: '1536x1024', quality: 'high', resolution: '4k' },
     });
-    expect(mocks.generateImage).toHaveBeenCalledWith('静态图', expect.objectContaining({
-      model, size: '1536x1024', quality: undefined,
-      count: 1, response_format: 'b64_json',
-    }));
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(String(fetcher.mock.calls[0][0])).toContain('https://gateway.example.com/v1/images/generations');
+    const body = JSON.parse(String(fetcher.mock.calls[0][1].body));
+    expect(body).toMatchObject({ model, quality: 'high', n: 1 });
+    expect(body.size).toBe(model.endsWith('-1k') ? '1536x1024' : '3520x2352');
+    expect(mocks.generateImage).not.toHaveBeenCalled();
   });
 
-  it.each(['gpt-image-2.6-1k', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'])('keeps %s GIF bytes and batch URLs consistent in basic compatibility mode', async (model) => {
+  it.each(['gpt-image-2.6-1k', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'])('keeps %s original GIF bytes in basic automatic mode', async model => {
     const gif = 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     mocks.generateImage.mockResolvedValue({ data: [{ b64_json: gif, width: 1, height: 1 }] });
     const result = await geminiImageAdapter.generateImage({ baseUrl: 'https://gateway.example.com/v1' }, {
-      model, prompt: '生成 GIF 图', size: '16x9',
-      params: { quality: '4k', resolution: '4k', response_format: 'url' },
+      model, prompt: '生成 GIF 图', size: '16x9', params: {},
     });
     expect(mocks.generateImage).toHaveBeenCalledWith('生成 GIF 图', expect.objectContaining({
-      model, size: '16x9', quality: undefined,
-      count: 1, response_format: 'b64_json',
+      model, size: '16x9', quality: undefined, count: 1,
+      ...(model.endsWith('-1k') ? { response_format: 'b64_json' } : { omitDefaultResponseFormat: true }),
     }));
-    expect(result).toMatchObject({url: `data:image/gif;base64,${gif}`,
-      urls: [`data:image/gif;base64,${gif}`], format: 'gif'});
+    expect(result).toMatchObject({ url: `data:image/gif;base64,${gif}`, urls: [`data:image/gif;base64,${gif}`], format: 'gif' });
   });
   it('forwards the canvas 8K selection with ordered references to Nano Banana 3', async () => {
     mocks.generateImage.mockResolvedValue({ data: [{ url: 'https://cdn.example.com/image.png' }] });

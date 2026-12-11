@@ -1,0 +1,94 @@
+{
+  "kind": "native-desktop-generation",
+  "taskId": "dc1cbd22-efda-44ef-9c9f-8cb2700414b7",
+  "model": "gemini-nano-banana-3",
+  "requestId": "202612100821335068876878268d9d6u6wnQCAq",
+  "createdAt": 1796890893,
+  "status": "success",
+  "settlement": "settled",
+  "quota": 164286,
+  "quotaPerUnit": 500000,
+  "siteCurrencyConversion": 0.7,
+  "costCny": 0.23,
+  "request": {
+    "effective": {
+      "aspect_ratio": "1:1",
+      "image_size": "8K",
+      "quality": "8K",
+      "raw_value": "8K",
+      "source": "gemini_image_size",
+      "tier": 8
+    },
+    "effective_sources": {
+      "aspect_ratio": "upstream_request",
+      "image_size": "upstream_request",
+      "quality": "upstream_request",
+      "raw_value": "upstream_request",
+      "source": "upstream_request",
+      "tier": "upstream_request"
+    },
+    "requested": {
+      "quality": "8K",
+      "raw_value": "8K",
+      "source": "gemini_image_size",
+      "tier": 8
+    },
+    "routing": {
+      "allow_image_size_downgrade": false,
+      "mode": "unspecified",
+      "selected_channel_limit": 0
+    },
+    "schema_version": 3,
+    "source": "gemini",
+    "upstream_request": {
+      "aspect_ratio": "1:1",
+      "image_size": "8K",
+      "quality": "8K",
+      "raw_value": "8K",
+      "source": "gemini_image_size",
+      "tier": 8
+    }
+  },
+  "images": [
+    {
+      "bytes": 22352805,
+      "height": 8192,
+      "mime": "image/jpeg",
+      "sha256": "94150e9490025f1566861331486baefec6b7cf7d749b6f5d595d7a1a928e88e6",
+      "source": "result",
+      "width": 8192
+    }
+  ],
+  "submittedOnce": true,
+  "insertedCanvasElement": "nWXyx",
+  "initialExport": "failed: existing 32Mi-pixel native decoder limit",
+  "exportAfterFix": {
+    "status": "passed",
+    "method": "Running isolated native 1.7.3 via supported opentu_get_task_result, original task only",
+    "sha256": "94150e9490025f1566861331486baefec6b7cf7d749b6f5d595d7a1a928e88e6",
+    "bytes": 22352805,
+    "width": 8192,
+    "height": 8192,
+    "preview": {
+      "bytes": 27269,
+      "sha256": "e7d92868eacbaf5591a86335673a6c9ce7221b81f204ec944ee7319848256553",
+      "mimeType": "image/jpeg"
+    },
+    "previewDimensions": [
+      768,
+      768
+    ]
+  },
+  "restartRecovery": {
+    "status": "passed",
+    "method": "Normal application exit, replacement with rebuilt local candidate, fresh process and user canvas navigation; task and original board recovered",
+    "boardId": "04c5a9e5-bbfe-45bd-8daa-e4dcec6a51e4",
+    "revision": "31eac1d5ebf2099502fab57f3dd5a3f3158d0f9039456745177e3e4d8099da23",
+    "elementId": "nWXyx",
+    "taskStatus": "completed",
+    "insertedToCanvas": true,
+    "userConfirmedCanvasScreenshot": true
+  },
+  "verifiedCommit": "eb610560b6d7575e9a53909bb094d360e2d78ed2",
+  "verifiedAt": "2026-12-10T09:13:33.656303+00:00"
+}

@@ -25,8 +25,17 @@ fn export_mcp_media(
     kind: &str,
 ) -> Result<McpMediaExport, String> {
     // No caller-selected path, URL, filename, clipboard operation or save dialog.
+    let _image_lock = if kind == "image" {
+        Some(
+            crate::creative_images::IMAGE_OPERATIONS
+                .lock()
+                .map_err(|_| "图片导出正忙")?,
+        )
+    } else {
+        None
+    };
     let (extension, preview) = if kind == "image" {
-        let (_, decoded, extension) = crate::creative_images::decode(&STANDARD.encode(bytes))?;
+        let (decoded, extension) = crate::creative_images::decode_bytes(bytes)?;
         let thumbnail = decoded.thumbnail(768, 768).to_rgb8();
         let mut jpeg = Vec::new();
         image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 75)
@@ -284,6 +293,35 @@ mod tests {
         assert!(preview.len() <= 512 * 1024);
         let image = image::load_from_memory(&preview).unwrap();
         assert_eq!((image.width(), image.height()), (768, 512));
+    }
+
+    #[test]
+    fn mcp_8k_image_exports_original_with_bounded_preview() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgb8(8192, 8192)
+            .write_to(&mut bytes, image::ImageFormat::Jpeg)
+            .unwrap();
+        let result = export_mcp_media(temp.path(), bytes.get_ref(), "image").unwrap();
+        assert_eq!(std::fs::read(&result.path).unwrap(), *bytes.get_ref());
+        assert_eq!(result.mime_type, "image/jpeg");
+        let preview = STANDARD.decode(result.preview.unwrap()).unwrap();
+        assert!(preview.len() <= 512 * 1024);
+        let image = image::load_from_memory(&preview).unwrap();
+        assert_eq!((image.width(), image.height()), (768, 768));
+
+        // A valid JPEG header beyond the supported pixel budget is rejected
+        // before allocating its advertised full-resolution image.
+        let mut oversized = bytes.into_inner();
+        let sof = oversized
+            .windows(2)
+            .position(|w| w == [0xff, 0xc0])
+            .unwrap();
+        oversized[sof + 5..sof + 7].copy_from_slice(&10_000u16.to_be_bytes());
+        assert!(export_mcp_media(temp.path(), &oversized, "image")
+            .err()
+            .unwrap()
+            .contains("7200 万"));
     }
 
     #[test]

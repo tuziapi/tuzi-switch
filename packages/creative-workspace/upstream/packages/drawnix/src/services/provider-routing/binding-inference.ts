@@ -1,3 +1,6 @@
+import { isHappyWanModel } from '../../constants/happywan-video-models';
+import { SEEDREAM_FLASH_MODEL_ID, SEEDREAM_FLASH_PATH, SEEDREAM_FLASH_REQUEST_SCHEMA } from '../../constants/seedream-flash';
+import { SEEDREAM_55_MODEL_ID } from '../../constants/model-config';
 import { FLUX_31_MODEL_ID, FLUX_31_GENERATION_SCHEMA, FLUX_31_EDIT_SCHEMA, FLUX_31_MAX_REFERENCES } from '../../constants/flux-31-image';
 import { NANO_BANANA_3_MODEL_ID, usesNanoBananaImageBinding } from '../../constants/nano-banana';
 import { isWanImageModel, WAN_IMAGE_REQUEST_SCHEMA } from '../../constants/wan-image';
@@ -433,6 +436,18 @@ function inferImageBindings(
       priority: 630, confidence: 'high', source: 'template',
     })];
   }
+  if (model.id === SEEDREAM_FLASH_MODEL_ID) {
+    return [buildBinding(profile, model, {
+      protocol: 'openai.images.generations',
+      requestSchema: SEEDREAM_FLASH_REQUEST_SCHEMA,
+      responseSchema: 'openai.image.data',
+      submitPath: SEEDREAM_FLASH_PATH,
+      baseUrlStrategy: 'trim-v1',
+      metadata: { image: { action: 'generation', maxImageCount: 10, supportsMask: false } },
+      priority: 630, confidence: 'high', source: 'template',
+    })];
+  }
+
   if (isTuziProfile(profile) && model.id === 'flux-3-image') {
     return [buildBinding(profile, model, {
       protocol: 'openai.images.generations',
@@ -478,12 +493,18 @@ function inferImageBindings(
   }
 
   if (isSeedreamModel(model)) {
+    const useTuziSeedream55V3 =
+      isTuziProfile(profile) &&
+      model.id.toLowerCase() === SEEDREAM_55_MODEL_ID.toLowerCase();
     bindings.push(
       buildBinding(profile, model, {
         protocol: 'openai.images.generations',
         requestSchema: 'openai.image.seedream-json',
         responseSchema: 'openai.image.data',
-        submitPath: '/images/generations',
+        submitPath: useTuziSeedream55V3
+          ? '/api/v3/images/generations'
+          : '/images/generations',
+        ...(useTuziSeedream55V3 ? { baseUrlStrategy: 'trim-v1' } : {}),
         priority: 520,
         confidence: 'high',
         source: 'template',
@@ -783,17 +804,15 @@ function inferVideoBindings(
         submitPath: '/videos',
         pollPathTemplate: '/videos/{taskId}',
         metadata:
-          (tuziConfig
-            ? {
-                video: {
-                  allowedDurations: [...tuziConfig.durationOptions.map((option) => option.value), ...(model.id === 'wan3.0-video' ? ['-1'] : [])],
-                  defaultDuration: tuziConfig.defaultDuration,
-                  durationField: model.id === 'wan3.0-video' || tuziConfig.provider === 'vidu' ? 'duration' : 'seconds',
-                  strictDurationValidation: true,
-                  downloadPathTemplate: '/videos/{taskId}/content',
-                },
-              }
-            : undefined) || seedance2Metadata ||
+          (tuziConfig ? {
+            video: {
+              allowedDurations: [...tuziConfig.durationOptions.map((option) => option.value), ...(model.id === 'wan3.0-video' ? ['-1'] : [])],
+              defaultDuration: tuziConfig.defaultDuration,
+              durationField: model.id === 'wan3.0-video' || isHappyWanModel(model.id) || tuziConfig.provider === 'vidu' ? 'duration' : 'seconds',
+              strictDurationValidation: true,
+              downloadPathTemplate: '/videos/{taskId}/content',
+            },
+          } : undefined) || seedance2Metadata ||
           (isSoraModel(model) && isOfficialOpenAIProfile(profile)
             ? {
                 video: {
@@ -917,6 +936,7 @@ function shouldUseDiscoveredEndpointHintForModel(
     return hint.protocol === 'google.generateContent';
   }
   if (isTuziProfile(profile) && isWanImageModel(model.id)) return false;
+  if (model.id === SEEDREAM_FLASH_MODEL_ID) return false;
   if (isSunoNativeModel(model.id)) return false;
   if (isSunoV2Model(model.id)) {
     const action = getSunoV2Action(model.id);

@@ -1,0 +1,11 @@
+{
+  "kind": "local-isolated-app-build",
+  "commit": "eb610560b6d7575e9a53909bb094d360e2d78ed2",
+  "appIdentifier": "com.tuziswitch.desktop.acceptance",
+  "version": "1.7.3",
+  "executableSha256": "04d65c93166d1361c76612476ead02c7f2eb5ab03f50904deffe07e9d675bf69",
+  "buildLogSha256": "ed0d966182b992845476ab70297120ffefb86170432376816c0b959ed0a55c10",
+  "signatureVerification": "passed (ad-hoc local identity; not official distribution package)",
+  "verifiedAt": "2026-12-10T09:01:47.687715+00:00",
+  "buildLog": "native-build-final.log"
+}

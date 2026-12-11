@@ -18,7 +18,12 @@ import { sendAdapterRequest } from './context';
 import { readProviderResponseJson, readProviderResponseText } from '../provider-routing';
 import { registerModelAdapter } from './registry';
 import { prepareReferenceImageForMultipart } from '../reference-image-form-data';
-import { normalizeGPTImage26Request } from './gpt-image-26-request';
+import {
+  getGPTImage26OutputFields,
+  isGPTImage26GifEditRequest,
+  normalizeGPTImage26Request,
+  validateGPTImage26Output,
+} from './gpt-image-26-request';
 import { isVirtualMediaUrl } from '../../utils/virtual-media-url';
 import type {
   ImageGenerationRequest,
@@ -27,6 +32,7 @@ import type {
 } from './types';
 
 const GPT_IMAGE_OUTPUT_FORMATS = new Set(['png', 'jpeg', 'webp']);
+const GPT_IMAGE_GIF_OUTPUT_FORMATS = new Set([...GPT_IMAGE_OUTPUT_FORMATS, 'gif']);
 const GPT_IMAGE_BACKGROUND_VALUES = new Set(['transparent', 'opaque', 'auto']);
 const GPT_IMAGE_MODERATION_VALUES = new Set(['low', 'auto']);
 const GPT_IMAGE_INPUT_FIDELITY_VALUES = new Set(['high', 'low']);
@@ -182,7 +188,9 @@ function applyCommonGPTImageOptions(
     body,
     'output_format',
     outputFormat,
-    GPT_IMAGE_OUTPUT_FORMATS
+    mode === 'edit' && isGPTImage26GifEditRequest(request)
+      ? GPT_IMAGE_GIF_OUTPUT_FORMATS
+      : GPT_IMAGE_OUTPUT_FORMATS
   );
   setAllowedStringValue(
     body,
@@ -216,6 +224,7 @@ export function buildGPTImageGenerationBody(
   }
 
   applyCommonGPTImageOptions(body, request, 'generation');
+  Object.assign(body, getGPTImage26OutputFields(request));
 
   return body;
 }
@@ -295,6 +304,7 @@ export async function buildGPTImageEditFormData(
     GPT_IMAGE_INPUT_FIDELITY_VALUES
   );
   applyCommonGPTImageOptions(fields, request, 'edit');
+  Object.assign(fields, getGPTImage26OutputFields(request));
 
   const formData = new FormData();
   for (const [key, value] of Object.entries(fields)) {
@@ -331,6 +341,9 @@ function isGPTImageEditRequest(
     request.maskImage;
   if (!hasReferenceImages) {
     return false;
+  }
+  if (isGPTImage26GifEditRequest(request)) {
+    return true;
   }
   if (requestSchema === 'openai.image.gpt-edit-form') {
     return true;
@@ -617,7 +630,13 @@ export const gptImageAdapter: ImageModelAdapter = {
     if (result.error || result.status === 'failed') {
       throw formatGPTImageError(createImageApiError(result, response, '图片生成失败', { modelId: request.model || 'gpt-image-2' }));
     }
-    return resolveGeneratedImageDimensions(parseGPTImageResponse(result, outputFormat), context.signal);
+    return resolveGeneratedImageDimensions(
+      validateGPTImage26Output(
+        { ...request, model: requestModel },
+        parseGPTImageResponse(result, outputFormat)
+      ),
+      context.signal
+    );
   },
 };
 
