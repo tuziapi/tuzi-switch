@@ -1,6 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
+test("every supported historical installer has its original archived bytes", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { createHash } = await import("node:crypto");
+  const entries = JSON.parse(
+    await readFile(new URL("./previous-macos-installers.json", import.meta.url), "utf8"),
+  );
+  for (const entry of entries) {
+    assert.match(entry.tag, /^v\d+\.\d+\.\d+$/);
+    const script = await readFile(
+      new URL(`./macos-installers/install-macos-${entry.tag}.sh`, import.meta.url),
+    );
+    assert.equal(createHash("sha256").update(script).digest("hex"), entry.sha256, entry.tag);
+    assert.ok(script.toString().includes(`VERSION=${entry.tag.slice(1)}\n`), entry.tag);
+  }
+});
+
 test("short command does not execute partial stdout when download fails", async () => {
   if (repository !== "tuziapi/tuzi-switch") return;
   const { mkdtemp, writeFile, rm, access } = await import("node:fs/promises");

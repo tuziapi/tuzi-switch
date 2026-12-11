@@ -1,7 +1,7 @@
-// This installer is intentionally pinned to the verified release v1.7.2.
-export const macosInstallerTag = "v1.7.2";
+// This installer is intentionally pinned to the verified release v1.7.3.
+export const macosInstallerTag = "v1.7.3";
 export const macosInstallerUrl =
-  "https://aiw520.github.io/tuzi-switch/stable/install-macos-v1.7.2.sh";
+  "https://aiw520.github.io/tuzi-switch/stable/install-macos-v1.7.3.sh";
 
 export function isMacosInstaller(installer, release) {
   return (
