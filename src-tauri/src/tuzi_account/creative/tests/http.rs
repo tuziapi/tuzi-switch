@@ -63,6 +63,11 @@ async fn connected() -> (Arc<AccountService>, Fixture, tokio::task::JoinHandle<(
                 }
                 Json(json!({"data":items})).into_response()
             },
+            "/v1/videos/synthetic-task/content" => {
+                assert_eq!(headers["range"], "bytes=0-3");
+                (axum::http::StatusCode::PARTIAL_CONTENT,
+                    [("content-type", "video/mp4"), ("content-range", "bytes 0-3/8"), ("etag", "synthetic")], "ABCD").into_response()
+            },
             "/v1/images/generations" => {
                 assert_eq!(uri.query(), Some(format!("ch={}", crate::creative_attribution::channel()).as_str()));
                 *f.submissions.lock().unwrap() += 1;
@@ -258,4 +263,38 @@ async fn media_manifest_executes_over_http_with_model_key_and_exact_payloads() {
     assert_eq!(fixture.requests.lock().unwrap().len(), MEDIA_ACTIONS.len());
     assert!(service.business_pending.lock().unwrap().is_empty());
     server.abort();
+}
+
+#[tokio::test]
+async fn account_video_range_request_uses_model_key_and_preserves_headers() {
+    let (service, fixture, server) = connected().await;
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("bindings.json");
+    let generation = service.state().generation;
+    let binding = bind(&service, BindRequest { generation, token_id: "9".into() }, &path).await.unwrap();
+    let mut req = request("video.content");
+    req.generation = generation; req.binding_id = binding.id;
+    req.body = None; req.task_id = "synthetic-task".into(); req.range = Some("bytes=0-3".into());
+    let (channel, chunks) = output();
+    execute(&service, req, &path, channel).await.unwrap();
+    let chunks = chunks.lock().unwrap();
+    let start = chunks.iter().find(|c| c["type"] == "start").unwrap();
+    assert_eq!(start["status"], 206);
+    assert_eq!(start["headers"]["content-range"], "bytes 0-3/8");
+    assert_eq!(start["headers"]["etag"], "synthetic");
+    assert_eq!(*fixture.submissions.lock().unwrap(), 0);
+    server.abort();
+}
+
+#[test]
+fn account_video_range_is_optional_and_restricted() {
+    let mut req = request("video.content"); req.body = None; req.task_id = "synthetic-task".into();
+    assert!(req.range.is_none()); assert!(target(&req).is_ok());
+    for value in ["bytes=0-3", "bytes=1048576-2097151"] {
+        req.range = Some(value.into()); assert!(target(&req).is_ok());
+    }
+    for value in ["bytes=0-1048576", "bytes=4-3", "bytes=-3", "bytes=0-", "bytes=0-1,3-4", "bytes=+0-1", "bytes=0-1\r\nX: y"] {
+        req.range = Some(value.into()); assert!(target(&req).is_err());
+    }
+    req.range = Some("bytes=0-3".into()); req.action = "models".into(); assert!(target(&req).is_err());
 }

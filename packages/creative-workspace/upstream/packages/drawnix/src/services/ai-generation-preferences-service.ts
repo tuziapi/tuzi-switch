@@ -1,3 +1,6 @@
+import { normalizeSeedream55Params } from '../constants/seedream55-params';
+import { isHappyWanModel, HAPPYWAN_UNSUPPORTED_PARAMS, HAPPYWAN_MEDIA_PARAMS } from '../constants/happywan-video-models';
+import { FLUX_31_MODEL_ID, FLUX_31_LEGACY_SIZES } from '../constants/flux-31-image';
 import { normalizeTuziVideoParams, getTuziVideoModelConfig } from '../constants/tuzi-video-models';
 import { isSunoNativeModel } from './suno-native';
 import { getSunoNativeParams } from './suno-native-params';
@@ -29,7 +32,7 @@ import { isSeedance2ModelId } from '../utils/seedance-model';
 import { matchFrameSizeForModel } from '../utils/frame-size-matcher';
 import { sizeToAspectRatio } from './media-api/utils';
 import { getEffectiveVideoCompatibleParams } from './video-binding-utils';
-import { normalizeGPTImage25ResolutionParams } from './model-adapters/image-size-quality-resolver';
+import { normalizeGPTImage25ResolutionParams, normalizeGPTImage26RasterParams } from './model-adapters/image-size-quality-resolver';
 
 type PersistedParams = Record<string, string>;
 
@@ -212,7 +215,7 @@ function sanitizeSelectedParams(
   const excludeParamIds = new Set(options?.excludeParamIds || []);
   const persistedParams = normalizeGPTImage25ResolutionParams(
     modelId,
-    migrateLegacyGPTImageQualityParam(compatibleParams, normalizeTuziVideoParams(modelId, asRecord(rawParams)))
+    migrateLegacyGPTImageQualityParam(compatibleParams, normalizeSeedream55Params(modelId, normalizeGPTImage26RasterParams(modelId, normalizeTuziVideoParams(modelId, asRecord(rawParams)))))
   );
   const nextParams: PersistedParams = {};
 
@@ -223,7 +226,9 @@ function sanitizeSelectedParams(
     !excludeParamIds.has('size') &&
     options?.keepDefaultSize !== false
   ) {
-    const persistedSize = persistedParams.size;
+    const persistedSize = modelId === FLUX_31_MODEL_ID
+      ? FLUX_31_LEGACY_SIZES.get(persistedParams.size) ?? persistedParams.size
+      : persistedParams.size;
     const isValidPersistedSize = sizeParam.options?.some(
       (option) => option.value === persistedSize
     );
@@ -562,6 +567,18 @@ function mergeImageToolAspectRatioParams(
   return size ? { ...params, size } : params;
 }
 
+export function loadCanvasGenerationCount(): number {
+  // The legacy shared count can come from a restored chat session or generation card.
+  const count = readStoredValue<number>(LS_KEYS.CANVAS_GENERATION_COUNT);
+  return count !== null && COUNT_OPTIONS.has(count) ? count : 1;
+}
+
+export function saveCanvasGenerationCount(count: number): void {
+  if (COUNT_OPTIONS.has(count)) {
+    writeStoredValue(LS_KEYS.CANVAS_GENERATION_COUNT, count);
+  }
+}
+
 export function loadAIInputPreferences(): AIInputPreferences {
   const stored =
     readStoredValue<Partial<AIInputPreferencesStored>>(
@@ -824,6 +841,12 @@ export function loadScopedAIInputModelParams(
     delete params.video_media;
     delete params.previous_interaction_id;
     if (params.video_task === 'edit' || params.video_task === 'extend') delete params.video_task;
+  }
+  if (isHappyWanModel(modelId)) {
+    for (const key of [...HAPPYWAN_UNSUPPORTED_PARAMS, 'reference_mode', 'video_task', 'previous_interaction_id']) delete params[key];
+    if (!scopedParams) {
+      for (const key of [...HAPPYWAN_MEDIA_PARAMS, 'reference_task_type']) delete params[key];
+    }
   }
   return normalizeTuziVideoParams(modelId, params);
 }

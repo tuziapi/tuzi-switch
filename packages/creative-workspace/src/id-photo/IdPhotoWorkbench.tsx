@@ -250,14 +250,14 @@ export function IdPhotoWorkbench({
       : plan?.binding.protocol;
   const [parameters, setParameters] = useState<Record<string, string>>({});
   const modelParameters = selectedModel
-    ? ecommerceImageParameters(selectedModel.id, protocol).filter((p) =>
-        ["size", "quality", "gpt_quality", "resolution", "thinking"].includes(
+    ? ecommerceImageParameters(selectedModel.id, protocol, source ? 1 : 0).filter((p) =>
+        ["size", "quality", "gpt_quality", "resolution", "imageSize", "thinking"].includes(
           p.id,
         ),
       )
     : [];
   const generationParams = selectedModel
-    ? resolveEcommerceImageParameters(selectedModel.id, parameters, protocol)
+    ? resolveEcommerceImageParameters(selectedModel.id, parameters, protocol, source ? 1 : 0)
     : {};
   const owner = accountBridge?.state.identity?.userId || null;
   const batches = state.batches.filter((b) => b.owner === owner);

@@ -25,15 +25,15 @@ import {
   IMAGE_PARAMS,
 } from '../../constants/model-config';
 import { geminiSettings, type ModelRef } from '../../utils/settings-manager';
+import { isWanImageModel } from '../../constants/wan-image';
+import { preferredImageEditSchema } from '../../services/model-adapters/image-request-schemas';
+import { FLUX_31_MODEL_ID, FLUX_31_LEGACY_SIZES } from '../../constants/flux-31-image';
+import { NANO_BANANA_3_MODEL_ID } from '../../constants/nano-banana';
 import { normalizeToClosestImageSize } from '../../services/media-api/utils';
 import { generateTaskId } from '../../utils/task-utils';
 import {
   getAdapterContextFromSettings,
   resolveAdapterForInvocation,
-} from '../../services/model-adapters';
-import {
-  GPT_IMAGE_EDIT_REQUEST_SCHEMAS,
-  isGPTImageEditRequestSchema,
 } from '../../services/model-adapters';
 import {
   createQueueTask,
@@ -59,6 +59,7 @@ function getImageSizeOptions(): string[] {
   const sizeParam = IMAGE_PARAMS.find((p) => p.id === 'size');
   return [...new Set([
     ...(sizeParam?.options?.map((o) => o.value) || ['1x1', '16x9', '9x16']),
+    ...FLUX_31_LEGACY_SIZES.keys(),
     ...FLUX_3_IMAGE_ASPECT_RATIOS.map((ratio) => ratio.replace(':', 'x')),
   ])];
 }
@@ -200,7 +201,7 @@ async function executeAsync(
   try {
     const requestedModel = params.model || getCurrentImageModel();
     const preferredRequestSchema = shouldUseEditSchema(params)
-      ? GPT_IMAGE_EDIT_REQUEST_SCHEMAS
+      ? preferredImageEditSchema(requestedModel)
       : undefined;
     const adapter = resolveAdapterForInvocation(
       'image',
@@ -238,7 +239,7 @@ async function executeAsync(
         size: size || '1x1',
         generationMode:
           params.generationMode ||
-          (isGPTImageEditRequestSchema(preferredRequestSchema)
+          (preferredRequestSchema
             ? 'image_to_image'
             : 'text_to_image'),
         referenceImages:
@@ -507,10 +508,17 @@ export const imageGenerationTool: MCPTool = {
     const rawParams = params as unknown as ImageGenerationParams;
     const mode = options?.mode || 'async';
 
+    const requestedModel =
+      rawParams.modelRef?.modelId || rawParams.model || getCurrentImageModel();
+
     // 规范化 size：将不在可用范围内的 size 自动转换为最接近的可用值
     const typedParams: ImageGenerationParams = {
       ...rawParams,
-      size: (rawParams.modelRef?.modelId || rawParams.model || getCurrentImageModel()) === FLUX_3_IMAGE_MODEL_ID
+      size: requestedModel === FLUX_31_MODEL_ID || requestedModel === NANO_BANANA_3_MODEL_ID
+        ? rawParams.size || 'auto'
+        : isWanImageModel(requestedModel)
+        ? rawParams.size || '2K'
+        : requestedModel === FLUX_3_IMAGE_MODEL_ID
         ? rawParams.size
         : rawParams.size
         ? normalizeToClosestImageSize(rawParams.size, '1x1')

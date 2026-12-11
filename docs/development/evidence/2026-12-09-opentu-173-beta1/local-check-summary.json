@@ -1,0 +1,44 @@
+{
+  "creative": [
+    " Test Files  234 passed (234)",
+    "      Tests  3624 passed (3624)"
+  ],
+  "renderer": [
+    "✓ built in 24.76s",
+    "✓ built in 17.91s"
+  ],
+  "types-final": [
+    "tsc --noEmit exit 0"
+  ],
+  "host": [
+    "124 test files / 1084 tests passed"
+  ],
+  "publish-tests": [
+    "Ran 4 tests in 0.349s",
+    "OK"
+  ],
+  "node-tests": [
+    "Ran 23 tests in 0.389s",
+    "OK"
+  ],
+  "runtime": [
+    "23 passed / 0 failed"
+  ],
+  "download-tests": [
+    "29 passed / 0 failed"
+  ],
+  "ui": [
+    "[{\"mode\":\"manual\",\"passed\":true,\"selected\":[\"gpt-image-2\",\"user-custom\",\"gemini-nano-banana-3\",\"flux-3.1-image\",\"wan2.7-image\",\"wan2.7-image-pro\"],\"startupModelRequests\":1,\"restartModelRequests\":0,\"generated\":0,\"parameterControls\":[\"nano-banana-8k\",\"flux-31\",\"wan-pro-reference-4k-guard\",\"id-photo-nano-banana\"],\"errors\":[]},{\"mode\":\"account\",\"passed\":true,\"selected\":[\"gpt-image-2\",\"user-custom\",\"gemini-nano-banana-3\",\"flux-3.1-image\",\"wan2.7-image\",\"wan2.7-image-pro\"],\"startupModelRequests\":1,\"restartModelRequests\":0,\"generated\":0,\"parameterControls\":[\"nano-banana-8k\",\"flux-31\",\"wan-pro-reference-4k-guard\",\"id-photo-nano-banana\"],\"errors\":[]}]"
+  ],
+  "native-retry-tests": [
+    " Test Files  2 passed (2)",
+    "      Tests  92 passed (92)"
+  ],
+  "provenance-final": [
+    "  \"sourceRevision\": \"f36267808b131c416e6d6efebce3259692ee40f8\",",
+    "  \"originalFiles\": 1525,",
+    "  \"localFiles\": 195,",
+    "  \"reconstructedFiles\": 1719,",
+    "  \"patchBytes\": 2438363"
+  ]
+}

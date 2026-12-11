@@ -374,3 +374,14 @@ describe("ecommerce image cancellation routing", () => {
     expect(mocks.generate).not.toHaveBeenCalled();
   });
 });
+
+it("passes a restored Nano Banana 3 8K edit through the ecommerce direct executor", async () => {
+  mocks.protocol = "google.generateContent";
+  mocks.modelId = "gemini-nano-banana-3";
+  mocks.direct.mockResolvedValue({ data: [{ url: "data:image/png;base64,AAAA" }] });
+  const generationParams = { imageSize: "8K", size: "16x9" };
+  await generateEcommerceImage({ modelRef: { modelId: mocks.modelId }, prompt: "synthetic",
+    size: "16x9", referenceImages: ["data:image/png;base64,AAAA"], generationParams });
+  expect(mocks.direct.mock.calls[0][1]).toMatchObject({ params: generationParams, size: "16x9",
+    image: ["data:image/png;base64,AAAA"] });
+});

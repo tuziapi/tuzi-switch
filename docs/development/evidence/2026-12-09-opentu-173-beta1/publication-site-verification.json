@@ -1,0 +1,64 @@
+{
+  "workflowRunId": 48335946071,
+  "conclusion": "success",
+  "verificationLines": [
+    "sync\tVerify the actual published preview\t2026-12-09T15:25:20.8141253Z Verified public beta 1.7.3-beta.1: five assets, source, immutable tag and successful build 48293326598",
+    "sync\tVerify the actual published preview\t2026-12-09T15:25:20.9907745Z Public download reachable: macos-arm64 (64 bytes)",
+    "sync\tVerify the actual published preview\t2026-12-09T15:25:21.2141841Z Public download reachable: macos-x64 (64 bytes)",
+    "sync\tVerify the actual published preview\t2026-12-09T15:25:21.3591693Z Public download reachable: windows-x64 (64 bytes)",
+    "sync\tVerify the actual published preview\t2026-12-09T15:25:21.5034888Z Public download reachable: linux-x64 (64 bytes)",
+    "sync\tVerify the actual published preview\t2026-12-09T15:25:21.6998503Z Public download reachable: linux-arm64 (64 bytes)",
+    "sync\tVerify anonymously served feed and download page\t2026-12-09T15:25:32.0695927Z Verified public update feed v1.7.2 and 12 download-page files",
+    "sync\tComplete job\t2026-12-09T15:25:32.5489843Z Evaluated environment url: https://aiw520.github.io/tuzi-switch/"
+  ],
+  "anonymousMetadata": {
+    "channel": "preview",
+    "repository": "AiW520/tuzi-switch",
+    "version": "1.7.3-beta.1",
+    "tag": "opentu-preview-v1.7.3-beta.1",
+    "prerelease": true,
+    "applicationId": "com.tuziswitch.desktop.opentu-preview",
+    "automaticUpdates": false,
+    "commit": "7c9657ea846fc01edadfe021605b1aa7fe9bb812",
+    "runId": 48293326598,
+    "releaseUrl": "https://github.com/AiW520/tuzi-switch/releases/tag/opentu-preview-v1.7.3-beta.1",
+    "sourceUrl": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.7.3-beta.1/opentu-preview-source-7c9657ea846fc01edadfe021605b1aa7fe9bb812.tar.gz",
+    "downloads": [
+      {
+        "platform": "macos-arm64",
+        "file": "OpenTu-Preview-1.7.3-beta.1-macos-arm64.dmg",
+        "bytes": 94148105,
+        "sha256": "29c653d372a81e5ccf9b9fb8c48eae64bc5b592928b4d0dbdd01f5cd228af45f",
+        "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.7.3-beta.1/OpenTu-Preview-1.7.3-beta.1-macos-arm64.dmg"
+      },
+      {
+        "platform": "macos-x64",
+        "file": "OpenTu-Preview-1.7.3-beta.1-macos-x64.dmg",
+        "bytes": 98518530,
+        "sha256": "fe4acdd70533619a01a17bbacbb61bbeccabc0461903af8ecea55112d334127c",
+        "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.7.3-beta.1/OpenTu-Preview-1.7.3-beta.1-macos-x64.dmg"
+      },
+      {
+        "platform": "windows-x64",
+        "file": "OpenTu-Preview-1.7.3-beta.1-windows-x64.exe",
+        "bytes": 72137386,
+        "sha256": "09e8980dbcc17eee024430ba1d81002466500cc0c20f7cf47c5893043eea6cd4",
+        "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.7.3-beta.1/OpenTu-Preview-1.7.3-beta.1-windows-x64.exe"
+      },
+      {
+        "platform": "linux-x64",
+        "file": "OpenTu-Preview-1.7.3-beta.1-linux-x64.deb",
+        "bytes": 105714096,
+        "sha256": "0aa7cf2d4c2a7f635db3efa812bff3431c467f8b827a90f4cc1b12c5001d94dc",
+        "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.7.3-beta.1/OpenTu-Preview-1.7.3-beta.1-linux-x64.deb"
+      },
+      {
+        "platform": "linux-arm64",
+        "file": "OpenTu-Preview-1.7.3-beta.1-linux-arm64.deb",
+        "bytes": 104805222,
+        "sha256": "6ca6d94f86a0bcee48eba36184ab6cd77458f739b7889c23eaef27348e18b903",
+        "url": "https://github.com/AiW520/tuzi-switch/releases/download/opentu-preview-v1.7.3-beta.1/OpenTu-Preview-1.7.3-beta.1-linux-arm64.deb"
+      }
+    ]
+  }
+}

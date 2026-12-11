@@ -10,6 +10,8 @@ import { allowsTuziVideoWithoutPrompt, getTuziVideoModelConfig, normalizeTuziVid
  */
 
 import { geminiSettings, type ModelRef } from './settings-manager';
+import { FLUX_31_MODEL_ID } from '../constants/flux-31-image';
+import { NANO_BANANA_3_MODEL_ID } from '../constants/nano-banana';
 import {
   getDefaultAudioModel as getSystemDefaultAudioModel,
   getModelConfig,
@@ -96,6 +98,9 @@ export interface SelectionInfo {
   graphics: string[];
   /** 图片尺寸信息（按顺序对应 images + graphics） */
   imageDimensions?: ImageDimensions[];
+  /** Known local audio durations, aligned with audios. */
+  audioDurations?: (number | undefined)[];
+  videoDurations?: (number | undefined)[];
   /** 单张普通图片自动识别出的局部编辑蒙版 URL */
   maskImage?: string;
 }
@@ -453,7 +458,11 @@ export function parseAIInput(
     const modelConfig = getModelConfig(modelId);
     if (modelConfig?.type === 'image' && modelConfig.imageDefaults) {
       // 图片模型使用默认尺寸
-      size = '1x1'; // 默认正方形
+      if (modelId === FLUX_31_MODEL_ID || modelId === NANO_BANANA_3_MODEL_ID) {
+        size = 'auto';
+      } else {
+        size = '1x1';
+      }
     } else if (modelConfig?.type === 'video' && modelConfig.videoDefaults) {
       const defaults = getEffectiveVideoDefaultParams(
         modelId,

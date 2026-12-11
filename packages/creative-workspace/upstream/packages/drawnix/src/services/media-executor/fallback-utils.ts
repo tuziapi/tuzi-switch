@@ -1,4 +1,5 @@
 import { fetchOutputMedia, hasAssistantTransport } from '../assistant-account';
+import { getHappyWanResultMetadata, type HappyWanResultMetadata } from '../happywan-video-result';
 /**
  * Fallback Executor 辅助函数
  *
@@ -41,12 +42,10 @@ import {
   withImageOperationTimeout,
 } from '../../utils/image-operation-timeout';
 import {
-  downloadVideoContentToLocalUrl,
-  extractInlineVideoUrl,
+  resolveCompletedVideoUrl,
   isMiniMaxH3Model,
   normalizeMiniMaxH3VideoResponse,
   resolveVideoPollPathForModel,
-  shouldDownloadVideoContent,
 } from '../video-binding-utils';
 
 /** 参考图转 base64 时最大体积（5MB），避免请求体过大 */
@@ -197,14 +196,12 @@ export async function pollVideoStatus(
   onProgress: (progress: number) => void,
   signal?: AbortSignal,
   isCurrentAttempt: () => boolean = () => true
-): Promise<{ url: string }> {
-  const isMiniMaxH3 = isMiniMaxH3Model(config.model);
-  // H3 jobs can exceed an hour. Match the main poller's bounded 90-minute
-  // budget on recovery rather than abandoning an accepted job after 10 minutes.
-  const maxAttempts = isMiniMaxH3 ? 1080 : 120;
+): Promise<{ url: string } & HappyWanResultMetadata> {
+  const maxAttempts = isMiniMaxH3Model(config.model) ? 1080 : 120;
   const interval = 5000; // 5 秒轮询间隔
   const maxConsecutiveErrors = 3; // 连续 HTTP 错误超过此数才放弃
   let consecutiveErrors = 0;
+  const isMiniMaxH3 = isMiniMaxH3Model(config.model);
   const assertPollingActive = () => {
     signal?.throwIfAborted();
     if (!isCurrentAttempt()) {
@@ -290,35 +287,26 @@ export async function pollVideoStatus(
     onProgress(progress / 100);
 
     if (status === 'completed' || status === 'succeeded') {
-      const inlineUrl = extractInlineVideoUrl(data);
-      const url =
-        inlineUrl ||
-        (shouldDownloadVideoContent(
-          data.model || config.model,
-          config.binding,
-          data
-        )
-          ? await downloadVideoContentToLocalUrl({
-              videoId,
-              provider: config.provider || {
-                profileId: 'runtime',
-                profileName: 'Runtime',
-                providerType: config.providerType || 'custom',
-                baseUrl: config.baseUrl,
-                apiKey: config.apiKey,
-                authType: config.authType || 'bearer',
-                extraHeaders: config.extraHeaders,
-              },
-              binding: config.binding,
-              modelId: data.model || config.model,
-              cacheKey: videoId,
-            })
-          : undefined);
+      const url = await resolveCompletedVideoUrl(data, {
+        videoId,
+        provider: config.provider || {
+          profileId: 'runtime',
+          profileName: 'Runtime',
+          providerType: config.providerType || 'custom',
+          baseUrl: config.baseUrl,
+          apiKey: config.apiKey,
+          authType: config.authType || 'bearer',
+          extraHeaders: config.extraHeaders,
+        },
+        binding: config.binding,
+        modelId: config.model || data.model,
+        signal,
+      });
       assertPollingActive();
       if (!url) {
         throw new Error('No video URL in completed response');
       }
-      return { url };
+      return { url, ...getHappyWanResultMetadata(config.model || data.model, data, config.params, config.baseUrl) };
     }
 
     if (status === 'failed' || status === 'error') {

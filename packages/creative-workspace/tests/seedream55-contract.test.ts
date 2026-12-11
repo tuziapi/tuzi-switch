@@ -26,7 +26,7 @@ describe('Seedream 5.5 paired API native fixtures (28443ae8)', () => {
 
 it('exposes exact model controls without old 4K quality',()=>{
   const params=getCompatibleParams(SEEDREAM55_MODEL_ID);
-  expect(params.find(p=>p.id==='seedream_quality')?.options?.map(o=>o.value)).toEqual(['1k','1.5k','2k']);
+  expect(params.find(p=>p.id==='size')?.options?.map(o=>o.value)).toEqual(['1K','1.5K','2K']);
   expect(params.find(p=>p.id==='background')?.options?.some(o=>o.value==='transparent')).toBe(true);
   expect(params.find(p=>p.id==='output_format')?.options?.map(o=>o.value)).toEqual(['png','jpeg']);
 });

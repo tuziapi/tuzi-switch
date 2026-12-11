@@ -22,14 +22,14 @@ describe('develop 1.2.6 through the assistant boundary', () => {
     setAssistantAccount({ state: { status: 'connected' }, request, requestManual } as unknown as CreativeAccountBridge);
     for (const apiKey of ['tuzi-account:synthetic-126', 'SYNTHETIC-MANUAL-ONLY']) {
       const result = await adapter.generateImage({ baseUrl: 'https://api.tu-zi.com/v1', apiKey, authType: 'bearer' }, {
-        model, prompt: 'synthetic GIF', size: '16:9', outputFormat: 'jpeg', params: { quality: 'max', resolution: '4k' },
+        model, prompt: 'synthetic GIF', size: '16:9', outputFormat: 'jpeg', params: { gpt_image_26_output: 'gif', quality: 'max', resolution: '4k' },
       });
       expect(result).toMatchObject({ format: 'gif', width: 256, height: 192, url: `data:image/gif;base64,${gif}` });
     }
     expect(request).toHaveBeenCalledOnce(); expect(requestManual).toHaveBeenCalledOnce(); expect(network).not.toHaveBeenCalled();
     const [reference, url, init] = request.mock.calls[0] as unknown as [string, string, RequestInit];
     expect(reference).toBe('tuzi-account:synthetic-126'); expect(new URL(url).pathname).toBe('/v1/images/generations');
-    expect(JSON.parse(String(init.body))).toEqual({ model, prompt: 'synthetic GIF', size: '16x9', n: 1, response_format: 'b64_json' });
+    expect(JSON.parse(String(init.body))).toEqual({ model, prompt: 'synthetic GIF\n生成 GIF 图', size: '16x9', n: 1, response_format: 'b64_json' });
   });
 
   it('saves cached GIF bytes through the native image action and preserves cancellation', async () => {

@@ -1,3 +1,4 @@
+import { Headers as FetchHeaders } from "cross-fetch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createCreativeAccountBridge,
@@ -30,7 +31,7 @@ beforeEach(() => {
   mocks.invoke.mockReset();
   mocks.desktop.mockReset();
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("creative account native boundary", () => {
   it("opts output GET into native redirects without adding model credentials", async () => {
@@ -43,6 +44,29 @@ describe("creative account native boundary", () => {
     });
     const response = await requestCreativeManual("https://cdn.example.invalid/image?sig=a+b%2F", { method: "GET", redirect: "follow", credentials: "omit", headers: { Accept: "image/*" } });
     expect(await response.text()).toBe("synthetic-image");
+  });
+  it("passes bounded video ranges and retains response range headers", async () => {
+    // MSW intercepts record construction; use browser-compatible headers for this IPC-only test.
+    vi.stubGlobal("Headers", FetchHeaders);
+    mocks.invoke.mockImplementation(async (command, args) => {
+      expect(command).toBe("creative_account_request");
+      expect(args.request).toMatchObject({ action: "video.content", taskId: "synthetic-task", range: "bytes=0-3" });
+      expect(args.request).not.toHaveProperty("headers");
+      args.onChunk.onmessage({ type: "start", status: 206, content_type: "video/mp4",
+        headers: { "content-range": "bytes 0-3/8", etag: '"synthetic"' } });
+      args.onChunk.onmessage({ type: "data", data: btoa("ABCD") });
+      args.onChunk.onmessage({ type: "end" });
+    });
+    const response = await send("/v1/videos/synthetic-task/content", { headers: { Range: "bytes=0-3" } });
+    expect(response.status).toBe(206);
+    expect(response.headers.get("content-range")).toBe("bytes 0-3/8");
+    expect(response.headers.get("etag")).toBe('"synthetic"');
+    expect(await response.text()).toBe("ABCD");
+  });
+  it("rejects ranges on model discovery before native IPC", async () => {
+    vi.stubGlobal("Headers", FetchHeaders);
+    await expect(send("/v1/models", { headers: { Range: "bytes=0-3" } })).rejects.toThrow("分段范围无效");
+    expect(mocks.invoke).not.toHaveBeenCalled();
   });
   it("reports network entry only on native sending, with safe request correlation", async () => {
     const events: unknown[] = [];
@@ -421,4 +445,18 @@ describe("ordered native transport failures", () => {
     mocks.invoke.mockImplementation(async (_command,args)=>args.onChunk.onmessage({type:"error",code:"creative_connection_failed"}));
     await expect(send()).rejects.toMatchObject({code:"creative_connection_failed",message:expect.stringContaining("无法连接")});
   });
+});
+
+it.each(['doubao-seedream-5-5-261028', 'doubao-seedream-5-0-flash-260915'])('maps %s v3 generation into the closed native action', async model => {
+  mocks.invoke.mockImplementation(async (command, args) => {
+    expect(command).toBe('creative_account_request');
+    expect(args.request).toMatchObject({ action: 'seedream.image.generate', body: { model, prompt: 'synthetic' } });
+    expect(args.request).not.toHaveProperty('url');
+    args.onChunk.onmessage({ type: 'start', status: 200, content_type: 'application/json' });
+    args.onChunk.onmessage({ type: 'data', data: btoa('{}') });
+    args.onChunk.onmessage({ type: 'end' });
+  });
+  const response = await send('/api/v3/images/generations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, prompt: 'synthetic' }) });
+  expect(response.status).toBe(200);
+  expect(mocks.invoke).toHaveBeenCalledOnce();
 });

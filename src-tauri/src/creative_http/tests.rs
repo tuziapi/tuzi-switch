@@ -12,6 +12,11 @@ async fn server() -> (String, tokio::task::JoinHandle<()>) {
         assert_eq!(headers["authorization"], "Bearer sk-synthetic-manual");
         assert!(!headers.contains_key("new-api-user"));
         match uri.path() {
+            "/range" => {
+                assert_eq!(headers["range"], "bytes=0-3");
+                (axum::http::StatusCode::PARTIAL_CONTENT,
+                    [("content-type", "video/mp4"), ("content-range", "bytes 0-3/8"), ("etag", "synthetic")], "ABCD").into_response()
+            }
             "/redirect" => (axum::http::StatusCode::FOUND, [("location", "/must-not-follow")]).into_response(),
             "/error" => (axum::http::StatusCode::UNAUTHORIZED, "sk-synthetic-manual").into_response(),
             "/wait" => {
@@ -221,4 +226,19 @@ fn native_manual_request_uses_desktop_attribution_and_preserves_body() {
     assert_eq!(output.url().query().unwrap(), format!("sig=a+b%2F&ch={}",crate::creative_attribution::channel()));
     assert_eq!(output.body().unwrap().as_bytes().unwrap(), [0,1,255,128]);
     assert_eq!(output.headers()["authorization"], "Bearer sk-synthetic-manual");
+}
+
+#[tokio::test]
+async fn native_video_range_request_retains_response_headers() {
+    let (url, server) = server().await;
+    let mut req = request(&format!("{url}/range"));
+    req.method = "GET".into(); req.body = None;
+    req.headers.insert("Range".into(), "bytes=0-3".into());
+    let chunks = Mutex::new(Vec::new());
+    execute(req, |c| { chunks.lock().unwrap().push(c); Ok(()) }).await.unwrap();
+    assert!(chunks.lock().unwrap().iter().any(|c| matches!(c,
+        CreativeChunk::Start { status: 206, headers, .. }
+        if headers.get("content-range").map(String::as_str) == Some("bytes 0-3/8")
+        && headers.get("etag").map(String::as_str) == Some("synthetic"))));
+    server.abort();
 }

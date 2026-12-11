@@ -6,6 +6,8 @@
 
 // Known built-in video generation models
 export type KnownVideoModel =
+  | 'happywan'
+  | 'happywan-prime'
   | 'gemini-omni-1.1-flash'
   | 'gemini-omni-1.2-flash'
   | 'wan3.0-video'
@@ -63,6 +65,7 @@ export type VideoProvider =
   | 'seedance'
   | 'happyhorse'
   | 'wan'
+  | 'happywan'
   | 'vidu';
 
 // Image upload mode

@@ -97,6 +97,19 @@ describe("ecommerce B creation plan", () => {
     ).toEqual(["size"]);
     expect(ecommerceImageParameters("synthetic-unknown")).toEqual([]);
   });
+  it("exposes Nano Banana 3 8K without changing the older Gemini tiers", () => {
+    expect(resolveEcommerceImageParameters("gemini-nano-banana-3", { imageSize: "8K" }, "google.generateContent"))
+      .toMatchObject({ imageSize: "8K", size: "auto" });
+    expect(resolveEcommerceImageParameters("gemini-nano-banana-3", { imageSize: "invalid" }, "google.generateContent").imageSize).toBe("1K");
+  });
+  it("keeps Wan Pro 4K only for text generation and excludes unavailable custom-size controls", () => {
+    expect(ecommerceImageParameters("wan2.7-image-pro", undefined, 0).find(p => p.id === "size")?.options?.map(o => o.value)).toContain("4K");
+    const editSizes = ecommerceImageParameters("wan2.7-image-pro", undefined, 1).find(p => p.id === "size")?.options?.map(o => o.value);
+    expect(editSizes).not.toContain("4K");
+    expect(editSizes).not.toContain("custom");
+    expect(resolveEcommerceImageParameters("wan2.7-image-pro", { size: "4K" }, undefined, 1).size).toBe("2K");
+    expect(ecommerceImageParameters("wan2.7-image").find(p => p.id === "size")?.options?.map(o => o.value)).not.toContain("4K");
+  });
   it("differentiates main image, marketing and wholesale briefs", () => {
     expect(ecommercePlatformGuidance("亚马逊", "main").opaque).toBe(true);
     expect(ecommercePlatformGuidance("亚马逊", "marketing").opaque).toBe(false);

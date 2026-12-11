@@ -1,3 +1,7 @@
+import { isHappyWanModel } from '../../constants/happywan-video-models';
+import { getHappyWanAudioMime, readHappyWanAudioDuration } from './happywan-media-input';
+import { FLUX_31_MODEL_ID, FLUX_31_LEGACY_SIZES } from '../../constants/flux-31-image';
+import { normalizeWanImageUiParams } from '../../constants/wan-image';
 import { resolveSavedGenerationModel } from '../../utils/restore-generation-model';
 import { VIDU_MIX_MODEL } from '../../constants/vidu-video-models';
 import { isPublicVideoMediaUrl, mediaMimeFromUrl } from '../../services/tuzi-video-media';
@@ -19,6 +23,7 @@ import { GenerationNodeData, GenerationNodeReference, isGenerationNode, snapshot
 import type { TaskError } from '../../types/shared/core.types';
 import { toGenerationTaskError } from '../../utils/generation-error-details';
 import { isSunoNativeModel, getSunoNativeAction } from '../../services/suno-native';
+import { SEEDREAM_FLASH_MODEL_ID } from '../../constants/seedream-flash';
 import { getSunoNativeParams, buildSunoNativeInputParams, collectSunoNativeResources } from '../../services/suno-native-params';
 /**
  * AI Input Bar Component
@@ -264,8 +269,10 @@ import { isCardElement } from '../../types/card.types';
 import { isAudioNodeElement } from '../../types/audio-node.types';
 import {
   loadAIInputPreferences,
+  loadCanvasGenerationCount,
   loadScopedAIInputModelParams,
   saveAIInputPreferences,
+  saveCanvasGenerationCount,
   saveScopedAIInputModelParams,
 } from '../../services/ai-generation-preferences-service';
 import { applyForcedSunoParams } from '../../utils/suno-model-aliases';
@@ -791,6 +798,7 @@ interface SelectedContent {
   name: string; // 显示名称
   width?: number; // 图片/视频宽度
   height?: number; // 图片/视频高度
+  duration?: number; // Known local reference audio duration
   sourceElementId?: string; // 本次引用的画布图片身份，不依赖后续选中状态
 }
 
@@ -842,6 +850,7 @@ const AI_INPUT_LONG_TEXT_MAX_HEIGHT = 680;
 const AI_INPUT_LINE_HEIGHT = 1.5;
 const AI_INPUT_IMAGE_ASSET_TYPES = [AssetType.IMAGE] as const;
 const AI_INPUT_VIDEO_ASSET_TYPES = [AssetType.IMAGE, AssetType.VIDEO] as const;
+const HAPPYWAN_REFERENCE_ASSET_TYPES = [AssetType.IMAGE, AssetType.VIDEO, AssetType.AUDIO] as const;
 const MIX_REFERENCE_ASSET_TYPES = [AssetType.IMAGE, AssetType.AUDIO] as const;
 type AIInputResizeMode = 'collapsed' | 'expanded' | 'long-text';
 type AIInputSubmitTrigger = 'button' | 'keyboard';
@@ -2683,9 +2692,7 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
       canvasAssociationRefsRef.current = canvasAssociationRefs;
     }, [canvasAssociationRefs]);
     // 当前选中的生成数量
-    const [selectedCount, setSelectedCount] = useState(
-      initialPreferences.selectedCount
-    );
+    const [selectedCount, setSelectedCount] = useState(loadCanvasGenerationCount);
 
     // 下拉菜单的打开状态（用于特殊符号触发）
     const [modelDropdownOpen, setModelDropdownOpen] = useState(false);
@@ -3022,6 +3029,11 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
       () => collectSunoV2Resources(parameterTasks, sunoParameterProfileId),
       [parameterTasks, sunoParameterProfileId]
     );
+
+    const wanReferenceCount = [...uploadedContent, ...selectedContent].filter(
+      item => item.type === 'image' || item.type === 'graphics'
+    ).length;
+
 
     // 预计算当前模型的可用参数，避免子组件内部 stale 计算
     const compatibleParams = useMemo(() => {
@@ -4361,6 +4373,7 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
                 type: asset.type === AssetType.VIDEO ? 'video' : 'audio',
                 url: asset.url,
                 name: asset.name,
+                duration: asset.duration,
               });
               return;
             }
@@ -4491,8 +4504,14 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
           const isImage = file.type.startsWith('image/');
           const videoMime = getSupportedVideoFileMimeType(file);
           const isVideo = Boolean(videoMime);
-          if (!isImage && !isVideo) {
-            MessagePlugin.error(localImageMessages.invalidFile);
+          const happywan = generationType === 'video' && isHappyWanModel(selectedModel);
+          const audioMime = happywan ? getHappyWanAudioMime(file) : undefined;
+          if (happywan && isVideo) {
+            MessagePlugin.error('HappyWan 视频需要公网 URL，请粘贴视频直链');
+            continue;
+          }
+          if (!isImage && !isVideo && !audioMime) {
+            MessagePlugin.error(happywan ? '请上传图片或 WAV/MP3 音频；视频请使用公网 URL' : localImageMessages.invalidFile);
             continue;
           }
 
@@ -4501,6 +4520,14 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
           const videoSizeLimit = isMiniMaxH3Video
             ? MINIMAX_H3_MAX_LOCAL_VIDEO_BYTES
             : 50 * 1024 * 1024;
+          if (happywan && isImage && file.size > 20 * 1024 * 1024) {
+            MessagePlugin.error('HappyWan 图片最多 20 MiB');
+            continue;
+          }
+          if (audioMime && file.size > 15 * 1024 * 1024) {
+            MessagePlugin.error('HappyWan 音频最多 15 MiB');
+            continue;
+          }
           if (file.size > (isVideo ? videoSizeLimit : 25 * 1024 * 1024)) {
             MessagePlugin.error(
               isVideo
@@ -4514,6 +4541,13 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
           }
 
           try {
+            if (audioMime) {
+              const audioFile = new File([file], file.name, { type: audioMime });
+              const duration = await readHappyWanAudioDuration(audioFile);
+              const asset = await addAsset(audioFile, AssetType.AUDIO, AssetSource.LOCAL, file.name);
+              newContent.push({ type: 'audio', url: asset.url, name: file.name, duration });
+              continue;
+            }
             if (videoMime) {
               const normalizedVideo = new File([file], file.name, {
                 type: videoMime,
@@ -4543,7 +4577,7 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
 
             let processedBlob: Blob = file;
 
-            if (!keepOriginal && file.size > 10 * 1024 * 1024) {
+            if (!keepOriginal && !happywan && selectedModel !== SEEDREAM_FLASH_MODEL_ID && file.size > 10 * 1024 * 1024) {
               const { compressImageBlob, getCompressionStrategy } =
                 await import('@aitu/utils');
               const strategy = getCompressionStrategy(
@@ -4619,7 +4653,7 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
             }
           } catch (error) {
             console.error('[AIInputBar] Failed to import local image:', error);
-            MessagePlugin.error(localImageMessages.loadFailed);
+            MessagePlugin.error(happywan && error instanceof Error ? error.message : localImageMessages.loadFailed);
           }
         }
 
@@ -5028,6 +5062,7 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
           name: c.name,
           width: c.width,
           height: c.height,
+          duration: c.duration,
         }))
       );
     }, [chatDrawerContent]);
@@ -5052,19 +5087,20 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
         if (
           activeElement === inputRef.current &&
           generationType === 'video' &&
-          selectedModel === VIDU_MIX_MODEL
+          (selectedModel === VIDU_MIX_MODEL || isHappyWanModel(selectedModel))
         ) {
           const link = e.clipboardData?.getData('text/plain').trim() || '';
           if (
-            mediaMimeFromUrl(link) === 'audio/mpeg' &&
+            (mediaMimeFromUrl(link) === 'audio/mpeg' || (isHappyWanModel(selectedModel) && ['audio/wav', 'video/mp4', 'video/quicktime'].includes(mediaMimeFromUrl(link) || ''))) &&
             !/\s/.test(link) &&
             isPublicVideoMediaUrl(link)
           ) {
             e.preventDefault();
             const current = uploadedContentRef.current;
-            if (!current.some((item) => item.type === 'audio' && item.url === link)) {
+            const mediaType = mediaMimeFromUrl(link)?.startsWith('video/') ? 'video' : 'audio';
+            if (!current.some((item) => item.type === mediaType && item.url === link)) {
               const audio: SelectedContent = {
-                type: 'audio',
+                type: mediaType,
                 url: link,
                 name: new URL(link).pathname.split('/').pop() || '参考音频',
               };
@@ -5383,7 +5419,9 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
         ? { ...baseParams } : {};
 
       const sizeParam = restoredParams.find((p) => p.id === 'size');
-      const prevSize = baseParams.size;
+      const prevSize = selectedModel === FLUX_31_MODEL_ID
+        ? FLUX_31_LEGACY_SIZES.get(baseParams.size) ?? baseParams.size
+        : baseParams.size;
       const prevSizeIsValid =
         !prevSize ||
         !sizeParam?.options ||
@@ -5413,7 +5451,11 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
         }
       });
 
-      const normalizedParams = applyForcedSunoParams(selectedModel, nextParams);
+      const normalizedParams = normalizeWanImageUiParams(
+        selectedModel,
+        applyForcedSunoParams(selectedModel, nextParams),
+        wanReferenceCount
+      );
       if (!isSameParams(selectedParamsRef.current || {}, normalizedParams)) {
         setSelectedParams(normalizedParams);
         selectedParamsRef.current = normalizedParams;
@@ -5421,7 +5463,7 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
       selectedParamScopeRef.current = currentScopeKey;
       // 仅在模型或兼容参数变动时运行，避免用户选择被覆盖
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [generationType, selectedModel, selectedModelRef, compatibleParams]);
+    }, [generationType, selectedModel, selectedModelRef, compatibleParams, wanReferenceCount]);
 
     useEffect(() => {
       saveAIInputPreferences({
@@ -5463,7 +5505,11 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
           } else {
             next[paramId] = value;
           }
-          return normalizeGPTImage25ResolutionParams(selectedModel, next);
+          return normalizeWanImageUiParams(
+            selectedModel,
+            normalizeGPTImage25ResolutionParams(selectedModel, next),
+            wanReferenceCount
+          );
         });
 
         // 关闭下拉菜单并保持焦点
@@ -5472,7 +5518,7 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
           setTimeout(() => inputRef.current?.focus(), 0);
         }
       },
-      [clearTriggerSymbol, selectedModel]
+      [clearTriggerSymbol, selectedModel, wanReferenceCount]
     );
 
     // 处理个数选择
@@ -5482,12 +5528,15 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
         clearTriggerSymbol();
 
         setSelectedCount(count);
+        if (!generationNodeEditor.activeRef.current) {
+          saveCanvasGenerationCount(count);
+        }
 
         // 关闭下拉菜单并保持焦点
         setCountDropdownOpen(false);
         setTimeout(() => inputRef.current?.focus(), 0);
       },
-      [clearTriggerSymbol]
+      [clearTriggerSymbol, generationNodeEditor.activeRef]
     );
 
     const handleCreatePptExplainerTask = useCallback(
@@ -6244,6 +6293,8 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
               .filter((item) => item.type === 'audio' && item.url)
               .map((item) => item.url!),
             graphics: graphicsItems.map((item) => item.url!),
+            audioDurations: effectiveContent.filter(item => item.type === 'audio' && item.url).map(item => item.duration),
+            videoDurations: effectiveContent.filter(item => item.type === 'video' && item.url).map(item => item.duration),
             // 添加图片尺寸信息（始终传递数组，避免下游处理 undefined）
             imageDimensions: imageDimensions,
             maskImage:
@@ -7625,6 +7676,7 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
             name: item.name,
             width: item.width,
             height: item.height,
+            duration: item.duration,
           })),
           generationType: params.generationType,
           selectedModel: params.selectedModel,
@@ -9220,7 +9272,7 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*,video/*"
+                  accept={generationType === 'video' && isHappyWanModel(selectedModel) ? 'image/png,image/jpeg,image/webp,image/bmp,audio/wav,audio/mpeg,.wav,.mp3' : 'image/*,video/*'}
                   multiple
                   onChange={handleFileChange}
                   style={{ display: 'none' }}
@@ -9229,8 +9281,8 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
                 <HoverTip
                   content={
                     language === 'zh'
-                      ? '上传图片或视频'
-                      : 'Upload images or videos'
+                      ? (generationType === 'video' && isHappyWanModel(selectedModel) ? '上传图片或音频；视频请粘贴公网链接' : '上传图片或视频')
+                      : (generationType === 'video' && isHappyWanModel(selectedModel) ? 'Upload images or audio; paste a public video URL' : 'Upload images or videos')
                   }
                   showArrow={false}
                 >
@@ -9238,8 +9290,8 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
                     className="ai-input-bar__upload-btn"
                     aria-label={
                       language === 'zh'
-                        ? '上传图片或视频'
-                        : 'Upload images or videos'
+                        ? (generationType === 'video' && isHappyWanModel(selectedModel) ? '上传图片或音频；视频请粘贴公网链接' : '上传图片或视频')
+                        : (generationType === 'video' && isHappyWanModel(selectedModel) ? 'Upload images or audio; paste a public video URL' : 'Upload images or videos')
                     }
                     disabled={isSubmitting}
                     onMouseDown={(e) => {
@@ -9492,6 +9544,7 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
                     key={selectedModel} // 强制在模型切换时重新挂载以刷新可配置参数
                     selectedParams={selectedParams}
                     onParamChange={handleParamSelect}
+                    referenceImageCount={wanReferenceCount}
                     compatibleParams={generationType === 'audio' && isSunoV2Model(selectedModel)
                       ? getVisibleSunoV2Params(selectedModel, compatibleParams, selectedParams) : compatibleParams}
                     modelId={selectedModel}
@@ -9696,6 +9749,7 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
               mode={SelectionMode.SELECT}
               allowedTypes={
                 generationType !== 'video' ? AI_INPUT_IMAGE_ASSET_TYPES :
+                isHappyWanModel(selectedModel) ? HAPPYWAN_REFERENCE_ASSET_TYPES :
                 selectedModel === VIDU_MIX_MODEL ? MIX_REFERENCE_ASSET_TYPES :
                 AI_INPUT_VIDEO_ASSET_TYPES
               }

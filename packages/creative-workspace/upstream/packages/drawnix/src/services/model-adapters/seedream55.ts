@@ -168,6 +168,20 @@ export function seedream55GenerationBody(
     const side = quality === '1K' ? 1024 : quality === '1.5K' ? 1536 : 2048;
     size = `${Math.round(Math.sqrt(side * side * r) / 8) * 8}x${Math.round(Math.sqrt((side * side) / r) / 8) * 8}`;
   } else if (!size || size === 'auto') size = quality;
+  if (typeof params.aspect_ratio === 'string') {
+    const tiers: Record<string, number> = { '1K': 0.5, '1.5K': 0.75, '2K': 1 };
+    const presets: Record<string, [number, number]> = {
+      '1x1': [2048, 2048], '16x9': [2560, 1440], '9x16': [1440, 2560],
+      '3x2': [2496, 1664], '2x3': [1664, 2496], '4x3': [2304, 1728],
+      '3x4': [1728, 2304], '21x9': [3024, 1296],
+    };
+    const tier = String(params.size ?? request.size ?? '2K').toUpperCase();
+    const preset = presets[params.aspect_ratio.replace(':', 'x')];
+    if (!preset || !tiers[tier]) fail('invalid resolution or aspect ratio');
+    size = preset.map(side => side * tiers[tier]).join('x');
+  } else if (typeof params.size === 'string' && ['1K', '1.5K', '2K'].includes(params.size.toUpperCase())) {
+    size = params.size.toUpperCase();
+  }
   const body: Record<string, unknown> = {
     model: request.model || SEEDREAM55_MODEL_ID,
     prompt: request.prompt,
@@ -186,7 +200,7 @@ export function seedream55GenerationBody(
     'safety_identifier',
     'optimize_prompt_options',
   ])
-    if (params[key] !== undefined) body[key] = params[key];
+    if (params[key] !== undefined) body[key] = key === 'watermark' && ['true', 'false'].includes(String(params[key])) ? params[key] === true || params[key] === 'true' : params[key];
   validateSeedream55(body);
   return body;
 }

@@ -1,3 +1,7 @@
+import { SEEDREAM_FLASH_MODEL_ID, SEEDREAM_FLASH_PATH, SEEDREAM_FLASH_REQUEST_SCHEMA } from '../../constants/seedream-flash';
+import { SEEDREAM_55_MODEL_ID } from '../../constants/model-config';
+import { isWanImageModel, WAN_IMAGE_REQUEST_SCHEMA } from '../../constants/wan-image';
+import { isTuziCompatibleBaseUrl } from './tuzi-api-endpoints';
 import type {
   InvocationPlan,
   InvocationPlanRequest,
@@ -156,6 +160,41 @@ export class InvocationPlanner {
     );
     const bindings = this.repositories
       .getModelBindings(targetModelRef, request.operation)
+      .map((binding): ProviderModelBinding => {
+        // Repair inferred legacy routes without changing explicit user bindings.
+        if (
+          binding.source !== 'manual' &&
+          isWanImageModel(binding.modelId) &&
+          binding.operation === 'image' &&
+          isTuziCompatibleBaseUrl(profile.baseUrl) &&
+          ['openai.images.generations', 'openai.images.edits', 'openai.async.media'].includes(binding.protocol)
+        ) {
+          return {
+            ...binding,
+            protocol: 'openai.images.generations',
+            requestSchema: WAN_IMAGE_REQUEST_SCHEMA,
+            responseSchema: 'openai.image.data',
+            submitPath: '/images/generations',
+            baseUrlStrategy: 'ensure-v1',
+            pollPathTemplate: undefined,
+            metadata: {
+              ...binding.metadata,
+              image: { action: 'generation', maxImageCount: 9, supportsMask: false },
+            },
+          };
+        }
+        if (binding.source !== 'manual' && binding.operation === 'image' &&
+            (binding.modelId === SEEDREAM_FLASH_MODEL_ID ||
+             (binding.modelId === SEEDREAM_55_MODEL_ID && isTuziCompatibleBaseUrl(profile.baseUrl))) &&
+            ['openai.images.generations', 'openai.images.edits', 'openai.async.media'].includes(binding.protocol)) {
+          return { ...binding, protocol: 'openai.images.generations',
+            requestSchema: binding.modelId === SEEDREAM_FLASH_MODEL_ID ? SEEDREAM_FLASH_REQUEST_SCHEMA : 'openai.image.seedream-json',
+            responseSchema: 'openai.image.data', submitPath: SEEDREAM_FLASH_PATH,
+            baseUrlStrategy: 'trim-v1', pollPathTemplate: undefined,
+            metadata: { ...binding.metadata, image: { action: 'generation', maxImageCount: 10, supportsMask: false } } };
+        }
+        return binding;
+      })
       .filter(
         (binding) =>
           binding.profileId === targetModelRef.profileId &&

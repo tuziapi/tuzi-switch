@@ -100,6 +100,7 @@ export interface ImageGenerationResult {
  * 视频生成结果
  */
 export interface VideoGenerationResult {
+  lastFrameUrl?: string;
   /** 视频 URL */
   url: string;
   /** 视频格式 */

@@ -1217,11 +1217,13 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   const imageParameters = ecommerceImageParameters(
     selectedModel,
     parameterProtocol,
+    files.length + styleFiles.length,
   );
   const imageParams = resolveEcommerceImageParameters(
     selectedModel,
     creation.paramsByModel[selectedModels.image] || {},
     parameterProtocol,
+    files.length + styleFiles.length,
   );
   const platformGuide = ecommercePlatformGuidance(
     platform,

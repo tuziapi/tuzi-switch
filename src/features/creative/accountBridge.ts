@@ -257,6 +257,9 @@ export function createCreativeAccountBridge(
         throw creativeError("creative_binding_not_found");
       init.signal?.throwIfAborted();
       const selection = actionFor(url, (init.method || "GET").toUpperCase());
+      const range = new Headers(init.headers).get("range");
+      if (range && (selection.action !== "video.content" || !/^bytes=\d+-\d+$/.test(range)))
+        throw new Error("视频下载分段范围无效。");
       const payload = await bodyFor(init.body);
       init.signal?.throwIfAborted();
       const requestId = crypto.randomUUID();
@@ -270,6 +273,7 @@ export function createCreativeAccountBridge(
           requestId,
           upstreamRequestId: new Headers(init.headers).get("x-request-id"),
           ...selection,
+          ...(range ? { range } : {}),
           ...payload,
         },
         init.signal,

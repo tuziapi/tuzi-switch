@@ -1,0 +1,330 @@
+{
+  "task": "UC-OPENTU-PARITY-1210",
+  "sourceRepository": "ljquan/opentu",
+  "sourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+  "desktopBase": "489f0128da8a8d49fe7678c8ba0d58af0e137e07",
+  "date": "2026-12-10",
+  "sourceScope": "committed origin/develop snapshot; uncommitted web workspace not imported",
+  "parameterFixture": "packages/creative-workspace/tests/opentu-web-parameters-485876c1.json",
+  "parameterFixtureSha256": "c382c59295251d079e5825ce5b0d895d97066a029849aa82000b8b3d7bd25327",
+  "files": [
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/AIInputBar.tsx",
+      "sourceSha256": "953dbd8657dd5fba1155f45f507910818533f46dbc7fa3ef334a47711e8e26cf",
+      "embeddedSha256": "6274ebba36fec771e3e2bc29c52e5a8fdec50e7dec894aa9a02a1f2a03f7d092",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/ParametersDropdown.happywan.test.tsx",
+      "sourceSha256": "49bed5798e98e8a3ea7cb28ef1d4d08b3330d98ef6686a290e9c64f582274f1f",
+      "embeddedSha256": "49bed5798e98e8a3ea7cb28ef1d4d08b3330d98ef6686a290e9c64f582274f1f",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/ParametersDropdown.test.tsx",
+      "sourceSha256": "ae6de71a61a609b357a265eba61d5eff86ea02273f81c6fe6f72f195f2417131",
+      "embeddedSha256": "2feb4633e77fa2b5d84318b2b47c76c18abcdba3e81a1bfdcd82c25b2b3155a0",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/ParametersDropdown.tsx",
+      "sourceSha256": "1a8d7fb70e8687eb281e96813b56d91ab11220df44f803403ecfaa79d907b340",
+      "embeddedSha256": "f25a795dddba4868e82ca24d3245a84fd9b45c7a4f6af73a258fcba6aa5929f1",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/SvgWriterModelSelect.tsx",
+      "sourceSha256": "b006a56f4ef019e92b24aa528c908051631569d7c2f204f1ac5c424bb3b74f2c",
+      "embeddedSha256": "b006a56f4ef019e92b24aa528c908051631569d7c2f204f1ac5c424bb3b74f2c",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/canvas-association-resolver.ts",
+      "sourceSha256": "679454fc1b98f6371f8940ec9e39c396e2d5c23dd1b6e82d2adc18a03c6baa6d",
+      "embeddedSha256": "a16d1ee98bf958a2ebc691b93263dbf3c98d1aea8786bb4f071a3b48f2c80299",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/happywan-media-input.test.ts",
+      "sourceSha256": "10b3e68d7ceb0980186850bfbe6dced6052d54f314aeb6d34fc81e24e78a5efd",
+      "embeddedSha256": "10b3e68d7ceb0980186850bfbe6dced6052d54f314aeb6d34fc81e24e78a5efd",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/happywan-media-input.ts",
+      "sourceSha256": "11a1813ccd855d65310e2309d20b80772872f2ddc855f9d71a948741ed3b7ad0",
+      "embeddedSha256": "11a1813ccd855d65310e2309d20b80772872f2ddc855f9d71a948741ed3b7ad0",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/workflow-converter.ts",
+      "sourceSha256": "74b5ab4393f53a9f9e71f4db95e1c4dfc6944d75b7ca4d1f1ba5f47d39b55de3",
+      "embeddedSha256": "c4378391037b7dc52b14da8a3a68057c1ebb6111e21e0ee7a7cd0f3f19d30716",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/constants/happywan-video-models.ts",
+      "sourceSha256": "99ff07a8324bb4023344d24325607b3b53e56278ec028cbe5ff9aab494bb840d",
+      "embeddedSha256": "99ff07a8324bb4023344d24325607b3b53e56278ec028cbe5ff9aab494bb840d",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/constants/model-config.ts",
+      "sourceSha256": "e4afb956bd3da92aea702a8409aafd6ac60ae59fb0d88e4ea68c595765b179af",
+      "embeddedSha256": "e6bf3f59e9831f9305e82d17882beaaa6835a8719dc2ac35852179f352fc0b02",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/constants/seedream-flash.ts",
+      "sourceSha256": "28a194c45ce4591c13b789863ae6c8104788f48a3151dedb01f1edcc7e60b9d0",
+      "embeddedSha256": "28a194c45ce4591c13b789863ae6c8104788f48a3151dedb01f1edcc7e60b9d0",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/constants/seedream55-params.ts",
+      "sourceSha256": null,
+      "embeddedSha256": "841507506f4ffec0fac42a42a041dc50c57be99f5351eddc50c86255041ad447",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/constants/tuzi-video-models.ts",
+      "sourceSha256": "232ed5a3b888cc9dbd20ab4556c2e56c35c609054e686dec52508c00c3472fb3",
+      "embeddedSha256": "232ed5a3b888cc9dbd20ab4556c2e56c35c609054e686dec52508c00c3472fb3",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/contexts/ChatDrawerContext.tsx",
+      "sourceSha256": "957f9320faccd59b77f8f11849c94fd4087d4defc188b196d3a333c7b1876188",
+      "embeddedSha256": "957f9320faccd59b77f8f11849c94fd4087d4defc188b196d3a333c7b1876188",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/mcp/tools/video-generation.ts",
+      "sourceSha256": "cfe71667cec14e9fe76caa5dede82c8fac8e51c74f39df5c1db4abcfc3de560d",
+      "embeddedSha256": "cfe71667cec14e9fe76caa5dede82c8fac8e51c74f39df5c1db4abcfc3de560d",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/default-image-adapter.test.ts",
+      "sourceSha256": "eedec976055aab32f29586c077c006b27a6b9bd5003e626e9070adbf2c739d07",
+      "embeddedSha256": "7172dfa23366f215598272b1b4045717bc5a59f75cfe2efecd607ce619494b55",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/gpt-image-26-gif-size.test.ts",
+      "sourceSha256": "189d49b1e240d388022d82b2ac18d9039956ab2aaf3140994e788742f049d018",
+      "embeddedSha256": "189d49b1e240d388022d82b2ac18d9039956ab2aaf3140994e788742f049d018",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/gpt-image-26-integration.test.ts",
+      "sourceSha256": "417451dbfb351ced9dfcea9130acf392d529979e5dae0d4d169b8cde1ec3219c",
+      "embeddedSha256": "417451dbfb351ced9dfcea9130acf392d529979e5dae0d4d169b8cde1ec3219c",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/gpt-image-26-output.test.ts",
+      "sourceSha256": "dc69eb624d2c73f736a22118a1625ddd7ff58b5c58650ad194ca5ba20ad0593a",
+      "embeddedSha256": "81684e475ead2444e0ec97615ed40c4f47d101f13fc158d4ee32e79890533b89",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/gpt-image-26-resolution.test.ts",
+      "sourceSha256": "fc4f1d8000900628ebec6961a624147d97e10801acb061ba073b4874b3e1f7aa",
+      "embeddedSha256": "fc4f1d8000900628ebec6961a624147d97e10801acb061ba073b4874b3e1f7aa",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/seedream-flash-adapter.test.ts",
+      "sourceSha256": "97b637990332fedf887c33324e6a3ba231875d9eca335a6af8d592d920ab770f",
+      "embeddedSha256": "c9429a4cb81bc0c0a2ebaba3fca99f1cefbbf9481894e78b930be9aa4c44f3e7",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/seedream-flash-dimensions.test.ts",
+      "sourceSha256": "1624d40eaf145b14968f4a39c6d9b7bf6583ce47f009fd4966f3be0fa991e970",
+      "embeddedSha256": "1624d40eaf145b14968f4a39c6d9b7bf6583ce47f009fd4966f3be0fa991e970",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/services/ai-generation-preferences-service.ts",
+      "sourceSha256": "db970859db8c948889e4761f50a3d2811bad84fd9cbb851d88f4537a96f88091",
+      "embeddedSha256": "57aedba772a3233b9b6bc1654d38f8aa16aaabd92bd3f67e19259ebbc684ceee",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/generation-api-happywan.test.ts",
+      "sourceSha256": "9597d1d2da5c069c898f7c8a2685161d0767502e1fa00ac789944206491d3e82",
+      "embeddedSha256": "9597d1d2da5c069c898f7c8a2685161d0767502e1fa00ac789944206491d3e82",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/services/generation-api-service.ts",
+      "sourceSha256": "f52e9bbe1f2644f25899dc3365688356eca65c9ade6caa121d593e58ecf4fd0d",
+      "embeddedSha256": "e21993851e74829ba59351e405a5be5a049b8e087bc6630bd122b3702d9b74ff",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/happywan-video-request.test.ts",
+      "sourceSha256": "77d2daa318b3dfd0a7922ebff6ea742b3095bb0be8d6dbbf92316ffc4844ed03",
+      "embeddedSha256": "77d2daa318b3dfd0a7922ebff6ea742b3095bb0be8d6dbbf92316ffc4844ed03",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/services/happywan-video-request.ts",
+      "sourceSha256": "c99112817289f9ae9a25d012bba32439cacd40cdb997e6c04bcefe441f44f71f",
+      "embeddedSha256": "c99112817289f9ae9a25d012bba32439cacd40cdb997e6c04bcefe441f44f71f",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/services/happywan-video-result.ts",
+      "sourceSha256": "f4cab09c4155c03f68c5ee7d9db33969331612634a546a8a0cf45be3c1c19e58",
+      "embeddedSha256": "f4cab09c4155c03f68c5ee7d9db33969331612634a546a8a0cf45be3c1c19e58",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/services/media-api/types.ts",
+      "sourceSha256": "f7fd52f4672b0778103ba2c40c5bcac8f0d8aba354c34ab4ba5fef0c4127b52c",
+      "embeddedSha256": "596c0d4b70a9438422d638a8c248d47d3ae6644aa35b62bcb2aa95afbc82c602",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/media-api/video-api.ts",
+      "sourceSha256": "c2e34dabcfb793c1041cb4554145dc75b1c61aeea663e50f3fea27dd9dc70b5b",
+      "embeddedSha256": "4434df4ce3bcb2a0cb8f817852b8b72b42553146772e6819d8a48153d901cd2a",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/media-executor/fallback-adapter-routes.ts",
+      "sourceSha256": "3e6cd60c06adc635f88022e8779f19666f63c0deb56d837fbd0d8d68d3dea5bb",
+      "embeddedSha256": "8079727dbfda7132207092388af60d19cc289f43e73d6b07af46ead631adf44a",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/media-executor/fallback-executor.ts",
+      "sourceSha256": "9175aba03e89019b8c6b0f4de6d35c87f77920ffc172388c7d9ad32eff90df84",
+      "embeddedSha256": "d190ed692e636d242b35a29a9d7a7b5b97356d332a9dc929372627fdf483cb20",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/media-executor/fallback-utils.ts",
+      "sourceSha256": "442f428228cdb30eb1d33d5a1eb07da466272f3859d40b1d20c6aac72e7a7416",
+      "embeddedSha256": "8473ccbdda88ebc45c2c52dc293baff607631b8304614f8fe1d4033320045307",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/default-adapters.ts",
+      "sourceSha256": "9832fc7825435d98ab70d3a4c85958546e2459fbc9a091d82dbf08d818e49d5f",
+      "embeddedSha256": "8027bfbdf105098e4e2f5235ca5fce2519bf536956d7efd22fc77491b002ca36",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/gpt-image-26-request.ts",
+      "sourceSha256": "fa6d458c0844728858c44ca77e65e977dc0b1ae1047146fed5598b5d7d612394",
+      "embeddedSha256": "f20fb0b4dbb222bcd8cbb888ce2932526af8375997bf0e30f9c008887a987716",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/gpt-image-adapter.ts",
+      "sourceSha256": "6a329c033b96a66dffa4cc1a07080e543201e1203c40b3be22fb97c2f8368624",
+      "embeddedSha256": "198d5dc62786fd7e2f022b426e89aee674fb1b3fbf34c5cdfe01c0c917df3ecd",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/image-request-prompt.ts",
+      "sourceSha256": "171cf45e9e3533cb23ca34aaad3c217c6ab5493b950939e2ae289112ca43b37a",
+      "embeddedSha256": "171cf45e9e3533cb23ca34aaad3c217c6ab5493b950939e2ae289112ca43b37a",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/image-size-quality-resolver.ts",
+      "sourceSha256": "05bda79906394bbc8bef9d92ac63343decc7ff21bbc2b64cd4276611a7942fa2",
+      "embeddedSha256": "5a3c14070daa3bb66d0a0949fc1e610630496645a01b81da171cd5adb20e5a6f",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/registry.ts",
+      "sourceSha256": "5a3910f5fa554f99ab30cb1c39b265eb835c5b6b877828c49fb82ac38c65a67a",
+      "embeddedSha256": "5a3910f5fa554f99ab30cb1c39b265eb835c5b6b877828c49fb82ac38c65a67a",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/seedream-adapter.ts",
+      "sourceSha256": "7d43ccb7f88ab002ccadcf7361ebd023d865f6285f43cf6c19dcaf7aea9d132a",
+      "embeddedSha256": "c9d747e19881f15770a42640b7afefc3bafb9b6b482548a7840a8165e92af705",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/seedream-flash-adapter.ts",
+      "sourceSha256": "54198efe5b9b07ce5f3e87b96fff8f1a6bdf4a9d7eaa68dc1d920aea49152f12",
+      "embeddedSha256": "2569e741b7d9c2d22c69bf4bdb94e843e3b16a62a6573fb92477edd935399b4b",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/seedream55.ts",
+      "sourceSha256": null,
+      "embeddedSha256": "4ac29be8b9d50b378391265f866236bfd0e8a29e0bb70b514ba98980e0f8d9bb",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/tuzi-gpt-image-adapter.ts",
+      "sourceSha256": "53582f5570a2632d484e3338ac51e78854db86d123e6a87a08c027cba18d1623",
+      "embeddedSha256": "e3a7a4c66fe0879f7bbeb34abe218309d1532e88b120bcc2e3bf49bc9ce46301",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/model-adapters/types.ts",
+      "sourceSha256": "59a31d3dac4997dbf6ac691fb3a98e451b71f65ac0c2571e2c1140030b8bf5fa",
+      "embeddedSha256": "59a31d3dac4997dbf6ac691fb3a98e451b71f65ac0c2571e2c1140030b8bf5fa",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/services/provider-routing/binding-inference.ts",
+      "sourceSha256": "f6ac17929234b06719d5060e25d8b6361075f01eefdae399dc0bac663d964a67",
+      "embeddedSha256": "99751d17d12deb6dbc0f4a826b45c0ab219439b64e5ebe33d326c900b70b71a5",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/provider-routing/invocation-planner.ts",
+      "sourceSha256": "219f14c48edeb2165c504370f2099b8d8dfe0244451b352f0d1ccae8900e4632",
+      "embeddedSha256": "30dbfd60cfa91b6ba17c85bfbcd88c103652ab12a35c2474b4123ab447004186",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/tuzi-video-media.ts",
+      "sourceSha256": "1c78aa02af7b095b79e837abf2470c3006d746a0fe9318c4296a775a582af3ca",
+      "embeddedSha256": "f12170dca0b2ae9f011077a6a7e729f76477a08f8d19cf50fac59720bfca6b23",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/services/tuzi-video-request.ts",
+      "sourceSha256": "274fe979caf1c048fecdfffcc7a395698d24d5353542a6bdcc2b8a81a0410181",
+      "embeddedSha256": "274fe979caf1c048fecdfffcc7a395698d24d5353542a6bdcc2b8a81a0410181",
+      "adapted": false
+    },
+    {
+      "path": "packages/drawnix/src/types/shared/core.types.ts",
+      "sourceSha256": "029753c66f02cf11bc518d278d7a32889820efc7097450823e6e0c00d900a2c6",
+      "embeddedSha256": "e44259d29924f9957c9a32d1a85ba921c179a80bbdf51c572f1ff373025010bb",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/types/video.types.ts",
+      "sourceSha256": "74b81575a0f094c08c8f31a8b0284f442968a22399183ef688238be2293bb81b",
+      "embeddedSha256": "989cf3f47d6cd6f784cdab6a45696bc9e2b710e9ddb1b089c8897c6419ab8b07",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/utils/ai-input-parser.ts",
+      "sourceSha256": "f80dfc0cec1ec09c52aaed05a6cde603c59c51deae17c8e0ebeebf88a89d6a22",
+      "embeddedSha256": "bec27adfa05099fae44912779b06ea1c856a6268256a5a3d6549079e81bcf6c1",
+      "adapted": true
+    },
+    {
+      "path": "packages/drawnix/src/utils/validation-utils.ts",
+      "sourceSha256": "861083532825e61350b666565e25246c2787787303c360f98865a64be51aa53a",
+      "embeddedSha256": "861083532825e61350b666565e25246c2787787303c360f98865a64be51aa53a",
+      "adapted": false
+    }
+  ]
+}

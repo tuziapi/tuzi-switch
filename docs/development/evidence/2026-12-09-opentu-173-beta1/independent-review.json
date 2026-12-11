@@ -1,0 +1,18 @@
+{
+  "conclusion": "pass; no remaining confirmed P1/P2",
+  "method": "pr-break-review independent agent and separate worktree",
+  "finding": {
+    "severity": "P2",
+    "scenario": "Partial 206 native stream then creative_stream_interrupted did not retry current content range",
+    "resolution": "Bounded read-only content GET retry for three native transient error codes"
+  },
+  "independentRetest": {
+    "files": [
+      "native-video-content-retry.test.ts",
+      "seedance2-adapter.test.ts"
+    ],
+    "passed": 92,
+    "failed": 0
+  },
+  "realPaidModelCalls": 0
+}

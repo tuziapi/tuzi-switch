@@ -1,4 +1,8 @@
-import { getCompatibleParams } from "../upstream/packages/drawnix/src/constants/model-config";
+import { isWanImageModel } from "../upstream/packages/drawnix/src/constants/wan-image";
+import {
+  getCompatibleParams,
+  getEffectiveWanImageParams,
+} from "../upstream/packages/drawnix/src/constants/model-config";
 
 export type ImagePurpose = "gallery" | "main" | "marketing";
 export const IMAGE_PURPOSES = [
@@ -11,6 +15,7 @@ export const IMAGE_PURPOSES = [
 const imageParameterIds = new Set([
   "size",
   "resolution",
+  "imageSize",
   "quality",
   "gpt_quality",
   "seedream_quality",
@@ -18,10 +23,17 @@ const imageParameterIds = new Set([
   "output_format",
   "thinking",
 ]);
-export function ecommerceImageParameters(model: string, protocol?: string) {
+export function ecommerceImageParameters(
+  model: string,
+  protocol?: string,
+  referenceImageCount = 0,
+) {
   const asyncRoute =
     protocol === "openai.async.media" || protocol === "openai.async.image.form";
-  return getCompatibleParams(model)
+  const params = isWanImageModel(model)
+    ? getEffectiveWanImageParams(model, {}, referenceImageCount)
+    : getCompatibleParams(model);
+  return params
     .filter(
       (p) =>
         p.modelType === "image" &&
@@ -29,13 +41,22 @@ export function ecommerceImageParameters(model: string, protocol?: string) {
         p.valueType === "enum" &&
         (!asyncRoute || p.id === "size") &&
         (protocol !== "google.generateContent" ||
-          ["size", "quality", "thinking"].includes(p.id)),
+          ["size", "imageSize", "quality", "thinking"].includes(p.id)),
+    )
+    .map((p) =>
+      isWanImageModel(model) && p.id === "size"
+        ? {
+            ...p,
+            options: p.options?.filter((option) => option.value !== "custom"),
+          }
+        : p,
     )
     .sort(
       (a, b) =>
         [
           "size",
           "resolution",
+          "imageSize",
           "seedream_quality",
           "quality",
           "background",
@@ -45,6 +66,7 @@ export function ecommerceImageParameters(model: string, protocol?: string) {
         [
           "size",
           "resolution",
+          "imageSize",
           "seedream_quality",
           "quality",
           "background",
@@ -57,14 +79,17 @@ export function resolveEcommerceImageParameters(
   model: string,
   values: Record<string, string>,
   protocol?: string,
+  referenceImageCount = 0,
 ) {
   return Object.fromEntries(
-    ecommerceImageParameters(model, protocol).flatMap((param) => {
-      const value = param.options?.some((o) => o.value === values[param.id])
-        ? values[param.id]
-        : param.defaultValue || param.options?.[0]?.value;
-      return value ? [[param.id, value]] : [];
-    }),
+    ecommerceImageParameters(model, protocol, referenceImageCount).flatMap(
+      (param) => {
+        const value = param.options?.some((o) => o.value === values[param.id])
+          ? values[param.id]
+          : param.defaultValue || param.options?.[0]?.value;
+        return value ? [[param.id, value]] : [];
+      },
+    ),
   );
 }
 export function ecommercePlatformGuidance(

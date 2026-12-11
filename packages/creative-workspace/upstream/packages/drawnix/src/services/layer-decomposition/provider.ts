@@ -680,9 +680,6 @@ export async function decomposeWithConfiguredImageProvider(
       : context.binding?.modelId || requestedModelId,
     image,
     layer_decomposition: true,
-    // `auto` preserves the input dimensions/aspect ratio in Seedream's layer
-    // decomposition mode; forcing 2K can resample the source and introduce
-    // visible differences in the cut-out and background.
     size: 'auto',
     response_format: 'url',
     output_format: 'png',
@@ -693,6 +690,12 @@ export async function decomposeWithConfiguredImageProvider(
   if (seedream55) {
     if (!Number.isInteger(request.maxLayers) || request.maxLayers < 1 || request.maxLayers > 99) {
       throw new Error('Seedream 5.5 前景图层上限必须为 1–99 的整数');
+    }
+    if (
+      request.textRecognition !== undefined &&
+      typeof request.textRecognition !== 'boolean'
+    ) {
+      throw new Error('文字识别选项必须为布尔值');
     }
     payload.size = request.size ?? 'auto';
     payload.output_format = request.outputFormat ?? 'png';

@@ -1,0 +1,24 @@
+{
+  "observedAt": "2026-12-10T08:22:23.014Z",
+  "model": "gemini-nano-banana-3",
+  "requestId": "202612100138038996579838268d9d6MUoLl4gE",
+  "createdAt": 1796866683,
+  "status": "success",
+  "settlement": "settled",
+  "quota": 164286,
+  "quotaPerUnit": 500000,
+  "siteCurrencyConversion": 0.7,
+  "estimatedSiteCny": 0.23000039999999997,
+  "image": [
+    {
+      "bytes": 23264063,
+      "height": 8192,
+      "mime": "image/jpeg",
+      "sha256": "5118c0c9de9af07238931fd35a6e958a58a70c6b78be7a8c1fa229b7d30f6c63",
+      "source": "result",
+      "width": 8192
+    }
+  ],
+  "kind": "direct-http-existing-result",
+  "desktopEndToEnd": false
+}

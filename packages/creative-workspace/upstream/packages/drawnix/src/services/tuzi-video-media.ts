@@ -1,3 +1,4 @@
+import { isDesktopAssetUrl } from '../utils/desktop-asset-url';
 import { isVirtualMediaUrl } from '../utils/virtual-media-url';
 
 export function isPublicVideoMediaUrl(value: string): boolean {
@@ -10,7 +11,7 @@ export function isPublicVideoMediaUrl(value: string): boolean {
       !/\/(?:v1\/videos\/[^/]+\/content|api\/content-assets\/[^/]+)(?:\/|$)/.test(
         url.pathname
       ) &&
-      !isVirtualMediaUrl(value) &&
+      !isVirtualMediaUrl(value) && !isDesktopAssetUrl(value) &&
       !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
     );
   } catch {
@@ -84,7 +85,7 @@ export function parseVideoMediaData(
 }
 
 /** Read image headers without DOM so the same constraints also run in the worker. */
-function imageDimensions(bytes: Uint8Array, mime: string): [number, number] {
+export function imageDimensions(bytes: Uint8Array, mime: string): [number, number] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (mime === 'image/png' && bytes.length >= 24)
     return [view.getUint32(16), view.getUint32(20)];
