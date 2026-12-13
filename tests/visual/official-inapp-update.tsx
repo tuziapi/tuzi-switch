@@ -2,6 +2,7 @@
 import { createRoot } from "react-dom/client";
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { UpdateProvider } from "@/contexts/UpdateContext";
+import { AboutSection } from "@/components/settings/AboutSection";
 import { UpdateBadge } from "@/components/UpdateBadge";
 import { CanvasUpdateNotice } from "@/components/CanvasUpdateNotice";
 import { CreativeTopBar } from "@/features/creative/CreativeTopBar";
@@ -14,7 +15,9 @@ import "@/index.css";
 const params = new URLSearchParams(location.search);
 const scenario = params.get("scenario") ?? "success";
 const repository = "tuziapi/tuzi-switch";
-const base = `https://github.com/${repository}/releases/download/v1.5.7/`;
+let version = "1.5.7";
+const downloadBase = () =>
+  `https://github.com/${repository}/releases/download/v${version}/`;
 const targets = {
   "darwin-aarch64": "macos-arm64.app.tar.gz",
   "darwin-x86_64": "macos-x64.app.tar.gz",
@@ -30,9 +33,9 @@ const names = [...new Set(Object.values(targets))].map(
   (s) => `tuzi-assistant-${s}`,
 );
 const notes = "合成正式更新：保留项目与配置。此验收不会执行真实安装。";
-const release = {
-  tag_name: "v1.5.7",
-  html_url: `https://github.com/${repository}/releases/tag/v1.5.7`,
+const release = () => ({
+  tag_name: `v${version}`,
+  html_url: `https://github.com/${repository}/releases/tag/v${version}`,
   published_at: "2026-11-06T00:00:00Z",
   body: notes,
   draft: false,
@@ -48,13 +51,24 @@ const release = {
     state: "uploaded",
     size: 123,
     digest: `sha256:${"a".repeat(64)}`,
-    browser_download_url: `${base}${name}`,
+    browser_download_url: `${downloadBase()}${name}`,
   })),
-};
+});
 const fetchOriginal = window.fetch;
 window.fetch = async (...args) => {
+  if (
+    String(args[0]) ===
+    "https://aiw520.github.io/tuzi-switch/update-release.json"
+  )
+    return new Response(null, { status: 503 }); // exercise the official release fallback offline
+  if (
+    String(args[0]).startsWith(
+      `https://api.github.com/repos/${repository}/releases?`,
+    )
+  )
+    return new Response(JSON.stringify([release()]), { status: 200 });
   if (args[0] === `https://api.github.com/repos/${repository}/releases/latest`)
-    return new Response(JSON.stringify(release), {
+    return new Response(JSON.stringify(release()), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
@@ -77,6 +91,7 @@ registerUpdateGuard(async () => {
     throw Error("作品保存失败，请重试后再更新。");
 });
 mockIPC(async (command, args: any) => {
+  if (command === "get_tool_versions") return [];
   if (command === "get_update_build_info")
     return {
       channel: "stable",
@@ -88,15 +103,15 @@ mockIPC(async (command, args: any) => {
     return {
       rid: 1,
       currentVersion: "1.5.6",
-      version: "1.5.7",
+      version,
       body: notes,
       rawJson: {
-        version: "1.5.7",
+        version,
         platforms: Object.fromEntries(
           Object.entries(targets).map(([target, suffix]) => [
             target,
             {
-              url: `${base}tuzi-assistant-${suffix}`,
+              url: `${downloadBase()}tuzi-assistant-${suffix}`,
               signature: "SYNTHETIC-SIGNATURE",
             },
           ]),
@@ -122,8 +137,10 @@ mockIPC(async (command, args: any) => {
     args.onEvent.onmessage({ event: "Finished" });
     log("签名校验");
     await new Promise((resolve) => setTimeout(resolve, 250));
-    if (scenario === "signature" && attempts === 1)
+    if (scenario === "signature" && attempts === 1) {
+      if (params.has("superseded")) version = "1.5.8";
       throw Error("synthetic bad signature");
+    }
     log("校验通过");
     return 2;
   }
@@ -139,7 +156,7 @@ mockIPC(async (command, args: any) => {
       throw Error("synthetic permission failure");
     return;
   }
-  if (command === "plugin:process|restart") {
+  if (command === "restart_app") {
     log("重启");
     return;
   }
@@ -153,7 +170,12 @@ createRoot(document.getElementById("root")!).render(
     storageKey="official-inapp-fixture"
   >
     <UpdateProvider>
-      {params.get("canvas") === "1" ? (
+      {params.get("center") === "1" ? (
+        <main className="min-h-screen bg-background text-foreground p-5">
+          <AboutSection isPortable={false} />
+          <output className="sr-only" />
+        </main>
+      ) : params.get("canvas") === "1" ? (
         <main className="bg-background text-foreground h-screen flex flex-col">
           <CreativeTopBar
             page="canvas"

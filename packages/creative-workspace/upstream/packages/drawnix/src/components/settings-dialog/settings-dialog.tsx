@@ -8,7 +8,9 @@ import './settings-dialog.scss';
 import { AssistantAccountBinding } from './AssistantAccountBinding';
 import { isAccountReference } from '../../services/assistant-account';
 import {
+  lazy,
   memo,
+  Suspense,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -46,9 +48,12 @@ import {
   getDefaultImageModel,
   getDefaultTextModel,
   getDefaultVideoModel,
+  filterModelsByVisibility,
+  normalizeModelVisibilitySettings,
   ModelVendor,
   type ModelConfig,
   type ModelType,
+  type ModelVisibilitySettings,
 } from '../../constants/model-config';
 import {
   useProfilePreferredModels,
@@ -103,7 +108,6 @@ import { ModelDropdown } from '../ai-input-bar/ModelDropdown';
 import { WinBoxWindow } from '../winbox';
 import { TtsSettingsPanel } from '../project-drawer/TtsSettingsPanel';
 import { TuziAccountPanel } from './TuziAccountPanel';
-import { DesktopStorageCleanup } from './DesktopStorageCleanup';
 import {
   isTuziEmbeddedMode,
   tuziEmbeddedConfig,
@@ -149,10 +153,18 @@ import {
   type ProviderNavigationIntent,
 } from './provider-settings-navigation';
 
+// Storage inspection pulls in media sync and canvas cleanup. Keep it off
+// the path used to select a model or edit a provider.
+const DesktopStorageCleanup = lazy(() =>
+  import('./DesktopStorageCleanup').then(({ DesktopStorageCleanup }) => ({
+    default: DesktopStorageCleanup,
+  }))
+);
+
 export { IMAGE_MODEL_GROUPED_SELECT_OPTIONS as IMAGE_MODEL_GROUPED_OPTIONS } from '../../constants/model-config';
 export { VIDEO_MODEL_SELECT_OPTIONS as VIDEO_MODEL_OPTIONS } from '../../constants/model-config';
 
-type SettingsView = 'providers' | 'presets' | 'canvas' | 'speech' | 'storage' | 'tuzi-account';
+type SettingsView = 'providers' | 'presets' | 'model-visibility' | 'canvas' | 'speech' | 'storage' | 'tuzi-account';
 type CompactPanelMode = 'catalog' | 'detail';
 type EndpointSelectionMode = 'auto' | 'manual';
 type EndpointLatency = number | 'failed' | null;
@@ -216,6 +228,7 @@ function isTuziManagedProviderProfileId(profileId?: string | null): boolean {
 const VIEW_SECTIONS: Array<{ value: SettingsView; label: string }> = [
   { value: 'providers', label: '供应商' },
   { value: 'presets', label: '模型预设' },
+  { value: 'model-visibility', label: '模型显示' },
   { value: 'canvas', label: '画布显示' },
   { value: 'speech', label: '语音播放' },
   ...(isDesktopTauri ? [{ value: 'storage' as SettingsView, label: '存储与清理' }] : []),
@@ -1223,6 +1236,13 @@ export const SettingsDialog = ({
   const [imageModelName, setImageModelName] = useState('');
   const [videoModelName, setVideoModelName] = useState('');
   const [textModelName, setTextModelName] = useState('');
+  const [savingVisibility, setSavingVisibility] = useState(false);
+  const [modelVisibility, setModelVisibility] =
+    useState<ModelVisibilitySettings>(() =>
+      normalizeModelVisibilitySettings(
+        settingsManager.getSetting('modelVisibility')
+      )
+    );
   const [showWorkZoneCard, setShowWorkZoneCard] = useState(true);
   const [modelSearchQuery, setModelSearchQuery] = useState('');
   const [discoveryDialogOpen, setDiscoveryDialogOpen] = useState(false);
@@ -1596,6 +1616,9 @@ export const SettingsDialog = ({
       invocationPresetsSettings.getActivePresetId() ||
       DEFAULT_INVOCATION_PRESET_ID;
     const geminiConfig = geminiSettings.get();
+    const nextModelVisibility = normalizeModelVisibilitySettings(
+      settingsManager.getSetting<ModelVisibilitySettings>('modelVisibility')
+    );
     let nextShowWorkZoneCard = true;
     const pendingProviderIntent = readPendingProviderNavigationIntent();
     const nextSelectedProfileId =
@@ -1624,6 +1647,7 @@ export const SettingsDialog = ({
     setImageModelName(geminiConfig.imageModelName || getDefaultImageModel());
     setVideoModelName(geminiConfig.videoModelName || getDefaultVideoModel());
     setTextModelName(geminiConfig.textModelName || getDefaultTextModel());
+    setModelVisibility(nextModelVisibility);
 
     try {
       nextShowWorkZoneCard =
@@ -4685,7 +4709,7 @@ export const SettingsDialog = ({
                 .getState(profile.id)
                 .models.filter((model) => model.type === routeType);
 
-        const uniqueModels = sourceModels.filter(
+        const uniqueModels = filterModelsByVisibility(sourceModels, modelVisibility).filter(
           (model, index, list) =>
             list.findIndex((item) => item.id === model.id) === index
         );
@@ -4993,7 +5017,11 @@ export const SettingsDialog = ({
               </>
             )}
           </div>
-          {!desktopStorageLoading && <DesktopStorageCleanup mediaPath={desktopMediaPath} />}
+          {!desktopStorageLoading && (
+            <Suspense fallback={<div role="status">正在加载存储管理…</div>}>
+              <DesktopStorageCleanup mediaPath={desktopMediaPath} />
+            </Suspense>
+          )}
         </div>
       </div>
     );
@@ -5039,6 +5067,65 @@ export const SettingsDialog = ({
             />
           </div>
           <ImageToolbarSettings />
+        </div>
+      </div>
+    </div>
+  );
+
+  const saveVisibility = async (checked: boolean) => {
+    setSavingVisibility(true);
+    try {
+      await settingsManager.saveModelVisibility(checked);
+      setModelVisibility({ hideConfiguredModels: checked });
+    } catch {
+      MessagePlugin.error('模型显示设置保存失败，请检查本地存储空间。');
+    } finally {
+      setSavingVisibility(false);
+    }
+  };
+
+  const renderModelVisibilitySettings = () => (
+    <div className="settings-dialog__workspace settings-dialog__workspace--single">
+      <div className="settings-dialog__content-panel settings-dialog__content-panel--canvas">
+        {isCompactLayout ? (
+          <div className="settings-dialog__compact-stage-header">
+            <div className="settings-dialog__compact-stage-copy">
+              <span className="settings-dialog__compact-stage-eyebrow">
+                模型显示
+              </span>
+              <p className="settings-dialog__compact-stage-text">
+                在画布、电商生图和模型预设中精简可选项。
+              </p>
+            </div>
+          </div>
+        ) : null}
+        <div className="settings-dialog__section settings-dialog__section--canvas-card">
+          <div className="settings-dialog__section-header">
+            <div>
+              <h3 className="settings-dialog__section-title">模型显示配置</h3>
+              <p className="settings-dialog__section-description">
+                仅影响选择列表，已保存的模型、预设和任务继续保留。
+              </p>
+            </div>
+          </div>
+
+          <div className="settings-dialog__preference settings-dialog__preference--panel">
+            <div className="settings-dialog__toggle-copy">
+              <span className="settings-dialog__toggle-title">
+                精简模型列表
+              </span>
+              <span className="settings-dialog__toggle-desc">
+                隐藏 HappyHorse 1.0、Gemini Omni 1.1 Flash、Veo 2、Veo 3 和部分旧版 GPT 型号。
+              </span>
+            </div>
+            <Switch
+              size="small"
+              value={modelVisibility.hideConfiguredModels}
+              disabled={savingVisibility}
+              aria-label="精简模型列表"
+              onChange={(checked) => void saveVisibility(Boolean(checked))}
+            />
+          </div>
         </div>
       </div>
     </div>
@@ -5101,6 +5188,9 @@ export const SettingsDialog = ({
           openProviderSelectionRequest={tuziGroupPickerRequest}
         />
       );
+    }
+    if (activeView === 'model-visibility') {
+      return renderModelVisibilitySettings();
     }
     if (activeView === 'canvas') {
       return renderCanvasSettings();

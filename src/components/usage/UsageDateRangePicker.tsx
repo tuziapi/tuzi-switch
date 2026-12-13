@@ -55,12 +55,13 @@ function fmtTime(ts: number): string {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-function parseDateInput(ts: number, value: string): number {
-  const [y, m, d] = value.split("-").map(Number);
-  if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d))
-    return ts;
-  const base = fromTs(ts);
-  return toTs(new Date(y, m - 1, d, base.getHours(), base.getMinutes()));
+// Use local calendar boundaries, including short and long DST days.
+function dayBounds(day: Date) {
+  return {
+    start: toTs(startOfDay(day)),
+    end:
+      toTs(new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)) - 1,
+  };
 }
 
 function parseTimeInput(ts: number, value: string): number {
@@ -69,19 +70,6 @@ function parseTimeInput(ts: number, value: string): number {
   const base = fromTs(ts);
   return toTs(
     new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, min),
-  );
-}
-
-function setDateKeepTime(ts: number, day: Date): number {
-  const base = fromTs(ts);
-  return toTs(
-    new Date(
-      day.getFullYear(),
-      day.getMonth(),
-      day.getDate(),
-      base.getHours(),
-      base.getMinutes(),
-    ),
   );
 }
 
@@ -105,6 +93,7 @@ export function UsageDateRangePicker({
 }: UsageDateRangePickerProps) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [edited, setEdited] = useState(false);
   const [activeField, setActiveField] = useState<DraftField>("start");
   const resolvedRange = useMemo(
     () => resolveUsageRange(selection),
@@ -139,6 +128,7 @@ export function UsageDateRangePicker({
       ),
     );
     setActiveField("start");
+    setEdited(selection.preset === "custom");
     setError(null);
   }, [open, selection]);
 
@@ -162,31 +152,19 @@ export function UsageDateRangePicker({
   const today = new Date();
 
   /* Pick a date from the calendar */
-  const handleDatePick = (day: Date) => {
+  const handleDatePick = (day: Date, field = activeField) => {
     setError(null);
-    const nextTs = setDateKeepTime(
-      activeField === "start" ? draftStart : draftEnd,
-      day,
-    );
-
-    if (activeField === "start") {
-      setDraftStart(nextTs);
-      // Auto-swap if start > end
-      if (nextTs > draftEnd) {
-        setDraftEnd(nextTs);
-      }
-      // Auto-advance to end field
+    const { start, end } = dayBounds(day);
+    if (field === "start") {
+      setDraftStart(start);
+      if (!edited || isSameDay(startDay, endDay) || start > draftEnd)
+        setDraftEnd(end);
       setActiveField("end");
     } else {
-      // If picked end < start, treat as new start and auto-advance
-      if (nextTs < draftStart) {
-        setDraftStart(nextTs);
-        setActiveField("end");
-      } else {
-        setDraftEnd(nextTs);
-      }
+      if (end < draftStart) setDraftStart(start);
+      setDraftEnd(end);
     }
-
+    setEdited(true);
     // Navigate calendar if the day is outside the displayed month
     if (
       day.getMonth() !== displayMonth.getMonth() ||
@@ -243,11 +221,8 @@ export function UsageDateRangePicker({
             className="h-7 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus-visible:ring-0"
             value={fmtDate(ts)}
             onChange={(e) => {
-              const next = parseDateInput(ts, e.target.value);
-              setTs(next);
-              const d = fromTs(next);
-              setDisplayMonth(new Date(d.getFullYear(), d.getMonth(), 1));
-              setError(null);
+              const [y, m, d] = e.target.value.split("-").map(Number);
+              if (y && m && d) handleDatePick(new Date(y, m - 1, d), field);
             }}
             onFocus={() => setActiveField(field)}
           />
@@ -257,6 +232,7 @@ export function UsageDateRangePicker({
             className="h-7 w-[90px] flex-none border-0 bg-transparent p-0 text-sm shadow-none focus-visible:ring-0"
             value={fmtTime(ts)}
             onChange={(e) => {
+              setEdited(true);
               setTs(parseTimeInput(ts, e.target.value));
               setError(null);
             }}

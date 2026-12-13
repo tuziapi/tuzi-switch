@@ -319,13 +319,9 @@ export const Image: React.FC<ImageProps> = (props: ImageProps) => {
       navigator.serviceWorker.addEventListener('controllerchange', retry, {
         once: true,
       });
-      navigator.serviceWorker.ready
-        .then(() => {
-          if (navigator.serviceWorker.controller) {
-            retry();
-          }
-        })
-        .catch(() => undefined);
+      // The listener is removable on timeout/unmount. A pending ready
+      // promise would retain this image even after cleanup on desktop.
+      if (navigator.serviceWorker.controller) retry();
     },
     [clearSWRecovery, props.imageItem.url]
   );

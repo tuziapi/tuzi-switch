@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useMemo, useCallback, useEffect, useState } from 'react';
 import { ASSISTANT_OPEN_SETTINGS, setAssistantAccount } from '../upstream/packages/drawnix/src/services/assistant-account';
 import {
   ASSISTANT_QUICK_SETUP,
@@ -7,7 +7,8 @@ import {
 import { AssistantAccountQuickPicker } from './AssistantAccountQuickPicker';
 import ConfigProvider from 'tdesign-react/es/config-provider';
 import { Plus, LayoutGrid, ArrowUpRight, Search, Pencil, Plug, Copy, X, RefreshCw, CheckCircle2 } from 'lucide-react';
-const App = lazy(() => import('../upstream/apps/web/src/app/app'));
+const loadCanvas = () => import('../upstream/apps/web/src/app/app');
+const App = lazy(loadCanvas);
 import { workspaceService } from '../upstream/packages/drawnix/src/services/workspace-service';
 import type { BoardMetadata } from '../upstream/packages/drawnix/src/types/workspace.types';
 import type { CreativeWorkspaceProps } from './index.d';
@@ -74,7 +75,13 @@ export function CreativeWorkspace({ active = true, page, onPageChange, settingsO
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
-  const [editor, setEditor] = useState(false);
+  const needsBoards = page === 'projects' || page === 'canvas';
+  const [limit, setLimit] = useState(60);
+  const ordered = useMemo(() => [...boards].sort((a,b) => b.updatedAt - a.updatedAt), [boards]);
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return query ? ordered.filter(b => b.name.toLowerCase().includes(query)) : ordered;
+  }, [ordered, search]);
   const [renaming, setRenaming] = useState<{id: string; name: string} | null>(null);
   const [pairing, setPairing] = useState<{ endpoint: string; protocolVersion: string } | null>(null);
   const [pairingError, setPairingError] = useState('');
@@ -101,9 +108,9 @@ export function CreativeWorkspace({ active = true, page, onPageChange, settingsO
     return () => { active = false; clearInterval(timer); };
   }, [pairing]);
   useEffect(() => registerEditorUpdateGuard(async () => {
-    if (!ready || busy || error) throw new Error('创作工作区正在处理操作，请完成后再更新。');
+    if ((needsBoards && (!ready || error)) || busy) throw new Error('创作工作区正在处理操作，请完成后再更新。');
     if (settingsOpen || renaming) throw new Error('请先保存或关闭创作配置/重命名窗口，再更新。');
-  }), [ready, busy, error, settingsOpen, renaming]);
+  }), [needsBoards, ready, busy, error, settingsOpen, renaming]);
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
   useEffect(() => {
     const observer = new MutationObserver(() => setDark(document.documentElement.classList.contains('dark')));
@@ -112,21 +119,22 @@ export function CreativeWorkspace({ active = true, page, onPageChange, settingsO
   }, []);
 
   useEffect(() => {
+    if (!active || !needsBoards) return;
+    // Fetch the canvas code while the local directory is loading.
+    if (page === 'canvas') void loadCanvas().catch(() => {});
     let mounted = true;
-    const refresh = () => { if (mounted) setBoards(workspaceService.getAllBoards()); };
-    const subscription = workspaceService.observeEvents().subscribe(refresh);
+    const refresh = () => {
+      if (mounted && page === 'projects') setBoards(workspaceService.getAllBoardMetadata());
+    };
+    const subscription = page === 'projects' ? workspaceService.observeEvents().subscribe(refresh) : undefined;
     workspaceService.initialize().then(() => {
       if (!mounted) return;
       workspaceService.setSidebarCollapsed(true);
-      refresh(); setReady(true);
+      refresh();
+      setReady(true);
     }).catch(() => { if (mounted) setError('无法读取本地项目，请检查存储空间后重试。'); });
-    return () => { mounted = false; subscription.unsubscribe(); };
-  }, []);
-
-  useEffect(() => {
-    if (!ready || page === 'projects') return;
-    setEditor(true);
-  }, [page, ready]);
+    return () => { mounted = false; subscription?.unsubscribe(); };
+  }, [active, needsBoards, page]);
 
   const openBoard = async (id: string) => {
     setBusy(true); setError('');
@@ -140,7 +148,7 @@ export function CreativeWorkspace({ active = true, page, onPageChange, settingsO
     if (busy) return;
     setBusy(true); setError('');
     try {
-      const names = new Set(workspaceService.getAllBoards().map(board => board.name));
+      const names = new Set(workspaceService.getAllBoardMetadata().map(board => board.name));
       let name = '未命名项目';
       for (let n = 2; names.has(name); n++) name = `未命名项目 ${n}`;
       const board = await workspaceService.createBoard({ name, elements: [] });
@@ -216,23 +224,24 @@ export function CreativeWorkspace({ active = true, page, onPageChange, settingsO
           <div className="creative-mcp-actions"><button type="button" disabled={connectorBusy} onClick={() => void checkPairing()}><RefreshCw size={14} />检查连接</button><button type="button" disabled={connectorBusy} onClick={() => setPairing(null)}>关闭</button></div>
         </footer>
       </section></div>}
-      {error && <div role="alert" className="creative-error">{error}</div>}
-      {!ready && !error && <div className="creative-loading" role="status">正在读取本地项目…</div>}
+      {needsBoards && error && <div role="alert" className="creative-error">{error}</div>}
+      {needsBoards && !ready && !error && <div className="creative-loading" role="status">正在读取本地项目…</div>}
       {ready && page === 'projects' && <section className="creative-projects">
         <div className="creative-project-list-header">
           <h2>我的项目 <small>{boards.length}</small></h2>
           <div className="creative-project-list-actions">
-            <label><Search size={15} /><input aria-label="搜索项目" placeholder="搜索项目" value={search} onChange={e => setSearch(e.target.value)} /></label>
+            <label><Search size={15} /><input aria-label="搜索项目" placeholder="搜索项目" value={search} onChange={e => {setSearch(e.target.value); setLimit(60)}} /></label>
             <button className="creative-connect-button" onClick={() => void openPairing()} title="配置 Codex 或其他 MCP 客户端调用 OpenTu"><Plug size={15} />连接 Codex / MCP</button>
             <button className="creative-primary" disabled={busy} onClick={createBoard}><Plus size={17} />新建项目</button>
           </div>
         </div>
         {pairingError && !pairing && <div role="alert" className="creative-error">{pairingError}</div>}
-        {boards.length === 0 ? <div className="creative-empty"><LayoutGrid size={30} /><h3>从第一个项目开始</h3><p>你的作品保存在当前设备。创建一个空白画布，开始编辑。</p><button onClick={createBoard} disabled={busy}>创建项目 <ArrowUpRight size={15} /></button></div> : <div className="creative-project-grid">{boards.filter(b => b.name.toLowerCase().includes(search.toLowerCase())).sort((a,b) => b.updatedAt-a.updatedAt).map(board => <article className="creative-project-card" key={board.id}><button disabled={busy} onClick={() => openBoard(board.id)} className="creative-project-open"><span className="creative-project-thumbnail"><LayoutGrid size={28}/></span><strong>{board.name}</strong><span>{new Date(board.updatedAt).toLocaleString('zh-CN', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' })}</span></button><button aria-label={`重命名 ${board.name}`} onClick={() => setRenaming({ id: board.id, name: board.name })} className="creative-rename"><Pencil size={14}/></button></article>)}</div>}
+        {boards.length === 0 ? <div className="creative-empty"><LayoutGrid size={30} /><h3>从第一个项目开始</h3><p>你的作品保存在当前设备。创建一个空白画布，开始编辑。</p><button onClick={createBoard} disabled={busy}>创建项目 <ArrowUpRight size={15} /></button></div> : <div className="creative-project-grid">{filtered.slice(0, limit).map(board => <article className="creative-project-card" key={board.id}><button disabled={busy} onClick={() => openBoard(board.id)} className="creative-project-open"><span className="creative-project-thumbnail"><LayoutGrid size={28}/></span><strong>{board.name}</strong><span>{new Date(board.updatedAt).toLocaleString('zh-CN', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' })}</span></button><button aria-label={`重命名 ${board.name}`} onClick={() => setRenaming({ id: board.id, name: board.name })} className="creative-rename"><Pencil size={14}/></button></article>)}</div>}
+        {filtered.length > limit && <button type="button" className="creative-connect-button" onClick={() => setLimit(n => n + 60)}>加载更多项目（剩余 {filtered.length - limit}）</button>}
       </section>}
-      {ready && page === 'ecommerce' && <Suspense fallback={<div className="creative-loading" role="status">正在打开电商生图…</div>}><EcommerceWorkbench accountBridge={accountBridge} onOpenCanvas={() => onPageChange('canvas')} /></Suspense>}
-      {ready && page === 'id-photo' && <Suspense fallback={<div className="creative-loading" role="status">正在打开证件照…</div>}><IdPhotoWorkbench accountBridge={accountBridge} onOpenSettings={() => onSettingsOpenChange?.(true)} /></Suspense>}
-      {ready && editor && page === 'canvas' && <div className="creative-editor"><Suspense fallback={<div className="creative-loading" role="status">正在打开画布…</div>}><App /></Suspense></div>}
+      {page === 'ecommerce'  && <Suspense fallback={<div className="creative-loading" role="status">正在打开电商生图…</div>}><EcommerceWorkbench accountBridge={accountBridge} onOpenCanvas={() => onPageChange('canvas')} /></Suspense>}
+      {page === 'id-photo' && <Suspense fallback={<div className="creative-loading" role="status">正在打开证件照…</div>}><IdPhotoWorkbench accountBridge={accountBridge} onOpenSettings={() => onSettingsOpenChange?.(true)} /></Suspense>}
+      {ready && page === 'canvas' && <div className="creative-editor"><Suspense fallback={<div className="creative-loading" role="status">正在打开画布…</div>}><App /></Suspense></div>}
     </div>}
   </ConfigProvider>;
 }

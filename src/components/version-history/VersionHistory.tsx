@@ -52,7 +52,9 @@ const CATEGORY_ICONS = {
 const normalizeVersion = (version?: string) =>
   version?.trim().replace(/^v/i, "") ?? "";
 
-export function VersionHistory() {
+export function VersionHistory({
+  showLabel = false,
+}: { showLabel?: boolean } = {}) {
   const { t } = useTranslation();
   const { hasUpdate, updateInfo } = useUpdate();
   const [open, setOpen] = useState(false);
@@ -129,13 +131,14 @@ export function VersionHistory() {
       <Button
         type="button"
         variant="ghost"
-        size="icon"
+        size={showLabel ? "sm" : "icon"}
         title={t("versionHistory.title")}
         aria-label={t("versionHistory.open")}
         onClick={() => setOpen(true)}
         className="relative hover:bg-black/5 dark:hover:bg-white/5"
       >
         <History className="h-4 w-4" />
+        {showLabel && t("versionHistory.title")}
         {hasUpdate && (
           <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-red-500 ring-2 ring-background" />
         )}

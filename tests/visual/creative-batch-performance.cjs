@@ -130,7 +130,8 @@ const base = process.env.CREATIVE_QA_BASE_URL || "http://127.0.0.1:5197";
           // Seed only this fresh synthetic browser profile, never a user's board.
           await p.waitForTimeout(1000);
           console.log("Seeding existing images", existingCount);
-          await p.evaluate((count) => new Promise((resolve, reject) => {
+          const extra = Number(process.env.PERF_EXTRA_BOARDS || 0);
+          await p.evaluate(({count, extra}) => new Promise((resolve, reject) => {
             const timer = setTimeout(() => reject(Error("Synthetic seed timed out")), 15000);
             const open = indexedDB.open('aitu-workspace');
             open.onerror = () => reject(open.error);
@@ -148,15 +149,45 @@ const base = process.env.CREATIVE_QA_BASE_URL || "http://127.0.0.1:5197";
                   return { id: 'synthetic-existing-' + i, type: 'image', url, points: [[x,y],[x+200,y+200]], angle: 0 };
                 });
                 store.put(board, board.id);
+                for (let i = 1; i <= extra; i++) {
+                  const id = 'synthetic-board-' + i;
+                  store.put({ ...board, id, name: 'Synthetic ' + i, order: i, updatedAt: i }, id);
+                }
               };
               tx.oncomplete = () => { clearTimeout(timer); db.close(); resolve(); };
               tx.onabort = () => reject(tx.error || Error('Synthetic seed aborted'));
               tx.onerror = () => reject(tx.error);
             };
-          }), existingCount);
+          }), {count: existingCount, extra});
+          const fallback = process.env.PERF_DISABLE_DIRECTORY === "1";
+          if (fallback) await p.addInitScript(() => {
+            const Original = window.Worker;
+            window.Worker = class extends Original {
+              constructor(url, options) {
+                if (options?.name === "board-directory") throw Error("Synthetic unavailable worker");
+                super(url, options);
+              }
+            };
+          });
           console.log("Seed saved; reloading");
           await p.reload();
           await p.locator('[plait-data-id="synthetic-existing-0"]').waitFor();
+          if (extra >= 16) {
+            const ready = await p.evaluate(() => performance.getEntriesByName("tuzi:board-directory-ready").length);
+            assert.equal(ready > 0, !fallback);
+            const nav = p.getByRole("navigation", {name: "创作导航"});
+            await nav.getByRole("button", {name: "我的项目", exact: true}).click();
+            const items = p.locator(".creative-project-open strong");
+            await items.first().waitFor();
+            assert.equal(await items.count(), Math.min(extra + 1, 60));
+            assert.equal(await items.nth(1).textContent(), "Synthetic " + extra);
+            const search = p.getByLabel("搜索项目", {exact:true});
+            await search.fill("Synthetic " + extra);
+            assert.equal(await items.count(), 1);
+            await nav.getByRole("button", {name: "自由画布", exact:true}).click();
+            await p.locator('[plait-data-id="synthetic-existing-0"]').waitFor();
+            console.log("Project directory verified", {extra, fallback, ready});
+          }
           console.log("Existing canvas mounted");
         }
         if (count !== 1) {

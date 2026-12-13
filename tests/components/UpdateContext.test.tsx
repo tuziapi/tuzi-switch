@@ -22,9 +22,13 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 vi.mock("sonner", () => ({
   toast: { info, success, error: vi.fn(), dismiss: vi.fn() },
 }));
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
-}));
+vi.mock("react-i18next", async () => {
+  const { default: zh } = await import("@/i18n/locales/zh.json");
+  const t = (key: string) =>
+    zh.settings[key.replace(/^settings\./, "") as keyof typeof zh.settings] ??
+    key;
+  return { useTranslation: () => ({ t }) };
+});
 function Probe() {
   const value = useUpdate();
   return (
@@ -52,6 +56,26 @@ beforeEach(() => {
 });
 
 describe("official signed update presentation", () => {
+  it.each([
+    ["manual", 0],
+    ["launch", 1],
+    ["unknown", 2],
+  ] as const)(
+    "respects the %s schedule across launch and noon",
+    async (mode, expected) => {
+      localStorage.setItem("tuziswitch:update:schedule", mode);
+      check.mockResolvedValue({ status: "upToDate" });
+      render(
+        <UpdateProvider>
+          <Probe />
+        </UpdateProvider>,
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(61 * 60 * 1000);
+      });
+      expect(check).toHaveBeenCalledTimes(expected);
+    },
+  );
   it("keeps preview startup silent and returns disabled for a manual check", async () => {
     const results: Array<boolean | null> = [];
     function CheckPreview() {
@@ -125,7 +149,7 @@ describe("official signed update presentation", () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(1000);
       });
-      expect(info.mock.calls[0][1].action.label).toBe("settings.viewUpdate");
+      expect(info.mock.calls[0][1].action.label).toBe("查看更新");
       act(() => info.mock.calls[0][1].action.onClick());
       expect(screen.getByText("合成签名版本说明")).toBeInTheDocument();
       expect(download).not.toHaveBeenCalled();
@@ -275,7 +299,7 @@ describe("official manual update presentation", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000);
     });
-    expect(info.mock.calls[0][1].action.label).toBe("settings.viewUpdate");
+    expect(info.mock.calls[0][1].action.label).toBe("查看更新");
     await act(async () => {
       info.mock.calls[0][1].action.onClick();
     });
@@ -304,7 +328,10 @@ describe("official manual update presentation", () => {
     await act(async () => {
       finish();
     });
-    expect(success).toHaveBeenCalledWith("settings.updatePageOpened");
+    expect(success).toHaveBeenCalledWith(
+      (await import("@/i18n/locales/zh.json")).default.settings
+        .updatePageOpened,
+    );
   });
 
   it("keeps an OS opening failure visible with copy and version-page recovery", async () => {
@@ -365,5 +392,202 @@ describe("official manual update presentation", () => {
       "已请求浏览器打开下载",
     );
     expect(screen.queryByRole("button", { name: "重启并更新" })).toBeNull();
+  });
+});
+
+describe("native update resource lifetime", () => {
+  function signed(version: string) {
+    return {
+      ...available(version),
+      info: { ...available(version).info, channel: "stable" },
+      update: {
+        version,
+        download,
+        install: vi.fn(),
+        close: vi.fn(async () => {}),
+      },
+    };
+  }
+  it.each(["replace", "retry", "offline"] as const)(
+    "rechecks failed packages without discarding a retry (%s)",
+    async (mode) => {
+      const first = signed("1.8.0");
+      const next = signed("1.8.1");
+      check.mockResolvedValueOnce(first);
+      let ctx!: ReturnType<typeof useUpdate>;
+      function Controls() {
+        ctx = useUpdate();
+        return null;
+      }
+      render(
+        <UpdateProvider>
+          <Controls />
+        </UpdateProvider>,
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      download.mockRejectedValueOnce(new Error("synthetic network failure"));
+      await act(async () => {
+        await ctx.downloadUpdate();
+      });
+      expect(ctx.installState.phase).toBe("error");
+      await act(async () => {
+        await ctx.checkUpdate();
+      });
+      expect(check).toHaveBeenCalledOnce();
+      expect(check).toHaveBeenLastCalledWith({ timeout: 30000 });
+      if (mode === "offline") {
+        check.mockRejectedValueOnce(new Error("synthetic offline"));
+        await act(async () => {
+          await expect(
+            ctx.checkUpdate({ refreshFailed: true }),
+          ).rejects.toThrow("synthetic offline");
+        });
+        expect(check).toHaveBeenLastCalledWith({
+          timeout: 30000,
+          refreshRelease: true,
+        });
+        expect(ctx.installState.phase).toBe("error");
+        expect(ctx.updateHandle).toBe(first.update);
+        expect(first.update.close).not.toHaveBeenCalled();
+        return;
+      }
+      let complete!: () => void;
+      check.mockReturnValueOnce(
+        new Promise((resolve) => {
+          complete = () => resolve(next);
+        }),
+      );
+      let checking!: Promise<boolean | null>;
+      act(() => {
+        checking = ctx.checkUpdate({ refreshFailed: true });
+      });
+      expect(check).toHaveBeenCalledTimes(2);
+      expect(check).toHaveBeenLastCalledWith({
+        timeout: 30000,
+        refreshRelease: true,
+      });
+      if (mode === "retry") {
+        await act(async () => {
+          await ctx.downloadUpdate();
+        });
+        expect(ctx.installState.phase).toBe("ready");
+      }
+      await act(async () => {
+        complete();
+        await checking;
+      });
+      if (mode === "replace") {
+        expect(ctx.updateHandle).toBe(next.update);
+        expect(first.update.close).toHaveBeenCalledOnce();
+        expect(ctx.installState.phase).toBe("idle");
+      } else {
+        expect(ctx.updateHandle).toBe(first.update);
+        expect(ctx.installState.phase).toBe("ready");
+        expect(next.update.close).toHaveBeenCalledOnce();
+      }
+      expect(first.update.install).not.toHaveBeenCalled();
+    },
+  );
+  it("discards a late refresh while the original download is still in progress", async () => {
+    const first = signed("1.8.0");
+    const next = signed("1.8.1");
+    let finishCheck!: () => void;
+    let finishRetry!: () => void;
+    check.mockResolvedValueOnce(first).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishCheck = () => resolve(next);
+      }),
+    );
+    download
+      .mockRejectedValueOnce(new Error("synthetic failure"))
+      .mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finishRetry = resolve;
+        }),
+      );
+    let ctx!: ReturnType<typeof useUpdate>;
+    function Controls() {
+      ctx = useUpdate();
+      return null;
+    }
+    render(
+      <UpdateProvider>
+        <Controls />
+      </UpdateProvider>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(ctx.updateHandle).toBe(first.update);
+    await act(async () => {
+      await ctx.downloadUpdate();
+    });
+    expect(ctx.installState.phase).toBe("error");
+    let checking!: Promise<boolean | null>;
+    let retry!: Promise<void>;
+    act(() => {
+      checking = ctx.checkUpdate({ refreshFailed: true });
+      retry = ctx.downloadUpdate();
+    });
+    expect(ctx.installState.phase).toBe("downloading");
+    await act(async () => {
+      finishCheck();
+      await checking;
+    });
+    expect(next.update.close).toHaveBeenCalledOnce();
+    expect(first.update.close).not.toHaveBeenCalled();
+    expect(ctx.updateHandle).toBe(first.update);
+    expect(ctx.installState.phase).toBe("downloading");
+    await act(async () => {
+      finishRetry();
+      await retry;
+    });
+    expect(ctx.installState.phase).toBe("ready");
+    expect(first.update.install).not.toHaveBeenCalled();
+  });
+  it("releases superseded native handles, keeping the latest until unmount", async () => {
+    const first = signed("1.8.0");
+    const next = signed("1.8.1");
+    check.mockResolvedValueOnce(first).mockResolvedValueOnce(next);
+    const view = render(
+      <UpdateProvider>
+        <Probe />
+      </UpdateProvider>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(first.update.close).not.toHaveBeenCalled();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3600000);
+    });
+    expect(first.update.close).toHaveBeenCalledOnce();
+    expect(next.update.close).not.toHaveBeenCalled();
+    view.unmount();
+    expect(next.update.close).toHaveBeenCalledOnce();
+  });
+  it("closes a late check result after unmount", async () => {
+    const result = signed("1.8.0");
+    let complete!: () => void;
+    check.mockReturnValueOnce(
+      new Promise((resolve) => {
+        complete = () => resolve(result);
+      }),
+    );
+    const view = render(
+      <UpdateProvider>
+        <Probe />
+      </UpdateProvider>,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    view.unmount();
+    await act(async () => {
+      complete();
+    });
+    expect(result.update.close).toHaveBeenCalledOnce();
   });
 });

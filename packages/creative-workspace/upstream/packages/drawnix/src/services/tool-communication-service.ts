@@ -5,7 +5,6 @@
  * 管理画布与工具 iframe 之间的 postMessage 通信
  */
 
-import { PlaitBoard } from '@plait/core';
 import {
   ToolMessage,
   ToolMessageType,
@@ -20,7 +19,7 @@ import {
  * 工具通信服务类
  */
 export class ToolCommunicationService {
-  private board: PlaitBoard;
+  private readonly cleanupInterval: ReturnType<typeof setInterval>;
   private messageHandlers: Map<ToolMessageType, MessageHandler[]>;
   private pendingMessages: Map<string, PendingMessage>;
   private processedMessageIds: Set<string>;
@@ -31,14 +30,13 @@ export class ToolCommunicationService {
   // 消息 ID 缓存大小限制
   private static readonly MAX_PROCESSED_IDS = 1000;
 
-  constructor(board: PlaitBoard) {
-    this.board = board;
+  constructor() {
     this.messageHandlers = new Map();
     this.pendingMessages = new Map();
     this.processedMessageIds = new Set();
 
     this.setupMessageListener();
-    this.setupCleanupInterval();
+    this.cleanupInterval = setInterval(() => this.cleanupProcessedMessages(), 60000);
   }
 
   /**
@@ -232,18 +230,10 @@ export class ToolCommunicationService {
   }
 
   /**
-   * 设置清理定时器
-   */
-  private setupCleanupInterval(): void {
-    setInterval(() => {
-      this.cleanupProcessedMessages();
-    }, 60000); // 每分钟清理一次
-  }
-
-  /**
    * 销毁服务
    */
   destroy(): void {
+    clearInterval(this.cleanupInterval);
     window.removeEventListener('message', this.handleMessage);
 
     // 清理所有 pending 消息

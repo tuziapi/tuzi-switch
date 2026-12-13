@@ -58,15 +58,23 @@ async function paintedCanvas(p, boardId, label) {
   const host = p
     .locator(`[plait-data-id="${element.id}"] foreignObject`)
     .first();
+  await p.waitForTimeout(400);
   const rect = await host.boundingBox();
   assert(
     rect && rect.width > 20 && rect.height > 20,
     "image rectangle must be visible",
   );
-  await p.waitForTimeout(400);
+  // The fixed input bar can cover the lower half of a painted image.
+  // Inspect the visible part without hiding controls or moving the canvas.
+  const bar = await p.getByTestId("ai-input-bar").first().boundingBox();
+  const clip = { ...rect };
+  if (bar && bar.x < rect.x + rect.width && bar.x + bar.width > rect.x) {
+    clip.height = Math.min(rect.height, bar.y - rect.y);
+  }
+  assert(clip.height >= Math.max(32, rect.height * 0.35), "image obscured");
   const bytes = await p.screenshot({
     path: `${output}/${label}-paint.png`,
-    clip: rect,
+    clip,
   });
   const png = PNG.sync.read(bytes);
   let red = 0,

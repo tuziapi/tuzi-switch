@@ -15,6 +15,23 @@ describe("useSettingsMetadata", () => {
     vi.clearAllMocks();
   });
 
+  it("defers and shares concurrent portable checks", async () => {
+    isPortableMock.mockResolvedValue(true);
+    const { result, rerender } = renderHook(
+      (enabled: boolean) => [
+        useSettingsMetadata({ enabled }),
+        useSettingsMetadata({ enabled }),
+      ],
+      { initialProps: false },
+    );
+    expect(isPortableMock).not.toHaveBeenCalled();
+    await act(async () => rerender(true));
+    expect(result.current.every((item) => item.isPortable)).toBe(true);
+    rerender(false);
+    rerender(true);
+    expect(isPortableMock).toHaveBeenCalledTimes(1);
+  });
+
   it("loads portable flag and handles success path", async () => {
     isPortableMock.mockResolvedValue(true);
 

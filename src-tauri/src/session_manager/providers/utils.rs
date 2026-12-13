@@ -5,6 +5,27 @@ use std::path::Path;
 use chrono::{DateTime, FixedOffset};
 use serde_json::Value;
 
+use crate::session_manager::SessionMessage;
+
+// Yield even skipped lines so cancellation still works on tool-only or
+// malformed transcripts. A physical read failure must not look like EOF.
+pub(super) fn message_lines(
+    path: &Path,
+    parse: fn(Value) -> Option<SessionMessage>,
+) -> Result<impl Iterator<Item = Result<Option<SessionMessage>, String>>, String> {
+    Ok(json_lines(path)?.map(move |row| row.map(|value| value.and_then(parse))))
+}
+
+pub(super) fn json_lines(
+    path: &Path,
+) -> Result<impl Iterator<Item = Result<Option<Value>, String>>, String> {
+    let file = File::open(path).map_err(|e| format!("Failed to open session file: {e}"))?;
+    Ok(BufReader::new(file).split(b'\n').map(move |line| {
+        let line = line.map_err(|e| format!("Failed to read session: {e}"))?;
+        Ok(serde_json::from_slice(&line).ok())
+    }))
+}
+
 /// Maximum number of characters for session titles (shared across providers).
 pub const TITLE_MAX_CHARS: usize = 80;
 
@@ -67,12 +88,7 @@ pub fn parse_timestamp_to_ms(value: &Value) -> Option<i64> {
 pub fn extract_text(content: &Value) -> String {
     match content {
         Value::String(text) => text.to_string(),
-        Value::Array(items) => items
-            .iter()
-            .filter_map(extract_text_from_item)
-            .filter(|text| !text.trim().is_empty())
-            .collect::<Vec<_>>()
-            .join("\n"),
+        Value::Array(items) => extract_items(items),
         Value::Object(map) => map
             .get("text")
             .and_then(|v| v.as_str())
@@ -80,6 +96,15 @@ pub fn extract_text(content: &Value) -> String {
             .to_string(),
         _ => String::new(),
     }
+}
+
+pub(super) fn extract_items(items: &[Value]) -> String {
+    items
+        .iter()
+        .filter_map(extract_text_from_item)
+        .filter(|text| !text.trim().is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn extract_text_from_item(item: &Value) -> Option<String> {

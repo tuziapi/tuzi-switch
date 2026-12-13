@@ -358,6 +358,13 @@ mod tests {
     #[test]
     #[ignore = "requires an interactive desktop and changes the system clipboard"]
     fn real_video_file_and_path_clipboard_roundtrip() {
+        // A temporary HOME does not isolate the OS clipboard. A broad test
+        // filter including ignored tests must never be enough to change it.
+        assert_eq!(
+            std::env::var("TUZI_ALLOW_REAL_CLIPBOARD_TEST").as_deref(),
+            Ok("1"),
+            "Requires explicit opt-in on a disposable desktop with an empty clipboard"
+        );
         let temp = tempfile::tempdir().unwrap();
         let path = temp.path().join("视频 空格-test.mp4");
         let bytes = include_bytes!("../../tests/visual/fixtures/synthetic-video.mp4");

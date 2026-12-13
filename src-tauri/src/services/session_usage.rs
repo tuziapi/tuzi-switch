@@ -25,6 +25,21 @@ use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+// Manual refreshes and the timer share one set of per-file cursors.
+// Keep the guard in the worker even if the caller stops waiting.
+pub(crate) async fn run_session_scan<T: Send + 'static>(
+    scan: impl FnOnce() -> Result<T, AppError> + Send + 'static,
+) -> Result<T, AppError> {
+    static SCAN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let guard = SCAN.lock().await;
+    tokio::task::spawn_blocking(move || {
+        let _guard = guard;
+        scan()
+    })
+    .await
+    .map_err(|e| AppError::Message(format!("会话同步任务异常: {e}")))?
+}
+
 /// 同步结果
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -574,6 +589,26 @@ pub fn get_data_source_breakdown(db: &Database) -> Result<Vec<DataSourceSummary>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn scans_stay_serialized_when_the_first_waiter_is_cancelled() {
+        let (started, ready) = tokio::sync::oneshot::channel();
+        let (release, wait) = std::sync::mpsc::channel();
+        let first = tokio::spawn(run_session_scan(move || {
+            started.send(std::thread::current().id()).unwrap();
+            wait.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+            Ok(())
+        }));
+        assert_ne!(ready.await.unwrap(), std::thread::current().id());
+        first.abort();
+        assert!(first.await.unwrap_err().is_cancelled());
+        let mut second = Box::pin(run_session_scan(|| Ok(42)));
+        assert!(tokio::time::timeout(std::time::Duration::from_millis(50), &mut second)
+            .await
+            .is_err());
+        release.send(()).unwrap();
+        assert_eq!(second.await.unwrap(), 42);
+    }
 
     #[test]
     fn test_parse_usage_from_jsonl_line() {

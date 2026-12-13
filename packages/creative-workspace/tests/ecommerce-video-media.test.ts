@@ -45,3 +45,9 @@ describe("native ecommerce video cache", () => {
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
 });
+
+it("preserves the QuickTime container of HappyWan MOV results", async () => {
+  mocks.cache.mockResolvedValue(new NodeBlob(["\0\0\0 ftypqt  ", new Uint8Array(32)]));
+  const media = await downloadEcommerceVideo("/__aitu_cache__/video/task.mov", new AbortController().signal);
+  expect(media.type).toBe("video/quicktime");
+});

@@ -12,6 +12,7 @@ export type InstallPhase =
   | "error";
 export interface InstallState {
   phase: InstallPhase;
+  speed?: number;
   downloaded: number;
   total: number;
   error: string | null;
@@ -27,6 +28,9 @@ export const initialInstallState: InstallState = {
 export class UpdateSession {
   state: InstallState = initialInstallState;
   private busy = false;
+  get canRefresh() {
+    return !this.busy && this.state.phase === "error";
+  }
   constructor(
     readonly handle: UpdateHandle,
     private notify: (state: InstallState) => void,
@@ -43,24 +47,58 @@ export class UpdateSession {
     if (this.handle.manual || !this.handle.download || !this.handle.install)
       throw Error("此版本不支持应用内更新");
     this.busy = true;
-    this.set({ phase: "downloading", downloaded: 0, total: 0, error: null });
+    this.set({
+      phase: "downloading",
+      downloaded: 0,
+      total: 0,
+      speed: undefined,
+      error: null,
+    });
+    let sampledAt = performance.now();
+    let sampleBytes = 0;
+    let lastPaint = -Infinity;
+    let finished = false;
     try {
       await this.handle.download((event: UpdateProgressEvent) => {
-        if (event.event === "Started")
-          this.set({ total: event.total ?? 0, downloaded: 0 });
-        if (event.event === "Progress")
+        if (finished) return;
+        const now = performance.now();
+        if (event.event === "Started") {
+          sampledAt = now;
+          sampleBytes = 0;
           this.set({
-            downloaded: this.state.downloaded + (event.downloaded ?? 0),
+            total: event.total ?? 0,
+            downloaded: 0,
+            speed: undefined,
           });
-        if (event.event === "Finished") this.set({ phase: "verifying" });
+        } else if (event.event === "Progress") {
+          const downloaded = this.state.downloaded + (event.downloaded ?? 0);
+          let speed = this.state.speed;
+          if (now - sampledAt >= 500) {
+            speed = ((downloaded - sampleBytes) * 1000) / (now - sampledAt);
+            sampledAt = now;
+            sampleBytes = downloaded;
+          }
+          // Keep every byte, but do not re-render the whole context per packet.
+          this.state = { ...this.state, downloaded, speed };
+          if (now - lastPaint >= 150 || downloaded === this.state.total) {
+            lastPaint = now;
+            this.notify(this.state);
+          }
+        } else if (event.event === "Finished") {
+          finished = true;
+          this.set({ phase: "verifying" });
+        }
       });
-      this.set({ phase: "ready" }); // Native signature verification has resolved.
+      this.set({ phase: "ready" });
     } catch {
       this.set({
         phase: "error",
-        error: "下载或签名校验失败，尚未安装更新。请检查网络后重试。",
+        error: finished
+          ? "更新包校验未通过，未安装。请重新下载官方更新包。"
+          : "更新下载失败，未安装。请检查网络后重新下载。",
       });
     } finally {
+      finished = true;
       this.busy = false;
     }
   }

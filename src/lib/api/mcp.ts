@@ -9,7 +9,19 @@ import type {
 import type { AppId } from "./types";
 import type { NativeTool } from "./nativeTools";
 
+export interface McpCandidate {
+  id: string;
+  revision: string;
+}
+
 export const mcpApi = {
+  async reviewLocal(
+    source: string,
+    selected?: McpCandidate[],
+  ): Promise<McpCandidate[]> {
+    return invoke("review_local_mcp", { source, selected: selected ?? null });
+  },
+
   async nodeVersion(): Promise<string> {
     return await invoke("marketplace_node_version");
   },

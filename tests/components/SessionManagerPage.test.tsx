@@ -87,8 +87,8 @@ const openSearch = () => {
 };
 
 const closeSearch = () => {
-  const closeButton = Array.from(screen.getAllByRole("button")).find(
-    (button) => button.querySelector(".lucide-x"),
+  const closeButton = Array.from(screen.getAllByRole("button")).find((button) =>
+    button.querySelector(".lucide-x"),
   );
 
   if (!closeButton) {
@@ -138,6 +138,32 @@ describe("SessionManagerPage", () => {
     };
 
     setSessionFixtures(sessions, messages);
+  });
+
+  it("opts into body matches without exposing another provider or duplicate hits", async () => {
+    const search = vi.spyOn(sessionsApi, "searchContent").mockResolvedValue({
+      keys: [
+        "codex:codex-session-2:/mock/codex/session-2.jsonl",
+        "claude:other:/synthetic",
+      ],
+      skipped: 1,
+    });
+    try {
+      renderPage();
+      await screen.findByRole("heading", { name: "Alpha Session" });
+      openSearch();
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "bodyonly" },
+      });
+      expect(search).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "sessionManager.searchBodies" }));
+      await screen.findByRole("heading", { name: "Beta Session" });
+      expect(search).toHaveBeenCalledTimes(1);
+      expect(screen.getByText("sessionManager.skippedBodies")).toBeInTheDocument();
+      expect(screen.queryByText("Alpha Session")).toBeNull();
+    } finally {
+      search.mockRestore();
+    }
   });
 
   it("deletes the selected session and selects the next visible session", async () => {
@@ -330,4 +356,35 @@ describe("SessionManagerPage", () => {
     });
     invalidateSpy.mockRestore();
   });
+});
+
+it("scopes Codex archive status before search for both path separators", async () => {
+  const fixture = (title: string, sourcePath: string) => ({
+    title,
+    sourcePath,
+    providerId: "codex",
+    sessionId: title,
+    createdAt: 1,
+  });
+  setSessionFixtures(
+    [
+      fixture("Original", "/mock/sessions/current.jsonl"),
+      fixture("ArchivedOne", "/mock/archived_sessions/a.jsonl"),
+      fixture("ArchivedTwo", "C:\\mock\\archived_sessions\\b.jsonl"),
+    ],
+    {},
+  );
+  renderPage();
+  await screen.findAllByText("Original");
+  fireEvent.click(
+    screen.getByRole("button", { name: "sessionManager.archived" }),
+  );
+  await waitFor(() => expect(screen.queryByText("Original")).toBeNull());
+  expect(screen.getAllByText("ArchivedOne").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("ArchivedTwo").length).toBeGreaterThan(0);
+  fireEvent.click(
+    screen.getByRole("button", { name: "sessionManager.unarchived" }),
+  );
+  expect(screen.queryByText("ArchivedOne")).toBeNull();
+  expect(screen.queryByText("ArchivedTwo")).toBeNull();
 });

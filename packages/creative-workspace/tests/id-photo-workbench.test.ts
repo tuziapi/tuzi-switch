@@ -47,6 +47,7 @@ vi.mock("../src/ecommerce-executor", () => ({
 }));
 vi.mock("../src/id-photo/store", () => ({
   idPhotoJobs: {
+    releaseHistory: vi.fn(),
     subscribe: () => () => {},
     getSnapshot: () => m.snapshot,
     load: async () => {},

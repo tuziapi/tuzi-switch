@@ -28,6 +28,7 @@ import {
 import { PlaitTool } from '../types/toolbox.types';
 import { ToolCommunicationService, ToolCommunicationHelper } from '../services/tool-communication-service';
 import { ToolMessageType, GenerateImagePayload, GenerateImageResponse, InsertImagePayload } from '../types/tool-communication.types';
+import { Subscription } from 'rxjs';
 import { TaskType } from '../types/task.types';
 import { geminiSettings } from '../utils/settings-manager';
 import { insertImageFromUrlAndSelect } from '../data/image';
@@ -55,7 +56,8 @@ function rememberGenerateImageRequest(key: string): boolean {
 function setupCommunicationHandlers(
   board: PlaitBoard,
   helper: ToolCommunicationHelper,
-  service: ToolCommunicationService
+  service: ToolCommunicationService,
+  subscriptions: Subscription
 ): void {
   // 处理工具就绪通知
   helper.onToolReady((toolId) => {
@@ -193,6 +195,7 @@ function setupCommunicationHandlers(
 
       // 通过 taskQueueService 创建任务（这样任务会出现在全局任务队列中）
       const { taskQueueService } = await import('../services/task-queue');
+      if (subscriptions.closed) return;
       const task = taskQueueService.createTask(generateParams, TaskType.IMAGE);
 
       if (!task) {
@@ -246,8 +249,10 @@ function setupCommunicationHandlers(
           subscription.unsubscribe();
         }
       });
+      subscriptions.add(subscription);
 
     } catch (error: any) {
+      if (subscriptions.closed) return;
       console.error(`[ToolCommunication] Image generation failed for ${message.toolId}:`, error);
 
       // 发送错误响应到 iframe
@@ -320,6 +325,19 @@ function isRectangleHitToolElement(element: PlaitTool, selection: Selection): bo
   return RectangleClient.isHit(rect, selectionRect);
 }
 
+// Wrapper may construct a board during a discarded render. Only a committed
+// canvas owns listeners, timers and observers. Queued tasks belong to the host.
+export function mountToolCommunication(board: PlaitBoard) {
+  const service = new ToolCommunicationService();
+  const helper = new ToolCommunicationHelper(service);
+  const subscriptions = new Subscription();
+  setupCommunicationHandlers(board, helper, service, subscriptions);
+  return () => {
+    service.destroy();
+    subscriptions.unsubscribe();
+  };
+}
+
 /**
  * 工具插件
  *
@@ -337,17 +355,6 @@ export const withTool: PlaitPlugin = (board: PlaitBoard) => {
     buildFragment,
     insertFragment,
   } = board;
-
-  // 初始化通信服务
-  const communicationService = new ToolCommunicationService(board);
-  const communicationHelper = new ToolCommunicationHelper(communicationService);
-
-  // 保存到 board 上以便外部访问
-  (board as any).__toolCommunicationService = communicationService;
-  (board as any).__toolCommunicationHelper = communicationHelper;
-
-  // 注册通信处理器
-  setupCommunicationHandlers(board, communicationHelper, communicationService);
 
   // 注册工具元素渲染组件
   board.drawElement = (context: PlaitPluginElementContext) => {

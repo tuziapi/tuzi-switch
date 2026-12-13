@@ -12,5 +12,15 @@ export async function ecommerceImageDigest(blob: Blob): Promise<string> {
           reader.onerror = () => reject(reader.error);
           reader.readAsArrayBuffer(blob);
         });
+  // WebCrypto hashes large exports off the UI thread in the native WebView.
+  if (globalThis.crypto?.subtle) {
+    try {
+      return bytesToHex(
+        new Uint8Array(await crypto.subtle.digest("SHA-256", buffer)),
+      );
+    } catch {
+      /* Older WebViews may expose only part of SubtleCrypto. */
+    }
+  }
   return bytesToHex(sha256(new Uint8Array(buffer)));
 }

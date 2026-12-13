@@ -69,6 +69,7 @@ export function SettingsPage({
   defaultTab = "general",
 }: SettingsDialogProps) {
   const { t } = useTranslation();
+  const [activeTab, setActiveTab] = useState<string>(defaultTab);
   const {
     settings,
     isLoading,
@@ -87,7 +88,10 @@ export function SettingsPage({
     autoSaveSettings,
     requiresRestart,
     acknowledgeRestart,
-  } = useSettings();
+  } = useSettings({
+    loadDirectories: open && activeTab === "advanced",
+    loadMetadata: open && activeTab === "about",
+  });
 
   const {
     selectedFile,
@@ -102,9 +106,10 @@ export function SettingsPage({
     resetStatus,
   } = useImportExport({ onImportSuccess });
 
-  const { data: installedSkills } = useInstalledSkills();
+  const { data: installedSkills } = useInstalledSkills(
+    open && activeTab === "general",
+  );
 
-  const [activeTab, setActiveTab] = useState<string>(defaultTab);
   useAnalyticsView(activeTab);
   const [showRestartPrompt, setShowRestartPrompt] = useState(false);
 
@@ -228,7 +233,9 @@ export function SettingsPage({
             <TabsTrigger value="opentu">
               {t("opentuConnection.tab")}
             </TabsTrigger>
-            <TabsTrigger value="about">{t("common.about")}</TabsTrigger>
+            <TabsTrigger value="about">
+              {t("settings.aboutUpdates")}
+            </TabsTrigger>
           </TabsList>
 
           <div className="settings-detail flex-1 min-w-0 min-h-0 flex flex-col">
@@ -336,22 +343,26 @@ export function SettingsPage({
                           </div>
                         </AccordionTrigger>
                         <AccordionContent className="px-6 pb-6 pt-4 border-t border-border/50">
-                          <DirectorySettings
-                            appConfigDir={appConfigDir}
-                            resolvedDirs={resolvedDirs}
-                            onAppConfigChange={updateAppConfigDir}
-                            onBrowseAppConfig={browseAppConfigDir}
-                            onResetAppConfig={resetAppConfigDir}
-                            claudeDir={settings.claudeConfigDir}
-                            codexDir={settings.codexConfigDir}
-                            geminiDir={settings.geminiConfigDir}
-                            opencodeDir={settings.opencodeConfigDir}
-                            openclawDir={settings.openclawConfigDir}
-                            hermesDir={settings.hermesConfigDir}
-                            onDirectoryChange={updateDirectory}
-                            onBrowseDirectory={browseDirectory}
-                            onResetDirectory={resetDirectory}
-                          />
+                          {isLoading ? (
+                            <div role="status">{t("common.loading")}</div>
+                          ) : (
+                            <DirectorySettings
+                              appConfigDir={appConfigDir}
+                              resolvedDirs={resolvedDirs}
+                              onAppConfigChange={updateAppConfigDir}
+                              onBrowseAppConfig={browseAppConfigDir}
+                              onResetAppConfig={resetAppConfigDir}
+                              claudeDir={settings.claudeConfigDir}
+                              codexDir={settings.codexConfigDir}
+                              geminiDir={settings.geminiConfigDir}
+                              opencodeDir={settings.opencodeConfigDir}
+                              openclawDir={settings.openclawConfigDir}
+                              hermesDir={settings.hermesConfigDir}
+                              onDirectoryChange={updateDirectory}
+                              onBrowseDirectory={browseDirectory}
+                              onResetDirectory={resetDirectory}
+                            />
+                          )}
                         </AccordionContent>
                       </AccordionItem>
 

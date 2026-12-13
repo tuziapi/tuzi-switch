@@ -3,7 +3,7 @@ import type { CreativeAccountBridge } from "@tuzi/creative-workspace";
 
 const MAX_BYTES = 128 * 1024 * 1024;
 
-async function readMediaBytes(blob: Blob): Promise<ArrayBuffer> {
+export async function readMediaBytes(blob: Blob): Promise<ArrayBuffer> {
   if (!blob.size || blob.size > MAX_BYTES) {
     throw new Error("媒体为空或超过 128 MB，无法导出。");
   }
@@ -32,13 +32,17 @@ export const nativeVideoAction: NonNullable<
   }
 };
 
+export function encodeMediaName(name: string): string {
+  return btoa(
+    String.fromCharCode(...new TextEncoder().encode(name.slice(0, 120))),
+  );
+}
+
 export const nativeSaveMedia: NonNullable<
   CreativeAccountBridge["saveMedia"]
 > = async (blob, name, kind) => {
   const bytes = await readMediaBytes(blob);
-  const encodedName = btoa(
-    String.fromCharCode(...new TextEncoder().encode(name.slice(0, 120))),
-  );
+  const encodedName = encodeMediaName(name);
   try {
     return await invoke<"saved" | "cancelled">("creative_save_media", bytes, {
       headers: { "x-media-name": encodedName, "x-media-kind": kind },

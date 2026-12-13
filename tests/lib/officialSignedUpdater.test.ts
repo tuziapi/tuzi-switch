@@ -102,6 +102,28 @@ afterEach(() => {
 });
 
 describe("official signed updates and unsigned transition", () => {
+  it("refreshes signed metadata immediately after a failed package is superseded", async () => {
+    const original = await checkForUpdate();
+    if (original.status !== "available") throw Error("missing update");
+    data.native.download.mockRejectedValueOnce(Error("bad package"));
+    await expect(original.update.download!()).rejects.toThrow("bad package");
+    const next = JSON.parse(
+      JSON.stringify(data.release).replace(/1\.5\.7/g, "1.5.8"),
+    );
+    data.release = next;
+    data.native.version = "1.5.8";
+    data.native.rawJson = JSON.parse(
+      JSON.stringify(data.native.rawJson).replace(/1\.5\.7/g, "1.5.8"),
+    );
+    const replacement = await checkForUpdate({ refreshRelease: true });
+    expect(replacement).toMatchObject({
+      status: "available",
+      info: { availableVersion: "1.5.8" },
+    });
+    expect(fetch).toHaveBeenCalledTimes(4);
+    expect(data.native.download).toHaveBeenCalledOnce();
+    expect(data.native.install).not.toHaveBeenCalled();
+  });
   it.each(["macos", "macos-intel", "windows", "linux"])(
     "selects a native signed update on %s without opening a browser",
     async (platform) => {

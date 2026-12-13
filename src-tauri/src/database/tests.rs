@@ -723,3 +723,88 @@ fn ensure_incremental_auto_vacuum_rebuilds_existing_file_db() {
         "file db should persist INCREMENTAL auto_vacuum after VACUUM rebuild"
     );
 }
+
+#[test]
+fn startup_provider_batch_preserves_scope_order_and_duplicates() -> Result<(), AppError> {
+    let db = Database::memory()?;
+    {
+        let conn = lock_conn!(db.conn);
+        conn.execute_batch(
+            "INSERT INTO providers(id,app_type,name,category,settings_config,sort_index,meta)
+             VALUES ('shared','opencode','Shared','omo','{}',2,'{}'),
+                    ('shared','synthetic','Other','omo-slim','{}',1,'{}'),
+                    ('empty','opencode','Empty',NULL,'invalid',1,'invalid');
+             INSERT INTO provider_endpoints(provider_id,app_type,url,added_at)
+             VALUES ('shared','opencode','synthetic-A',30),
+                    ('shared','opencode','synthetic-B',NULL),
+                    ('shared','opencode','synthetic-A',10),
+                    ('shared','synthetic','synthetic-C',20);",
+        )?;
+    }
+    assert!(db.provider_exists("opencode", "shared")?);
+    assert!(!db.provider_exists("synthetic", "empty")?);
+    assert!(db.has_provider_category("opencode", "omo")?);
+    assert!(!db.has_provider_category("opencode", "omo-slim")?);
+    assert!(db.has_provider_category("synthetic", "omo-slim")?);
+    let rows = db.get_all_providers("opencode")?;
+    assert_eq!(
+        rows.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["empty", "shared"]
+    );
+    assert_eq!(rows["empty"].settings_config, serde_json::Value::Null);
+    assert!(rows["empty"]
+        .meta
+        .as_ref()
+        .unwrap()
+        .custom_endpoints
+        .is_empty());
+    let endpoints = &rows["shared"].meta.as_ref().unwrap().custom_endpoints;
+    assert_eq!(endpoints.len(), 2);
+    assert_eq!(endpoints["synthetic-A"].added_at, 30);
+    assert_eq!(endpoints["synthetic-B"].added_at, 0);
+    assert_eq!(endpoints["synthetic-B"].url, "synthetic-B");
+    assert_eq!(
+        db.get_all_providers("synthetic")?["shared"]
+            .meta
+            .as_ref()
+            .unwrap()
+            .custom_endpoints
+            .len(),
+        1
+    );
+    Ok(())
+}
+
+#[test]
+#[ignore = "manual synthetic startup benchmark"]
+fn startup_provider_batch_benchmark() -> Result<(), AppError> {
+    let db = Database::memory()?;
+    {
+        let conn = lock_conn!(db.conn);
+        conn.execute_batch(
+            "WITH RECURSIVE ids(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM ids WHERE i<1000)
+             INSERT INTO providers(id,app_type,name,settings_config)
+             SELECT 'synthetic-' || i, 'opencode', 'Synthetic', '{}' FROM ids;
+             INSERT INTO provider_endpoints(provider_id,app_type,url,added_at)
+             SELECT id,app_type,'synthetic-' || n,n FROM providers
+             CROSS JOIN (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3)
+             WHERE app_type='opencode';",
+        )?;
+    }
+    let mut times = vec![];
+    for _ in 0..11 {
+        let start = std::time::Instant::now();
+        let rows = db.get_all_providers("opencode")?;
+        times.push(start.elapsed().as_micros());
+        assert_eq!(rows.len(), 1000);
+        assert!(rows
+            .values()
+            .all(|row| row.meta.as_ref().unwrap().custom_endpoints.len() == 3));
+    }
+    times.sort_unstable();
+    println!(
+        "1000 providers, 3000 endpoints, median {} us, samples {times:?}",
+        times[5]
+    );
+    Ok(())
+}

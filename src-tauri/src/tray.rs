@@ -611,18 +611,18 @@ fn update_tray_usage_labels(app: &tauri::AppHandle) {
         let Some(submenu) = handles.get(&section.app_type) else {
             continue;
         };
-        let Ok(providers) = app_state.db.get_all_providers(section.app_type.as_str()) else {
-            continue;
-        };
         let Ok(Some(current_id)) =
             crate::settings::get_effective_current_provider(&app_state.db, &section.app_type)
         else {
             continue;
         };
-        let Some(provider) = providers.get(&current_id) else {
+        let Ok(Some(provider)) = app_state
+            .db
+            .get_provider_by_id(&current_id, section.app_type.as_str())
+        else {
             continue;
         };
-        let suffix = format_usage_suffix(&app_state, &section.app_type, provider, &current_id)
+        let suffix = format_usage_suffix(&app_state, &section.app_type, &provider, &current_id)
             .unwrap_or_default();
         let new_label = format!("{} · {}{}", section.header_label, provider.name, suffix);
         if let Err(e) = submenu.set_text(&new_label) {

@@ -185,23 +185,76 @@ pub(crate) fn ensure_export_copy(
     Err("同名媒体过多，请使用另存为".into())
 }
 
+enum ImageInput {
+    Binary(ImageAction, Vec<u8>, Option<String>),
+    Legacy(ImageRequest),
+}
+
+fn image_input(
+    body: &tauri::ipc::InvokeBody,
+    headers: &http::HeaderMap,
+) -> Result<ImageInput, String> {
+    match body {
+        tauri::ipc::InvokeBody::Raw(bytes) => {
+            if bytes.is_empty() || bytes.len() > MAX_BYTES {
+                return Err("图片为空或超过 64 MB".into());
+            }
+            let action = match headers.get("x-image-action").and_then(|v| v.to_str().ok()) {
+                Some("copy") => ImageAction::Copy,
+                Some("save") => ImageAction::Save,
+                Some("reveal") => ImageAction::Reveal,
+                _ => return Err("不支持的图片操作".into()),
+            };
+            let name = headers
+                .get("x-media-name")
+                .filter(|v| v.len() <= 1024)
+                .and_then(|v| STANDARD.decode(v.as_bytes()).ok())
+                .and_then(|v| String::from_utf8(v).ok());
+            Ok(ImageInput::Binary(action, bytes.clone(), name))
+        }
+        tauri::ipc::InvokeBody::Json(payload) => {
+            let request = payload.get("request").ok_or("图片请求无效")?;
+            if request
+                .get("data")
+                .and_then(|v| v.as_str())
+                .is_some_and(|s| s.len() > MAX_BYTES.div_ceil(3) * 4)
+            {
+                return Err("图片超过 64 MB".into());
+            }
+            ImageRequest::deserialize(request)
+                .map(ImageInput::Legacy)
+                .map_err(|_| "图片请求无效".into())
+        }
+    }
+}
+
 #[tauri::command]
 pub async fn creative_image_action(
     app: tauri::AppHandle,
     window: tauri::Webview,
-    request: ImageRequest,
+    request: tauri::ipc::Request<'_>,
 ) -> Result<String, String> {
     if window.label() != "main" {
         return Err("仅主窗口可操作创作图片".into());
     }
+    let input = image_input(request.body(), request.headers())?;
     tauri::async_runtime::spawn_blocking(move || {
         // Share the same lock with MCP previews so full-resolution decodes and
         // clipboard conversion cannot multiply the 8K memory footprint.
         let _lock = IMAGE_OPERATIONS
             .lock()
             .map_err(|_| "图片操作正忙，请重试")?;
-        let (bytes, decoded, extension) = decode(&request.data)?;
-        match request.action {
+        let (action, name, bytes, decoded, extension) = match input {
+            ImageInput::Binary(action, bytes, name) => {
+                let (decoded, extension) = decode_bytes(&bytes)?;
+                (action, name, bytes, decoded, extension)
+            }
+            ImageInput::Legacy(request) => {
+                let (bytes, decoded, extension) = decode(&request.data)?;
+                (request.action, request.name, bytes, decoded, extension)
+            }
+        };
+        match action {
             ImageAction::Copy => {
                 let rgba = decoded.into_rgba8();
                 let mut clipboard = CLIPBOARD.lock().map_err(|_| "剪贴板正忙，请重试")?;
@@ -224,7 +277,7 @@ pub async fn creative_image_action(
                 // or block other exports while the user chooses a destination.
                 drop(decoded);
                 drop(_lock);
-                let name = export_name(request.name.as_deref(), extension);
+                let name = export_name(name.as_deref(), extension);
                 let Some(path) = app
                     .dialog()
                     .file()
@@ -315,6 +368,38 @@ mod tests {
         assert!(decode(&"A".repeat(MAX_BYTES.div_ceil(3) * 4 + 1))
             .unwrap_err()
             .contains("64 MB"));
+    }
+
+    #[test]
+    fn original_binary_and_legacy_requests_are_compatible() {
+        use tauri::ipc::InvokeBody;
+        let mut headers = http::HeaderMap::new();
+        let body = InvokeBody::Raw(png());
+        assert!(image_input(&body, &headers).is_err());
+        headers.insert("x-image-action", "delete".parse().unwrap());
+        assert!(image_input(&body, &headers).is_err());
+        headers.insert("x-image-action", "save".parse().unwrap());
+        headers.insert(
+            "x-media-name",
+            STANDARD.encode("证件照 + 1.png").parse().unwrap(),
+        );
+        let ImageInput::Binary(ImageAction::Save, bytes, name) =
+            image_input(&body, &headers).unwrap()
+        else {
+            panic!()
+        };
+        assert_eq!(name.as_deref(), Some("证件照 + 1.png"));
+        assert_eq!(bytes, png());
+        assert!(image_input(&InvokeBody::Raw(vec![]), &headers).is_err());
+        assert!(image_input(&InvokeBody::Raw(vec![0; MAX_BYTES + 1]), &headers).is_err());
+        let legacy = InvokeBody::Json(
+            serde_json::json!({"request":{"action":"copy","data":STANDARD.encode(&bytes)}}),
+        );
+        let ImageInput::Legacy(request) = image_input(&legacy, &headers).unwrap() else {
+            panic!()
+        };
+        assert!(matches!(request.action, ImageAction::Copy));
+        assert_eq!(decode(&request.data).unwrap().0, bytes);
     }
 
     #[test]

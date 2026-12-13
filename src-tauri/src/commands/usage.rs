@@ -228,14 +228,21 @@ pub fn delete_model_pricing(state: State<'_, AppState>, model_id: String) -> Res
 
 /// 手动触发会话日志同步
 #[tauri::command]
-pub fn sync_session_usage(
+pub async fn sync_session_usage(
     state: State<'_, AppState>,
 ) -> Result<crate::services::session_usage::SessionSyncResult, AppError> {
+    let db = state.db.clone();
+    crate::services::session_usage::run_session_scan(move || sync_all_sources(&db)).await
+}
+
+fn sync_all_sources(
+    db: &crate::Database,
+) -> Result<crate::services::session_usage::SessionSyncResult, AppError> {
     // 同步 Claude 会话日志
-    let mut result = crate::services::session_usage::sync_claude_session_logs(&state.db)?;
+    let mut result = crate::services::session_usage::sync_claude_session_logs(db)?;
 
     // 同步 Codex 使用数据
-    match crate::services::session_usage_codex::sync_codex_usage(&state.db) {
+    match crate::services::session_usage_codex::sync_codex_usage(db) {
         Ok(codex_result) => {
             result.imported += codex_result.imported;
             result.skipped += codex_result.skipped;
@@ -248,7 +255,7 @@ pub fn sync_session_usage(
     }
 
     // 同步 Gemini 使用数据
-    match crate::services::session_usage_gemini::sync_gemini_usage(&state.db) {
+    match crate::services::session_usage_gemini::sync_gemini_usage(db) {
         Ok(gemini_result) => {
             result.imported += gemini_result.imported;
             result.skipped += gemini_result.skipped;
@@ -260,7 +267,7 @@ pub fn sync_session_usage(
         }
     }
 
-    match crate::services::session_usage_workbuddy::sync_workbuddy_usage(&state.db) {
+    match crate::services::session_usage_workbuddy::sync_workbuddy_usage(db) {
         Ok(workbuddy_result) => {
             result.imported += workbuddy_result.imported;
             result.skipped += workbuddy_result.skipped;

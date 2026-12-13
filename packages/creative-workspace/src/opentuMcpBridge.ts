@@ -1,16 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { ask } from "@tauri-apps/plugin-dialog";
-import {
-  mcpRegistry,
-  initializeMCP,
-} from "../upstream/packages/drawnix/src/mcp";
 import { getCanvasBoardBinding } from "../upstream/packages/drawnix/src/services/canvas-operations/canvas-board-ref";
-import {
-  executeCanvasEdits,
-  snapshotCanvas,
-  validateCanvasPlan,
-} from "../upstream/packages/drawnix/src/services/text-chat/canvas-control";
 import { getConfiguredSelectableModels } from "../upstream/packages/drawnix/src/utils/runtime-model-discovery";
 import type { ModelType } from "../upstream/packages/drawnix/src/constants/model-config";
 import { workspaceService } from "../upstream/packages/drawnix/src/services/workspace-service";
@@ -97,6 +88,12 @@ export async function handleOpenTuMcpCall(
   const args = payload.arguments || {};
   if (typeof args !== "object" || Array.isArray(args))
     throw new Error("工具参数必须是对象");
+  // Keep the native listener live on every page. Only a tool call needs the
+  // full registry (canvas plugins, rich text, image processing and popovers).
+  const { initializeMCP, mcpRegistry } = await import(
+    "../upstream/packages/drawnix/src/mcp"
+  );
+  assertActive();
   initializeMCP();
 
   if (payload.name === "opentu_list_models") {
@@ -136,6 +133,10 @@ export async function handleOpenTuMcpCall(
   }
 
   if (payload.name === "opentu_get_canvas") {
+    const { snapshotCanvas } = await import(
+      "../upstream/packages/drawnix/src/services/text-chat/canvas-control"
+    );
+    assertActive();
     const boardId = workspaceService.getState().currentBoardId;
     if (!boardId || !getCanvasBoardBinding()) {
       return errorResult(new Error("当前没有打开画布"));
@@ -164,6 +165,10 @@ export async function handleOpenTuMcpCall(
     return deliverTaskResult(args, assertActive);
 
   if (payload.name === "opentu_apply_canvas_edit") {
+    const { executeCanvasEdits, validateCanvasPlan } = await import(
+      "../upstream/packages/drawnix/src/services/text-chat/canvas-control"
+    );
+    assertActive();
     const plan = args.plan;
     if (!plan || typeof plan !== "object")
       return errorResult(new Error("缺少画布编辑计划"));
@@ -261,7 +266,7 @@ export async function handleOpenTuMcpCall(
         (ref && ref.modelId !== modelId)
       )
         throw new Error("模型 ID 与来源不一致");
-      const matches = getConfiguredSelectableModels(type).filter(
+      const matches = getConfiguredSelectableModels(type, false).filter(
         (model) =>
           model.id === modelId &&
           (!ref || (model.sourceProfileId || null) === ref.profileId),

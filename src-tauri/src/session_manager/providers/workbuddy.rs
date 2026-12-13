@@ -1,4 +1,5 @@
 use std::fs;
+use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -72,17 +73,13 @@ pub(crate) fn usage_files(projects: &Path) -> Vec<(PathBuf, Option<String>)> {
     files
 }
 
-fn for_each_jsonl_value(path: &Path, mut callback: impl FnMut(Value)) -> Result<(), String> {
-    let text = fs::read_to_string(path).map_err(|error| error.to_string())?;
-    for line in text.lines() {
-        if line.trim().is_empty() {
-            continue;
-        }
-        if let Ok(value) = serde_json::from_str::<Value>(line) {
-            callback(value);
-        }
-    }
-    Ok(())
+// Preserve WorkBuddy's UTF-8 errors. Malformed JSON is still a skipped row.
+fn records(path: &Path) -> Result<impl Iterator<Item = Result<Option<Value>, String>>, String> {
+    let file = fs::File::open(path).map_err(|error| error.to_string())?;
+    Ok(BufReader::new(file).lines().map(|line| {
+        let line = line.map_err(|error| error.to_string())?;
+        Ok(serde_json::from_str(&line).ok())
+    }))
 }
 
 fn kind(record: &Value) -> &str {
@@ -129,14 +126,15 @@ fn parse_session(path: &Path) -> Option<SessionMeta> {
     let mut title = None;
     let mut created_at = None;
     let mut last_active_at = None;
-    for_each_jsonl_value(path, |record| {
-        session_id = session_id.clone().or_else(|| {
+    for row in records(path).ok()? {
+        let Some(record) = row.ok()? else { continue };
+        session_id = session_id.or_else(|| {
             record
                 .get("sessionId")
                 .and_then(Value::as_str)
                 .map(str::to_string)
         });
-        project_dir = project_dir.clone().or_else(|| {
+        project_dir = project_dir.or_else(|| {
             record
                 .get("cwd")
                 .and_then(Value::as_str)
@@ -161,8 +159,7 @@ fn parse_session(path: &Path) -> Option<SessionMeta> {
                 .filter(|value| !value.is_empty())
                 .map(str::to_string);
         }
-    })
-    .ok()?;
+    }
     let prompt = prompt?;
     let session_id = session_id.or_else(|| {
         path.file_stem()
@@ -285,9 +282,15 @@ pub(crate) fn assistant_usage(record: &Value) -> Option<Usage> {
 }
 
 pub fn load_messages(path: &Path) -> Result<Vec<SessionMessage>, String> {
-    let root = projects_dir()
-        .canonicalize()
-        .map_err(|error| error.to_string())?;
+    message_rows(path)?.filter_map(Result::transpose).collect()
+}
+
+pub(super) fn message_rows(path: &Path) -> Result<super::MessageRows, String> {
+    rows_in(&projects_dir(), path)
+}
+
+fn rows_in(root: &Path, path: &Path) -> Result<super::MessageRows, String> {
+    let root = root.canonicalize().map_err(|error| error.to_string())?;
     let path = path.canonicalize().map_err(|error| error.to_string())?;
     let relative = path
         .strip_prefix(root)
@@ -297,53 +300,85 @@ pub fn load_messages(path: &Path) -> Result<Vec<SessionMessage>, String> {
     {
         return Err("Invalid WorkBuddy session file".into());
     }
-    let mut messages = Vec::new();
-    for_each_jsonl_value(&path, |record| {
-        let ts = record.get("timestamp").and_then(parse_timestamp_to_ms);
-        let (message_role, content) = match kind(&record) {
-            "message" if role(&record) == "user" => {
-                ("user", user_query(&content_text(&record, "content")))
-            }
-            "message" if role(&record) == "assistant" => {
-                ("assistant", content_text(&record, "content"))
-            }
-            "reasoning" => ("assistant", content_text(&record, "rawContent")),
-            "function_call" => {
-                let name = record.get("name").and_then(Value::as_str).unwrap_or("tool");
-                (
-                    "assistant",
-                    format!(
-                        "[Tool: {name}]\n{}",
-                        record
-                            .get("arguments")
-                            .and_then(Value::as_str)
-                            .unwrap_or_default()
-                    ),
-                )
-            }
-            "function_call_result" => {
-                let content = match record.get("output") {
-                    Some(Value::String(text)) => text.clone(),
-                    Some(Value::Object(output)) => output
-                        .get("text")
-                        .and_then(Value::as_str)
-                        .map(str::to_string)
-                        .unwrap_or_else(|| Value::Object(output.clone()).to_string()),
-                    Some(value) => value.to_string(),
-                    None => String::new(),
-                };
-                ("tool", content)
-            }
-            _ => return,
-        };
-        if content.trim().is_empty() {
-            return;
+    Ok(Box::new(
+        records(&path)?.map(|row| row.map(|value| value.and_then(parse_message))),
+    ))
+}
+
+fn parse_message(record: Value) -> Option<SessionMessage> {
+    let ts = record.get("timestamp").and_then(parse_timestamp_to_ms);
+    let (message_role, content) = match kind(&record) {
+        "message" if role(&record) == "user" => {
+            ("user", user_query(&content_text(&record, "content")))
         }
-        messages.push(SessionMessage {
-            role: message_role.to_string(),
-            content,
-            ts,
-        });
-    })?;
-    Ok(messages)
+        "message" if role(&record) == "assistant" => {
+            ("assistant", content_text(&record, "content"))
+        }
+        "reasoning" => ("assistant", content_text(&record, "rawContent")),
+        "function_call" => {
+            let name = record.get("name").and_then(Value::as_str).unwrap_or("tool");
+            (
+                "assistant",
+                format!(
+                    "[Tool: {name}]\n{}",
+                    record
+                        .get("arguments")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                ),
+            )
+        }
+        "function_call_result" => {
+            let content = match record.get("output") {
+                Some(Value::String(text)) => text.clone(),
+                Some(Value::Object(output)) => output
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+                    .unwrap_or_else(|| Value::Object(output.clone()).to_string()),
+                Some(value) => value.to_string(),
+                None => String::new(),
+            };
+            ("tool", content)
+        }
+        _ => return None,
+    };
+    if content.trim().is_empty() {
+        return None;
+    }
+    Some(SessionMessage {
+        role: message_role.to_string(),
+        content,
+        ts,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_one_line_at_a_time_with_the_same_location_rules() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("projects");
+        let project = root.join("demo");
+        fs::create_dir_all(&project).unwrap();
+        let path = project.join("session.jsonl");
+        let mut bytes = br#"{"type":"message","role":"user","content":"synthetic"}
+bad
+{"type":"function_call_result","output":{"text":"ok"}}
+"#
+        .to_vec();
+        bytes.push(0xff);
+        fs::write(&path, &bytes).unwrap();
+        let mut rows = rows_in(&root, &path).unwrap();
+        assert_eq!(rows.next().unwrap().unwrap().unwrap().content, "synthetic");
+        assert!(rows.next().unwrap().unwrap().is_none());
+        assert_eq!(rows.next().unwrap().unwrap().unwrap().role, "tool");
+        assert!(rows.next().unwrap().is_err());
+        assert!(rows_in(&project, &path).is_err());
+        let other = dir.path().join("other.jsonl");
+        fs::write(&other, &bytes).unwrap();
+        assert!(rows_in(&root, &other).is_err());
+    }
 }

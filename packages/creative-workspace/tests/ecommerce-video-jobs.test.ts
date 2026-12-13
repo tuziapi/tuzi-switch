@@ -229,3 +229,33 @@ describe("durable ecommerce videos", () => {
     expect(executor.generate).not.toHaveBeenCalled();
   });
 });
+
+it("keeps a video group together across a history page boundary", async () => {
+  const db = memory();
+  for (let i=0; i<30; i++) await db.setItem(String(i), {
+    ...input, id: String(i), createdAt: 30-i, version: 1,
+    batchId: i >= 23 && i < 27 ? "shared" : String(i), status: "waiting",
+  });
+  const store = new EcommerceVideoStore(db);
+  await store.load();
+  expect(store.getSnapshot().jobs).toHaveLength(27);
+  await store.loadMore(input.tool);
+  expect(store.getSnapshot().jobs).toHaveLength(30);
+  expect(store.getSnapshot().jobs.every(job => job.status === "interrupted")).toBe(true);
+});
+
+it("releases completed video pages but keeps whole recent and interrupted groups", async () => {
+  const db = memory();
+  for (let i = 0; i < 48; i++) await db.setItem(String(i), {
+    ...input, id: String(i), createdAt: 48 - i, version: 1,
+    batchId: i === 23 || i === 24 ? "recent" : i >= 45 ? "pending" : String(i),
+    status: i === 46 ? "waiting" : "complete",
+  });
+  const store = new EcommerceVideoStore(db);
+  await store.load();
+  await store.loadMore(input.tool);
+  store.releaseHistory();
+  expect(store.getSnapshot().jobs.map((job) => job.id).slice(23)).toEqual(["23", "24", "45", "46", "47"]);
+  await store.loadMore(input.tool);
+  expect(store.getSnapshot().jobs.map((job) => job.id)).toEqual(Array.from({length: 48}, (_, i) => String(i)));
+});
