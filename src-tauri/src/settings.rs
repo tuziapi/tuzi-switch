@@ -907,8 +907,7 @@ pub fn get_effective_current_provider(
     // 1. 从本地 settings 读取
     if let Some(local_id) = get_current_provider(app_type) {
         // 2. 验证该 ID 在数据库中存在
-        let providers = db.get_all_providers(app_type.as_str())?;
-        if providers.contains_key(&local_id) {
+        if db.provider_exists(app_type.as_str(), &local_id)? {
             // 存在，直接返回
             return Ok(Some(local_id));
         }

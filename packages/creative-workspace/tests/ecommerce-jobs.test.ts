@@ -346,3 +346,84 @@ it("saves editable text without losing the original or rebilling and restores it
   expect(generate).toHaveBeenCalledTimes(2);
   vi.unstubAllGlobals();
 });
+
+it("keeps 100 completed batches as Blob handles and isolates broken history", async () => {
+  const storage = memory();
+  const photo = image();
+  const read = vi.fn(async () => new ArrayBuffer(1));
+  Object.defineProperty(photo, "arrayBuffer", { value: read });
+  for (let i = 0; i < 100; i++) {
+    storage.data.set(`batch:${i}`, {
+      ...input(), version: 1, id: String(i), createdAt: i, references: [photo],
+      items: [0, 1, 2].map(id => ({id: String(id), image: photo, status: "complete"})),
+    });
+  }
+  storage.data.set("batch:bad", {});
+  const get = storage.getItem;
+  storage.getItem = async key => {
+    if (key === "batch:bad") throw new Error("synthetic read failure");
+    return get(key);
+  };
+  const store = new EcommerceJobStore(storage);
+  await store.load();
+  expect(store.getSnapshot()).toMatchObject({ ready: true, skipped: 1 });
+  expect(store.getSnapshot().batches).toHaveLength(24);
+  await Promise.all([store.loadMore("product-set"), store.loadMore("product-set")]);
+  expect(store.getSnapshot().batches).toHaveLength(48);
+  for (let i = 0; i < 3; i++) await store.loadMore("product-set");
+  expect(store.getSnapshot().batches).toHaveLength(100);
+  expect(store.getSnapshot().more).toEqual([]);
+  expect(read).not.toHaveBeenCalled();
+  expect(storage.data.has("batch:bad")).toBe(true);
+});
+
+it("reopens indexed history with 24 reads, reconciles legacy inserts and ignores deleted keys", async () => {
+  const storage = memory(), index = memory();
+  const add = (id: number) => storage.data.set(`batch:${id}`, {
+    ...input(), version: 1, createdAt: id, id: String(id),
+    items: [{ id: "item", status: "running", prompt: "private-synthetic" }],
+  });
+  for (let i=0; i<180; i++) add(i);
+  const read = vi.spyOn(storage, "getItem");
+  await new EcommerceJobStore(storage, undefined, index).load();
+  expect(read).toHaveBeenCalledTimes(180);
+  read.mockClear();
+  expect(JSON.stringify(index.data.get("order-v1"))).not.toContain("private-synthetic");
+  const reopened = new EcommerceJobStore(storage, undefined, index);
+  await reopened.load();
+  expect(read).toHaveBeenCalledTimes(24);
+  expect(reopened.getSnapshot().batches[0].id).toBe("179");
+  storage.data.delete("batch:179");
+  add(181);
+  const next = new EcommerceJobStore(storage, undefined, index);
+  await next.load();
+  expect(next.getSnapshot().batches.slice(0,2).map(b => b.id)).toEqual(["181","178"]);
+  await next.loadMore("product-set");
+  expect(next.getSnapshot().batches[47].items[0].status).toBe("unknown");
+});
+
+it.each(["id-photo", "product-set"])("releases only safe %s pages and restores them in order", async (tool) => {
+  const db = memory();
+  for (let i = 0; i < 180; i++) db.data.set(`batch:${i}`, {
+    ...input(), version: 1, tool, id: String(i), createdAt: 1,
+    items: [{ id: "item", status: i === 72 ? "pending" : "complete", image: image() }],
+  });
+  const store = new EcommerceJobStore(db);
+  await store.load();
+  const read = vi.spyOn(db, "getItem");
+  for (let pass = 0; pass < 3; pass++) {
+    while (store.getSnapshot().more.includes(tool)) await store.loadMore(tool);
+    expect(store.getSnapshot().batches).toHaveLength(180);
+    expect(new Set(store.getSnapshot().batches.map((b) => b.id)).size).toBe(180);
+    read.mockClear();
+    store.releaseHistory(new Set(["179"]));
+    const kept = store.getSnapshot().batches;
+    expect(kept).toHaveLength(26);
+    expect(kept.slice(-2).map((b) => b.id)).toEqual(["72", "179"]);
+    expect(read).not.toHaveBeenCalled();
+    expect(db.data.size).toBe(180);
+    await store.loadMore(tool);
+    expect(read).toHaveBeenCalledTimes(24);
+    expect(store.getSnapshot().batches[24].id).toBe("24");
+  }
+});

@@ -43,6 +43,8 @@ import {
   type TtsSettings,
 } from './settings-types';
 import {
+  DEFAULT_MODEL_VISIBILITY_SETTINGS,
+  normalizeModelVisibilitySettings,
   getDefaultAudioModel,
   getDefaultImageModel,
   getModelConfig,
@@ -118,6 +120,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     volume: 1,
     voicesByLanguage: {},
   },
+  modelVisibility: DEFAULT_MODEL_VISIBILITY_SETTINGS,
   providerProfiles: [],
   providerCatalogs: [],
   providerPricingCache: [],
@@ -1085,6 +1088,9 @@ class SettingsManager {
           mergedSettings.tts?.voicesByLanguage
         ),
       },
+      modelVisibility: normalizeModelVisibilitySettings(
+        mergedSettings.modelVisibility
+      ),
       providerProfiles: this.normalizeProviderProfiles(
         mergedSettings.providerProfiles
       ),
@@ -1561,6 +1567,21 @@ class SettingsManager {
     return this.saveToStorage(true);
   }
 
+  // Serialize preference changes with catalog refreshes. Notify the shared
+  // selector cache only after storage accepts the new snapshot.
+  public saveModelVisibility(checked: boolean): Promise<void> {
+    const write = this.storageWrites.then(async () => {
+      const previous = this.settings.modelVisibility;
+      const next = { hideConfiguredModels: checked };
+      await this.writeStorageSnapshot(next);
+      this.settings.modelVisibility = next;
+      this.notifySettingsChange(previous, next, 'modelVisibility');
+      this.notifyListeners('modelVisibility', next, previous);
+    });
+    this.storageWrites = write.catch(() => undefined);
+    return write;
+  }
+
   private saveToStorage(strict = false): Promise<void> {
     const write = this.storageWrites.then(() => this.writeStorageSnapshot());
     this.storageWrites = write.catch(() => undefined);
@@ -1569,12 +1590,13 @@ class SettingsManager {
     });
   }
 
-  private async writeStorageSnapshot(): Promise<void> {
+  private async writeStorageSnapshot(visibility?: AppSettings['modelVisibility']): Promise<void> {
     if (typeof window === 'undefined') return;
 
     try {
       // 创建设置副本用于存储
       const settingsToSave = JSON.parse(JSON.stringify(this.settings));
+      if (visibility) settingsToSave.modelVisibility = visibility;
 
       // 加密敏感数据
       await this.encryptSensitiveDataForStorage(settingsToSave);

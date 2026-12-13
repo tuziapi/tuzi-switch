@@ -19,12 +19,19 @@ const COPILOT_UNIT_PREMIUM: &str = "requests";
 
 /// 获取所有供应商
 #[tauri::command]
-pub fn get_providers(
-    state: State<'_, AppState>,
+pub async fn get_providers(
+    app_handle: tauri::AppHandle,
     app: String,
 ) -> Result<IndexMap<String, Provider>, String> {
     let app_type = AppType::from_str(&app).map_err(|e| e.to_string())?;
-    ProviderService::list(state.inner(), app_type).map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app_handle
+            .try_state::<AppState>()
+            .ok_or_else(|| "应用状态不可用".to_string())?;
+        ProviderService::list(state.inner(), app_type).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| format!("供应商读取任务执行失败: {e}"))?
 }
 
 #[tauri::command]

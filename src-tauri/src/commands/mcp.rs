@@ -221,3 +221,16 @@ pub async fn toggle_mcp_app(
 pub async fn import_mcp_from_apps(state: State<'_, AppState>) -> Result<usize, String> {
     McpService::import_all(&state).map_err(|e| e.to_string())
 }
+
+#[tauri::command]
+pub async fn review_local_mcp(
+    app: tauri::AppHandle,
+    source: crate::services::mcp_review::Source,
+    selected: Option<Vec<crate::services::mcp_review::Choice>>,
+) -> Result<Vec<crate::services::mcp_review::Choice>, String> {
+    use tauri::Manager;
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::services::mcp_review::review(&app.state::<AppState>(), source, selected)
+            .map_err(|_| "无法导入或读取此来源，配置可能已变更或存在冲突。请检查后重新扫描。".to_string())
+    }).await.map_err(|_| "本地 MCP 检查未完成。".to_string())?
+}

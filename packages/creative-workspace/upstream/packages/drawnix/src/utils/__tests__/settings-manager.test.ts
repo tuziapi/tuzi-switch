@@ -81,6 +81,36 @@ describe('settings-manager', () => {
     localStorage.clear();
   });
 
+  it('keeps legacy visibility, serializes preferences and rejects failed saves', async () => {
+    mockSettingsManagerDeps();
+    const storage = createStorageMock();
+    const original = globalThis.localStorage;
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: storage });
+    try {
+      storage.setItem(DRAWNIX_SETTINGS_KEY, JSON.stringify({ tts: { rate: 1.2 } }));
+      const { settingsManager: manager } = await import('../settings-manager');
+      await manager.waitForInitialization();
+      const key = 'modelVisibility.hideConfiguredModels';
+      const notify = vi.fn();
+      manager.addListener(key, notify);
+      expect(manager.getSetting(key)).toBe(false);
+      const previous = manager.getSetting('invocationPresets');
+      const writes = vi.spyOn(storage, 'setItem').mockImplementationOnce(() => { throw Error('quota'); });
+      await expect(manager.saveModelVisibility(true)).rejects.toThrow('无法保存');
+      expect(manager.getSetting(key)).toBe(false);
+      expect(notify).not.toHaveBeenCalled();
+      writes.mockRestore();
+      await manager.saveModelVisibility(true);
+      expect(notify).toHaveBeenCalledWith(true, false);
+      expect(JSON.parse(storage.getItem(DRAWNIX_SETTINGS_KEY)!).modelVisibility.hideConfiguredModels).toBe(true);
+      await manager.saveModelVisibility(false);
+      expect(manager.getSetting('invocationPresets')).toEqual(previous);
+      expect(manager.getSetting('tts.rate')).toBe(1.2);
+    } finally {
+      Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: original });
+    }
+  });
+
   it('reports durable flush failure and recovers without losing in-memory settings', async () => {
     mockSettingsManagerDeps();
     const storage = createStorageMock();

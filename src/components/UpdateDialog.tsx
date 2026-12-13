@@ -1,3 +1,4 @@
+import { ReleaseNotes, UpdateProgress } from "./UpdateDetails";
 import { useUpdate } from "@/contexts/UpdateContext";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,8 +10,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Download, Loader2, RotateCcw } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 export function UpdateDialog() {
+  const { t } = useTranslation();
   const {
     updateInfo,
     updateHandle,
@@ -26,24 +29,22 @@ export function UpdateDialog() {
   if (!updateInfo) return null;
   const manual = updateHandle?.manual === true;
   const opening = manual && manualDownloadState.phase === "opening";
-  const { phase, downloaded, total, error } = installState;
+  const { phase, error } = installState;
   const downloading =
     !manual && (phase === "downloading" || phase === "verifying");
   const installing =
     !manual && (phase === "preparing" || phase === "installing");
   const ready = !manual && (phase === "ready" || phase === "installed");
-  const progress =
-    total > 0 ? Math.min(100, Math.round((downloaded / total) * 100)) : null;
   const label =
     phase === "verifying"
-      ? "正在校验更新包…"
+      ? t("settings.verifyingPackage")
       : phase === "preparing"
-        ? "正在检查任务并保存作品…"
+        ? t("settings.preparingInstall")
         : phase === "installing"
-          ? "正在安装更新…"
+          ? t("settings.installingNow")
           : ready
-            ? "更新已准备好"
-            : "下载更新";
+            ? t("settings.readyToInstall")
+            : t("settings.downloadUpdate");
   return (
     <Dialog
       open={updateDialogOpen}
@@ -52,7 +53,7 @@ export function UpdateDialog() {
       }}
     >
       <DialogContent
-        className="max-w-md"
+        className="w-[calc(100%-2rem)] max-w-xl overflow-hidden sm:rounded-2xl"
         zIndex="top"
         onInteractOutside={(event) => {
           if (installing) event.preventDefault();
@@ -63,16 +64,16 @@ export function UpdateDialog() {
       >
         <DialogHeader>
           <DialogTitle>
-            更新兔子助手 · {updateInfo.availableVersion}
+            {t("settings.updateCenter")} · {updateInfo.availableVersion}
           </DialogTitle>
           <DialogDescription>
-            当前版本 {updateInfo.currentVersion}
+            {t("settings.currentVersion")} {updateInfo.currentVersion}
             {manual
-              ? "。查看更新说明后下载对应系统的安装包，下载完成后请手动安装。"
-              : "。应用内下载，完成后点击重启安装。"}
+              ? t("settings.manualInstructions")
+              : t("settings.downloadInstructions")}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 px-6 py-4">
+        <div className="min-h-0 space-y-4 overflow-y-auto px-6 py-5">
           {manual && manualDownloadState.error && (
             <p
               role="alert"
@@ -83,16 +84,16 @@ export function UpdateDialog() {
           )}
           {manual && manualDownloadState.phase === "opened" && (
             <p role="status" className="text-sm text-muted-foreground">
-              已请求浏览器打开下载。若浏览器没有出现，请复制下方链接手动打开。
+              {t("settings.downloadRequested")}
             </p>
           )}
           {manual && updateHandle.downloadUrl && (
             <div className="space-y-2 rounded-lg border p-3 text-xs">
               <p className="text-muted-foreground">
-                安装包对应当前显示的版本。
+                {t("settings.matchingVersion")}
               </p>
               <input
-                aria-label="安装包下载链接"
+                aria-label={t("settings.downloadLink")}
                 readOnly
                 value={updateHandle.downloadUrl}
                 onFocus={(event) => event.currentTarget.select()}
@@ -104,7 +105,7 @@ export function UpdateDialog() {
                   size="sm"
                   onClick={() => void copyManualDownloadLink()}
                 >
-                  复制下载链接
+                  {t("settings.copyLink")}
                 </Button>
                 {updateHandle.openDownloadPage && (
                   <Button
@@ -113,57 +114,24 @@ export function UpdateDialog() {
                     disabled={opening}
                     onClick={() => void openManualDownloadPage()}
                   >
-                    打开版本下载页
+                    {t("settings.openDownloads")}
                   </Button>
                 )}
               </div>
             </div>
           )}
-          {(downloading || installing || ready) && (
-            <div role="status" aria-live="polite" className="space-y-2 text-sm">
-              <p>
-                {phase === "downloading"
-                  ? `正在下载${progress === null ? "" : ` ${progress}%`}`
-                  : label}
-              </p>
-              {downloading && (
-                <>
-                  <div
-                    role="progressbar"
-                    aria-label="更新下载进度"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={progress ?? undefined}
-                    className="h-2 overflow-hidden rounded-full bg-muted"
-                  >
-                    <div
-                      className={`h-full rounded-full bg-primary ${progress === null ? "animate-pulse" : ""}`}
-                      style={{ width: `${progress ?? 15}%` }}
-                    />
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {(downloaded / 1048576).toFixed(1)} MB
-                    {total > 0 ? ` / ${(total / 1048576).toFixed(1)} MB` : ""}
-                  </p>
-                </>
-              )}
-              {ready && (
-                <p className="text-muted-foreground">
-                  可以稍后安装。重启前会检查生成任务并保存画布。
-                </p>
-              )}
-            </div>
-          )}
+          {!manual && <UpdateProgress state={installState} />}
           {!manual && error && (
             <p role="alert" className="text-sm text-destructive">
               {error}
             </p>
           )}
-          {!downloading && !installing && (
-            <div className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">
-              {updateInfo.notes || "此版本暂无更新说明。"}
-            </div>
-          )}
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold">
+              {t("settings.updateAvailableSection")}
+            </h3>
+            <ReleaseNotes notes={updateInfo.notes} />
+          </section>
         </div>
         <DialogFooter>
           <Button
@@ -171,7 +139,9 @@ export function UpdateDialog() {
             disabled={installing}
             onClick={closeUpdateDialog}
           >
-            {downloading ? "后台下载" : "稍后"}
+            {downloading
+              ? t("settings.backgroundDownload")
+              : t("settings.later")}
           </Button>
           <Button
             disabled={downloading || installing || opening}
@@ -186,18 +156,22 @@ export function UpdateDialog() {
               <Download className="h-4 w-4" />
             )}
             {opening
-              ? "正在打开浏览器…"
+              ? t("settings.openingBrowser")
               : installing
                 ? label
                 : downloading
-                  ? "正在下载"
-                  : ready
-                    ? "重启并更新"
-                    : manual
-                      ? "下载安装包"
-                      : phase === "error"
-                        ? "重新下载"
-                        : "下载更新"}
+                  ? phase === "verifying"
+                    ? label
+                    : t("settings.downloadProgress")
+                  : phase === "installed"
+                    ? t("settings.restartNow")
+                    : ready
+                      ? t("settings.restartAndUpdate")
+                      : manual
+                        ? t("settings.downloadInstaller")
+                        : phase === "error"
+                          ? t("settings.retryDownload")
+                          : t("settings.downloadUpdate")}
           </Button>
         </DialogFooter>
       </DialogContent>

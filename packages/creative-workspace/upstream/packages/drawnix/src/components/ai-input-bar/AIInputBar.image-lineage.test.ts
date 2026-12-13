@@ -15,6 +15,7 @@ import { snapshotCanvasAssociationRefs } from './canvas-association-state';
 import { buildBoundTargetGenerationParams } from './target-bound-taskbar-state';
 import { processSelectedContentForAI } from '../../utils/selection-utils';
 import { prepareImageGenerationReferences, type GenerationReferenceImage } from '../../services/canvas-operations/image-generation-references';
+import { reservesGPTImage26ResultColumns } from '../../utils/gpt-image-26-result-layout';
 import { resolveImageLineagePositions } from '../../utils/image-generation-lineage-placement';
 import { resolveImageAnchorInsertionPoint } from '../../utils/image-generation-anchor-insertion';
 
@@ -350,7 +351,7 @@ describe('batch submission preparation lifecycle', () => {
         ${submissionTry}
       };`, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS } }).outputText;
       runInNewContext(compiledLifecycle, {
-        exports: exposed, createImageBatchPreparation,
+        exports: exposed, createImageBatchPreparation, reservesGPTImage26ResultColumns,
         yieldBatchPreparationPaint: async () => {
           await yieldBatchPreparationPaint();
           if (scenario === 'switch-before-preflight') boardRef.current = createBoard([]);

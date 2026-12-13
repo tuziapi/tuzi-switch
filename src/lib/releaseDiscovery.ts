@@ -141,11 +141,16 @@ export function createReleaseDiscovery() {
     throw Error(`暂时无法检查更新，请稍后重试。\n${reason}`);
   }
 
-  return async (repo: string, timeout: number): Promise<InstallerRelease> => {
+  return async (
+    repo: string,
+    timeout: number,
+    refresh = false,
+  ): Promise<InstallerRelease> => {
     if (![repository, "AiW520/tuzi-switch"].includes(repo))
       throw Error("Unsupported installer repository");
     if (!Number.isFinite(timeout) || timeout <= 0)
       throw Error("Invalid update timeout");
+    if (refresh) cache.delete(repo);
     const hit = cache.get(repo);
     if (hit && hit.until > Date.now()) return cloneRelease(hit.release);
     // Different callers share requests, but never mutable cached metadata.

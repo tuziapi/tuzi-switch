@@ -27,6 +27,21 @@ fn save_server(conn: &Connection, server: &McpServer) -> Result<(), AppError> {
 }
 
 impl Database {
+    /// Selection is insert-only even if a concurrent import won the race.
+    pub(crate) fn insert_new_mcp_servers(&self, servers: &[McpServer]) -> Result<(), AppError> {
+        let mut conn = lock_conn!(self.conn);
+        let tx = conn.transaction().map_err(|e| AppError::Database(e.to_string()))?;
+        for server in servers {
+            let exists: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM mcp_servers WHERE id = ?1)", [&server.id],
+                |row| row.get(0)
+            ).map_err(|e| AppError::Database(e.to_string()))?;
+            if exists { return Err(AppError::Message("服务器已存在，请重新扫描。".into())); }
+            save_server(&tx, server)?;
+        }
+        tx.commit().map_err(|e| AppError::Database(e.to_string()))
+    }
+
     /// Commit managed MCP state and matching Codex provider/common snapshots
     /// together. Otherwise restoring a saved provider can resurrect deleted MCP.
     pub(crate) fn commit_mcp_change(

@@ -1,3 +1,5 @@
+import { isHappyWanModel, HAPPYWAN_RATIOS } from "../upstream/packages/drawnix/src/constants/happywan-video-models";
+import { happyWanInputError } from "./ecommerce-video-parameters";
 import { useProductSourceKey, designBindingError } from "./ecommerce-product-identity";
 import { useImagePreviewUrls } from "./useImagePreviewUrls";
 import { EcommerceElapsed } from "./EcommerceElapsed";
@@ -64,7 +66,7 @@ import {
   getActiveInvocationPreset,
   type ModelRef,
 } from "../upstream/packages/drawnix/src/utils/settings-manager";
-import { resolveInvocationPlanFromRoute } from "../upstream/packages/drawnix/src/services/provider-routing";
+import { createSettingsInvocationPlanResolver, resolveInvocationPlanFromRoute } from "../upstream/packages/drawnix/src/services/provider-routing";
 import {
   generateEcommerceVideo,
   resolveEcommerceModelRef,
@@ -1049,19 +1051,15 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     videoRatio,
     creation,
   ]);
-  const videoRecords = videoState.jobs.filter((job) => job.tool === tool);
+  const taskOwner = accountBridge?.state.identity?.userId || null;
+  const videoRecords = videoState.jobs.filter(
+    (job) => job.tool === tool && (job.owner ?? null) === taskOwner,
+  );
   const videoJob =
     videoRecords.find((job) => job.id === selectedVideoId) || videoRecords[0];
   const videoBusy = Boolean(videoState.activeId);
   const [error, setError] = useState("");
-  const videoResultUrls = useMemo(
-    () => (videoJob?.video ? [URL.createObjectURL(videoJob.video)] : []),
-    [videoJob?.id, videoJob?.video],
-  );
-  useEffect(
-    () => () => videoResultUrls.forEach((url) => URL.revokeObjectURL(url)),
-    [videoResultUrls],
-  );
+  const videoResultUrls = useImagePreviewUrls(videoJob?.video ? [videoJob.video] : []);
   const resultKind = toolMeta[tool].media;
   const jobState = useSyncExternalStore(
     ecommerceJobs.subscribe,
@@ -1073,7 +1071,9 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   );
   const resultPreview = useRef<HTMLDetailsElement>(null);
   const [previewExpanded, setPreviewExpanded] = useState(false);
-  const inputRecords = jobState.batches.filter((batch) => batch.tool === tool);
+  const inputRecords = jobState.batches.filter(
+    (batch) => batch.tool === tool && (batch.owner ?? null) === taskOwner,
+  );
   const batches = inputRecords.filter((batch) => batch.items.length > 0);
   // A cold start has no selected product. Restore only an explicitly chosen
   // record; a missing/deleted record must never fall back to another product.
@@ -1089,8 +1089,20 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   const imageUrls = useImagePreviewUrls(imageBlobs);
   useEffect(() => {
     void ecommerceJobs.load();
-    void ecommerceVideos.load();
+    return () => {
+      const draft = ecommerceInputSession.current;
+      const selected = new Set<string>();
+      if (draft?.selectedBatchId) selected.add(draft.selectedBatchId);
+      for (const input of Object.values(draft?.byTool || {})) {
+        if (input?.selectedBatchId) selected.add(input.selectedBatchId);
+      }
+      ecommerceJobs.releaseHistory(selected);
+      ecommerceVideos.releaseHistory();
+    };
   }, []);
+  useEffect(() => {
+    if (toolMeta[tool].media === "video") void ecommerceVideos.load();
+  }, [tool]);
   useEffect(() => {
     // Keep the current input authoritative, even when it is intentionally empty.
     // History is an explicit user selection, never a draft reset.
@@ -1138,10 +1150,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
         : "图片任务处理中"
       : `等待视频结果${videoState.progress > 0 ? ` ${videoState.progress}%` : ""}`;
   const generationStatus = <>{generationLabel}{busy && runningStartedAt ? <> · <EcommerceElapsed startedAt={runningStartedAt} /></> : null}</>;
-  const previews = useMemo(
-    () => files.map((file) => URL.createObjectURL(file)),
-    [files],
-  );
+  const previews = useImagePreviewUrls(files);
   const currentTool = toolMeta[tool];
   const activeModelType = currentTool.media;
   const activeModels = activeModelType === "image" ? imageModels : videoModels;
@@ -1193,23 +1202,31 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     ) ||
     normalizedModelOptions[0];
   // Recommendations never fall back to the static catalog or manually entered IDs.
-  const recommendedImageModels = configuredImageModels
-    .filter((m) => m.tags?.includes("runtime") && !m.tags.includes("manual") &&
-      /^gpt-image-2\.[56](?:-|$)/i.test(m.id) &&
-      resolveInvocationPlanFromRoute("image", resolveEcommerceModelRef(
-        m.id, activePreset?.image.defaultModelRef, m.sourceProfileId)))
-    .filter((m, index, all) => all.findIndex((other) => other.id === m.id) === index)
-    .slice(0, 4);
+  const imageDefault = activePreset?.image.defaultModelRef;
+  const recommendedImageModels = useMemo(() => {
+    const recommended: typeof configuredImageModels = [];
+    let resolve: ReturnType<typeof createSettingsInvocationPlanResolver> | undefined;
+    for (const m of configuredImageModels) {
+      if (!m.tags?.includes("runtime") || m.tags.includes("manual") ||
+          !/^gpt-image-2\.[56](?:-|$)/i.test(m.id) || recommended.some(other => other.id === m.id)) continue;
+      resolve ??= createSettingsInvocationPlanResolver();
+      if (resolve("image", resolveEcommerceModelRef(m.id, imageDefault, m.sourceProfileId))) recommended.push(m);
+      if (recommended.length === 4) break;
+    }
+    return recommended;
+  }, [configuredImageModels, imageDefault?.modelId, imageDefault?.profileId]);
   const selectedModel = selectedModelConfig.id;
   const selectedModelRef: ModelRef = resolveEcommerceModelRef(
     selectedModel,
     activePreset?.[activeModelType].defaultModelRef,
     selectedModelConfig?.sourceProfileId,
   );
-  const selectedInvocationPlan = resolveInvocationPlanFromRoute(
-    activeModelType,
-    selectedModelRef,
-  );
+  const selectedInvocationPlan = useMemo(() => {
+    const plan = resolveInvocationPlanFromRoute(activeModelType, selectedModelRef);
+    if (!plan) return null;
+    const { protocol, requestSchema, submitPath } = plan.binding;
+    return { binding: { protocol, requestSchema, submitPath }, provider: { profileName: plan.provider.profileName } };
+  }, [activeModels, activeModelType, selectedModelRef.profileId, selectedModelRef.modelId]);
   const parameterProtocol =
     selectedInvocationPlan?.binding.requestSchema === "openai.async.image.form"
       ? "openai.async.image.form"
@@ -1324,7 +1341,10 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     files.length,
     Boolean(referenceVideo),
   );
-  const effectiveVideoRatio = viduMix
+  const happyWan = isHappyWanModel(selectedModel);
+  const effectiveVideoRatio = happyWan
+    ? HAPPYWAN_RATIOS.includes(videoRatio) ? videoRatio : "adaptive"
+    : viduMix
     ? VIDU_MIX_RATIOS.includes(videoRatio as any)
       ? videoRatio
       : "16:9"
@@ -1338,7 +1358,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
             ? videoRatio
             : "16:9";
   const videoRatioLabel =
-    viduContract && !viduMix
+    happyWan && effectiveVideoRatio === "adaptive" ? "自适应" : viduContract && !viduMix
       ? "由参考图片和模型决定"
       : followsFirstFrame
         ? "跟随首帧图片"
@@ -1347,7 +1367,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     tool === "video-commerce" || tool === "video-replicate";
   const videoInputError = !videoToolSupported
     ? "此工具尚未接入专用视频处理服务，暂不能执行。普通视频生成不能替代压缩、超分或背景移除。"
-    : tool === "video-replicate" && !referenceVideo
+    : tool === "video-replicate" && !referenceVideo && !(happyWan && videoParams.reference_videos?.trim())
       ? "请上传参考视频，再生成复刻视频。"
       : referenceVideo && referenceVideo.size > 20 * 1024 * 1024
         ? "参考视频超过 20 MB，请选择较短的视频片段。"
@@ -1359,7 +1379,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
             ? "本地参考视频请使用 MiniMax-H3 或 Gemini Omni 1.2 Flash。Seedance 目前要求公网视频地址，尚未接入素材上传服务。"
             : files.length > videoConfig.imageUpload.maxCount
               ? `当前模型最多支持 ${videoConfig.imageUpload.maxCount} 张商品图。`
-              : viduInput.error ||
+              : happyWanInputError(selectedModel, videoParams, files.length, effectiveVideoRatio, selectedVideoDuration) || viduInput.error ||
                 (videoConfig.imageUpload.required && !files.length
                   ? "当前视频模型需要商品参考图。"
                   : "");
@@ -1426,7 +1446,6 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
         : imagePlan.length > 48
           ? "单组最多生成 48 张，请减少数量。"
           : "");
-  const taskOwner = accountBridge?.state.identity?.userId || null;
   const resumeBatch = async (itemId?: string) => {
     if (!batch) return;
     setError("");
@@ -1495,10 +1514,6 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     }
   };
 
-  useEffect(
-    () => () => previews.forEach((url) => URL.revokeObjectURL(url)),
-    [previews],
-  );
   useEffect(() => {
     setSelectedModels((current) => {
       const imageDefault = presetDefaultModelIds.image;
@@ -1625,7 +1640,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
       `平台：${platform}`,
       `市场：${market}`,
       `语言：${language}`,
-      `视频比例：${videoRatioLabel}；时长：${selectedVideoDuration}秒；尺寸：${selectedVideoSize}`,
+      `视频比例：${videoRatioLabel}；时长：${selectedVideoDuration === "-1" ? "智能" : selectedVideoDuration + "秒"}；尺寸：${selectedVideoSize}`,
       prompt.trim() || "保持商品外观、材质和结构准确，画面自然且适合商业投放",
       `快捷优化：${selectedQuickLabels.length ? selectedQuickLabels.join("、") : "按默认商业规范处理"}`,
       `模型：${selectedModel}`,
@@ -1831,6 +1846,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
       style={{ "--ec-sidebar-width": `${sidebar.width}px` } as CSSProperties}
       aria-label="电商生图工作台"
     >
+      {(jobState.skipped > 0 || videoState.skipped > 0) && <p role="status">部分历史记录读取失败，原记录已保留。</p>}
       {copyNotice && (
         <div className="ec-copy-notice" role="status">
           {copyNotice}
@@ -1947,6 +1963,16 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
               <h2>{batch ? "生成成果" : "商品预览"}</h2>
               <span>{batch ? `${new Date(batch.createdAt).toLocaleString()} · ${batch.items.filter(item => item.image).length} 张已保存` : "上传原图后开始策划，确认方案才会生图"}</span>
               {ecommerceHistory}
+              {resultKind === "image" && jobState.more.includes(tool) && (
+                <button type="button" disabled={jobState.paging} onClick={() => void ecommerceJobs.loadMore(tool)}>
+                  {jobState.paging ? "正在读取…" : "加载更早的图片记录"}
+                </button>
+              )}
+              {resultKind === "video" && videoState.more.includes(tool) && (
+                <button type="button" disabled={videoState.paging} onClick={() => void ecommerceVideos.loadMore(tool)}>
+                  {videoState.paging ? "正在读取…" : "加载更早的视频记录"}
+                </button>
+              )}
             </div>
             <details className="ec-preview-region ec-preview-disclosure" ref={resultPreview} open={!batch || previewExpanded} onToggle={event => { if (batch) setPreviewExpanded(event.currentTarget.open); }}>
               <summary>大图与素材预览 <span>点击成果缩略图可查看细节</span></summary>
@@ -1993,7 +2019,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 <div className="ecommerce-preview">
                   <div className="ecommerce-preview__strip">
                     {previews.map((src, index) => (
-                      <div className="ecommerce-preview__source" key={src}>
+                      <div className="ecommerce-preview__source" key={index}>
                         <img src={src} alt={"上传素材 " + (index + 1)} />
                         <button
                           aria-label="移除素材"
@@ -2160,7 +2186,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                       void (async () => {
                         try {
                           const blob = videoJob.video!;
-                          const name = `ecommerce-${videoJob.id}.${blob.type.includes("webm") ? "webm" : "mp4"}`;
+                          const name = `ecommerce-${videoJob.id}.${blob.type.includes("webm") ? "webm" : blob.type === "video/quicktime" ? "mov" : "mp4"}`;
                           if (accountBridge?.saveMedia)
                             await accountBridge.saveMedia(blob, name, "video");
                           else {
@@ -2436,14 +2462,14 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                         ...new Set(
                           viduContract && !viduMix
                             ? ["adaptive"]
-                            : viduMix
+                            : happyWan ? HAPPYWAN_RATIOS : viduMix
                               ? VIDU_MIX_RATIOS
                               : ["16:9", "9:16", effectiveVideoRatio],
                         ),
                       ].map((value) => (
                         <option key={value} value={value}>
                           {value === "adaptive"
-                            ? videoRatioLabel
+                            ? happyWan ? "自适应" : videoRatioLabel
                             : value === "auto"
                               ? "自动"
                               : value}
@@ -2926,7 +2952,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 (currentTool.media === "video" &&
                   !files.length &&
                   !referenceVideo &&
-                  !viduContract?.actions.includes("textGenerate")) ||
+                  !happyWan && !viduContract?.actions.includes("textGenerate")) ||
                 (!designDraft && tool === "product-set" &&
                   structure === "custom" &&
                   customTotal < 1)

@@ -1,6 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { CreativeAccountBridge } from "@tuzi/creative-workspace";
 
+import { encodeMediaName, readMediaBytes } from "./mediaSave";
+
 const MAX_IMAGE_BYTES = 64 * 1024 * 1024;
 
 export const nativeImageAction: NonNullable<
@@ -9,15 +11,15 @@ export const nativeImageAction: NonNullable<
   if (!blob.size || blob.size > MAX_IMAGE_BYTES) {
     throw new Error("图片为空或超过 64 MB，无法处理。");
   }
-  const data = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("读取图片失败，请重试。"));
-    reader.onload = () => resolve(String(reader.result).split(",")[1]);
-    reader.readAsDataURL(blob);
-  });
+  // Raw IPC preserves the original bytes while avoiding a second Base64-sized
+  // string allocation (about 85 MiB for a 64 MiB image).
+  const bytes = await readMediaBytes(blob);
   try {
-    return await invoke("creative_image_action", {
-      request: { action, data, name: name?.slice(0, 120) },
+    return await invoke("creative_image_action", bytes, {
+      headers: {
+        "x-image-action": action,
+        ...(name ? { "x-media-name": encodeMediaName(name) } : {}),
+      },
     });
   } catch (error) {
     throw new Error(

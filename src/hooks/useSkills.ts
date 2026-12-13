@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { trackOperation } from "@/lib/analytics";
 import {
   useMutation,
@@ -22,8 +23,9 @@ import { mergeImportedSkills } from "@/hooks/useSkills.helpers";
  * 使用 staleTime: Infinity 和 placeholderData: keepPreviousData
  * 实现首次进入使用缓存，只有刷新时才重新获取
  */
-export function useInstalledSkills() {
+export function useInstalledSkills(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["skills", "installed"],
     queryFn: () => skillsApi.getInstalled(),
     staleTime: Infinity,
@@ -51,16 +53,27 @@ export function useDeleteSkillBackup() {
 
 /**
  * 发现可安装的 Skills（从仓库获取）
- * 使用 staleTime: Infinity 和 placeholderData: keepPreviousData
- * 实现首次进入使用缓存，只有刷新时才重新获取
+ * 缓存十分钟，显式刷新时跳过原生缓存。
  */
 export function useDiscoverableSkills() {
-  return useQuery({
+  const refresh = useRef(false);
+  const query = useQuery({
     queryKey: ["skills", "discoverable"],
-    queryFn: () => skillsApi.discoverAvailable(),
-    staleTime: Infinity,
+    queryFn: () => {
+      const force = refresh.current;
+      refresh.current = false;
+      return skillsApi.discoverAvailable(force);
+    },
+    staleTime: 10 * 60_000,
     placeholderData: keepPreviousData,
   });
+  return {
+    ...query,
+    refetch: () => {
+      refresh.current = true;
+      return query.refetch();
+    },
+  };
 }
 
 /**

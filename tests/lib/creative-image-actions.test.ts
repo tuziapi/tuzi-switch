@@ -18,13 +18,30 @@ describe("native creative image boundary", () => {
         "x".repeat(200),
       ),
     ).toBe("copied");
-    expect(invoke).toHaveBeenCalledWith("creative_image_action", {
-      request: {
-        action: "copy",
-        data: btoa("synthetic-only"),
-        name: "x".repeat(120),
+    expect(invoke).toHaveBeenCalledWith(
+      "creative_image_action",
+      expect.any(ArrayBuffer),
+      {
+        headers: {
+          "x-image-action": "copy",
+          "x-media-name": btoa("x".repeat(120)),
+        },
       },
-    });
+    );
+    expect(new TextDecoder().decode(invoke.mock.calls[0][1])).toBe(
+      "synthetic-only",
+    );
+  });
+  it("keeps Unicode filenames and binary pixels intact", async () => {
+    invoke.mockResolvedValue("saved");
+    const pixels = new Uint8Array([0, 255, 128, 42]);
+    await nativeImageAction("save", new Blob([pixels]), "证件照 + 1.png");
+    const [, body, { headers }] = invoke.mock.calls[0];
+    expect(Array.from(new Uint8Array(body))).toEqual(Array.from(pixels));
+    const utf8 = Uint8Array.from(atob(headers["x-media-name"]), (c) =>
+      c.charCodeAt(0),
+    );
+    expect(new TextDecoder().decode(utf8)).toBe("证件照 + 1.png");
   });
   it("rejects empty and oversized inputs without IPC", async () => {
     await expect(nativeImageAction("copy", new Blob())).rejects.toThrow(

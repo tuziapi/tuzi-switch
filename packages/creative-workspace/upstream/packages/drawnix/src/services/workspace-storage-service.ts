@@ -6,6 +6,7 @@
  */
 
 import localforage from 'localforage';
+import { readBoardDirectory } from '../../../../../src/board-directory';
 import {
   Folder,
   Board,
@@ -443,6 +444,17 @@ class WorkspaceStorageService {
    */
   async loadAllBoardMetadata(): Promise<BoardMetadata[]> {
     await this.ensureInitialized();
+    // Large boards are stored as single records. Keep their element trees off
+    // the main thread during startup and transfer only the list projection.
+    if (typeof Worker !== 'undefined' && (await this.getBoardsStore().length()) >= 16) {
+      const directory = await readBoardDirectory(
+        WORKSPACE_DB_CONFIG.DATABASE_NAME, WORKSPACE_DB_CONFIG.STORES.BOARDS
+      );
+      if (directory) {
+        performance.mark('tuzi:board-directory-ready');
+        return directory;
+      }
+    }
     const boards: BoardMetadata[] = [];
     await this.getBoardsStore().iterate<Board, void>((value) => {
       if (value && value.id) {

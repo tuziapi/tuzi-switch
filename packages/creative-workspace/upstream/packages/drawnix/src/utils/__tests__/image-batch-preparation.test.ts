@@ -25,6 +25,22 @@ function setup() {
 }
 
 describe("batch preparation without speculative canvas records", () => {
+  it("reserves room for the GIF and source sheet when model-aware options request a pair", () => {
+    const { board, host } = setup();
+    const preview = createImageBatchPreparation(board, {
+      count: 1,
+      pairedResults: true,
+      sourceIds: [],
+      emptyPosition: [0, 0],
+    });
+    expect(preview.reservedSize).toEqual({ width: 400, height: 1250 });
+    expect(getBatchReservations(board)).toEqual([
+      { x: 0, y: 0, width: 400, height: 1250 },
+    ]);
+    expect(host.querySelectorAll(".batch-preparation-slot")).toHaveLength(1);
+    preview.dispose();
+  });
+
   it.each([1, 3, 4, 10, 20])(
     "shows all %i slots synchronously and cleans up without saving or changing existing content",
     (count) => {

@@ -22,9 +22,13 @@ vi.mock("sonner", () => ({
     error: vi.fn(),
   },
 }));
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
-}));
+vi.mock("react-i18next", async () => {
+  const { default: zh } = await import("@/i18n/locales/zh.json");
+  const t = (key: string) =>
+    zh.settings[key.replace(/^settings\./, "") as keyof typeof zh.settings] ??
+    key;
+  return { useTranslation: () => ({ t }) };
+});
 
 function result(version = "1.6.3") {
   return {

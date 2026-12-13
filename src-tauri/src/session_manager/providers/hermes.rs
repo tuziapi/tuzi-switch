@@ -1,5 +1,3 @@
-use std::fs::File;
-use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
@@ -9,7 +7,8 @@ use crate::hermes_config::get_hermes_dir;
 use crate::session_manager::{SessionMessage, SessionMeta};
 
 use super::utils::{
-    extract_text, parse_timestamp_to_ms, read_head_tail_lines, truncate_summary, TITLE_MAX_CHARS,
+    extract_text, message_lines, parse_timestamp_to_ms, read_head_tail_lines, truncate_summary,
+    TITLE_MAX_CHARS,
 };
 
 const PROVIDER_ID: &str = "hermes";
@@ -430,58 +429,38 @@ fn parse_jsonl_session(path: &Path) -> Option<SessionMeta> {
 
 /// Load messages from a Hermes JSONL transcript file.
 pub fn load_messages(path: &Path) -> Result<Vec<SessionMessage>, String> {
-    let file = File::open(path).map_err(|e| format!("Failed to open session file: {e}"))?;
-    let reader = BufReader::new(file);
-    let mut messages = Vec::new();
+    message_rows(path)?.filter_map(Result::transpose).collect()
+}
 
-    for line in reader.lines() {
-        let line = match line {
-            Ok(l) => l,
-            Err(_) => continue,
-        };
-        if line.trim().is_empty() {
-            continue;
-        }
-        let value: Value = match serde_json::from_str(&line) {
-            Ok(v) => v,
-            Err(_) => continue,
-        };
+/// Stream Hermes JSONL records without retaining a complete transcript.
+pub(crate) fn message_rows(path: &Path) -> Result<super::MessageRows, String> {
+    Ok(Box::new(message_lines(path, parse_message)?))
+}
 
-        // Support both flat messages and nested {type:"message", message:{...}} format
-        let (role_val, content_val, ts_val) =
-            if value.get("type").and_then(Value::as_str) == Some("message") {
-                let msg = match value.get("message") {
-                    Some(m) => m,
-                    None => continue,
-                };
-                (
-                    msg.get("role"),
-                    msg.get("content"),
-                    value.get("timestamp").or_else(|| msg.get("ts")),
-                )
-            } else {
-                (
-                    value.get("role"),
-                    value.get("content"),
-                    value.get("timestamp").or_else(|| value.get("ts")),
-                )
-            };
-
-        let role = match role_val.and_then(Value::as_str) {
-            Some(r) => r.to_string(),
-            None => continue,
-        };
-
-        let content = content_val.map(extract_text).unwrap_or_default();
-        if content.trim().is_empty() {
-            continue;
-        }
-
-        let ts = ts_val.and_then(parse_timestamp_to_ms);
-        messages.push(SessionMessage { role, content, ts });
-    }
-
-    Ok(messages)
+fn parse_message(value: Value) -> Option<SessionMessage> {
+    // Support both flat messages and nested {type:"message", message:{...}} format.
+    let (role, content, timestamp) = if value.get("type").and_then(Value::as_str) == Some("message")
+    {
+        let message = value.get("message")?;
+        (
+            message.get("role")?,
+            message.get("content"),
+            value.get("timestamp").or_else(|| message.get("ts")),
+        )
+    } else {
+        (
+            value.get("role")?,
+            value.get("content"),
+            value.get("timestamp").or_else(|| value.get("ts")),
+        )
+    };
+    let role = role.as_str()?.to_owned();
+    let content = content.map(extract_text).unwrap_or_default();
+    (!content.trim().is_empty()).then_some(SessionMessage {
+        role,
+        content,
+        ts: timestamp.and_then(parse_timestamp_to_ms),
+    })
 }
 
 /// Delete a Hermes JSONL session file.
@@ -498,6 +477,7 @@ pub fn delete_session(_root: &Path, path: &Path, _session_id: &str) -> Result<bo
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs::File;
     use std::io::Write;
     use tempfile::tempdir;
 
@@ -588,6 +568,37 @@ mod tests {
         assert_eq!(msgs.len(), 2);
         assert_eq!(msgs[0].role, "user");
         assert!(msgs[0].ts.is_some());
+    }
+
+    #[test]
+    fn streams_flat_and_nested_jsonl_without_collecting_transcript() {
+        let dir = tempdir().expect("tempdir");
+        let path = dir.path().join("stream.jsonl");
+        std::fs::write(
+            &path,
+            concat!(
+                "{\"type\":\"session\",\"id\":\"s1\"}\n",
+                "bad json\n",
+                "{\"type\":\"message\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"hello\"}]},\"timestamp\":1700000000}\n",
+                "{\"role\":\"assistant\",\"content\":\"done\",\"ts\":1700000001}\n",
+            ),
+        )
+        .unwrap();
+        let messages: Vec<_> = message_rows(&path)
+            .unwrap()
+            .filter_map(Result::transpose)
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(messages.len(), 2);
+        assert_eq!(
+            (messages[0].role.as_str(), messages[0].content.as_str()),
+            ("user", "hello")
+        );
+        assert_eq!(
+            (messages[1].role.as_str(), messages[1].content.as_str()),
+            ("assistant", "done")
+        );
+        assert_eq!(load_messages(&path).unwrap().len(), messages.len());
     }
 
     #[test]

@@ -30,6 +30,15 @@ function scopeStyles() {
   return {
     postcssPlugin: 'assistant-creative-scope',
     OnceExit(root: any) {
+      // Desktop WebViews support WOFF2. Vite library mode otherwise embeds
+      // every fallback font into the CSS, including unused TTF and WOFF files.
+      root.walkAtRules('font-face', (rule: any) => {
+        if (!rule.toString().includes('KaTeX_')) return;
+        rule.walkDecls('src', (decl: any) => {
+          const first = decl.value.match(/^url\([^)]+\)\s*format\(["']?woff2["']?\)/);
+          if (first) decl.value = first[0];
+        });
+      });
       const scope = 'creative-root';
       // Flatten already-compiled Tailwind 4 layers before the host Tailwind 3 pass.
       root.walkAtRules("layer", (rule: any) => {
@@ -62,7 +71,30 @@ function scopeStyles() {
 
 export default defineConfig({
   base: "./",
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'externalize-creative-fonts',
+    enforce: 'post',
+    // Library mode inlines asset URLs regardless of assetsInlineLimit.
+    // Emit hashed local files so the webview only reads fonts it actually uses.
+    generateBundle(_, bundle) {
+      const emitted = new Set<string>();
+      for (const asset of Object.values(bundle)) {
+        if (asset.type !== 'asset' || !asset.fileName.endsWith('.css')) continue;
+        const css = typeof asset.source === 'string' ? asset.source : Buffer.from(asset.source).toString();
+        asset.source = css.replace(/url\(["']?data:font\/woff2;base64,([A-Za-z0-9+/=]+)["']?\)/g,
+          (_, encoded: string) => {
+            const source = Buffer.from(encoded, 'base64');
+            const digest = createHash('sha256').update(source).digest('hex').slice(0, 20);
+            const fileName = `fonts/${digest}.woff2`;
+            if (!emitted.has(fileName)) {
+              this.emitFile({ type: 'asset', fileName, source });
+              emitted.add(fileName);
+            }
+            return `url(./${fileName})`;
+          });
+      }
+    },
+  }],
   resolve: {
     dedupe: ['react', 'react-dom'],
     alias: [

@@ -1,7 +1,7 @@
 import { fetchOutputMedia } from './services/assistant-account';
 import { isGenerationSource } from './services/generation-node';
 import { withGenerationNode } from './plugins/with-generation-node';
-import { Board, BoardChangeData, Wrapper } from '@plait-board/react-board';
+import { Board, BoardChangeData, Wrapper, useBoard } from '@plait-board/react-board';
 import {
   PlaitBoard,
   PlaitBoardOptions,
@@ -74,7 +74,7 @@ import {
 import { PlaitDrawElement } from '@plait/draw';
 import { withTracking } from './plugins/tracking';
 import { withUnknownElementFallback } from './plugins/with-unknown-element-fallback';
-import { withTool } from './plugins/with-tool';
+import { mountToolCommunication, withTool } from './plugins/with-tool';
 import { withToolFocus } from './plugins/with-tool-focus';
 import { withToolResize } from './plugins/with-tool-resize';
 import { withMultiResize } from './plugins/with-multi-resize';
@@ -703,7 +703,9 @@ export const Drawnix: React.FC<DrawnixProps> = ({
     const controller = navigator.serviceWorker.controller;
     if (controller) {
       controller.postMessage(message);
-    } else {
+    } else if (import.meta.env.VITE_TUZI_ASSISTANT !== 'true') {
+      // Desktop does not register the web worker. Its ready promise can
+      // retain every unmounted canvas forever. Keep the timed UI fallback.
       navigator.serviceWorker.ready
         .then((registration) => {
           registration.active?.postMessage(message);
@@ -1137,6 +1139,20 @@ interface DrawnixContentProps {
   isDataReady: boolean;
   onCreateProjectForMemory: () => Promise<void>;
   currentBoardId?: string | null;
+}
+
+function CanvasToolLifecycle() {
+  const board = useBoard();
+  useEffect(() => {
+    const dispose = mountToolCommunication(board);
+    const host = window as Window & { __drawnixBoard?: PlaitBoard };
+    host.__drawnixBoard = board;
+    return () => {
+      dispose();
+      if (host.__drawnixBoard === board) delete host.__drawnixBoard;
+    };
+  }, [board]);
+  return null;
 }
 
 const DrawnixContent: React.FC<DrawnixContentProps> = ({
@@ -1846,6 +1862,7 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
           onThemeChange={onThemeChange}
           onValueChange={onValueChange}
         >
+          <CanvasToolLifecycle />
           <Board
             className={isTauriEnvironment() || import.meta.env.VITE_TUZI_ASSISTANT === 'true' ? 'desktop-warm-canvas' : undefined}
             afterInit={(board) => {
@@ -1854,8 +1871,6 @@ const DrawnixContent: React.FC<DrawnixContentProps> = ({
                 BoardTransforms.updatePointerType(board, appState.pointer);
               }
               setBoard(board as DrawnixBoard);
-              // 挂载 board 实例到 window，供知识库等外部模块访问
-              (window as any).__drawnixBoard = board;
               // 设置测试助手的 board 实例（仅开发环境）
               if (process.env.NODE_ENV === 'development') {
                 void import('./utils/tool-test-helper')

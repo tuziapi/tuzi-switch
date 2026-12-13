@@ -28,6 +28,10 @@ import {
   getStaticModelsByType,
   getStaticModelConfig,
   isDefaultModelHidden,
+  DEFAULT_MODEL_VISIBILITY_SETTINGS,
+  normalizeModelVisibilitySettings,
+  filterModelsByVisibility,
+  type ModelVisibilitySettings,
   setRuntimeModelConfigs,
 } from '../constants/model-config';
 import { normalizeModelApiBaseUrl } from './provider-base-url';
@@ -57,6 +61,17 @@ import type { ProviderPricingCache } from './model-pricing-types';
 
 const LEGACY_CACHE_KEY = 'drawnix-runtime-model-discovery';
 const MODEL_DISCOVERY_TIMEOUT_MS = 15_000;
+
+export function getModelVisibilitySettings(): ModelVisibilitySettings {
+  return normalizeModelVisibilitySettings(
+    settingsManager.getSetting<ModelVisibilitySettings>('modelVisibility') ||
+      DEFAULT_MODEL_VISIBILITY_SETTINGS
+  );
+}
+
+export function filterModelsForSelection(models: ModelConfig[]): ModelConfig[] {
+  return filterModelsByVisibility(models, getModelVisibilitySettings());
+}
 
 export interface RemoteModelListItem {
   id: string;
@@ -1669,6 +1684,10 @@ class RuntimeModelDiscoveryStore {
       'activePresetId',
       this.handleActivePresetIdChange
     );
+    settingsManager.addListener(
+      'modelVisibility.hideConfiguredModels',
+      this.handleModelVisibilitySettingsChange
+    );
   }
 
   private loadCatalogStatesFromSettings(): Map<
@@ -1751,6 +1770,10 @@ class RuntimeModelDiscoveryStore {
 
   private handleActivePresetIdChange = (): void => {
     this.syncRuntimeModelConfigs();
+    this.emit();
+  };
+
+  private handleModelVisibilitySettingsChange = (): void => {
     this.emit();
   };
 
@@ -1875,11 +1898,13 @@ class RuntimeModelDiscoveryStore {
     }
 
     return sortModelsByDisplayPriority(
-      decorateStaticModels(getStaticModelsByType(type))
+      decorateStaticModels(
+        filterModelsForSelection(getStaticModelsByType(type))
+      )
     );
   }
 
-  getConfiguredSelectableModels(type: ModelType): ModelConfig[] {
+  getConfiguredSelectableModels(type: ModelType, forDisplay = true): ModelConfig[] {
     const runtimeModels: ModelConfig[] = [];
     for (const state of this.catalogStates.values()) {
       if (!isProfileEnabled(state.profileId)) {
@@ -1887,16 +1912,12 @@ class RuntimeModelDiscoveryStore {
       }
       runtimeModels.push(
         ...state.models.filter(
-          (model) =>
-            model.type === type &&
-            !(
-              state.profileId === LEGACY_DEFAULT_PROVIDER_PROFILE_ID &&
-              isDefaultModelHidden(model.id)
-            )
+          (model) => model.type === type &&
+            !(state.profileId === LEGACY_DEFAULT_PROVIDER_PROFILE_ID && isDefaultModelHidden(model.id))
         )
       );
     }
-    return sortModelsByDisplayPriority(runtimeModels);
+    return sortModelsByDisplayPriority(forDisplay ? filterModelsForSelection(runtimeModels) : runtimeModels);
   }
 
   getPinnedSelectableModel(
@@ -1981,18 +2002,17 @@ class RuntimeModelDiscoveryStore {
     type: ModelType
   ): ModelConfig[] {
     const state = this.getCatalogState(profileId);
-    const runtimeModels = state.models.filter(
-      (model) =>
-        model.type === type &&
-        !(
-          profileId === LEGACY_DEFAULT_PROVIDER_PROFILE_ID &&
-          isDefaultModelHidden(model.id)
-        )
+    const runtimeModels = state.models.filter((model) =>
+      model.type === type &&
+      !(profileId === LEGACY_DEFAULT_PROVIDER_PROFILE_ID && isDefaultModelHidden(model.id))
     );
     if (canDiscoverProfileModels(getProfileById(profileId))) {
-      return sortModelsByDisplayPriority(runtimeModels);
+      return sortModelsByDisplayPriority(filterModelsForSelection(runtimeModels));
     }
-    return mergeModels(getStaticModelsByType(type), runtimeModels);
+    return mergeModels(
+      filterModelsForSelection(getStaticModelsByType(type)),
+      filterModelsForSelection(runtimeModels)
+    );
   }
 
   invalidateIfConfigChanged(
@@ -2401,8 +2421,8 @@ export function getSelectableModels(type: ModelType): ModelConfig[] {
   return runtimeModelDiscovery.getSelectableModels(type);
 }
 
-export function getConfiguredSelectableModels(type: ModelType): ModelConfig[] {
-  return runtimeModelDiscovery.getConfiguredSelectableModels(type);
+export function getConfiguredSelectableModels(type: ModelType, forDisplay = true): ModelConfig[] {
+  return runtimeModelDiscovery.getConfiguredSelectableModels(type, forDisplay);
 }
 
 export function getPinnedSelectableModel(

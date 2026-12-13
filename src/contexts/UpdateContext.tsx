@@ -43,7 +43,13 @@ function removePreference(key: string): void {
   }
 }
 
+export type UpdateSchedule = "daily" | "launch" | "manual";
+const scheduleKey = "tuziswitch:update:schedule";
 interface UpdateContextValue {
+  schedule: UpdateSchedule;
+  changeSchedule: (next: UpdateSchedule) => void;
+  checkedAt: number;
+  setCenterActive: (active: boolean) => void;
   setCanvasNoticeActive: (active: boolean) => void;
   installState: InstallState;
   manualDownloadState: {
@@ -70,7 +76,9 @@ interface UpdateContextValue {
 
   // 操作方法
   // null means updates are disabled for this app identity, not "up to date".
-  checkUpdate: () => Promise<boolean | null>;
+  checkUpdate: (options?: {
+    refreshFailed?: boolean;
+  }) => Promise<boolean | null>;
   resetDismiss: () => void;
 }
 
@@ -80,6 +88,14 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
   const notifiedVersion = useRef<string | null>(null);
   const lastSuccessfulCheckAt = useRef(0);
+  const [schedule, setSchedule] = useState<UpdateSchedule>(() => {
+    const value = readPreference(scheduleKey);
+    return value === "manual" || value === "launch" ? value : "daily";
+  });
+  const changeSchedule = useCallback((next: UpdateSchedule) => {
+    writePreference(scheduleKey, next);
+    setSchedule(next);
+  }, []);
   const DISMISSED_VERSION_KEY = "tuziswitch:update:dismissedVersion";
   const LEGACY_DISMISSED_KEY = "dismissedUpdateVersion"; // 兼容旧键
 
@@ -89,6 +105,7 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
   const [isChecking, setIsChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isDismissed, setIsDismissed] = useState(false);
+  const [centerActive, setCenterActive] = useState(false);
   const [canvasNoticeActive, setCanvasNoticeActive] = useState(false);
 
   const [installState, setInstallState] =
@@ -101,6 +118,26 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
   >({ phase: "idle", error: null });
   const openUpdateDialog = useCallback(() => setUpdateDialogOpen(true), []);
   const closeUpdateDialog = useCallback(() => setUpdateDialogOpen(false), []);
+  // Tauri checks allocate native resources. Transfer ownership synchronously
+  // even if React batches multiple results into a single render.
+  const owned = useRef<UpdateHandle | null>(null);
+  const mounted = useRef(true);
+  const replaceHandle = useCallback((next: UpdateHandle | null) => {
+    const previous = owned.current;
+    owned.current = next;
+    setUpdateHandle(next);
+    if (previous !== next) void previous?.close?.().catch(() => {});
+  }, []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      const current = owned.current;
+      owned.current = null;
+      void current?.close?.().catch(() => {});
+    };
+  }, []);
+
   const runManualDownload = useCallback(
     async (page = false) => {
       if (!updateHandle?.manual || (page && !updateHandle.openDownloadPage))
@@ -122,7 +159,7 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
           error:
             cause instanceof Error
               ? cause.message
-              : "系统未能打开下载。请复制下载链接，在浏览器中粘贴打开。",
+              : t("settings.openingDownloadFailed"),
         });
       } finally {
         manualDownloadInFlight.current = false;
@@ -140,19 +177,19 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
       await invoke("copy_text_to_clipboard", {
         text: updateHandle.downloadUrl,
       });
-      toast.success("下载链接已复制");
+      toast.success(t("settings.copiedLink"));
     } catch {
       setManualDownloadState({
         phase: "error",
-        error: "无法访问剪贴板，请选中下方下载链接手动复制。",
+        error: t("settings.clipboardUnavailable"),
       });
     }
-  }, [updateHandle]);
+  }, [updateHandle, t]);
   useEffect(() => {
     setManualDownloadState({ phase: "idle", error: null });
   }, [updateHandle]);
   const downloadUpdate = useCallback(async () => {
-    if (!updateHandle) return;
+    if (!updateHandle || updateHandle !== owned.current) return;
     if (updateHandle.manual) {
       await runManualDownload();
       return;
@@ -177,63 +214,87 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
 
   const inFlight = useRef<Promise<boolean | null> | null>(null);
 
-  const checkUpdate = useCallback((): Promise<boolean | null> => {
-    if (session.current || manualDownloadInFlight.current)
-      return Promise.resolve(true); // Keep downloaded bytes and the selected version pinned.
-    if (inFlight.current) return inFlight.current;
-    const operation = (async () => {
-      setIsChecking(true);
-      setError(null);
+  const checkUpdate = useCallback(
+    (options?: { refreshFailed?: boolean }): Promise<boolean | null> => {
+      // Automatic checks keep the selected version pinned. Only an explicit
+      // refresh can replace a failed attempt, never a retry started meanwhile.
+      const failed =
+        options?.refreshFailed && session.current?.canRefresh
+          ? session.current.state
+          : undefined;
+      const stale = () =>
+        !mounted.current ||
+        session.current?.state !== failed ||
+        manualDownloadInFlight.current;
+      if (stale()) return Promise.resolve(true); // Keep downloaded bytes and the selected version pinned.
+      if (inFlight.current) return inFlight.current;
+      const operation = (async () => {
+        setIsChecking(true);
+        setError(null);
 
-      try {
-        const result = await checkForUpdate({ timeout: 30000 });
-        lastSuccessfulCheckAt.current = Date.now();
-        if (session.current || manualDownloadInFlight.current) {
-          if (result.status === "available")
-            void result.update.close?.().catch(() => {});
-          return true;
-        }
-
-        if (result.status === "available") {
-          setHasUpdate(true);
-          setUpdateInfo(result.info);
-          setUpdateHandle(result.update);
-
-          // 检查是否已经关闭过这个版本的提醒
-          let dismissedVersion = readPreference(DISMISSED_VERSION_KEY);
-          if (!dismissedVersion) {
-            const legacy = readPreference(LEGACY_DISMISSED_KEY);
-            if (legacy) {
-              writePreference(DISMISSED_VERSION_KEY, legacy);
-              removePreference(LEGACY_DISMISSED_KEY);
-              dismissedVersion = legacy;
-            }
+        try {
+          const result = await checkForUpdate({
+            timeout: 30000,
+            ...(failed ? { refreshRelease: true } : {}),
+          });
+          if (stale()) {
+            if (
+              result.status === "available" &&
+              result.update !== owned.current
+            )
+              void result.update.close?.().catch(() => {});
+            return true;
           }
-          setIsDismissed(dismissedVersion === result.info.availableVersion);
-          return true; // 有更新
-        } else {
-          setHasUpdate(false);
-          setUpdateInfo(null);
-          setUpdateHandle(null);
-          setIsDismissed(false);
-          return result.status === "disabled" ? null : false;
+
+          lastSuccessfulCheckAt.current = Date.now();
+          if (failed) {
+            session.current = null;
+            setInstallState(initialInstallState);
+          }
+          if (result.status === "available") {
+            setHasUpdate(true);
+            setUpdateInfo(result.info);
+            replaceHandle(result.update);
+
+            // 检查是否已经关闭过这个版本的提醒
+            let dismissedVersion = readPreference(DISMISSED_VERSION_KEY);
+            if (!dismissedVersion) {
+              const legacy = readPreference(LEGACY_DISMISSED_KEY);
+              if (legacy) {
+                writePreference(DISMISSED_VERSION_KEY, legacy);
+                removePreference(LEGACY_DISMISSED_KEY);
+                dismissedVersion = legacy;
+              }
+            }
+            setIsDismissed(dismissedVersion === result.info.availableVersion);
+            return true; // 有更新
+          } else {
+            setHasUpdate(false);
+            setUpdateInfo(null);
+            replaceHandle(null);
+            setIsDismissed(false);
+            return result.status === "disabled" ? null : false;
+          }
+        } catch (err) {
+          if (stale()) return true;
+          console.error("检查更新失败:", err);
+          setError(err instanceof Error ? err.message : "检查更新失败");
+          if (!failed) {
+            setHasUpdate(false);
+            setUpdateInfo(null);
+            replaceHandle(null);
+          }
+          throw err; // 抛出错误让调用方处理
+        } finally {
+          setIsChecking(false);
+          inFlight.current = null;
         }
-      } catch (err) {
-        if (session.current) return true;
-        console.error("检查更新失败:", err);
-        setError(err instanceof Error ? err.message : "检查更新失败");
-        setHasUpdate(false);
-        setUpdateInfo(null);
-        setUpdateHandle(null);
-        throw err; // 抛出错误让调用方处理
-      } finally {
-        setIsChecking(false);
-        inFlight.current = null;
-      }
-    })();
-    inFlight.current = operation;
-    return operation;
-  }, []);
+      })();
+      inFlight.current = operation;
+      return operation;
+    },
+    [replaceHandle],
+  );
 
   const dismissUpdate = useCallback(() => {
     setIsDismissed(true);
@@ -250,15 +311,28 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
     removePreference(LEGACY_DISMISSED_KEY);
   }, []);
 
-  useEffect(
-    () =>
-      startDailyUpdateChecks(checkUpdate, () => lastSuccessfulCheckAt.current),
-    [checkUpdate],
-  );
+  useEffect(() => {
+    if (schedule === "manual") return;
+    if (schedule === "launch") {
+      const timer = setTimeout(() => void checkUpdate().catch(() => {}), 1000);
+      return () => clearTimeout(timer);
+    }
+    return startDailyUpdateChecks(
+      checkUpdate,
+      () => lastSuccessfulCheckAt.current,
+    );
+  }, [checkUpdate, schedule]);
 
   // The canvas owns a persistent top-left notice; other pages retain the toast.
   useEffect(() => {
-    if (!hasUpdate || canvasNoticeActive) {
+    if (
+      !hasUpdate ||
+      centerActive ||
+      canvasNoticeActive ||
+      isDismissed ||
+      updateDialogOpen ||
+      installState.phase !== "idle"
+    ) {
       toast.dismiss("tuzi-client-update");
       return;
     }
@@ -299,7 +373,10 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
       onDismiss: dismissUpdate,
     });
   }, [
+    centerActive,
     canvasNoticeActive,
+    updateDialogOpen,
+    installState.phase,
     hasUpdate,
     updateInfo,
     updateHandle,
@@ -310,25 +387,32 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
   ]);
 
   useEffect(() => {
-    if (canvasNoticeActive) {
+    if (canvasNoticeActive || centerActive || updateDialogOpen) {
       toast.dismiss("tuzi-update-ready");
       return;
     }
     if (installState.phase === "ready" && !installState.error) {
-      toast.success("更新已下载并完成校验", {
+      toast.success(t("settings.verified"), {
         id: "tuzi-update-ready",
-        description: "方便时打开更新窗口，点击重启安装。",
-        action: { label: "查看更新", onClick: openUpdateDialog },
+        description: t("settings.readyHint"),
+        action: { label: t("settings.viewUpdate"), onClick: openUpdateDialog },
       });
     }
   }, [
     canvasNoticeActive,
+    centerActive,
+    updateDialogOpen,
+    t,
     installState.phase,
     installState.error,
     openUpdateDialog,
   ]);
 
   const value: UpdateContextValue = {
+    schedule,
+    changeSchedule,
+    checkedAt: lastSuccessfulCheckAt.current,
+    setCenterActive,
     setCanvasNoticeActive,
     installState,
     manualDownloadState,

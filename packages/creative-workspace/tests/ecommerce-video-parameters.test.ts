@@ -50,3 +50,19 @@ describe("ecommerce Vidu capabilities", () => {
     ).toContain("最多");
   });
 });
+
+import { happyWanInputError, resolveEcommerceVideoParameters, videoRequestParameters } from "../src/ecommerce-video-parameters";
+it.each(["happywan", "happywan-prime"])("shares %s controls and validates mixed media before submission", (model) => {
+  const values = resolveEcommerceVideoParameters(model, {
+    reference_task_type: "edit", reference_videos: "https://example.com/a.mp4\nhttps://example.com/b.mov",
+    audio: "true", output_format: "mov", apiKey: "synthetic-excluded",
+  });
+  expect(values).not.toHaveProperty("apiKey");
+  expect(values).not.toHaveProperty("ratio");
+  expect(happyWanInputError(model, values, 0, "adaptive", "5")).toContain("45 秒");
+  expect(happyWanInputError(model, values, 0, "adaptive", "-1")).toBe("");
+  expect(videoRequestParameters(model, values)).toMatchObject({
+    audio: "true", output_format: "mov", reference_videos: ["https://example.com/a.mp4","https://example.com/b.mov"],
+  });
+  expect(happyWanInputError(model, {...values, reference_task_type:"extend"}, 1, "adaptive","4")).toContain("只能");
+});

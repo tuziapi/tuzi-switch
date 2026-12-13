@@ -64,6 +64,7 @@ export interface UpdateHandle {
 export interface CheckOptions {
   timeout?: number;
   channel?: UpdateChannel;
+  refreshRelease?: boolean;
 }
 
 interface GitHubRelease {
@@ -243,7 +244,11 @@ export async function checkForUpdate(
   if (build.repository === "tuziapi/tuzi-switch") {
     // Release discovery prevents stale manifests from silently hiding new versions.
     parseInstallerVersion(currentVersion);
-    const release = await fetchInstallerRelease(build, timeout);
+    const release = await fetchInstallerRelease(
+      build,
+      timeout,
+      opts.refreshRelease,
+    );
     if (!isNewerInstallerVersion(release.tag_name, currentVersion))
       return { status: "up-to-date" };
     if (!hasSignedRelease(release))

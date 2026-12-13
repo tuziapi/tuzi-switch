@@ -69,6 +69,8 @@ class ModelHealthFetcher {
     private cachedData: ModelHealthResponse[] = [];
     // 上次成功请求的时间
     private lastFetchTime = 0;
+    private hasResponse = false;
+    private retryAfter = 0;
     // 当前进行中的请求 Promise（用于防止并发）
     private pendingFetch: Promise<ModelHealthResponse[]> | null = null;
 
@@ -92,7 +94,7 @@ class ModelHealthFetcher {
         const now = Date.now();
         
         // 检查是否在最小间隔内（非强制模式）
-        if (!force && this.cachedData.length > 0 && now - this.lastFetchTime < MIN_FETCH_INTERVAL) {
+        if (!force && (this.isCacheValid() || now < this.retryAfter)) {
             return this.cachedData;
         }
 
@@ -121,8 +123,11 @@ class ModelHealthFetcher {
 
         const url = `${API_STATUS_BASE_URL}/api/history/aggregated?start_time=${startTime}&end_time=${now}&interval=60`;
 
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 10_000);
         try {
             const response = await fetch(url, {
+                signal: controller.signal,
                 method: 'GET',
                 headers: {
                     'Accept': 'application/json',
@@ -130,17 +135,25 @@ class ModelHealthFetcher {
             });
 
             if (!response.ok) {
-                console.warn(`[ModelHealthService] API returned ${response.status}`);
-                return this.cachedData; // 失败时返回缓存数据
+                throw new Error(`Health status HTTP ${response.status}`);
             }
 
             const data: ModelHealthResponse[] = await response.json();
+            if (!Array.isArray(data) || data.some(row =>
+                typeof row?.rule_name !== 'string' ||
+                !(typeof row.model_name === 'string' || Array.isArray(row.model_name))
+            )) throw new Error('Invalid health response');
             this.cachedData = data;
+            this.hasResponse = true;
+            this.retryAfter = 0;
             this.lastFetchTime = Date.now();
             return data;
         } catch (error) {
+            this.retryAfter = Date.now() + 15_000;
             console.warn('[ModelHealthService] Failed to fetch health data:', error);
             return this.cachedData; // 失败时返回缓存数据
+        } finally {
+            clearTimeout(timer);
         }
     }
 
@@ -162,7 +175,7 @@ class ModelHealthFetcher {
      * 检查缓存是否有效
      */
     isCacheValid(): boolean {
-        return this.cachedData.length > 0 && Date.now() - this.lastFetchTime < MIN_FETCH_INTERVAL;
+        return this.hasResponse && Date.now() - this.lastFetchTime < MIN_FETCH_INTERVAL;
     }
 }
 

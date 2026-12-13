@@ -20,10 +20,13 @@ vi.mock("localforage", () => ({
     },
   },
 }));
-import { DEFAULT_RECIPE } from "../src/id-photo/catalog";
+import { DEFAULT_CROP, DEFAULT_RECIPE } from "../src/id-photo/catalog";
 import {
+  savePhotoEdit,
   savePhotoDraft,
   loadPhotoDraft,
+  loadPhotoEdit,
+  clearPhotoDraft,
   flushPhotoDraft,
 } from "../src/id-photo/store";
 beforeEach(async () => {
@@ -91,7 +94,11 @@ it("detaches restored photo bytes before autosave can invalidate the backing fil
   const read = vi.fn(async () => backing.buffer);
   Object.defineProperty(source, "arrayBuffer", { value: read });
   data.get("draft_v1")!.set("current", {
-    version: 1, recipe: DEFAULT_RECIPE, source, model: "synthetic", count: 1,
+    version: 1,
+    recipe: DEFAULT_RECIPE,
+    source,
+    model: "synthetic",
+    count: 1,
   });
   const loaded = await loadPhotoDraft();
   expect(read).toHaveBeenCalledOnce();
@@ -110,10 +117,114 @@ it("detaches restored photo bytes before autosave can invalidate the backing fil
 it("preserves the stored draft when its restored photo cannot be read", async () => {
   const source = new Blob(["synthetic"], { type: "image/png" });
   Object.defineProperty(source, "arrayBuffer", {
-    value: async () => { throw new Error("synthetic unreadable backing file"); },
+    value: async () => {
+      throw new Error("synthetic unreadable backing file");
+    },
   });
-  const record = { version: 1, recipe: DEFAULT_RECIPE, source, model: "synthetic", count: 1 };
+  const record = {
+    version: 1,
+    recipe: DEFAULT_RECIPE,
+    source,
+    model: "synthetic",
+    count: 1,
+  };
   data.get("draft_v1")!.set("current", record);
   await expect(loadPhotoDraft()).rejects.toThrow("unreadable backing file");
   expect(data.get("draft_v1")!.get("current")).toBe(record);
+});
+
+it("coalesces rapid draft updates and flushes the last value", async () => {
+  const writes = vi.spyOn(data.get("draft_v1")!, "set");
+  try {
+    const promises = Array.from({ length: 60 }, (_, i) =>
+      savePhotoDraft({
+        version: 1,
+        recipe: DEFAULT_RECIPE,
+        count: 1,
+        model: "synthetic-" + i,
+      }),
+    );
+    await flushPhotoDraft();
+    await Promise.all(promises);
+    expect(writes).toHaveBeenCalledTimes(1);
+    expect((await loadPhotoDraft())?.model).toBe("synthetic-59");
+  } finally {
+    writes.mockRestore();
+  }
+});
+
+it("keeps a failed edit visible to the restart guard until that edit is saved", async () => {
+  const writes = vi.spyOn(data.get("draft_v1")!, "set");
+  try {
+    writes.mockImplementationOnce(() => {
+      throw Error("synthetic disk full");
+    });
+    await expect(
+      savePhotoEdit("a", DEFAULT_CROP, DEFAULT_RECIPE),
+    ).rejects.toThrow("disk full");
+    await savePhotoEdit("b", DEFAULT_CROP, DEFAULT_RECIPE);
+    await expect(flushPhotoDraft()).rejects.toThrow("disk full");
+    await savePhotoEdit("a", DEFAULT_CROP, DEFAULT_RECIPE);
+    await expect(flushPhotoDraft()).resolves.toBeUndefined();
+  } finally {
+    writes.mockRestore();
+  }
+});
+
+it("isolates a failed crop from other reads", async () => {
+  const draft = {
+    version: 1 as const,
+    recipe: DEFAULT_RECIPE,
+    model: "synthetic",
+    count: 1,
+  };
+  await savePhotoDraft(draft);
+  const writes = vi.spyOn(data.get("draft_v1")!, "set");
+  try {
+    writes.mockImplementationOnce(() => {
+      throw Error("synthetic disk full");
+    });
+    await expect(
+      savePhotoEdit("bad", DEFAULT_CROP, DEFAULT_RECIPE),
+    ).rejects.toThrow("disk full");
+    await expect(loadPhotoDraft()).resolves.toMatchObject(draft);
+    await expect(loadPhotoEdit("bad")).rejects.toThrow("disk full");
+    await expect(flushPhotoDraft()).rejects.toThrow("disk full");
+  } finally {
+    writes.mockRestore();
+    await savePhotoEdit("bad", DEFAULT_CROP, DEFAULT_RECIPE);
+  }
+});
+
+it("clears the last failed save after explicit draft deletion", async () => {
+  const draft = {
+    version: 1 as const,
+    recipe: DEFAULT_RECIPE,
+    model: "synthetic",
+    count: 1,
+  };
+  const failDraft = vi.spyOn(data.get("draft_v1")!, "set");
+  failDraft.mockImplementationOnce(() => {
+    throw Error("synthetic quota");
+  });
+  await expect(savePhotoDraft(draft)).rejects.toThrow("quota");
+  failDraft.mockRestore();
+  await clearPhotoDraft();
+  await expect(flushPhotoDraft()).resolves.toBeUndefined();
+  await expect(loadPhotoDraft()).resolves.toBeNull();
+});
+
+it("orders an explicit clear between two saves without losing the replacement", async () => {
+  const draft = {
+    version: 1 as const,
+    recipe: DEFAULT_RECIPE,
+    model: "first",
+    count: 1,
+  };
+  await Promise.all([
+    savePhotoDraft(draft),
+    clearPhotoDraft(),
+    savePhotoDraft({ ...draft, model: "last" }),
+  ]);
+  expect((await loadPhotoDraft())?.model).toBe("last");
 });

@@ -7,7 +7,7 @@ vi.mock("../../dialog/dialog", () => ({
   Dialog: ({ open, children }: any) => (open ? children : null),
   DialogContent: ({ children }: any) => <div>{children}</div>,
 }));
-vi.mock("../../shared", () => ({ HoverTip: ({ children }: any) => children }));
+vi.mock("../../shared/hover", () => ({ HoverTip: ({ children }: any) => children }));
 afterEach(cleanup);
 it("keeps user selection across catalogue array refreshes and resets on reopening", () => {
   const model = {

@@ -1,6 +1,4 @@
 use std::collections::HashMap;
-use std::fs::File;
-use std::io::{BufRead, BufReader};
 use std::path::Path;
 
 use serde_json::Value;
@@ -75,51 +73,35 @@ pub fn scan_sessions() -> Vec<SessionMeta> {
 }
 
 pub fn load_messages(path: &Path) -> Result<Vec<SessionMessage>, String> {
-    let file = File::open(path).map_err(|e| format!("Failed to open session file: {e}"))?;
-    let reader = BufReader::new(file);
-    let mut messages = Vec::new();
+    super::utils::message_lines(path, parse_message)?
+        .filter_map(Result::transpose)
+        .collect()
+}
 
-    for line in reader.lines() {
-        let line = match line {
-            Ok(value) => value,
-            Err(_) => continue,
-        };
-        let value: Value = match serde_json::from_str(&line) {
-            Ok(parsed) => parsed,
-            Err(_) => continue,
-        };
+pub(super) fn parse_message(value: Value) -> Option<SessionMessage> {
+    if value.get("type").and_then(Value::as_str) != Some("message") {
+        return None;
+    }
+    let message = value.get("message")?;
+    let raw_role = message
+        .get("role")
+        .and_then(Value::as_str)
+        .unwrap_or("unknown");
 
-        if value.get("type").and_then(Value::as_str) != Some("message") {
-            continue;
-        }
+    // Map OpenClaw roles to our standard roles
+    let role = match raw_role {
+        "toolResult" => "tool".to_string(),
+        other => other.to_string(),
+    };
 
-        let message = match value.get("message") {
-            Some(msg) => msg,
-            None => continue,
-        };
-
-        let raw_role = message
-            .get("role")
-            .and_then(Value::as_str)
-            .unwrap_or("unknown");
-
-        // Map OpenClaw roles to our standard roles
-        let role = match raw_role {
-            "toolResult" => "tool".to_string(),
-            other => other.to_string(),
-        };
-
-        let content = message.get("content").map(extract_text).unwrap_or_default();
-        if content.trim().is_empty() {
-            continue;
-        }
-
-        let ts = value.get("timestamp").and_then(parse_timestamp_to_ms);
-
-        messages.push(SessionMessage { role, content, ts });
+    let content = message.get("content").map(extract_text).unwrap_or_default();
+    if content.trim().is_empty() {
+        return None;
     }
 
-    Ok(messages)
+    let ts = value.get("timestamp").and_then(parse_timestamp_to_ms);
+
+    Some(SessionMessage { role, content, ts })
 }
 
 pub fn delete_session(_root: &Path, path: &Path, session_id: &str) -> Result<bool, String> {
@@ -455,7 +437,8 @@ mod tests {
                     "sessionId": "session-456",
                     "sessionFile": sessions_dir.join("session-456.jsonl"),
                 },
-            })).expect("serialize index"),
+            }))
+            .expect("serialize index"),
         )
         .expect("write index");
 

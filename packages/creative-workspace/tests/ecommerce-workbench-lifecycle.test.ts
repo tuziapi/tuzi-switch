@@ -35,6 +35,7 @@ vi.mock("../upstream/packages/drawnix/src/utils/settings-manager", () => ({
   getActiveInvocationPreset: () => undefined,
 }));
 vi.mock("../upstream/packages/drawnix/src/services/provider-routing", () => ({
+  createSettingsInvocationPlanResolver: () => () => ({ binding: {}, provider: {} }),
   resolveInvocationPlanFromRoute: () => ({
     provider: { apiKey: "synthetic-key", profileName: "Synthetic" },
     binding: { submitPath: "/images/generations" },
@@ -73,6 +74,7 @@ vi.mock("../upstream/packages/drawnix/src/services/assistant-account", () => ({
 vi.mock("../src/ecommerce-video-jobs", async (importOriginal) => ({
   ...(await importOriginal<any>()),
   ecommerceVideos: {
+    releaseHistory: () => mocks.videoStore.releaseHistory(),
     getSnapshot: () => mocks.videoStore.getSnapshot(),
     subscribe: (fn: any) => mocks.videoStore.subscribe(fn),
     load: () => mocks.videoStore.load(),
@@ -90,6 +92,7 @@ vi.mock("../src/ecommerce-executor", () => ({
 vi.mock("../src/ecommerce-jobs", async (importOriginal) => ({
   ...(await importOriginal<any>()),
   ecommerceJobs: {
+    releaseHistory: (ids: Set<string>) => mocks.store.releaseHistory(ids),
     getSnapshot: () => mocks.store.getSnapshot(),
     subscribe: (fn: any) => mocks.store.subscribe(fn),
     load: () => mocks.store.load(),
@@ -187,6 +190,44 @@ async function setup() {
 }
 
 describe("sequential image workbench", () => {
+  it.each(["happywan", "happywan-prime"])("validates %s edit, freezes its MOV parameters and recovers without resubmitting", async (id) => {
+    mocks.models = {video: [{id, label:id}]};
+    mocks.videoGenerate.mockImplementation(async params => {
+      await params.onSubmitted("synthetic-happywan");
+      throw Error("synthetic offline");
+    });
+    const ui = renderExpandedWorkbench();
+    fireEvent.click(screen.getByRole("button", { name: "视频", exact: true }));
+    await waitFor(() => expect(mocks.videoStore.getSnapshot().ready).toBe(true));
+    fireEvent.click(screen.getByRole("button", {name:"带货视频", exact:true}));
+    const change = (label:string, value:string) =>
+      fireEvent.change(screen.getByLabelText(label), {target:{value}});
+    change("生成模型", JSON.stringify([null,id]));
+    change("视频动作","edit");
+    change("参考视频","https://example.com/synthetic-happywan.mov");
+    change("视频格式","mov");
+    change("视频比例","21:9");
+    const ratio = screen.getByLabelText("视频比例") as HTMLSelectElement;
+    expect([...ratio.options].find(o => o.value === "adaptive")?.textContent).toBe("自适应");
+    const submit = screen.getByRole("button", {name:"生成 1 条视频"}) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    change("视频比例","adaptive");
+    expect(submit.disabled).toBe(true);
+    change("视频时长","-1");
+    expect(submit.disabled).toBe(false);
+    fireEvent.click(submit);
+    await waitFor(() => expect(mocks.videoStore.getSnapshot().jobs[0]?.status).toBe("interrupted"));
+    const expected = { seconds:"-1", aspectRatio:"adaptive", generationParams:{
+      reference_task_type:"edit", output_format:"mov", reference_videos:"https://example.com/synthetic-happywan.mov",
+    }};
+    expect(mocks.videoGenerate.mock.calls[0][0]).toMatchObject(expected);
+    expect(localStorage.getItem("opentu-ecommerce-preferences-v1")).not.toContain("synthetic-happywan.mov");
+    ui.unmount();
+    mocks.videoStore = new EcommerceVideoStore(mocks.videoStore.storage);
+    await mocks.videoStore.load();
+    expect(mocks.videoStore.getSnapshot().jobs[0]).toMatchObject({...expected, taskId:"synthetic-happywan"});
+    expect(mocks.videoGenerate).toHaveBeenCalledTimes(1);
+  });
   it("adapts Vidu modes and Mix audio in the real form and snapshots parameters outside preferences", async () => {
     mocks.models = {
       video: ["viduq4-preview", "viduq3-turbo", "viduq3-mix"].map((id) => ({
@@ -199,10 +240,11 @@ describe("sequential image workbench", () => {
       return ["https://example.invalid/video.mp4"];
     });
     renderExpandedWorkbench();
+    expect(mocks.videoStore.getSnapshot().ready).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "视频", exact: true }));
     await waitFor(() =>
       expect(mocks.videoStore.getSnapshot().ready).toBe(true),
     );
-    fireEvent.click(screen.getByRole("button", { name: "视频", exact: true }));
     fireEvent.click(
       screen.getByRole("button", { name: "带货视频", exact: true }),
     );
@@ -554,10 +596,11 @@ describe("sequential image workbench", () => {
       return ["https://example.invalid/video.mp4"];
     });
     renderExpandedWorkbench();
+    expect(mocks.videoStore.getSnapshot().ready).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "视频", exact: true }));
     await waitFor(() =>
       expect(mocks.videoStore.getSnapshot().ready).toBe(true),
     );
-    fireEvent.click(screen.getByRole("button", { name: "视频", exact: true }));
     fireEvent.click(
       screen.getByRole("button", { name: "带货视频", exact: true }),
     );
@@ -689,10 +732,11 @@ describe("sequential image workbench", () => {
       return ["https://example.invalid/video.mp4"];
     });
     let ui = renderExpandedWorkbench();
+    expect(mocks.videoStore.getSnapshot().ready).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "视频", exact: true }));
     await waitFor(() =>
       expect(mocks.videoStore.getSnapshot().ready).toBe(true),
     );
-    fireEvent.click(screen.getByRole("button", { name: "视频", exact: true }));
     fireEvent.click(
       screen.getByRole("button", { name: "带货视频", exact: true }),
     );
@@ -748,10 +792,11 @@ describe("sequential image workbench", () => {
       setItem: write,
     });
     renderExpandedWorkbench();
+    expect(mocks.videoStore.getSnapshot().ready).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "视频", exact: true }));
     await waitFor(() =>
       expect(mocks.videoStore.getSnapshot().ready).toBe(true),
     );
-    fireEvent.click(screen.getByRole("button", { name: "视频", exact: true }));
     const records = mocks.videoStore.getSnapshot().jobs;
     for (const name of [
       "视频背景移除",

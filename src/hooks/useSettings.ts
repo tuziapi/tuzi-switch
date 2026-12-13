@@ -61,7 +61,10 @@ const sanitizeDir = (value?: string | null): string | undefined => {
  * - 保存设置逻辑
  * - 重置设置逻辑
  */
-export function useSettings(): UseSettingsResult {
+export function useSettings(options?: {
+  loadDirectories?: boolean;
+  loadMetadata?: boolean;
+}): UseSettingsResult {
   const { t } = useTranslation();
   const { data } = useSettingsQuery();
   const saveMutation = useSaveSettingsMutation();
@@ -91,6 +94,7 @@ export function useSettings(): UseSettingsResult {
     resetAppConfigDir,
     resetAllDirectories,
   } = useDirectorySettings({
+    enabled: options?.loadDirectories,
     settings,
     onUpdateSettings: updateSettings,
   });
@@ -102,7 +106,7 @@ export function useSettings(): UseSettingsResult {
     isLoading: isMetadataLoading,
     acknowledgeRestart,
     setRequiresRestart,
-  } = useSettingsMetadata();
+  } = useSettingsMetadata({ enabled: options?.loadMetadata });
 
   // 重置设置
   const resetSettings = useCallback(() => {
@@ -350,7 +354,11 @@ export function useSettings(): UseSettingsResult {
 
         await saveMutation.mutateAsync(payload);
 
-        await settingsApi.setAppConfigDirOverride(sanitizedAppDir ?? null);
+        // An unopened directory tab has no override snapshot. Never clear the
+        // saved override when saving unrelated preferences.
+        if (sanitizedAppDir !== previousAppDir) {
+          await settingsApi.setAppConfigDirOverride(sanitizedAppDir ?? null);
+        }
 
         // 只在开机自启状态真正改变时调用系统 API
         if (

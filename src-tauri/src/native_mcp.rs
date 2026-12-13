@@ -71,6 +71,21 @@ fn import_at_paths(
     state: &crate::store::AppState,
     targets: Vec<(NativeMcpTool, PathBuf)>,
 ) -> Result<usize, AppError> {
+    import_impl(state, targets, None).map(|(count,_)| count)
+}
+
+use crate::services::mcp_review::{Choice, Source};
+pub(crate) fn review(state: &crate::store::AppState, tool: NativeMcpTool, source: Source, selected: Option<Vec<Choice>>) -> Result<Vec<Choice>,AppError> {
+    let path = tool.path().map_err(AppError::Message)?;
+    import_impl(state, vec![(tool,path)], Some((source,selected))).map(|(_,choices)| choices)
+}
+
+fn import_impl(
+    state: &crate::store::AppState,
+    targets: Vec<(NativeMcpTool, PathBuf)>,
+    review: Option<(Source, Option<Vec<Choice>>)>,
+) -> Result<(usize, Vec<Choice>), AppError> {
+    let preview = matches!(review, Some((_, None)));
     let _guard = native_tools::LOCK
         .lock()
         .map_err(|_| AppError::Message("工具配置锁不可用".into()))?;
@@ -84,7 +99,7 @@ fn import_at_paths(
     let mut targets = targets;
     targets.sort_by(|a, b| a.1.cmp(&b.1));
     for (_, path) in &targets {
-        if path.exists() {
+        if !preview && path.exists() {
             locks.push(native_tools::file_lock(path).map_err(AppError::Message)?);
         }
     }
@@ -92,7 +107,7 @@ fn import_at_paths(
         let bytes = native_tools::read_bytes(&path).map_err(AppError::Message)?;
         let Some(bytes) = bytes else { continue };
         sources.push((path.clone(), bytes.clone()));
-        let mut receipt = if tool == NativeMcpTool::Pi {
+        let mut receipt = if !preview && tool == NativeMcpTool::Pi {
             Some(Receipt::read(&path)?)
         } else {
             None
@@ -122,6 +137,11 @@ fn import_at_paths(
             .as_object()
             .ok_or_else(|| AppError::Message("MCP 服务器列表必须是对象".into()))?;
         for (id, native) in entries {
+            if let Some((_, selection)) = &review {
+                if existing.contains_key(id) || selection.as_ref().is_some_and(|items| !items.iter().any(|item| item.id == *id)) {
+                    continue;
+                }
+            }
             let Some(object) = native.as_object() else {
                 errors.push(format!("{}: {id} 格式无效", path.display()));
                 continue;
@@ -190,6 +210,10 @@ fn import_at_paths(
             .into_iter()
             .map(|id| existing[&id].clone())
             .collect::<Vec<_>>();
+        let (choices, servers) = if let Some((source, selection)) = &review {
+            crate::services::mcp_review::select(*source, servers, selection.as_deref())?
+        } else { (vec![], servers) };
+        if preview { return Ok((0, choices)); }
         write_changes(receipts, || {
             for (path, bytes) in &sources {
                 if native_tools::read_bytes(path)
@@ -200,9 +224,10 @@ fn import_at_paths(
                     return Err(AppError::Message("导入来源已被外部修改，请重试".into()));
                 }
             }
-            state.db.save_mcp_servers_atomic(&servers)
+            if review.is_some() { state.db.insert_new_mcp_servers(&servers) }
+            else { state.db.save_mcp_servers_atomic(&servers) }
         })?;
-        Ok(count)
+        Ok((count, choices))
     } else {
         Err(AppError::Message(format!(
             "导入未执行，请先解决以下问题：{}",
