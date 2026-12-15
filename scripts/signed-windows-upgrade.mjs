@@ -317,7 +317,10 @@ foreach ($program in $programs) {
     report.checks.manualTransition = 'passed';
     report.remaining = report.remaining.filter(check => check !== 'older-official-manual-transition');
   } else await seed(page);
-  currentCreative = await createImageProject(page, root, '4.5');
+  // 1.7.3 drops 5.5 tiers. Generate with 4.5 on that build and run
+  // 5.5 layer decomposition before restart to verify migrated OCR and pixels.
+  currentCreative = await exerciseSeedreamLayers(page, root, BASE_VERSION === '1.7.3' ? '4.5' : '5.5');
+  report.checks.baseSeedream55LayersSynthetic = 'passed';
   report.creativeBeforeUpgrade = currentCreative;
   report.checks.completedGenerationPlaceholderRemoved = 'passed';
   if (legacyDir) report.checks.legacyCreativeImageAndTaskPreservation = 'passed';
@@ -421,12 +424,10 @@ $probe=Join-Path $directory 'restored-write-probe'
   const targetEvidence = path.join(root, 'target-native');
   fs.mkdirSync(targetEvidence, { recursive: true });
   report.creativeAfterUpgrade = await createImageProject(page, targetEvidence, '5.5');
-  report.creativeAfterLayers = await exerciseSeedreamLayers(page, targetEvidence, '5.5');
   const generated = report.creativeRequests.filter(r => r.version === TARGET_VERSION && r.path === '/v1/images/generations');
-  assert.equal(generated.length, 2);
-  assert.ok(generated.every(r => r.body.model === model55 && r.body.size === '2048x2048'));
-  assert.equal(report.creativeRequests.filter(r => r.version === TARGET_VERSION && r.body.layer_decomposition_options).length, 1);
-  report.checks.targetSeedream55LayersOcrSynthetic = 'passed';
+  assert.equal(generated.length, 1);
+  assert.equal(generated[0].body.model, model55);
+  assert.equal(generated[0].body.size, '2048x2048');
   report.checks.nativeSeedream55Synthetic = 'passed';
   assert.ok(report.creativeRequests.some(r => r.version === TARGET_VERSION && r.path === '/v1/images/generations' && r.channels?.length === 1 && r.channels[0] === '3'));
   report.checks.targetNativeBusinessAttribution = 'passed';

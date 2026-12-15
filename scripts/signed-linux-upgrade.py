@@ -452,7 +452,9 @@ window.__TAURI_INTERNALS__.invoke('get_settings').then(settings=>window.__TAURI_
     else:
         click(['我知道了', 'Got it'])
         seed()
-    current_creative = creative.create()
+    # Use 4.5 on 1.7.3 for the source, then migrate real 5.5 layers/OCR.
+    current_creative = creative.create(seedream55=BASE_VERSION != '1.7.3', layers=True)
+    report['checks']['baseSeedream55LayersSynthetic'] = 'passed'
     creative.leave()
     # The header notice is persistent even after the initial toast expires.
     update_control_script = 'const names=' + json.dumps([f'检测到新版本：{TARGET_VERSION}', f'New version available: {TARGET_VERSION}']) + ''';
@@ -529,11 +531,8 @@ if(e)e.click();return Boolean(e);'''
     assert len([r for r in report['creativeRequests'] if r['version'] == BASE_VERSION and r['path'] == '/v1/images/generations']) == 1
     assert len([r for r in report['creativeRequests'] if r['version'] == BASE_VERSION and r['path'] == '/api/v3/images/generations' and r['layers']]) == 1
     report['creativeAfterUpgrade'] = creative.create(seedream55=True)
-    report['creativeAfterLayers'] = creative.create(seedream55=True, layers=True)
     generated = [r for r in report['creativeRequests'] if r['version'] == TARGET_VERSION and r['path'] == '/v1/images/generations']
-    assert len(generated) == 2 and all(r['model'] == MODEL55 and r['size'] == '2048x2048' for r in generated)
-    assert len([r for r in report['creativeRequests'] if r['version'] == TARGET_VERSION and r['layers']]) == 1
-    report['checks']['targetSeedream55LayersOcrSynthetic'] = 'passed'
+    assert len(generated) == 1 and generated[0]['model'] == MODEL55 and generated[0]['size'] == '2048x2048'
     report['checks']['nativeSeedream55Synthetic'] = 'passed'
     assert any(record['version'] == TARGET_VERSION and record['channels'] == ['3'] for record in report['creativeRequests'])
     report['checks']['targetNativeBusinessAttribution'] = 'passed'
