@@ -20,6 +20,7 @@ import {
 } from '../../types/task.types';
 import {
   getDefaultImageModel,
+  SEEDREAM_55_MODEL_ID,
   FLUX_3_IMAGE_MODEL_ID,
   FLUX_3_IMAGE_ASPECT_RATIOS,
   IMAGE_PARAMS,
@@ -51,6 +52,8 @@ export function getCurrentImageModel(): string {
   const settings = geminiSettings.get();
   return settings?.imageModelName || getDefaultImageModel();
 }
+
+const SEEDREAM_55_RESOLUTION_TIERS = new Set(['1K', '1.5K', '2K']);
 
 /**
  * 获取图片尺寸选项
@@ -511,10 +514,15 @@ export const imageGenerationTool: MCPTool = {
     const requestedModel =
       rawParams.modelRef?.modelId || rawParams.model || getCurrentImageModel();
 
-    // 规范化 size：将不在可用范围内的 size 自动转换为最接近的可用值
+    // The input parser lowercases Seedream tiers. A tier is not a ratio.
+    const tier = requestedModel === SEEDREAM_55_MODEL_ID && typeof rawParams.size === 'string'
+      ? rawParams.size.trim().toUpperCase()
+      : undefined;
     const typedParams: ImageGenerationParams = {
       ...rawParams,
-      size: requestedModel === FLUX_31_MODEL_ID || requestedModel === NANO_BANANA_3_MODEL_ID
+      size: tier && SEEDREAM_55_RESOLUTION_TIERS.has(tier)
+        ? tier
+        : requestedModel === FLUX_31_MODEL_ID || requestedModel === NANO_BANANA_3_MODEL_ID
         ? rawParams.size || 'auto'
         : isWanImageModel(requestedModel)
         ? rawParams.size || '2K'
