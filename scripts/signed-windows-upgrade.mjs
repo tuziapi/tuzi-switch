@@ -429,7 +429,7 @@ $probe=Join-Path $directory 'restored-write-probe'
   report.creativeScope = 'Actual installed UI/native HTTP and persistence; synthetic provider only. No production consumption records, real model quality or complete project-format migration acceptance.';
   await leaveCreative(page);
   await page.getByRole('button', {name: /^(Settings|设置)$/}).first().click();
-  await page.getByRole('tab', {name: /^(About|关于)$/}).click();
+  await page.getByRole('tab', {name: /^(About & updates|关于与更新)$/}).click();
   await page.getByRole('button', {name: /^(Check for Updates|检查更新)$/}).click();
   await page.locator('[data-sonner-toast] [data-title]').filter({hasText: /^(Up to Date|已是最新)$/}).waitFor({timeout:90000});
   await page.screenshot({path:path.join(root,'10-central-feed-up-to-date-api-blocked.png')});

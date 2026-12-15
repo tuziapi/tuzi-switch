@@ -112,7 +112,8 @@ c.width=c.height=64;const x=c.getContext('2d');x.drawImage(i,0,0);return [8,32,5
         self.element_action(option, None)
         if current:
             self.action('.parameters-dropdown__trigger')
-            self.action('button,div,span', '透明（PNG）')
+            self.action('button[aria-label="图片背景透明"]')
+            self.action('button[aria-label="输出格式PNG"]')
         self.action('.ai-input-bar__input', value='SYNTHETIC installed upgrade ' + desired)
         self.action('[data-track=ai_input_click_send]')
         task = self.wait(lambda: next((t for t in self.records('aitu-app', 'tasks') if t['id'] not in [b['id'] for b in before] and t.get('insertedToCanvas')), None), 'Generation did not reach persisted canvas')
