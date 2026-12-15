@@ -1,3 +1,5 @@
+import { CreativeWriteQueue } from "./creative-write-queue";
+import { HistoryPager, type HistoryIndex } from "./history-reader";
 import {
   renderPoster,
   validatePosterLayout,
@@ -187,17 +189,95 @@ export class EcommerceJobStore {
     stopped: boolean;
   };
   private editing = false;
-  private writes: Promise<unknown> = Promise.resolve();
+  private writes = new CreativeWriteQueue();
+  hasPendingWrites() {
+    return this.editing || this.writes.unsettled;
+  }
+  async flushWrites() {
+    const retrying = this.writes.hasFailures;
+    try {
+      await this.writes.flush();
+    } catch {
+      throw Error("创作记录未保存，请释放磁盘空间后重试更新。");
+    }
+    if (retrying) {
+      if (!this.writes.hasFailures) this.snapshot.storageError = "";
+      this.emit();
+    }
+  }
   private snapshot = {
     batches: this.batches,
     activeId: "",
     ready: false,
     storageError: "",
+    skipped: 0,
+    more: [] as string[],
+    paging: false,
   };
   constructor(
     private storage: Storage,
     private timeoutMs = ECOMMERCE_ITEM_TIMEOUT_MS,
-  ) {}
+    index?: HistoryIndex,
+  ) {
+    this.history = new HistoryPager<EcommerceBatch>(
+      (key) => this.storage.getItem<EcommerceBatch>(key),
+      (row, key) =>
+        row.version === 1 &&
+        key === `batch:${row.id}` &&
+        Array.isArray(row.references) &&
+        Array.isArray(row.items) &&
+        row.items.every((item) => item && typeof item.id === "string"),
+      index,
+    );
+  }
+  private history: HistoryPager<EcommerceBatch>;
+  private append({
+    records,
+    skipped,
+    more,
+  }: {
+    records: EcommerceBatch[];
+    skipped: number;
+    more: string[];
+  }) {
+    for (const batch of records) {
+      this.restored.add(batch);
+      for (const item of batch.items)
+        if (item.status === "running") {
+          item.status = "unknown";
+          item.error =
+            "应用曾中断；请求结果待核对。已有图片已保留，未自动重新提交。";
+        }
+    }
+    this.batches = [...this.batches, ...records].sort(this.history.compare);
+    this.snapshot = {
+      ...this.snapshot,
+      skipped: this.snapshot.skipped + skipped,
+      more,
+    };
+  }
+  releaseHistory(selected = new Set<string>()) {
+    if (!this.snapshot.ready || this.snapshot.paging || this.active || this.hasPendingWrites())
+      return;
+    const page = this.history.releaseOlder(this.batches, (batch) =>
+      selected.has(batch.id) || batch.items.some((item) => item.status !== "complete"),
+    );
+    if (!page) return;
+    this.batches = page.retained;
+    this.snapshot = { ...this.snapshot, more: page.more };
+    this.emit();
+  }
+  async loadMore(tool: string) {
+    if (this.snapshot.paging || !this.snapshot.more.includes(tool)) return;
+    this.snapshot = { ...this.snapshot, paging: true };
+    this.emit();
+    try {
+      this.append(await this.history.next(tool));
+    } finally {
+      this.snapshot = { ...this.snapshot, paging: false };
+      this.emit();
+    }
+  }
   getSnapshot = () => this.snapshot;
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -217,46 +297,19 @@ export class EcommerceJobStore {
     if (this.loading) return this.loading;
     this.loading = (async () => {
       try {
-        const records = await Promise.all(
-          (await this.storage.keys())
-            .filter((k) => k.startsWith("batch:"))
-            .map((k) => this.storage.getItem<EcommerceBatch>(k)),
-        );
-        this.batches = records
-          .filter((record): record is EcommerceBatch =>
-            Boolean(record?.version === 1 && Array.isArray(record.items)),
-          )
-          .sort((a, b) => b.createdAt - a.createdAt);
-        for (const batch of this.batches) {
-          // WebKit may retire IndexedDB backing files when this batch is saved
-          // again. Own the bytes before resuming or updating any item.
-          batch.references = await Promise.all(
-            batch.references.map(
-              async (file) =>
-                new File(
-                  [await readStoredBytes(file)],
-                  file.name || "reference.png",
-                  { type: file.type },
-                ),
+        this.append(
+          await this.history.open(
+            (await this.storage.keys()).filter((key) =>
+              key.startsWith("batch:"),
             ),
-          );
-          for (const item of batch.items) {
-            if (item.originalImage)
-              item.originalImage = new Blob(
-                [await readStoredBytes(item.originalImage)],
-                { type: item.originalImage.type },
-              );
-            if (item.image)
-              item.image = new Blob([await readStoredBytes(item.image)], {
-                type: item.image.type,
-              });
-          }
-          for (const item of batch.items)
-            if (item.status === "running") {
-              item.status = "unknown";
-              item.error =
-                "应用曾中断；请求结果待核对。已有图片已保留，未自动重新提交。";
-            }
+          ),
+        );
+        // Warm only the most recent interrupted batch, never the entire library.
+        const latest = this.batches[0];
+        if (latest?.items.some((i) => i.status === "pending")) {
+          await this.ownMedia(latest).catch(() => {
+            this.snapshot.skipped++;
+          });
         }
         this.snapshot.ready = true;
       } catch {
@@ -267,17 +320,43 @@ export class EcommerceJobStore {
     })();
     return this.loading;
   }
-  private async save(batch: EcommerceBatch) {
+  // Blob handles are cheap until read. Before overwriting a WebKit record,
+  // detach the retained files so replacing it cannot invalidate their bytes.
+  private restored = new WeakSet<EcommerceBatch>();
+  private async ownMedia(batch: EcommerceBatch) {
+    if (!this.restored.has(batch)) return;
+    const references: File[] = [];
+    for (const file of batch.references) {
+      references.push(
+        new File([await readStoredBytes(file)], file.name || "reference.png", {
+          type: file.type,
+        }),
+      );
+    }
+    for (const item of batch.items) {
+      for (const field of ["image", "originalImage"] as const) {
+        const blob = item[field];
+        if (blob)
+          item[field] = new Blob([await readStoredBytes(blob)], {
+            type: blob.type,
+          });
+      }
+    }
+    batch.references = references;
+    this.restored.delete(batch);
+  }
+  private async save(batch: EcommerceBatch, retry = true) {
     // Serialize writes, snapshot before awaiting, so late stage updates cannot
     // overwrite a newer successful result on disk.
     const snapshot = structuredClone(batch);
-    const write = this.writes
-      .catch(() => {})
-      .then(() => this.storage.setItem(`batch:${batch.id}`, snapshot));
-    this.writes = write;
+    const write = this.writes.write(
+      batch.id,
+      () => this.storage.setItem(`batch:${batch.id}`, snapshot),
+      retry,
+    );
     try {
       await write;
-      this.snapshot.storageError = "";
+      if (!this.writes.hasFailures) this.snapshot.storageError = "";
     } catch {
       this.snapshot.storageError =
         "本地保存失败，已暂停后续生成。请释放磁盘空间，并保留此窗口中的图片。";
@@ -353,36 +432,60 @@ export class EcommerceJobStore {
     this.active.stopped = true;
     this.active.controller?.abort(new Error("ecommerce_paused"));
   }
-  async remove(id: string, owner?: string | null, itemId?: string | string[], preserveInputs = false) {
+  async remove(
+    id: string,
+    owner?: string | null,
+    itemId?: string | string[],
+    preserveInputs = false,
+  ) {
     if (!this.snapshot.ready) throw new Error("正在读取本地记录，请稍候。");
     if (this.active || this.editing)
       throw new Error("请先等待或暂停当前生成，再删除记录。");
-    const batch = this.batches.find(b => b.id === id);
+    const batch = this.batches.find((b) => b.id === id);
     if (!batch) throw new Error("生成记录已不存在。");
     if (owner !== undefined && batch.owner !== owner)
       throw new Error("请切回创建此任务时使用的账户。");
-    const removing = itemId === undefined ? null : new Set(Array.isArray(itemId) ? itemId : [itemId]);
-    if (removing && (!removing.size || [...removing].some(id => !batch.items.some(item => item.id === id))))
+    const removing =
+      itemId === undefined
+        ? null
+        : new Set(Array.isArray(itemId) ? itemId : [itemId]);
+    if (
+      removing &&
+      (!removing.size ||
+        [...removing].some((id) => !batch.items.some((item) => item.id === id)))
+    )
       throw new Error("图片已不存在，请刷新记录。");
     // Reserve synchronously before awaiting pending writes. start/resume/edit/delete
     // share this lock, so a late write cannot resurrect the deleted result.
     this.editing = true;
     try {
-      await this.writes.catch(() => {});
-      const items = removing ? batch.items.filter(item => !removing.has(item.id)).map(item =>
-        item.duplicateOf && removing.has(item.duplicateOf) ? { ...item, duplicateOf: undefined } : item) : [];
+      await this.writes.drain();
+      const items = removing
+        ? batch.items
+            .filter((item) => !removing.has(item.id))
+            .map((item) =>
+              item.duplicateOf && removing.has(item.duplicateOf)
+                ? { ...item, duplicateOf: undefined }
+                : item,
+            )
+        : [];
       // Retain original inputs in the same atomic record when deleting ecommerce results.
       // Empty records are recovery sources, not visible generation history.
       if (items.length || (preserveInputs && batch.references.length)) {
         const next = { ...batch, items };
-        await this.save(next);
-        this.batches = this.batches.map(b => b.id === id ? next : b);
+        if (this.restored.has(batch)) {
+          this.restored.add(next);
+          await this.ownMedia(next);
+        }
+        await this.save(next, false);
+        this.batches = this.batches.map((b) => (b.id === id ? next : b));
       } else {
         if (!this.storage.removeItem) throw new Error("当前存储不支持删除。");
         await this.storage.removeItem(`batch:${id}`);
-        this.batches = this.batches.filter(b => b.id !== id);
+        this.writes.forget(id);
+        this.batches = this.batches.filter((b) => b.id !== id);
       }
-      this.snapshot.storageError = "";
+      if (!this.writes.hasFailures) this.snapshot.storageError = "";
       this.emit();
     } catch {
       throw new Error("删除未保存，原图片和记录已保留。请检查本地存储后重试。");
@@ -408,6 +511,7 @@ export class EcommerceJobStore {
       );
       if (!batch || batch.owner !== owner || !item?.image)
         throw new Error("图片或所属账户不可用。");
+      await this.ownMedia(batch);
       const updated = {
         ...item,
         originalImage: item.originalImage || item.image,
@@ -419,7 +523,7 @@ export class EcommerceJobStore {
         ...batch,
         items: batch.items.map((i) => (i.id === itemId ? updated : i)),
       };
-      await this.save(next);
+      await this.save(next, false);
       this.batches = this.batches.map((b) => (b.id === id ? next : b));
       this.emit();
     } finally {
@@ -481,6 +585,13 @@ export class EcommerceJobStore {
     this.active = active;
     this.emit();
     try {
+      try {
+        await this.ownMedia(batch);
+      } catch {
+        this.snapshot.storageError =
+          "该组历史素材无法读取，原记录已保留。可另建任务。";
+        return;
+      }
       await this.save(batch); // Durable intent before any paid request.
       for (const id of ids) {
         if (active.stopped) break;
@@ -538,9 +649,15 @@ export class EcommerceJobStore {
           item.duplicateOf = undefined;
           const sourceItem =
             batch.sourceItem &&
-            this.batches
-              .find((b) => b.id === batch.sourceItem!.batchId)
-              ?.items.find((i) => i.id === batch.sourceItem!.itemId);
+            (
+              this.batches.find((b) => b.id === batch.sourceItem!.batchId) ??
+              (await bounded(
+                this.storage
+                  .getItem<EcommerceBatch>(`batch:${batch.sourceItem.batchId}`)
+                  .catch(() => null),
+                signal,
+              ))
+            )?.items?.find((i) => i.id === batch.sourceItem!.itemId);
           for (const other of [
             ...batch.items,
             ...(sourceItem ? [sourceItem] : []),
@@ -647,5 +764,10 @@ export const ecommerceJobs = new EcommerceJobStore(
     name: "tuzi-ecommerce",
     storeName: "batches_v1",
     driver: localforage.INDEXEDDB,
+  }),
+  undefined,
+  localforage.createInstance({
+    name: "tuzi-history-order",
+    storeName: "images",
   }),
 );

@@ -13,7 +13,14 @@ const storage = localforage.createInstance({
   storeName: "jobs_v1",
   driver: localforage.INDEXEDDB,
 });
-export const idPhotoJobs = new EcommerceJobStore(storage);
+export const idPhotoJobs = new EcommerceJobStore(
+  storage,
+  undefined,
+  localforage.createInstance({
+    name: "tuzi-history-order",
+    storeName: "photos",
+  }),
+);
 // Native quit bypasses beforeunload. Keep this subscription alive across tabs.
 if (typeof window !== "undefined" && (window as any).__TAURI_INTERNALS__) {
   let previous: boolean | undefined;
@@ -43,18 +50,67 @@ export type PhotoDraft = {
   parameters?: Record<string, string>;
 };
 let writing: Promise<unknown> = Promise.resolve();
+const failed = new Map<string, unknown>();
+let outstanding = 0;
+export function hasUnsavedPhotoDraft() {
+  return outstanding > 0 || failed.size > 0;
+}
+
+async function waitForDraftWrites(key?: string) {
+  // Edits and the source draft share the queue. A later write to a different
+  // key cannot make a failed save safe to discard on restart.
+  let tail;
+  do {
+    tail = writing;
+    await tail.catch(() => {});
+  } while (tail !== writing);
+  if (key === undefined) {
+    if (failed.size) throw failed.values().next().value;
+  } else if (failed.has(key)) throw failed.get(key);
+}
+
 export function flushPhotoDraft() {
+  return waitForDraftWrites();
+}
+// Keep one queued snapshot per key while a write is in flight. Each caller
+// awaits the durable write of its snapshot or its newer replacement.
+const pending = new Map<string, { value: unknown; done: Promise<unknown> }>();
+const remove = Symbol("remove");
+function queueDraft(key: string, value: unknown) {
+  const snapshot = value === remove ? remove : structuredClone(value);
+  const existing = pending.get(key);
+  if (existing && existing.value !== remove && value !== remove) {
+    existing.value = snapshot;
+    return existing.done;
+  }
+  const entry = { value: snapshot, done: writing };
+  outstanding++;
+  writing = entry.done = writing
+    .catch(() => {})
+    .then(async () => {
+      if (pending.get(key) === entry) pending.delete(key);
+      try {
+        const saved =
+          entry.value === remove
+            ? await drafts.removeItem(key)
+            : await drafts.setItem(key, entry.value);
+        failed.delete(key);
+        return saved;
+      } catch (error) {
+        failed.set(key, error);
+        throw error;
+      } finally {
+        outstanding--;
+      }
+    });
+  pending.set(key, entry);
   return writing;
 }
 export function savePhotoDraft(draft: PhotoDraft) {
-  const value = structuredClone(draft);
-  writing = writing
-    .catch(() => {})
-    .then(() => drafts.setItem("current", value));
-  return writing;
+  return queueDraft("current", draft);
 }
 export async function loadPhotoDraft(): Promise<PhotoDraft | null> {
-  await writing;
+  await waitForDraftWrites("current");
   const value = await drafts.getItem<PhotoDraft>("current");
   if (!value) return null;
   if (value.version !== 1 || !readRecipe(value.recipe))
@@ -82,36 +138,35 @@ export async function loadPhotoDraft(): Promise<PhotoDraft | null> {
     recipe: readRecipe(value.recipe)!,
     source:
       value.source instanceof Blob
-        // Detach from WebKit's IndexedDB-backed file before autosave replaces
-        // this record. Wrapping the Blob directly retains the old backing file,
-        // which can disappear after the write and break preview/upload/export.
-        ? new File([await value.source.arrayBuffer()], "portrait-reference.png", {
-            type: value.source.type,
-          })
+        ? // Detach from WebKit's IndexedDB-backed file before autosave replaces
+          // this record. Wrapping the Blob directly retains the old backing file,
+          // which can disappear after the write and break preview/upload/export.
+          new File(
+            [await value.source.arrayBuffer()],
+            "portrait-reference.png",
+            {
+              type: value.source.type,
+            },
+          )
         : undefined,
     model: typeof value.model === "string" ? value.model : "",
     count: [1, 2, 3, 4].includes(value.count) ? value.count : 1,
   };
 }
 export async function clearPhotoDraft() {
-  await writing.catch(() => {});
-  await drafts.removeItem("current");
+  await queueDraft("current", remove);
 }
 export async function savePhotoEdit(
   id: string,
   crop: PhotoCrop,
   recipe: PhotoRecipe,
 ) {
-  const value = structuredClone({ version: 1, crop, recipe });
-  writing = writing
-    .catch(() => {})
-    .then(() => drafts.setItem(`edit:${id}`, value));
-  return writing;
+  return queueDraft(`edit:${id}`, { version: 1, crop, recipe });
 }
 export async function loadPhotoEdit(
   id: string,
 ): Promise<{ crop: PhotoCrop; recipe: PhotoRecipe } | null> {
-  await writing;
+  await waitForDraftWrites(`edit:${id}`);
   const value = await drafts.getItem<{
     version: number;
     crop: PhotoCrop;
@@ -133,9 +188,8 @@ export async function loadPhotoEdit(
   return { crop, recipe: readRecipe(value.recipe)! };
 }
 export async function removePhotoHistory(id: string, itemIds: string[]) {
-  await writing.catch(() => {});
   await idPhotoJobs.remove(id);
-  await Promise.all(itemIds.map((item) => drafts.removeItem(`edit:${item}`)));
+  await Promise.all(itemIds.map((item) => queueDraft(`edit:${item}`, remove)));
 }
 
 function validCrop(c?: PhotoCrop): PhotoCrop {

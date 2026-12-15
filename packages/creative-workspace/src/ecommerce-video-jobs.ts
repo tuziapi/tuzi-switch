@@ -1,3 +1,5 @@
+import { CreativeWriteQueue } from "./creative-write-queue";
+import { HistoryPager, type HistoryIndex } from "./history-reader";
 import localforage from "localforage";
 import type { ModelRef } from "../upstream/packages/drawnix/src/utils/settings-manager";
 import { waitForEcommerceRequest } from "./ecommerce-request";
@@ -46,18 +48,81 @@ export class EcommerceVideoStore {
   private controller?: AbortController;
   private loading?: Promise<void>;
   private stopQueue = false;
-  private writes: Promise<unknown> = Promise.resolve();
+  private writes = new CreativeWriteQueue();
+  hasPendingWrites() {
+    return this.writes.unsettled;
+  }
+  async flushWrites() {
+    const retrying = this.writes.hasFailures;
+    try {
+      await this.writes.flush();
+    } catch {
+      throw Error("创作记录未保存，请释放磁盘空间后重试更新。");
+    }
+    if (retrying) {
+      if (!this.writes.hasFailures) this.state.storageError = "";
+      this.emit();
+    }
+  }
   private state = {
     ready: false,
     jobs: [] as EcommerceVideoJob[],
     activeId: "",
     progress: 0,
     storageError: "",
+    skipped: 0,
+    more: [] as string[],
+    paging: false,
   };
   constructor(
     private storage: Storage,
     private timeoutMs = 90 * 60 * 1000,
-  ) {}
+    index?: HistoryIndex,
+  ) {
+    this.history = new HistoryPager<EcommerceVideoJob>(
+      (key) => this.storage.getItem<EcommerceVideoJob>(key),
+      (job, key) => job.version === 1 && job.id === key,
+      index,
+    );
+  }
+  private history: HistoryPager<EcommerceVideoJob>;
+  private append({
+    records,
+    skipped,
+    more,
+  }: {
+    records: EcommerceVideoJob[];
+    skipped: number;
+    more: string[];
+  }) {
+    for (const job of records) {
+      if (job.status === "waiting") {
+        job.status = "interrupted";
+        job.error = "应用曾中断，可继续查询已有任务，不会重新计费生成。";
+      }
+    }
+    this.state.jobs = [...this.state.jobs, ...records].sort(this.history.compare);
+    this.state = { ...this.state, skipped: this.state.skipped + skipped, more };
+  }
+  releaseHistory() {
+    if (!this.state.ready || this.state.paging || this.state.activeId || this.hasPendingWrites())
+      return;
+    const page = this.history.releaseOlder(this.state.jobs, (job) => job.status !== "complete");
+    if (!page) return;
+    this.state = { ...this.state, jobs: page.retained, more: page.more };
+    this.emit();
+  }
+  async loadMore(tool: string) {
+    if (this.state.paging || !this.state.more.includes(tool)) return;
+    this.state = { ...this.state, paging: true };
+    this.emit();
+    try {
+      this.append(await this.history.next(tool));
+    } finally {
+      this.state = { ...this.state, paging: false };
+      this.emit();
+    }
+  }
   getSnapshot = () => this.state;
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -72,23 +137,7 @@ export class EcommerceVideoStore {
   async load() {
     return (this.loading ||= (async () => {
       try {
-        const values = await Promise.all(
-          (await this.storage.keys()).map((key) =>
-            this.storage.getItem<EcommerceVideoJob>(key),
-          ),
-        );
-        this.state.jobs = values
-          .filter((job): job is EcommerceVideoJob => job?.version === 1)
-          .map((job) =>
-            job.status === "waiting"
-              ? {
-                  ...job,
-                  status: "interrupted" as const,
-                  error: "应用曾中断，可继续查询已有任务，不会重新计费生成。",
-                }
-              : job,
-          )
-          .sort((a, b) => b.createdAt - a.createdAt);
+        this.append(await this.history.open(await this.storage.keys()));
         this.state.ready = true;
       } catch {
         this.state.storageError =
@@ -99,13 +148,12 @@ export class EcommerceVideoStore {
   }
   private async save(job: EcommerceVideoJob) {
     const snapshot = structuredClone(job);
-    const write = this.writes
-      .catch(() => {})
-      .then(() => this.storage.setItem(job.id, snapshot));
-    this.writes = write;
+    const write = this.writes.write(job.id, () =>
+      this.storage.setItem(job.id, snapshot),
+    );
     try {
       await write;
-      this.state.storageError = "";
+      if (!this.writes.hasFailures) this.state.storageError = "";
     } catch {
       this.state.storageError =
         "视频记录保存失败，请保留当前窗口并释放磁盘空间。";
@@ -169,6 +217,8 @@ export class EcommerceVideoStore {
           (j) =>
             j.id !== job.id &&
             j.batchId === job.batchId &&
+            j.owner === owner &&
+            j.tool === job.tool &&
             j.status === "pending",
         )
       : [];
@@ -258,5 +308,10 @@ export const ecommerceVideos = new EcommerceVideoStore(
   localforage.createInstance({
     name: "tuzi-ecommerce-videos",
     storeName: "jobs",
+  }),
+  undefined,
+  localforage.createInstance({
+    name: "tuzi-history-order",
+    storeName: "videos",
   }),
 );

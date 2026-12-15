@@ -494,7 +494,16 @@ fn parse_agents_lock() -> HashMap<String, LockRepoInfo> {
 
 // ========== SkillService ==========
 
-pub struct SkillService;
+// Adapted from CC Switch 4.0.53 (df5069cf). Keep the cache in memory for
+// this profile and only cache discovery metadata, never installed files.
+const DISCOVERY_MAX_CONCURRENCY: usize = 3;
+const DISCOVERY_CACHE_TTL: std::time::Duration = std::time::Duration::from_secs(600);
+type DiscoveryKey = (String, String, String);
+type DiscoveryEntry = (std::time::Instant, Vec<DiscoverableSkill>);
+pub struct SkillService {
+    discovery_cache: std::sync::Mutex<HashMap<DiscoveryKey, DiscoveryEntry>>,
+    downloads: tokio::sync::Semaphore,
+}
 
 impl Default for SkillService {
     fn default() -> Self {
@@ -504,7 +513,10 @@ impl Default for SkillService {
 
 impl SkillService {
     pub fn new() -> Self {
-        Self
+        Self {
+            discovery_cache: Default::default(),
+            downloads: tokio::sync::Semaphore::new(DISCOVERY_MAX_CONCURRENCY),
+        }
     }
 
     /// 构建 Skill 文档 URL（指向仓库中的 SKILL.md 文件）
@@ -1923,17 +1935,24 @@ impl SkillService {
         &self,
         repos: Vec<SkillRepo>,
     ) -> Result<Vec<DiscoverableSkill>> {
+        self.discover_with_refresh(repos, false).await
+    }
+
+    pub async fn discover_with_refresh(
+        &self,
+        repos: Vec<SkillRepo>,
+        force_refresh: bool,
+    ) -> Result<Vec<DiscoverableSkill>> {
         let mut skills = Vec::new();
-
-        // 仅使用启用的仓库
-        let enabled_repos: Vec<SkillRepo> = repos.into_iter().filter(|repo| repo.enabled).collect();
-
+        let mut seen = HashSet::new();
+        let enabled_repos: Vec<_> = repos
+            .into_iter()
+            .filter(|repo| repo.enabled && seen.insert(Self::discovery_key(repo)))
+            .collect();
         let fetch_tasks = enabled_repos
             .iter()
-            .map(|repo| self.fetch_repo_skills(repo));
-
-        let results: Vec<Result<Vec<DiscoverableSkill>>> =
-            futures::future::join_all(fetch_tasks).await;
+            .map(|repo| self.discover_repo(repo, force_refresh));
+        let results = futures::future::join_all(fetch_tasks).await;
 
         for (repo, result) in enabled_repos.into_iter().zip(results) {
             match result {
@@ -1946,6 +1965,43 @@ impl SkillService {
         Self::deduplicate_discoverable_skills(&mut skills);
         skills.sort_by_key(|skill| skill.name.to_lowercase());
 
+        Ok(skills)
+    }
+
+    fn discovery_key(repo: &SkillRepo) -> DiscoveryKey {
+        (
+            repo.owner.to_ascii_lowercase(),
+            repo.name.to_ascii_lowercase(),
+            repo.branch.trim().to_string(),
+        )
+    }
+
+    async fn discover_repo(&self, repo: &SkillRepo, force: bool) -> Result<Vec<DiscoverableSkill>> {
+        let key = Self::discovery_key(repo);
+        let _permit = self.downloads.acquire().await?;
+        if !force {
+            if let Ok(cache) = self.discovery_cache.lock() {
+                if let Some((when, skills)) = cache.get(&key) {
+                    if when.elapsed() < DISCOVERY_CACHE_TTL {
+                        return Ok(skills.clone());
+                    }
+                }
+            }
+        }
+        let skills = self.fetch_repo_skills(repo).await?;
+        if let Ok(mut cache) = self.discovery_cache.lock() {
+            cache.retain(|_, (when, _)| when.elapsed() < DISCOVERY_CACHE_TTL);
+            if cache.len() >= 32 {
+                if let Some(oldest) = cache
+                    .iter()
+                    .min_by_key(|(_, (when, _))| *when)
+                    .map(|(k, _)| k.clone())
+                {
+                    cache.remove(&oldest);
+                }
+            }
+            cache.insert(key, (std::time::Instant::now(), skills.clone()));
+        }
         Ok(skills)
     }
 
@@ -2037,9 +2093,9 @@ impl SkillService {
         let scan_dir = temp_dir.clone();
         let mut resolved_repo = repo.clone();
         resolved_repo.branch = resolved_branch;
-        self.scan_dir_recursive(&scan_dir, &scan_dir, &resolved_repo, &mut skills)?;
-
+        let result = self.scan_dir_recursive(&scan_dir, &scan_dir, &resolved_repo, &mut skills);
         let _ = fs::remove_dir_all(&temp_dir);
+        result?;
 
         Ok(skills)
     }
@@ -2303,15 +2359,12 @@ impl SkillService {
 
     /// 下载仓库
     async fn download_repo(&self, repo: &SkillRepo) -> Result<(PathBuf, String)> {
-        let temp_dir = tempfile::tempdir()?;
-        let temp_path = temp_dir.path().to_path_buf();
-        let _ = temp_dir.keep();
-
         let mut last_error = None;
         for (branch, url) in skill_archive_candidates(repo) {
-            match self.download_and_extract(&url, &temp_path).await {
+            let temp_dir = tempfile::tempdir()?;
+            match self.download_and_extract(&url, temp_dir.path()).await {
                 Ok(_) => {
-                    return Ok((temp_path, branch));
+                    return Ok((temp_dir.keep(), branch));
                 }
                 Err(e) => {
                     last_error = Some(e);
@@ -3307,6 +3360,78 @@ fn skill_archive_candidates(repo: &SkillRepo) -> Vec<(String, String)> {
 #[cfg(test)]
 mod marketplace_archive_tests {
     use super::*;
+    #[test]
+    fn discovery_keys_preserve_branch_case_and_isolate_repositories() {
+        let repo = SkillRepo {
+            owner: "Synthetic".into(),
+            name: "Repo".into(),
+            branch: "Main".into(),
+            enabled: true,
+        };
+        let key = SkillService::discovery_key(&repo);
+        assert_eq!(
+            key,
+            SkillService::discovery_key(&SkillRepo {
+                owner: "synthetic".into(),
+                ..repo.clone()
+            })
+        );
+        assert_ne!(
+            key,
+            SkillService::discovery_key(&SkillRepo {
+                branch: "main".into(),
+                ..repo.clone()
+            })
+        );
+        assert_ne!(
+            key,
+            SkillService::discovery_key(&SkillRepo {
+                name: "other".into(),
+                ..repo
+            })
+        );
+    }
+
+    #[tokio::test]
+    async fn discovery_reuses_fresh_entries_and_ignores_disabled_repos() {
+        let service = SkillService::new();
+        let repo = SkillRepo {
+            owner: "synthetic".into(),
+            name: "repo".into(),
+            branch: "dev".into(),
+            enabled: true,
+        };
+        service.discovery_cache.lock().unwrap().insert(
+            SkillService::discovery_key(&repo),
+            (
+                std::time::Instant::now(),
+                vec![DiscoverableSkill {
+                    key: "test".into(),
+                    name: "test".into(),
+                    description: String::new(),
+                    directory: "test".into(),
+                    readme_url: None,
+                    repo_owner: repo.owner.clone(),
+                    repo_name: repo.name.clone(),
+                    repo_branch: repo.branch.clone(),
+                }],
+            ),
+        );
+        let result = service
+            .discover_available(vec![repo.clone(), repo.clone()])
+            .await
+            .unwrap();
+        assert_eq!(result.len(), 1);
+        assert!(service
+            .discover_available(vec![SkillRepo {
+                enabled: false,
+                ..repo
+            }])
+            .await
+            .unwrap()
+            .is_empty());
+    }
+
     #[test]
     fn pinned_revision_has_no_branch_fallback() {
         let repo = SkillRepo {

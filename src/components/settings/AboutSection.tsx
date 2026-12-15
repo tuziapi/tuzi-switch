@@ -1,3 +1,6 @@
+import { VersionHistory } from "@/components/version-history/VersionHistory";
+import { UpdateProgress, ReleaseNotes } from "@/components/UpdateDetails";
+import type { UpdateSchedule } from "@/contexts/UpdateContext";
 import { useCallback, useEffect, useState } from "react";
 import {
   Download,
@@ -113,6 +116,14 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
   const [isLoadingTools, setIsLoadingTools] = useState(true);
 
   const {
+    setCenterActive,
+    schedule,
+    changeSchedule,
+    checkedAt,
+    error: checkError,
+    isDismissed,
+    dismissUpdate,
+    resetDismiss,
     hasUpdate,
     updateInfo,
     updateHandle,
@@ -123,11 +134,20 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
     isChecking,
   } = useUpdate();
 
+  useEffect(() => {
+    setCenterActive?.(true);
+    return () => setCenterActive?.(false);
+  }, [setCenterActive]);
+
   const [wslShellByTool, setWslShellByTool] = useState<
     Record<string, WslShellPreference>
   >({});
   const [loadingTools, setLoadingTools] = useState<Record<string, boolean>>({});
 
+  const fullInstaller =
+    build?.repository === "tuziapi/tuzi-switch" ||
+    build?.repository === "AiW520/tuzi-switch" ||
+    build?.channel === "preview";
   const refreshWebUpdateStatus = useCallback(async () => {
     try {
       setWebUpdateStatus(await settingsApi.getWebHotUpdateStatus());
@@ -249,12 +269,20 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
   }, []);
 
   useEffect(() => {
+    if (!build || fullInstaller) return;
     void refreshWebUpdateStatus();
+    if (schedule === "manual") return;
     const timer = window.setTimeout(() => {
       void handleCheckWebUpdate();
     }, 3000);
     return () => window.clearTimeout(timer);
-  }, [handleCheckWebUpdate, refreshWebUpdateStatus]);
+  }, [
+    build,
+    fullInstaller,
+    schedule,
+    handleCheckWebUpdate,
+    refreshWebUpdateStatus,
+  ]);
 
   // ... (handlers like handleOpenReleaseNotes, handleCheckUpdate) ...
 
@@ -325,7 +353,7 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
       console.error("[AboutSection] Check update failed", error);
     }
 
-    const webUpdated = await handleCheckWebUpdate();
+    const webUpdated = !fullInstaller && (await handleCheckWebUpdate());
     if (webUpdated) return;
 
     if (nativeUpdateError) {
@@ -342,6 +370,7 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
     toast.success(t("settings.upToDate"), { closeButton: true });
   }, [
     checkUpdate,
+    fullInstaller,
     handleCheckWebUpdate,
     hasUpdate,
     openUpdateDialog,
@@ -369,11 +398,11 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
       transition={{ duration: 0.3 }}
       className="space-y-6"
     >
-      <header className="space-y-1">
-        <h3 className="text-sm font-medium">{t("common.about")}</h3>
-        <p className="text-xs text-muted-foreground">
-          {t("settings.aboutHint")}
-        </p>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-lg font-semibold tracking-tight">
+          {t("settings.updateCenter")}
+        </h3>
+        <VersionHistory showLabel />
       </header>
 
       <motion.div
@@ -382,7 +411,7 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
         transition={{ duration: 0.3, delay: 0.1 }}
         className="rounded-xl border border-border bg-gradient-to-br from-card/80 to-card/40 p-6 space-y-5 shadow-sm"
       >
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <img src={appIcon} alt="兔子助手" className="h-5 w-5" />
@@ -390,13 +419,28 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
                 兔子助手
               </h4>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Badge variant="outline" className="gap-1.5 bg-background/80">
                 <span className="text-muted-foreground">
                   {t("common.version")}
                 </span>
-                <span className="font-medium">{version}</span>
+                <span className="font-medium">
+                  {updateInfo?.channel === "stable" && updateInfo.currentVersion
+                    ? "v" + updateInfo.currentVersion.replace(/^v/, "")
+                    : version}
+                </span>
               </Badge>
+              {build && (
+                <Badge variant="secondary">
+                  {
+                    {
+                      stable: t("settings.stableChannel"),
+                      acceptance: t("settings.testChannel"),
+                      preview: t("settings.previewChannel"),
+                    }[build.channel]
+                  }
+                </Badge>
+              )}
               {isPortable && (
                 <Badge variant="secondary" className="gap-1.5">
                   <Info className="h-3 w-3" />
@@ -416,7 +460,7 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
@@ -439,9 +483,7 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
               ) ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span onClick={openUpdateDialog}>
-                    {t("settings.updating")}
-                  </span>
+                  <span>{t("settings.updating")}</span>
                 </>
               ) : hasUpdate ? (
                 <>
@@ -450,7 +492,9 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
                     installState.phase === "ready" ||
                       installState.phase === "installed"
                       ? "settings.restartAndUpdate"
-                      : "settings.downloadUpdate",
+                      : updateInfo?.channel === "stable"
+                        ? "settings.viewUpdate"
+                        : "settings.downloadUpdate",
                     {
                       version: updateInfo?.availableVersion ?? "",
                     },
@@ -472,23 +516,95 @@ export function AboutSection({ isPortable }: AboutSectionProps) {
         </div>
 
         {hasUpdate && updateInfo && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            className="rounded-lg bg-primary/10 border border-primary/20 px-4 py-3 text-sm"
-          >
-            <p className="font-medium text-primary mb-1">
-              {t("settings.updateAvailable", {
-                version: updateInfo.availableVersion,
-              })}
-            </p>
-            {updateInfo.notes && (
-              <p className="text-muted-foreground line-clamp-3 leading-relaxed">
-                {updateInfo.notes}
+          <div className="space-y-4 border-t pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-sm font-semibold">
+                {t("settings.updateAvailable", {
+                  version: updateInfo.availableVersion,
+                })}
+              </h4>
+              {installState.phase === "error" && (
+                <button
+                  type="button"
+                  disabled={isChecking}
+                  className="inline-flex items-center gap-1 text-xs text-primary hover:underline disabled:opacity-60"
+                  onClick={() => {
+                    void checkUpdate({ refreshFailed: true }).catch(() =>
+                      toast.error(t("settings.checkUpdateFailed")),
+                    );
+                  }}
+                >
+                  <RefreshCw
+                    className={isChecking ? "size-3 animate-spin" : "size-3"}
+                  />
+                  {t(
+                    isChecking
+                      ? "settings.checking"
+                      : "settings.retryUpdateCheck",
+                  )}
+                </button>
+              )}
+              {installState.phase === "idle" && (
+                <button
+                  className="text-xs text-muted-foreground hover:text-primary"
+                  onClick={isDismissed ? resetDismiss : dismissUpdate}
+                >
+                  {isDismissed
+                    ? t("settings.restoreVersion")
+                    : t("settings.dismissVersion")}
+                </button>
+              )}
+            </div>
+            <UpdateProgress state={installState} />
+            {installState.error && (
+              <p role="alert" className="text-sm text-destructive">
+                {installState.error}
               </p>
             )}
-          </motion.div>
+            <div className="max-h-64 overflow-y-auto pr-2">
+              <ReleaseNotes notes={updateInfo.notes} />
+            </div>
+          </div>
         )}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-xs">
+          <div className="space-y-1">
+            <p className="font-medium">
+              {isChecking
+                ? t("settings.checkingNow")
+                : checkError
+                  ? t("settings.checkFailed")
+                  : build?.channel === "preview"
+                    ? t("settings.previewManual")
+                    : hasUpdate
+                      ? t("settings.available")
+                      : checkedAt
+                        ? t("settings.upToDateNow")
+                        : t("settings.notChecked")}
+            </p>
+            {!!checkedAt && (
+              <p className="text-muted-foreground">
+                {t("settings.lastChecked")}{" "}
+                {new Date(checkedAt).toLocaleString()}
+              </p>
+            )}
+          </div>
+          {build?.channel !== "preview" && (
+            <label className="flex items-center gap-2 text-muted-foreground">
+              {t("settings.checkSchedule")}
+              <select
+                className="rounded-md border bg-background px-2 py-1.5 text-foreground"
+                value={schedule}
+                onChange={(e) =>
+                  changeSchedule(e.target.value as UpdateSchedule)
+                }
+              >
+                <option value="daily">{t("settings.scheduleDaily")}</option>
+                <option value="launch">{t("settings.scheduleLaunch")}</option>
+                <option value="manual">{t("settings.scheduleManual")}</option>
+              </select>
+            </label>
+          )}
+        </div>
       </motion.div>
 
       {!isWindows() && (

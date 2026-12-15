@@ -1,9 +1,14 @@
 import type { ReactNode } from "react";
 import { createElement } from "react";
-import { SessionMeta } from "@/types";
+import type { SessionMessage, SessionMeta } from "@/types";
 
 export const getSessionKey = (session: SessionMeta) =>
   `${session.providerId}:${session.sessionId}:${session.sourcePath ?? ""}`;
+
+// CC Switch 4.0.53, adapted to Tuzi's Codex session roots.
+export const isArchivedSession = (session: SessionMeta) =>
+  session.providerId === "codex" &&
+  /[\\/]archived_sessions[\\/]/.test(session.sourcePath ?? "");
 
 export const getBaseName = (value?: string | null) => {
   if (!value) return "";
@@ -55,8 +60,24 @@ export const getProviderIconName = (providerId: string) => {
   return providerId;
 };
 
+export function buildSessionToc(messages: SessionMessage[]) {
+  const all: { index: number; preview: string; chapter: boolean }[] = [];
+  messages.forEach(({ role, content }, index) => {
+    const chapter = role === "chapter";
+    if (!chapter && role.toLowerCase() !== "user") return;
+    const text = chapter ? content.split("\n", 1)[0] : content;
+    all.push({
+      index,
+      chapter,
+      preview: text.length > 50 ? text.slice(0, 50) + "…" : text,
+    });
+  });
+  return { all, chapters: all.filter((entry) => entry.chapter) };
+}
+
 export const getRoleTone = (role: string) => {
   const normalized = role.toLowerCase();
+  if (normalized === "chapter") return "text-primary";
   if (normalized === "assistant") return "text-blue-500";
   if (normalized === "user") return "text-emerald-500";
   if (normalized === "system") return "text-amber-500";
@@ -66,6 +87,7 @@ export const getRoleTone = (role: string) => {
 
 export const getRoleLabel = (role: string, t: (key: string) => string) => {
   const normalized = role.toLowerCase();
+  if (normalized === "chapter") return t("sessionManager.chapter");
   if (normalized === "assistant") return "AI";
   if (normalized === "user") return t("sessionManager.roleUser");
   if (normalized === "system") return t("sessionManager.roleSystem");

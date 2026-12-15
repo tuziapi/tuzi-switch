@@ -1,0 +1,46 @@
+{
+  "status": "passed",
+  "scope": "Offline byte, signature, source and upgrade baseline review; on-device upgrades pending separately",
+  "reviewCommit": "d7f7666987a9b8e6c51887a27c20c0079f9f2779",
+  "schemaVersion": 1,
+  "repository": "AiW520/tuzi-switch",
+  "releaseRepository": "tuziapi/tuzi-switch",
+  "publicKeySha256": "8118379cd76c3f4be522498e732856efd5b1a56aed12f0e50a1155993e7d0fb5",
+  "base": {
+    "runId": "48508832692",
+    "commit": "eb610560b6d7575e9a53909bb094d360e2d78ed2",
+    "version": "1.7.3"
+  },
+  "target": {
+    "runId": "49459123012",
+    "commit": "1ca49747a7d6826f2741eee5ce1477d8e1fa15b3",
+    "version": "1.7.4"
+  },
+  "artifactId": 16845680298,
+  "artifactDigest": "sha256:6b928b9165a5073e28df4bf11c08f2f0ddae4dd94f28f5da2652a338ff16987c",
+  "artifactBytes": 968974396,
+  "candidateJsonSha256": "d16ade0c4a80a22c690f4eb1b85cb163994afc6a1252ea7f7070b9e66b75e61c",
+  "sumsSha256": "f6618f86ba60232eccfc5c1c0ea70491845eb52c5cc084e26e7e0b24254324df",
+  "latestSha256": "d138e681f9806ed6d01ab4952719cb9fad3744548edff58833cb63e7a3155990",
+  "checks": {
+    "zipEntriesVerified": 24,
+    "publicationFilesVerified": 23,
+    "sha256SumsVerified": 22,
+    "sourceGitBlobsAndModesVerified": 4529,
+    "installerManifestMatches": 7,
+    "updaterSignaturesVerified": 7,
+    "platformMappingsVerified": 9,
+    "macAppVersionIdentifierAndArch": [
+      "arm64",
+      "x64"
+    ],
+    "tauriConfigEqualExceptVersion": true,
+    "mediaV3AndNativeAttributionUnchanged": true,
+    "appIdentity": "com.tuziswitch.desktop",
+    "reviewDeltaOnlyTests": true
+  },
+  "limits": [
+    "No installation or live update in this review",
+    "macOS ad-hoc signing, no Apple notarization"
+  ]
+}

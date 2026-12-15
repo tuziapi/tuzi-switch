@@ -13,6 +13,11 @@
 
 import { useEffect, useRef } from 'react';
 import {
+  getGPTImage26ResultColumnOrder,
+  GPT_IMAGE_26_COLUMN_INSERTION_OPTIONS,
+  usesGPTImage26ResultColumns,
+} from '../utils/gpt-image-26-result-layout';
+import {
   getPreparedImageRecipe,
   prepareImageGenerationRecipe,
   copyPreparedImageRecipe,
@@ -1797,6 +1802,25 @@ export function useAutoInsertToCanvas(
                 );
                 didUpdatePPTSlideImage = true;
               }
+            } else if (type === 'image' && usesGPTImage26ResultColumns(task)) {
+              const insertionResult = await executeCanvasInsertion({
+                board,
+                boardGuard: () => isCanvasInsertionBoardTokenCurrent(insertionBoardToken),
+                startPoint: resolvedInsertionPoint,
+                scrollToResult: scrollToImageResult,
+                ...GPT_IMAGE_26_COLUMN_INSERTION_OPTIONS,
+                items: allUrls.map(content => ({
+                  type: 'image', content, groupId: task.id,
+                  columnOrder: getGPTImage26ResultColumnOrder(task, content),
+                  waitForImageLoad: true,
+                  metadata: buildTaskGenerationMetadata(task, imageAnchor),
+                })),
+              });
+              if (abortIfCanvasChanged()) continue promptGroupLoop;
+              const geometry = getInsertionResultGeometry(insertionResult, resolvedInsertionPoint, targetImageDimensions, ['image']);
+              insertedPoint = geometry.position;
+              insertedElementId = geometry.elementId;
+              insertedSize = geometry.size;
             } else if (
               taskFrameId &&
               taskFrameDims &&
@@ -2368,6 +2392,25 @@ export function useAutoInsertToCanvas(
                   currentHistoryItem.imageUrl
                 );
               }
+            } else if (type === 'image' && inserts.some(({ task }) => usesGPTImage26ResultColumns(task))) {
+              const insertionResult = await executeCanvasInsertion({
+                board,
+                boardGuard: () => isCanvasInsertionBoardTokenCurrent(insertionBoardToken),
+                startPoint: resolvedInsertionPoint,
+                scrollToResult: scrollToImageResult,
+                ...GPT_IMAGE_26_COLUMN_INSERTION_OPTIONS,
+                items: imageGroupItems.map(item => ({
+                  type: 'image', content: item.url, groupId: item.task.id,
+                  columnOrder: getGPTImage26ResultColumnOrder(item.task, item.url),
+                  waitForImageLoad: true, metadata: item.metadata,
+                })),
+              });
+              if (abortIfCanvasChanged()) continue promptGroupLoop;
+              insertedResultItems = getInsertionResultItems(insertionResult, 'image');
+              const geometry = getInsertionResultGeometry(insertionResult, resolvedInsertionPoint, groupImageDimensions, ['image']);
+              insertedPoint = geometry.position;
+              insertedElementId = geometry.elementId;
+              insertedSize = geometry.size;
             } else if (
               shouldInsertPromptWithResult(type, mergedConfig) &&
               type !== 'text'

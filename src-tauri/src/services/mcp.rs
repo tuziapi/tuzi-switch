@@ -11,7 +11,7 @@ use crate::store::AppState;
 pub struct McpService;
 static MCP_MUTATION_LOCK: Mutex<()> = Mutex::new(());
 
-fn mutation_lock() -> Result<std::sync::MutexGuard<'static, ()>, AppError> {
+pub(super) fn mutation_lock() -> Result<std::sync::MutexGuard<'static, ()>, AppError> {
     MCP_MUTATION_LOCK
         .lock()
         .map_err(|_| AppError::Message("MCP 操作锁不可用".into()))

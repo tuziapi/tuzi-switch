@@ -264,6 +264,18 @@ pub(crate) fn transform(
     } else {
         serde_json::from_str(text).map_err(|_| error())?
     };
+    if *app == AppType::OpenCode {
+        use crate::opencode_config::{is_mcp_reserved_key, native_mcp_servers, update_mcp_entry};
+        let native = native_mcp_servers(&root).and_then(|servers| servers.get(id));
+        let flat = root.get("mcp").and_then(|m| m.get(id)).filter(|v| !is_mcp_reserved_key(id,v));
+        // Do not discard an unmanaged, conflicting shadow entry during a move.
+        if native.is_some() && flat.is_some() {
+            merge(flat, old.as_ref(), None)?;
+        }
+        let updated = merge(native.or(flat), old.as_ref(), next.as_ref())?;
+        update_mcp_entry(&mut root, id, updated)?;
+        return serde_json::to_vec_pretty(&root).map_err(|_| error());
+    }
     let key = match app {
         AppType::Hermes => "mcp_servers",
         AppType::OpenCode => "mcp",
@@ -310,6 +322,21 @@ pub(crate) fn transform(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn opencode_v2_transactions_preserve_neighbor_and_reject_shadow_conflicts() {
+        let before = br#"{"mcp":{"timeout":500,"servers":{"other":{}}}}"#;
+        let spec = json!({"command":"test","type":"stdio"});
+        let path = Path::new("opencode.json");
+        let after = transform(&AppType::OpenCode,path,Some(before),"x",None,Some(&spec)).unwrap();
+        let parsed:Value = serde_json::from_slice(&after).unwrap();
+        assert_eq!(parsed["mcp"]["servers"]["x"]["command"],json!(["test"]));
+        let restored = transform(&AppType::OpenCode,path,Some(&after),"x",Some(&spec),None).unwrap();
+        assert_eq!(serde_json::from_slice::<Value>(&restored).unwrap(),serde_json::from_slice::<Value>(before).unwrap());
+        let mut conflict = parsed;
+        conflict["mcp"]["x"] = json!({"type":"local","command":["other"]});
+        assert!(transform(&AppType::OpenCode,path,Some(&serde_json::to_vec(&conflict).unwrap()),"x",Some(&spec),None).is_err());
+    }
+
     #[test]
     fn legacy_mcp_codex_environment_nested_tables_survive_roundtrip() {
         let spec = json!({"command":"fixture", "env":{"SYNTHETIC":"fixture"}});

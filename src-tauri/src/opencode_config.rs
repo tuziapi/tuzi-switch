@@ -136,37 +136,110 @@ pub fn set_typed_provider(id: &str, config: &OpenCodeProviderConfig) -> Result<(
     set_provider(id, value)
 }
 
+// Adapted from CC Switch ee48eff0. Both direct and transactional writes use
+// the same layout detection and preserve unrelated OpenCode settings.
+pub(crate) fn is_mcp_reserved_key(key: &str, value: &Value) -> bool {
+    (key == "servers" || key == "timeout")
+        && !value
+            .get("type")
+            .and_then(Value::as_str)
+            .is_some_and(|t| t == "local" || t == "remote")
+}
+
+/// Native v2 servers live in `mcp.servers.<name>`; v2 still loads flat legacy
+/// `mcp.<name>` entries, with the native one winning on the same name.
+pub(crate) fn native_mcp_servers(config: &Value) -> Option<&Map<String, Value>> {
+    let servers = config.get("mcp")?.get("servers")?;
+    if is_mcp_reserved_key("servers", servers) {
+        servers.as_object()
+    } else {
+        None
+    }
+}
+
 pub fn get_mcp_servers() -> Result<Map<String, Value>, AppError> {
     let config = read_opencode_config()?;
-    Ok(config
+    Ok(collect_mcp_servers(&config))
+}
+
+fn collect_mcp_servers(config: &Value) -> Map<String, Value> {
+    let mut servers: Map<String, Value> = config
         .get("mcp")
-        .and_then(|v| v.as_object())
-        .cloned()
-        .unwrap_or_default())
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter(|(key, value)| !is_mcp_reserved_key(key, value))
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect();
+    if let Some(native) = native_mcp_servers(config) {
+        servers.extend(native.iter().map(|(k, v)| (k.clone(), v.clone())));
+    }
+    servers
+}
+
+pub(crate) fn update_mcp_entry(
+    root: &mut Value, id: &str, next: Option<Value>
+) -> Result<(), AppError> {
+    let v2 = native_mcp_servers(root).is_some();
+    let invalid = || AppError::InvalidInput("OpenCode MCP 配置格式冲突，已保留原数据".into());
+    let mcp = root.as_object_mut().ok_or_else(invalid)?
+        .entry("mcp").or_insert_with(|| json!({})).as_object_mut().ok_or_else(invalid)?;
+    let reserved = mcp.get(id).is_some_and(|v| is_mcp_reserved_key(id, v));
+    if !v2 && reserved { return Err(invalid()); }
+    if !reserved { mcp.remove(id); }
+    let target = if v2 {
+        mcp.get_mut("servers").and_then(Value::as_object_mut).ok_or_else(invalid)?
+    } else { mcp };
+    if let Some(mut value) = next {
+        if v2 {
+            let object = value.as_object_mut().ok_or_else(invalid)?;
+            if let Some(enabled) = object.remove("enabled") {
+                if enabled == json!(false) { object.insert("disabled".into(), json!(true)); }
+                else if enabled == json!(true) { object.remove("disabled"); }
+            }
+        }
+        target.insert(id.into(), value);
+    } else { target.remove(id); }
+    Ok(())
 }
 
 pub fn set_mcp_server(id: &str, config: Value) -> Result<(), AppError> {
-    let mut full_config = read_opencode_config()?;
-
-    if full_config.get("mcp").is_none() {
-        full_config["mcp"] = json!({});
-    }
-
-    if let Some(mcp) = full_config.get_mut("mcp").and_then(|v| v.as_object_mut()) {
-        mcp.insert(id.to_string(), config);
-    }
-
-    write_opencode_config(&full_config)
+    let mut root = read_opencode_config()?;
+    update_mcp_entry(&mut root, id, Some(config))?;
+    write_opencode_config(&root)
 }
 
 pub fn remove_mcp_server(id: &str) -> Result<(), AppError> {
-    let mut config = read_opencode_config()?;
+    let mut root = read_opencode_config()?;
+    update_mcp_entry(&mut root, id, None)?;
+    write_opencode_config(&root)
+}
 
-    if let Some(mcp) = config.get_mut("mcp").and_then(|v| v.as_object_mut()) {
-        mcp.remove(id);
+#[cfg(test)]
+mod mcp_layout_tests {
+    use super::*;
+
+    #[test]
+    fn opencode_v2_merges_layouts_and_preserves_timeout_and_neighbors() {
+        let mut root = json!({"mcp":{"timeout":5000,"x":{"type":"local","command":["old"]},
+            "servers":{"x":{"type":"remote","url":"https://example.invalid"},"neighbor":{}}}});
+        assert_eq!(collect_mcp_servers(&root)["x"]["type"],"remote");
+        assert_eq!(collect_mcp_servers(&root).len(), 2);
+        update_mcp_entry(&mut root, "x", Some(json!({"type":"local","enabled":true}))).unwrap();
+        assert!(root["mcp"].get("x").is_none());
+        assert_eq!(root["mcp"]["servers"]["x"],json!({"type":"local"}));
+        update_mcp_entry(&mut root, "x", None).unwrap();
+        assert_eq!(root,json!({"mcp":{"timeout":5000,"servers":{"neighbor":{}}}}));
     }
 
-    write_opencode_config(&config)
+    #[test]
+    fn opencode_v2_legacy_server_named_servers_stays_flat() {
+        let mut root = json!({"mcp":{"servers":{"type":"local","command":["demo"]},"timeout":50}});
+        assert!(collect_mcp_servers(&root).contains_key("servers"));
+        assert!(update_mcp_entry(&mut root, "timeout", None).is_err());
+        update_mcp_entry(&mut root, "servers", None).unwrap();
+        assert_eq!(root,json!({"mcp":{"timeout":50}}));
+    }
 }
 
 pub fn add_plugin(plugin_name: &str) -> Result<(), AppError> {

@@ -209,3 +209,16 @@ it("honors a shorter concurrent caller deadline without cancelling shared work",
   expect((await long).tag_name).toBe("v1.6.8");
   expect(fetcher).toHaveBeenCalledTimes(1);
 });
+
+it("coalesces explicit refreshes and never falls back to stale metadata on failure", async () => {
+  await discover(repo, 3000);
+  fetcher.mockResolvedValue(response(null, 503));
+  const attempts = await Promise.allSettled([
+    discover(repo, 3000, true),
+    discover(repo, 3000, true),
+  ]);
+  expect(attempts.map((a) => a.status)).toEqual(["rejected", "rejected"]);
+  expect(fetcher).toHaveBeenCalledTimes(3);
+  await expect(discover(repo, 3000)).rejects.toThrow();
+  expect(fetcher).toHaveBeenCalledTimes(5);
+});

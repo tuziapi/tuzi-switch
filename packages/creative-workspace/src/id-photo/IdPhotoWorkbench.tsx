@@ -1,3 +1,4 @@
+import { useImagePreviewUrls } from "../useImagePreviewUrls";
 import {
   useEffect,
   useMemo,
@@ -82,14 +83,7 @@ import {
 import "./id-photo.css";
 
 function useBlobUrl(blob?: Blob) {
-  const url = useMemo(() => (blob ? URL.createObjectURL(blob) : ""), [blob]);
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
-  return url;
+  return useImagePreviewUrls(blob ? [blob] : [])[0] || "";
 }
 function Thumb({ blob, label }: { blob?: Blob; label: string }) {
   const url = useBlobUrl(blob);
@@ -149,7 +143,8 @@ function PhotoCanvas({
     };
   }, [blob]);
   useEffect(() => {
-    draw.current();
+    const frame = requestAnimationFrame(() => draw.current());
+    return () => cancelAnimationFrame(frame);
   }, [recipe, crop]);
   const size = photoDimensions(recipe);
   return (
@@ -223,9 +218,10 @@ export function IdPhotoWorkbench({
   const [review, setReview] = useState<string[]>([]);
   const [deleting, setDeleting] = useState("");
   const uploadRef = useRef<HTMLInputElement>(null);
-  const models = useSelectableModels("image").filter(
+  const catalog = useSelectableModels("image");
+  const models = useMemo(() => catalog.filter(
     (m) => !/^(mj-|midjourney|dall-e)/i.test(m.id),
-  );
+  ), [catalog]);
   const preset = getActiveInvocationPreset()?.image.defaultModelRef;
   const selectedModel = model
     ? models.find((m) => ecommerceModelSelectionKey(m) === model)
@@ -241,9 +237,12 @@ export function IdPhotoWorkbench({
         selectedModel.sourceProfileId,
       )
     : undefined;
-  const plan = modelRef
-    ? resolveInvocationPlanFromRoute("image", modelRef)
-    : undefined;
+  const plan = useMemo(() => {
+    const route = modelRef && resolveInvocationPlanFromRoute("image", modelRef);
+    if (!route) return null;
+    const { protocol, requestSchema } = route.binding;
+    return { binding: { protocol, requestSchema } };
+  }, [catalog, modelRef?.profileId, modelRef?.modelId]);
   const protocol =
     plan?.binding.requestSchema === "openai.async.image.form"
       ? "openai.async.image.form"
@@ -326,6 +325,7 @@ export function IdPhotoWorkbench({
       });
     return () => {
       active = false;
+      idPhotoJobs.releaseHistory();
     };
   }, []);
   useEffect(() => {
@@ -452,11 +452,13 @@ export function IdPhotoWorkbench({
       if (!source) throw new Error("请先导入本人照片。");
       if (validation.length) throw new Error(validation[0]);
       if (outputError) throw new Error(outputError);
-      if (!plan || !modelRef || !selectedModel)
+      const current = modelRef && resolveInvocationPlanFromRoute("image", modelRef);
+      if (!current || !plan || !modelRef || !selectedModel ||
+          current.binding.protocol !== plan.binding.protocol || current.binding.requestSchema !== plan.binding.requestSchema)
         throw new Error("请在创作配置中绑定可用的图生图模型。");
       if (state.activeId) throw new Error("请先等待或暂停当前证件照任务。");
       await resolveEcommerceAccountReference(
-        plan.provider.apiKey,
+        current.provider.apiKey,
         accountBridge,
       );
       await savePhotoDraft({
@@ -583,6 +585,7 @@ export function IdPhotoWorkbench({
           AI 人像制作 <span>·</span> 本机保存
         </div>
       </header>
+      {state.skipped > 0 && <p role="status">部分历史记录读取失败，原记录已保留。</p>}
       {(error || draftError || state.storageError) && (
         <div className="idp-alert" role="alert">
           {error || draftError || state.storageError}
@@ -1364,7 +1367,7 @@ export function IdPhotoWorkbench({
             <div className="idp-history-heading">
               <h2>
                 <History size={15} />
-                制作记录 <small>{batches.length} 组 · 本机保存</small>
+                制作记录 <small>已加载 {batches.length} 组 · 本机保存</small>
               </h2>
               {batches.length > 0 && (
                 <select
@@ -1394,6 +1397,11 @@ export function IdPhotoWorkbench({
                 </select>
               )}
             </div>
+            {state.more?.includes("id-photo") && (
+              <button type="button" disabled={state.paging} onClick={() => void idPhotoJobs.loadMore("id-photo")}>
+                {state.paging ? "正在读取…" : "加载更早的制作记录"}
+              </button>
+            )}
             <div className="idp-history-list">
               {source && (
                 <button

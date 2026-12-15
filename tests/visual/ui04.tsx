@@ -308,6 +308,27 @@ mockIPC(
   { shouldMockEvents: true },
 );
 
+// mockIPC discards InvokeOptions. Capture the raw request before that boundary
+// and keep the existing browser fixture's serializable view of the original.
+const internals = (window as any).__TAURI_INTERNALS__;
+const mockInvoke = internals.invoke;
+internals.invoke = async (command: string, args: unknown, options?: { headers?: HeadersInit }) => {
+  if (command !== "creative_image_action") return mockInvoke(command, args, options);
+  if (!(args instanceof ArrayBuffer)) throw new Error("Expected binary image IPC");
+  const headers = new Headers(options?.headers);
+  const action = headers.get("x-image-action");
+  if (!action || !["copy", "save", "reveal"].includes(action)) throw new Error("Missing image action");
+  const encoded = headers.get("x-media-name");
+  const name = encoded && new TextDecoder().decode(Uint8Array.from(atob(encoded), c => c.charCodeAt(0)));
+  const data = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    reader.onload = () => resolve(String(reader.result).split(",")[1]);
+    reader.readAsDataURL(new Blob([args]));
+  });
+  return mockInvoke(command, { request: { action, name, data } });
+};
+
 const notice = () =>
   toast.info("这是合成供应商主页预览，该入口的实际业务请在桌面版验收。");
 function Canvas() {

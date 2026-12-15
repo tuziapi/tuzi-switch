@@ -9,7 +9,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pair, verifyCandidateIdentity } from './signed-candidate-pair.mjs';
 import { verifySignature } from './updater-assets.mjs';
-import { model45, model55, syntheticModelResponse, createLegacyCreative, verifyCreativePreserved, exerciseSeedream55, leaveCreative } from './signed-creative-checks.mjs';
+import { model45, model55, syntheticModelResponse, createImageProject, verifyCreativePreserved, exerciseSeedreamLayers, leaveCreative } from './signed-creative-checks.mjs';
 
 assert.equal(process.platform, 'win32');
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
@@ -190,13 +190,11 @@ foreach ($program in $programs) {
         let chunks = [], length = 0;
         for await (const chunk of req) { length += chunk.length; assert.ok(length < 1024 * 1024); chunks.push(chunk); }
         const body = JSON.parse(Buffer.concat(chunks).toString());
-        const isLayerRequest = Boolean(body.layer_decomposition_options);
-        assert.equal(url.pathname, isLayerRequest ? '/api/v3/images/generations' : '/v1/images/generations');
+        assert.equal(url.pathname, body.model === model55 ? '/api/v3/images/generations' : '/v1/images/generations');
         const response = syntheticModelResponse(body);
         const channels = url.searchParams.getAll('ch');
-        // Published 1.6.3 moved layers to v3, outside its attribution allowlist.
-        // Preserve that legacy behavior; ordinary generation still requires ch=3.
-        if (activeVersion === BASE_VERSION || activeVersion === TARGET_VERSION) assert.deepEqual(channels, isLayerRequest ? [] : ['3']);
+        // Both signed builds include v3 generation in mediaActions.json.
+        if (activeVersion === BASE_VERSION || activeVersion === TARGET_VERSION) assert.deepEqual(channels, ['3']);
         report.creativeRequests.push({ version: activeVersion, path: url.pathname, channels, body, syntheticAuthorizationMatched: true });
         res.end(JSON.stringify(response)); return;
       } catch (error) {
@@ -283,7 +281,7 @@ foreach ($program in $programs) {
     await acknowledgeWelcome(oldPage);
     await seed(oldPage);
     await assertPreserved(oldPage);
-    legacyCreative = await createLegacyCreative(oldPage, root);
+    legacyCreative = await createImageProject(oldPage, root);
     await leaveCreative(oldPage);
     report.legacyExecutableSha256 = sha(fs.readFileSync(executable));
     await oldPage.screenshot({ path: path.join(root, '00-published-legacy-before-transition.png') });
@@ -317,9 +315,11 @@ foreach ($program in $programs) {
     report.checks.manualTransition = 'passed';
     report.remaining = report.remaining.filter(check => check !== 'older-official-manual-transition');
   } else await seed(page);
-  currentCreative = await exerciseSeedream55(page, root);
+  // 1.7.3 drops 5.5 tiers. Generate with 4.5 on that build and run
+  // 5.5 layer decomposition before restart to verify migrated OCR and pixels.
+  currentCreative = await exerciseSeedreamLayers(page, root, BASE_VERSION === '1.7.3' ? '4.5' : '5.5');
+  report.checks.baseSeedream55LayersSynthetic = 'passed';
   report.creativeBeforeUpgrade = currentCreative;
-  report.checks.nativeSeedream55Synthetic = 'passed';
   report.checks.completedGenerationPlaceholderRemoved = 'passed';
   if (legacyDir) report.checks.legacyCreativeImageAndTaskPreservation = 'passed';
   await leaveCreative(page);
@@ -417,19 +417,24 @@ $probe=Join-Path $directory 'restored-write-probe'
   await page.screenshot({ path: path.join(root, '04-real-restarted-application.png') });
   await verifyCreativePreserved(page, currentCreative, root, 'signed-upgrade');
   report.checks.creativeImageLayerOcrTaskPreservation = 'passed';
-  assert.equal(report.creativeRequests.filter(r => r.version === BASE_VERSION && r.path === '/v1/images/generations').length, 1);
+  assert.equal(report.creativeRequests.filter(r => r.version === BASE_VERSION && r.body && !r.body.layer_decomposition_options).length, 1);
   assert.equal(report.creativeRequests.filter(r => r.version === BASE_VERSION && r.path === '/api/v3/images/generations' && r.body.layer_decomposition_options).length, 1);
   const targetEvidence = path.join(root, 'target-native');
   fs.mkdirSync(targetEvidence, { recursive: true });
-  report.creativeAfterUpgrade = await createLegacyCreative(page, targetEvidence);
-  assert.ok(report.creativeRequests.some(r => r.version === TARGET_VERSION && r.path === '/v1/images/generations' && r.channels?.length === 1 && r.channels[0] === '3'));
+  report.creativeAfterUpgrade = await createImageProject(page, targetEvidence, '5.5');
+  const generated = report.creativeRequests.filter(r => r.version === TARGET_VERSION && r.path === '/api/v3/images/generations' && !r.body.layer_decomposition_options);
+  assert.equal(generated.length, 1);
+  assert.equal(generated[0].body.model, model55);
+  assert.equal(generated[0].body.size, '2048x2048');
+  report.checks.nativeSeedream55Synthetic = 'passed';
+  assert.deepEqual(generated[0].channels, ['3']);
   report.checks.targetNativeBusinessAttribution = 'passed';
   assert.ok(!report.creativeServerErrors?.length, 'All native synthetic provider requests must match the contract');
   report.checks.installedDesktopAttributionSynthetic = 'passed';
   report.creativeScope = 'Actual installed UI/native HTTP and persistence; synthetic provider only. No production consumption records, real model quality or complete project-format migration acceptance.';
   await leaveCreative(page);
   await page.getByRole('button', {name: /^(Settings|设置)$/}).first().click();
-  await page.getByRole('tab', {name: /^(About|关于)$/}).click();
+  await page.getByRole('tab', {name: /^(About & updates|关于与更新)$/}).click();
   await page.getByRole('button', {name: /^(Check for Updates|检查更新)$/}).click();
   await page.locator('[data-sonner-toast] [data-title]').filter({hasText: /^(Up to Date|已是最新)$/}).waitFor({timeout:90000});
   await page.screenshot({path:path.join(root,'10-central-feed-up-to-date-api-blocked.png')});

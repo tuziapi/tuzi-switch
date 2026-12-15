@@ -718,7 +718,7 @@ try:
     report['checks'].update({k:'passed' for k in ['download','nativeSignature','install','automaticRestart',
         'exactSignedTargetBytes','welcomePreferencePreserved','sameInstallationRetry']})
     click(['Settings','设置'])
-    click(['About','关于'])
+    click(['About & updates','关于与更新'])
     click(['Check for Updates','检查更新'])
     wait_for(lambda: any(label in tree() for label in ['Up to Date','已是最新']), 'Target update check did not complete successfully', 90)
     screenshot('10-central-feed-up-to-date-api-blocked')

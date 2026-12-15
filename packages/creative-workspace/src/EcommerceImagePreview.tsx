@@ -205,7 +205,7 @@ export function EcommerceImagePreview({
       <div className="ecommerce-preview">
         <div className="ecommerce-preview__strip">
           {originalUrls.map((url, index) => (
-            <div className="ecommerce-preview__source" key={url}>
+            <div className="ecommerce-preview__source" key={index}>
               <button
                 type="button"
                 className="ecommerce-preview__source-open"

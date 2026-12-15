@@ -246,6 +246,7 @@ import { workflowCompletionService } from '../../services/workflow-completion-se
 import { ImageGenerationAnchorTransforms } from '../../plugins/with-image-generation-anchor';
 import { buildImageGenerationAnchorCreateOptions } from '../../utils/image-generation-anchor-submission';
 import { resolveImageGenerationBatchAnchorPositions } from '../../utils/image-generation-anchor-placement';
+import { reservesGPTImage26ResultColumns } from '../../utils/gpt-image-26-result-layout';
 import { resolveImageLineagePositions } from '../../utils/image-generation-lineage-placement';
 import { prepareImageGenerationReferences } from '../../services/canvas-operations/image-generation-references';
 import {
@@ -5994,6 +5995,7 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
               ...submittedCanvasAssociations.filter((ref) => ref.kind === 'image').map((ref) => ref.elementId),
             ])];
             batchPreparation = createImageBatchPreparation(submittedBoard, {
+              pairedResults: reservesGPTImage26ResultColumns(previewParams.modelId, previewParams.extraParams?.gpt_image_26_output),
               count: previewParams.count, requestedSize: previewParams.size, sourceIds,
               emptyPosition: [origin[0] + 40 / zoom, origin[1] + 80 / zoom],
               frameRect: frame && isFrameElement(frame) ? RectangleClient.getRectangleByPoints(frame.points) : undefined,
@@ -6789,7 +6791,11 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
               }).size ?? { width: 400, height: 400 };
               // Results fit a 400px width / 600px height envelope. Reserve it
               // while auto aspect ratio is unknown, without stretching the card.
-              const reservedInsertSize = { width: Math.max(400, anchorSize.width), height: Math.max(600, anchorSize.height) };
+              const pairedResults = reservesGPTImage26ResultColumns(parsedParams.modelId, parsedParams.extraParams?.gpt_image_26_output);
+              const reservedInsertSize = {
+                width: Math.max(400, anchorSize.width),
+                height: pairedResults ? Math.max(600, anchorSize.height) * 2 + 50 : Math.max(600, anchorSize.height),
+              };
               const plannedAnchorPositions = isGenerationNode(submittedDraftElement)
                 ? getGenerationSlotPositions(board, submittedDraftElement, reservedInsertSize, requestedCount)
                 : batchPreparation?.count === requestedCount

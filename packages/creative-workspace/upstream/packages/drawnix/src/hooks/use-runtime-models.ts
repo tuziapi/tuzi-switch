@@ -66,26 +66,37 @@ export function usePreferredModels(modelType: ModelType): ModelConfig[] {
   }, [modelType, revision]);
 }
 
+// Shared by the canvas, commerce, ID photo and creation settings. Catalog
+// or preset changes invalidate every cached model type together.
+let selectableCacheRevision = -1;
+const selectableModels = new Map<ModelType, ModelConfig[]>();
+const configuredModels = new Map<ModelType, ModelConfig[]>();
+function readSelectableModels(modelType: ModelType, revision: number, configured: boolean) {
+  if (selectableCacheRevision !== revision) {
+    selectableCacheRevision = revision;
+    selectableModels.clear();
+    configuredModels.clear();
+  }
+  const cache = configured ? configuredModels : selectableModels;
+  const cached = cache.get(modelType);
+  if (cached) return cached;
+  const models = configured
+    ? getConfiguredSelectableModels(modelType)
+    : getSelectableModels(modelType);
+  cache.set(modelType, models);
+  return models;
+}
+
 export function useSelectableModels(modelType: ModelType): ModelConfig[] {
   const revision = useRuntimeModelDiscoveryRevision();
-  const prevRef = useRef<ModelConfig[]>([]);
-  return useMemo(() => {
-    void revision;
-    const next = getSelectableModels(modelType);
-    if (areModelListsEqual(prevRef.current, next)) return prevRef.current;
-    prevRef.current = next;
-    return next;
-  }, [modelType, revision]);
+  return readSelectableModels(modelType, revision, false);
 }
 
 export function useConfiguredSelectableModels(
   modelType: ModelType
 ): ModelConfig[] {
   const revision = useRuntimeModelDiscoveryRevision();
-  return useMemo(() => {
-    void revision;
-    return getConfiguredSelectableModels(modelType);
-  }, [modelType, revision]);
+  return readSelectableModels(modelType, revision, true);
 }
 
 export function useProfilePreferredModels(

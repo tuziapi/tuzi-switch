@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -30,59 +30,134 @@ pub fn scan_sessions() -> Vec<SessionMeta> {
 }
 
 pub fn load_messages(path: &Path) -> Result<Vec<SessionMessage>, String> {
-    let file = File::open(path).map_err(|e| format!("Failed to open session file: {e}"))?;
-    let reader = BufReader::new(file);
-    let mut messages = Vec::new();
+    message_rows(path)?.filter_map(Result::transpose).collect()
+}
 
-    for line in reader.lines() {
-        let line = match line {
-            Ok(value) => value,
-            Err(_) => continue,
-        };
-        let value: Value = match serde_json::from_str(&line) {
-            Ok(parsed) => parsed,
-            Err(_) => continue,
-        };
+// CC Switch #9729. Only structured assistant tool calls are chapter markers.
+// A single JSONL row may contain multiple chapters interleaved with text.
+fn chapter(item: &Value) -> Option<String> {
+    if item.get("type")?.as_str()? != "tool_use" {
+        return None;
+    }
+    let name = item.get("name")?.as_str()?.strip_prefix("mcp__")?;
+    let (server, tool) = name.rsplit_once("__")?;
+    if server.is_empty() || tool != "mark_chapter" {
+        return None;
+    }
+    let input = item.get("input")?;
+    let title = input
+        .get("title")?
+        .as_str()?
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    if title.is_empty() {
+        return None;
+    }
+    let summary = input
+        .get("summary")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .trim();
+    Some(if summary.is_empty() {
+        title
+    } else {
+        format!("{title}\n{summary}")
+    })
+}
 
-        if value.get("isMeta").and_then(Value::as_bool) == Some(true) {
-            continue;
+pub(super) fn message_rows(path: &Path) -> Result<super::MessageRows, String> {
+    let mut lines = super::utils::json_lines(path)?;
+    let mut pending = std::collections::VecDeque::new();
+    Ok(Box::new(std::iter::from_fn(move || {
+        if let Some(row) = pending.pop_front() {
+            return Some(Ok(Some(row)));
         }
-
-        let message = match value.get("message") {
-            Some(message) => message,
-            None => continue,
-        };
-
-        let mut role = message
-            .get("role")
-            .and_then(Value::as_str)
-            .unwrap_or("unknown")
-            .to_string();
-
-        // Claude wraps tool_result inside user messages; reclassify as "tool" role
-        if role == "user" {
-            if let Some(Value::Array(items)) = message.get("content") {
-                let all_tool_results = !items.is_empty()
-                    && items.iter().all(|item| {
-                        item.get("type").and_then(Value::as_str) == Some("tool_result")
-                    });
-                if all_tool_results {
-                    role = "tool".to_string();
+        Some(lines.next()?.map(|value| {
+            let value = value?;
+            if value.get("isMeta").and_then(Value::as_bool) != Some(true)
+                && value.pointer("/message/role").and_then(Value::as_str) == Some("assistant")
+            {
+                if let Some(items) = value.pointer("/message/content").and_then(Value::as_array) {
+                    let ts = value.get("timestamp").and_then(parse_timestamp_to_ms);
+                    let mut start = 0;
+                    for (index, item) in items.iter().enumerate() {
+                        if let Some(content) = chapter(item) {
+                            append_text(&mut pending, &items[start..index], ts);
+                            pending.push_back(SessionMessage {
+                                role: "chapter".into(),
+                                content,
+                                ts,
+                            });
+                            start = index + 1;
+                        }
+                    }
+                    if start > 0 {
+                        append_text(&mut pending, &items[start..], ts);
+                        return pending.pop_front();
+                    }
                 }
             }
-        }
+            parse_message(value)
+        }))
+    })))
+}
 
-        let content = message.get("content").map(extract_text).unwrap_or_default();
-        if content.trim().is_empty() {
-            continue;
-        }
+fn append_text(
+    rows: &mut std::collections::VecDeque<SessionMessage>,
+    items: &[Value],
+    ts: Option<i64>,
+) {
+    if items.is_empty() {
+        return;
+    }
+    let content = super::utils::extract_items(items);
+    if !content.is_empty() {
+        rows.push_back(SessionMessage {
+            role: "assistant".into(),
+            content,
+            ts,
+        });
+    }
+}
 
-        let ts = value.get("timestamp").and_then(parse_timestamp_to_ms);
-
-        messages.push(SessionMessage { role, content, ts });
+fn parse_message(value: Value) -> Option<SessionMessage> {
+    if value.get("isMeta").and_then(Value::as_bool) == Some(true) {
+        return None;
     }
 
-    Ok(messages)
+    let message = match value.get("message") {
+        Some(message) => message,
+        None => return None,
+    };
+
+    let mut role = message
+        .get("role")
+        .and_then(Value::as_str)
+        .unwrap_or("unknown")
+        .to_string();
+
+    // Claude wraps tool_result inside user messages; reclassify as "tool" role
+    if role == "user" {
+        if let Some(Value::Array(items)) = message.get("content") {
+            let all_tool_results = !items.is_empty()
+                && items
+                    .iter()
+                    .all(|item| item.get("type").and_then(Value::as_str) == Some("tool_result"));
+            if all_tool_results {
+                role = "tool".to_string();
+            }
+        }
+    }
+
+    let content = message.get("content").map(extract_text).unwrap_or_default();
+    if content.trim().is_empty() {
+        return None;
+    }
+
+    let ts = value.get("timestamp").and_then(parse_timestamp_to_ms);
+
+    Some(SessionMessage { role, content, ts })
 }
 
 pub fn delete_session(_root: &Path, path: &Path, session_id: &str) -> Result<bool, String> {
@@ -125,7 +200,8 @@ fn parse_session(path: &Path) -> Option<SessionMeta> {
         return None;
     }
 
-    let (head, tail) = read_head_tail_lines(path, 10, 30).ok()?;
+    const HEAD: usize = 10;
+    let (head, tail) = read_head_tail_lines(path, HEAD, 30).ok()?;
 
     let mut session_id: Option<String> = None;
     let mut project_dir: Option<String> = None;
@@ -133,8 +209,32 @@ fn parse_session(path: &Path) -> Option<SessionMeta> {
     let mut first_user_message: Option<String> = None;
 
     // Extract metadata and first user message from head lines
-    for line in &head {
-        let value: Value = match serde_json::from_str(line) {
+    // CC Switch #10341: forks may begin with a long series of file-history
+    // snapshots. Only reopen an incomplete header, with both line and byte caps.
+    let extend = head.len() == HEAD;
+    let mut lines = head.into_iter();
+    let mut extra = None;
+    loop {
+        let line = match lines.next() {
+            Some(line) => line,
+            None if extend
+                && (project_dir.is_none() || (extra.is_some() && first_user_message.is_none())) =>
+            {
+                if extra.is_none() {
+                    let reader = BufReader::new(File::open(path).ok()?.take(512 * 1024));
+                    extra = Some(reader.lines().take(200).skip(HEAD));
+                }
+                let Some(Ok(line)) = extra.as_mut()?.next() else {
+                    break;
+                };
+                if line.starts_with(r#"{"type":"file-history-snapshot","#) {
+                    continue;
+                }
+                line
+            }
+            None => break,
+        };
+        let value: Value = match serde_json::from_str(&line) {
             Ok(parsed) => parsed,
             Err(_) => continue,
         };
@@ -148,6 +248,7 @@ fn parse_session(path: &Path) -> Option<SessionMeta> {
             project_dir = value
                 .get("cwd")
                 .and_then(Value::as_str)
+                .filter(|cwd| !cwd.trim().is_empty())
                 .map(|s| s.to_string());
         }
         if created_at.is_none() {
@@ -302,7 +403,56 @@ fn remove_path_if_exists(path: &Path) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn chapters_preserve_adjacent_text_and_ignore_invalid_markers() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("synthetic.jsonl");
+        let row = serde_json::json!({"timestamp":42, "message":{"role":"assistant","content":[
+            {"type":"text","text":"before"},
+            {"type":"tool_use","name":"mcp__ccd_session__mark_chapter","input":{"title":"  one  ","summary":"details"}},
+            {"type":"text","text":"between"},
+            {"type":"tool_use","name":"mcp__another__mark_chapter","input":{"title":"two"}},
+            {"type":"tool_use","name":"mcp__another__mark_chapter","input":{"title":" "}},
+            {"type":"text","text":"after"}
+        ]}});
+        std::fs::write(&path, row.to_string()).unwrap();
+        let rows = load_messages(&path).unwrap();
+        assert_eq!(rows.len(), 5);
+        assert_eq!(rows[0].content, "before");
+        assert_eq!(rows[1].role, "chapter");
+        assert_eq!(rows[1].content, "one\ndetails");
+        assert_eq!(rows[2].content, "between");
+        assert_eq!(rows[3].content, "two");
+        assert_eq!(rows[4].content, "[Tool: mcp__another__mark_chapter]\nafter");
+        assert!(rows.iter().all(|row| row.ts == Some(42000)));
+        {
+            let mut other = row;
+            other["message"]["role"] = serde_json::json!("user");
+            std::fs::write(&path, other.to_string()).unwrap();
+            assert_eq!(load_messages(&path).unwrap()[0].role, "user");
+            other["isMeta"] = serde_json::json!(true);
+            std::fs::write(&path, other.to_string()).unwrap();
+            assert!(load_messages(&path).unwrap().is_empty());
+        }
+    }
+
     use tempfile::tempdir;
+
+    #[test]
+    fn fork_recovers_project_and_question_after_snapshot_prefix_with_bounded_scan() {
+        let temp = tempdir().unwrap();
+        let path = temp.path().join("fork.jsonl");
+        let prefix = "{\"type\":\"file-history-snapshot\",\"cwd\":\" \"}\n";
+        let question = r#"{"sessionId":"fork","cwd":"/synthetic","message":{"role":"user","content":"hello"}}"#;
+        for (count, expected) in [(42, Some("/synthetic")), (200, None)] {
+            std::fs::write(&path, prefix.repeat(count) + question).unwrap();
+            let session = parse_session(&path).unwrap();
+            assert_eq!(session.project_dir.as_deref(), expected);
+            if expected.is_some() {
+                assert_eq!(session.title.as_deref(), Some("hello"));
+            }
+        }
+    }
 
     #[test]
     fn delete_session_removes_main_file_and_sidecar_directory() {

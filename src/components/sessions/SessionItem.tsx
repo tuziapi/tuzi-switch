@@ -15,6 +15,7 @@ import {
   getProviderIconName,
   getProviderLabel,
   getSessionKey,
+  isArchivedSession,
   highlightText,
 } from "./utils";
 
@@ -97,6 +98,11 @@ export function SessionItem({
         </div>
 
         <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+          {isArchivedSession(session) && (
+            <span className="rounded bg-muted px-1">
+              {t("sessionManager.archived")}
+            </span>
+          )}
           <Clock className="size-3" />
           <span>
             {lastActive

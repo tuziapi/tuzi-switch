@@ -24,27 +24,32 @@ export function useSessionSearch({
     return sessions.filter((s) => s.providerId === providerFilter);
   }, [sessions, providerFilter]);
 
-  const index = useMemo(() => {
-    const nextIndex = new FlexSearch.Index({
-      tokenize: "full",
-      resolution: 9,
-    });
+  // Build only on the first nonempty query, not on every session list open.
+  const getIndex = useMemo(() => {
+    let index: InstanceType<typeof FlexSearch.Index> | undefined;
+    return () => {
+      if (index) return index;
+      const nextIndex = new FlexSearch.Index({
+        tokenize: "full",
+        resolution: 9,
+      });
 
-    filteredByProvider.forEach((session, idx) => {
-      const metaContent = [
-        session.sessionId,
-        session.title,
-        session.summary,
-        session.projectDir,
-        session.sourcePath,
-      ]
-        .filter(Boolean)
-        .join(" ");
+      filteredByProvider.forEach((session, idx) => {
+        const metaContent = [
+          session.sessionId,
+          session.title,
+          session.summary,
+          session.projectDir,
+          session.sourcePath,
+        ]
+          .filter(Boolean)
+          .join(" ");
 
-      nextIndex.add(idx, metaContent);
-    });
+        nextIndex.add(idx, metaContent);
+      });
 
-    return nextIndex;
+      return (index = nextIndex);
+    };
   }, [filteredByProvider]);
 
   const search = useCallback(
@@ -59,13 +64,13 @@ export function useSessionSearch({
         });
       }
 
-      const results = index.search(needle, {
+      const results = getIndex().search(needle, {
         limit: filteredByProvider.length,
       }) as number[];
 
       return results.map((idx) => filteredByProvider[idx]);
     },
-    [index, filteredByProvider],
+    [getIndex, filteredByProvider],
   );
 
   return { search };

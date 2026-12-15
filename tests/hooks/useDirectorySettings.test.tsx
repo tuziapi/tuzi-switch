@@ -75,6 +75,27 @@ describe("useDirectorySettings", () => {
     selectConfigDirectoryMock.mockReset();
   });
 
+  it("defers directory IPC and keeps a pending edit across tab changes", async () => {
+    const { result, rerender } = renderHook(
+      (enabled: boolean) =>
+        useDirectorySettings({
+          enabled,
+          settings: createSettings(),
+          onUpdateSettings,
+        }),
+      { initialProps: false },
+    );
+    expect(getConfigDirMock).not.toHaveBeenCalled();
+    rerender(true);
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    act(() => result.current.updateAppConfigDir("/edited"));
+    rerender(false);
+    rerender(true);
+    expect(result.current.appConfigDir).toBe("/edited");
+    expect(homeDirMock).toHaveBeenCalledTimes(1);
+    expect(getConfigDirMock).toHaveBeenCalledTimes(6);
+  });
+
   it("initializes directories using overrides and remote defaults", async () => {
     getAppConfigDirOverrideMock.mockResolvedValue("  /override/app  ");
 
@@ -212,7 +233,9 @@ describe("useDirectorySettings", () => {
     });
     expect(result.current.resolvedDirs.claude).toBe("/home/mock/.claude");
     expect(result.current.resolvedDirs.codex).toBe("/home/mock/.codex");
-    expect(result.current.resolvedDirs.appConfig).toBe("/home/mock/.tuzi-switch");
+    expect(result.current.resolvedDirs.appConfig).toBe(
+      "/home/mock/.tuzi-switch",
+    );
   });
 
   it("updates openclaw directory when browsing succeeds", async () => {

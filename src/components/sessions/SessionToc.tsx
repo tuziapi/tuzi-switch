@@ -1,4 +1,4 @@
-import { List, X } from "lucide-react";
+import { Bookmark, List, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -15,30 +15,51 @@ import {
 interface TocItem {
   index: number;
   preview: string;
-  ts?: number;
+  chapter: boolean;
 }
 
 interface SessionTocSidebarProps {
   items: TocItem[];
+  hasChapters: boolean;
+  chaptersOnly: boolean;
+  onChaptersOnlyChange: (only: boolean) => void;
   onItemClick: (index: number) => void;
 }
 
-export function SessionTocSidebar({
-  items,
-  onItemClick,
+function ChapterFilter({
+  hasChapters,
+  chaptersOnly,
+  onChaptersOnlyChange,
 }: SessionTocSidebarProps) {
   const { t } = useTranslation();
-  if (items.length <= 2) return null;
+  if (!hasChapters) return null;
+  return (
+    <button
+      type="button"
+      aria-pressed={chaptersOnly}
+      className="ml-auto rounded px-2 py-1 text-xs hover:bg-muted aria-pressed:bg-primary/10 aria-pressed:text-primary"
+      onClick={() => onChaptersOnlyChange(!chaptersOnly)}
+    >
+      {t("sessionManager.chaptersOnly")}
+    </button>
+  );
+}
+
+export function SessionTocSidebar(props: SessionTocSidebarProps) {
+  const { items, onItemClick } = props;
+  const { t } = useTranslation();
+  if (!props.hasChapters && items.length <= 2) return null;
 
   return (
-    <div className="w-64 border-l shrink-0 hidden xl:block">
+    <div className="w-64 border-l shrink-0 hidden xl:flex flex-col min-h-0">
       <div className="p-3 border-b">
         <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <List className="size-3.5" />
           <span>{t("sessionManager.tocTitle")}</span>
+          <ChapterFilter {...props} />
         </div>
       </div>
-      <ScrollArea className="h-[calc(100%-40px)]">
+      <ScrollArea className="min-h-0 flex-1">
         <div className="p-2 space-y-0.5">
           {items.map((item, tocIndex) => (
             <button
@@ -52,7 +73,14 @@ export function SessionTocSidebar({
               )}
             >
               <span className="shrink-0 w-4 h-4 rounded-full bg-primary/10 text-primary text-[10px] flex items-center justify-center font-medium">
-                {tocIndex + 1}
+                {item.chapter ? (
+                  <Bookmark
+                    className="size-3"
+                    aria-label={t("sessionManager.chapter")}
+                  />
+                ) : (
+                  tocIndex + 1
+                )}
               </span>
               <span className="line-clamp-2 leading-snug">{item.preview}</span>
             </button>
@@ -63,27 +91,22 @@ export function SessionTocSidebar({
   );
 }
 
-interface SessionTocDialogProps {
-  items: TocItem[];
-  onItemClick: (index: number) => void;
+interface SessionTocDialogProps extends SessionTocSidebarProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function SessionTocDialog({
-  items,
-  onItemClick,
-  open,
-  onOpenChange,
-}: SessionTocDialogProps) {
+export function SessionTocDialog(props: SessionTocDialogProps) {
+  const { items, onItemClick, open, onOpenChange } = props;
   const { t } = useTranslation();
-  if (items.length <= 2) return null;
+  if (!props.hasChapters && items.length <= 2) return null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button
           size="icon"
+          aria-label={t("sessionManager.tocTitle")}
           className="fixed bottom-20 right-4 xl:hidden size-10 rounded-full shadow-lg z-30"
         >
           <List className="size-4" />
@@ -100,6 +123,9 @@ export function SessionTocDialog({
             <List className="size-4 text-primary" />
             {t("sessionManager.tocTitle")}
           </DialogTitle>
+          <div className="flex pr-8">
+            <ChapterFilter {...props} />
+          </div>
           <DialogClose
             className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1.5 hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
             aria-label={t("common.close")}
@@ -122,7 +148,14 @@ export function SessionTocDialog({
                 )}
               >
                 <span className="shrink-0 w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center font-semibold">
-                  {tocIndex + 1}
+                  {item.chapter ? (
+                    <Bookmark
+                      className="size-3"
+                      aria-label={t("sessionManager.chapter")}
+                    />
+                  ) : (
+                    tocIndex + 1
+                  )}
                 </span>
                 <span className="line-clamp-2 leading-relaxed pt-0.5">
                   {item.preview}

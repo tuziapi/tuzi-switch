@@ -56,9 +56,16 @@ const sanitizeDir = (value?: string | null): string | undefined => {
   return trimmed.length > 0 ? trimmed : undefined;
 };
 
+let currentHome: Promise<string> | undefined;
+function resolveHome() {
+  return (currentHome ??= homeDir().finally(() => {
+    currentHome = undefined;
+  }));
+}
+
 const computeDefaultAppConfigDir = async (): Promise<string | undefined> => {
   try {
-    const home = await homeDir();
+    const home = await resolveHome();
     return await join(home, ".tuzi-switch");
   } catch (error) {
     console.error(
@@ -73,7 +80,7 @@ const computeDefaultConfigDir = async (
   app: DirectoryAppId,
 ): Promise<string | undefined> => {
   try {
-    const home = await homeDir();
+    const home = await resolveHome();
     return await join(home, APP_DIRECTORY_META[app].defaultFolder);
   } catch (error) {
     console.error(
@@ -85,6 +92,7 @@ const computeDefaultConfigDir = async (
 };
 
 export interface UseDirectorySettingsProps {
+  enabled?: boolean;
   settings: SettingsFormState | null;
   onUpdateSettings: (updates: Partial<SettingsFormState>) => void;
 }
@@ -117,6 +125,7 @@ export type ResolvedAppDirectoryOverrides = Partial<
  * - 默认值计算
  */
 export function useDirectorySettings({
+  enabled = true,
   settings,
   onUpdateSettings,
 }: UseDirectorySettingsProps): UseDirectorySettingsResult {
@@ -134,7 +143,8 @@ export function useDirectorySettings({
     openclaw: "",
     hermes: "",
   });
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(enabled);
+  const loaded = useRef(false);
 
   const defaultsRef = useRef<ResolvedDirectories>({
     appConfig: "",
@@ -149,6 +159,11 @@ export function useDirectorySettings({
 
   // 加载目录信息
   useEffect(() => {
+    if (!enabled) {
+      setIsLoading(false);
+      return;
+    }
+    if (loaded.current) return;
     let active = true;
     setIsLoading(true);
 
@@ -188,6 +203,7 @@ export function useDirectorySettings({
 
         if (!active) return;
 
+        loaded.current = true;
         const normalizedOverride = sanitizeDir(overrideRaw ?? undefined);
 
         defaultsRef.current = {
@@ -228,7 +244,7 @@ export function useDirectorySettings({
     return () => {
       active = false;
     };
-  }, []);
+  }, [enabled]);
 
   const updateDirectoryState = useCallback(
     (key: DirectoryKey, value?: string) => {

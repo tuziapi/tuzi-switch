@@ -155,7 +155,9 @@ describe("SettingsPage integration", () => {
     const appInput = await screen.findByPlaceholderText(
       "settings.browsePlaceholderApp",
     );
-    expect((appInput as HTMLInputElement).value).toBe("/home/mock/.tuzi-switch");
+    expect((appInput as HTMLInputElement).value).toBe(
+      "/home/mock/.tuzi-switch",
+    );
   });
 
   it("imports configuration and triggers success callback", async () => {
@@ -220,7 +222,9 @@ describe("SettingsPage integration", () => {
     fireEvent.click(screen.getByText("settings.tabAdvanced"));
     fireEvent.click(screen.getByText("settings.advanced.configDir.title"));
 
-    const browseButtons = screen.getAllByTitle("settings.browseDirectory");
+    const browseButtons = await screen.findAllByTitle(
+      "settings.browseDirectory",
+    );
     const resetButtons = screen.getAllByTitle("settings.resetDefault");
 
     const appInput = (await screen.findByPlaceholderText(

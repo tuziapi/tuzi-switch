@@ -252,6 +252,45 @@ fn macos_tray_icon() -> Option<Image<'static>> {
     }
 }
 
+async fn run_periodic_backup(db: Arc<Database>) {
+    match tokio::task::spawn_blocking(move || db.periodic_backup_if_needed()).await {
+        Ok(Ok(_)) => {}
+        Ok(Err(e)) => log::warn!("Periodic backup failed: {e}"),
+        Err(e) => log::warn!("Periodic backup task failed: {e}"),
+    }
+}
+
+async fn run_session_sync_loop(db: Arc<Database>) {
+    // Delay from completion so a long scan never triggers catch-up scans.
+    let mut initial = true;
+    loop {
+        let scan_db = db.clone();
+        let result = crate::services::session_usage::run_session_scan(move || {
+            if initial {
+                if let Err(e) = scan_db.backfill_missing_usage_costs() {
+                    log::warn!("Usage cost startup backfill failed: {e}");
+                }
+            }
+            if let Err(e) = crate::services::session_usage::sync_claude_session_logs(&scan_db) {
+                log::warn!("Claude usage sync failed: {e}");
+            }
+            if let Err(e) = crate::services::session_usage_codex::sync_codex_usage(&scan_db) {
+                log::warn!("Codex usage sync failed: {e}");
+            }
+            if let Err(e) = crate::services::session_usage_gemini::sync_gemini_usage(&scan_db) {
+                log::warn!("Gemini usage sync failed: {e}");
+            }
+            Ok(())
+        })
+        .await;
+        if let Err(e) = result {
+            log::warn!("Session usage task failed: {e}");
+        }
+        initial = false;
+        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[cfg(feature = "updater-acceptance")]
@@ -495,10 +534,8 @@ pub fn run() {
 
             let app_state = AppState::new(db);
 
-            // 每次启动都 upsert 预设卡片，确保名称/图标等字段与种子数据保持同步
-            if let Err(e) = app_state.db.init_default_official_providers() {
-                log::warn!("✗ Failed to refresh default official providers on startup: {e}");
-            }
+            // Database::init already refreshed the official rows. Only the
+            // legacy JSON import above needs to refresh them a second time.
 
             // 设置 AppHandle 用于代理故障转移时的 UI 更新
             app_state.proxy_service.set_app_handle(app.handle().clone());
@@ -760,9 +797,11 @@ pub fn run() {
             {
                 let has_omo = app_state
                     .db
-                    .get_all_providers("opencode")
-                    .map(|providers| providers.values().any(|p| p.category.as_deref() == Some("omo")))
-                    .unwrap_or(false);
+                    .has_provider_category("opencode", "omo")
+                    .unwrap_or_else(|e| {
+                        log::warn!("Skipping omo import after provider lookup failed: {e}");
+                        true
+                    });
                 if !has_omo {
                     match crate::services::OmoService::import_from_local(&app_state, &crate::services::omo::STANDARD) {
                         Ok(provider) => {
@@ -782,13 +821,11 @@ pub fn run() {
             {
                 let has_omo_slim = app_state
                     .db
-                    .get_all_providers("opencode")
-                    .map(|providers| {
-                        providers
-                            .values()
-                            .any(|p| p.category.as_deref() == Some("omo-slim"))
-                    })
-                    .unwrap_or(false);
+                    .has_provider_category("opencode", "omo-slim")
+                    .unwrap_or_else(|e| {
+                        log::warn!("Skipping omo-slim import after provider lookup failed: {e}");
+                        true
+                    });
                 if !has_omo_slim {
                     match crate::services::OmoService::import_from_local(&app_state, &crate::services::omo::SLIM) {
                         Ok(provider) => {
@@ -1108,79 +1145,17 @@ pub fn run() {
                     log::warn!("启动时收敛 Codex 图片兼容模式失败: {e}");
                 }
 
-                // Periodic backup check (on startup)
-                if let Err(e) = state.db.periodic_backup_if_needed() {
-                    log::warn!("Periodic backup failed on startup: {e}");
-                }
-
-                // Periodic maintenance timer: run once per day while the app is running
-                let db_for_timer = state.db.clone();
+                let db = state.db.clone();
+                run_periodic_backup(db.clone()).await;
+                let backup_db = db.clone();
                 tauri::async_runtime::spawn(async move {
-                    const PERIODIC_MAINTENANCE_INTERVAL_SECS: u64 = 24 * 60 * 60;
-                    let mut interval = tokio::time::interval(std::time::Duration::from_secs(
-                        PERIODIC_MAINTENANCE_INTERVAL_SECS,
-                    ));
-                    interval.tick().await; // skip immediate first tick (already checked above)
                     loop {
-                        interval.tick().await;
-                        if let Err(e) = db_for_timer.periodic_backup_if_needed() {
-                            log::warn!("Periodic maintenance timer failed: {e}");
-                        }
+                        tokio::time::sleep(std::time::Duration::from_secs(24 * 60 * 60)).await;
+                        run_periodic_backup(backup_db.clone()).await;
                     }
                 });
 
-                // Session log usage sync: 启动时同步一次，之后每 60 秒检查
-                let db_for_session_sync = state.db.clone();
-                tauri::async_runtime::spawn(async move {
-                    const SESSION_SYNC_INTERVAL_SECS: u64 = 60;
-
-                    fn run_step<T>(name: &str, result: Result<T, crate::error::AppError>) {
-                        if let Err(e) = result {
-                            log::warn!("{name} failed: {e}");
-                        }
-                    }
-
-                    let db = &db_for_session_sync;
-
-                    // 首次同步
-                    run_step(
-                        "Usage cost startup backfill",
-                        db.backfill_missing_usage_costs(),
-                    );
-                    run_step(
-                        "Session usage initial sync",
-                        crate::services::session_usage::sync_claude_session_logs(db),
-                    );
-                    run_step(
-                        "Codex usage initial sync",
-                        crate::services::session_usage_codex::sync_codex_usage(db),
-                    );
-                    run_step(
-                        "Gemini usage initial sync",
-                        crate::services::session_usage_gemini::sync_gemini_usage(db),
-                    );
-
-                    // 定期同步
-                    let mut interval = tokio::time::interval(std::time::Duration::from_secs(
-                        SESSION_SYNC_INTERVAL_SECS,
-                    ));
-                    interval.tick().await; // skip immediate first tick
-                    loop {
-                        interval.tick().await;
-                        run_step(
-                            "Session usage periodic sync",
-                            crate::services::session_usage::sync_claude_session_logs(db),
-                        );
-                        run_step(
-                            "Codex usage periodic sync",
-                            crate::services::session_usage_codex::sync_codex_usage(db),
-                        );
-                        run_step(
-                            "Gemini usage periodic sync",
-                            crate::services::session_usage_gemini::sync_gemini_usage(db),
-                        );
-                    }
-                });
+                tauri::async_runtime::spawn(run_session_sync_loop(db));
             });
 
             // Linux: 禁用 WebKitGTK 硬件加速，防止 EGL 初始化失败导致白屏
@@ -1392,6 +1367,7 @@ pub fn run() {
             commands::delete_mcp_server,
             commands::toggle_mcp_app,
             commands::import_mcp_from_apps,
+            commands::review_local_mcp,
             // Prompt management
             commands::get_prompts,
             commands::upsert_prompt,
@@ -1527,6 +1503,9 @@ pub fn run() {
             // Session manager
             commands::list_sessions,
             commands::get_session_messages,
+            commands::stream_session_messages,
+            commands::search_session_content,
+            commands::cancel_session_read,
             commands::delete_session,
             commands::delete_sessions,
             commands::launch_session_terminal,

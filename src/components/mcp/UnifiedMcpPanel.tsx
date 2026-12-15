@@ -1,3 +1,4 @@
+import { LocalMcpReview } from "./LocalMcpReview";
 import {
   Marketplace,
   MarketplaceTabs,
@@ -178,6 +179,7 @@ const UnifiedMcpPanel = React.forwardRef<
 
       <div className="flex-1 overflow-y-auto overflow-x-hidden pb-24">
         <OfficialTuziMcpCard />
+        <LocalMcpReview onImported={() => void refetch()} />
         {importError && (
           <div
             role="alert"

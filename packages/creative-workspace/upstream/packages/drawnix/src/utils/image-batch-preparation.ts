@@ -13,6 +13,7 @@ export function createImageBatchPreparation(
   options: {
     count: number;
     requestedSize?: string;
+    pairedResults?: boolean;
     sourceIds: string[];
     emptyPosition: Point;
     frameRect?: BatchReservation;
@@ -22,7 +23,7 @@ export function createImageBatchPreparation(
   const size = parseSizeToPixels(options.requestedSize);
   const reservedSize = {
     width: Math.max(400, size.width),
-    height: Math.max(600, size.height),
+    height: options.pairedResults ? Math.max(600, size.height) * 2 + 50 : Math.max(600, size.height),
   };
   const origin: Point =
     options.hasUnplacedReferences && !options.sourceIds.length

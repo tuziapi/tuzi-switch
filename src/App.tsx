@@ -2,7 +2,15 @@ import { EmbeddedSite } from "@/components/shell/EmbeddedSite";
 import { CreativeWorkspace } from "@/features/creative/CreativeWorkspace";
 import { useAnalyticsView } from "@/hooks/useAnalyticsView";
 import { trackInteraction } from "@/lib/analytics";
-import { useEffect, useMemo, useState, useRef, useCallback } from "react";
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useMemo,
+  useState,
+  useRef,
+  useCallback,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
@@ -65,7 +73,6 @@ import {
   DRAG_REGION_STYLE,
 } from "@/lib/platform";
 import { ConfigureTool } from "@/components/account/ConfigureTool";
-import { TuziProviderDialog } from "@/components/providers/TuziProviderDialog";
 import { TuziNativeToolDialog } from "@/components/providers/TuziNativeToolDialog";
 import { isNativeTool, type NativeTool } from "@/lib/api/nativeTools";
 import type { TuziTool, TuziProviderDraft } from "@/lib/tuziToolCompatibility";
@@ -90,11 +97,7 @@ import {
 } from "@/config/workspace";
 import { ProviderIcon } from "@/components/ProviderIcon";
 import "@/components/shell/workspace-pages.css";
-import { ProviderList } from "@/components/providers/ProviderList";
-import { AddProviderDialog } from "@/components/providers/AddProviderDialog";
-import { EditProviderDialog } from "@/components/providers/EditProviderDialog";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { SettingsPage } from "@/components/settings/SettingsPage";
 import { UpdateBadge } from "@/components/UpdateBadge";
 import { CanvasUpdateNotice } from "@/components/CanvasUpdateNotice";
 import { VersionHistory } from "@/components/version-history/VersionHistory";
@@ -106,29 +109,83 @@ import {
 } from "@/components/proxy/ClaudeLocalPanel";
 import { ClaudeDesktopRouteToggle } from "@/components/proxy/ClaudeDesktopRouteToggle";
 import { FailoverToggle } from "@/components/proxy/FailoverToggle";
-import UsageScriptModal from "@/components/UsageScriptModal";
-import UnifiedMcpPanel from "@/components/mcp/UnifiedMcpPanel";
-import PromptPanel from "@/components/prompts/PromptPanel";
-import { SkillsPage } from "@/components/skills/SkillsPage";
-import UnifiedSkillsPanel from "@/components/skills/UnifiedSkillsPanel";
 import { DeepLinkImportDialog } from "@/components/DeepLinkImportDialog";
 import { FirstRunNoticeDialog } from "@/components/FirstRunNoticeDialog";
-import { AgentsPanel } from "@/components/agents/AgentsPanel";
-import { UniversalProviderPanel } from "@/components/universal";
 import { McpIcon } from "@/components/BrandIcons";
 import { Button } from "@/components/ui/button";
-import { SessionManagerPage } from "@/components/sessions/SessionManagerPage";
 import {
   useDisableCurrentOmo,
   useDisableCurrentOmoSlim,
 } from "@/lib/query/omo";
-import WorkspaceFilesPanel from "@/components/workspace/WorkspaceFilesPanel";
-import EnvPanel from "@/components/openclaw/EnvPanel";
-import ToolsPanel from "@/components/openclaw/ToolsPanel";
-import AgentsDefaultsPanel from "@/components/openclaw/AgentsDefaultsPanel";
 import OpenClawHealthBanner from "@/components/openclaw/OpenClawHealthBanner";
-import { NativeToolPage } from "@/components/providers/NativeToolPage";
-import HermesMemoryPanel from "@/components/hermes/HermesMemoryPanel";
+
+const TuziProviderDialog = lazy(() =>
+  import("@/components/providers/TuziProviderDialog").then((m) => ({
+    default: m.TuziProviderDialog,
+  })),
+);
+const AddProviderDialog = lazy(() =>
+  import("@/components/providers/AddProviderDialog").then((m) => ({
+    default: m.AddProviderDialog,
+  })),
+);
+const EditProviderDialog = lazy(() =>
+  import("@/components/providers/EditProviderDialog").then((m) => ({
+    default: m.EditProviderDialog,
+  })),
+);
+const UsageScriptModal = lazy(() => import("@/components/UsageScriptModal"));
+const ProviderList = lazy(() =>
+  import("@/components/providers/ProviderList").then((m) => ({
+    default: m.ProviderList,
+  })),
+);
+const SettingsPage = lazy(() =>
+  import("@/components/settings/SettingsPage").then((m) => ({
+    default: m.SettingsPage,
+  })),
+);
+const NativeToolPage = lazy(() =>
+  import("@/components/providers/NativeToolPage").then((m) => ({
+    default: m.NativeToolPage,
+  })),
+);
+const SessionManagerPage = lazy(() =>
+  import("@/components/sessions/SessionManagerPage").then((m) => ({
+    default: m.SessionManagerPage,
+  })),
+);
+const WorkspaceFilesPanel = lazy(
+  () => import("@/components/workspace/WorkspaceFilesPanel"),
+);
+const ToolsPanel = lazy(() => import("@/components/openclaw/ToolsPanel"));
+const UnifiedMcpPanel = lazy(() => import("@/components/mcp/UnifiedMcpPanel"));
+const PromptPanel = lazy(() => import("@/components/prompts/PromptPanel"));
+const SkillsPage = lazy(() =>
+  import("@/components/skills/SkillsPage").then((m) => ({
+    default: m.SkillsPage,
+  })),
+);
+const UnifiedSkillsPanel = lazy(
+  () => import("@/components/skills/UnifiedSkillsPanel"),
+);
+const AgentsPanel = lazy(() =>
+  import("@/components/agents/AgentsPanel").then((m) => ({
+    default: m.AgentsPanel,
+  })),
+);
+const UniversalProviderPanel = lazy(() =>
+  import("@/components/universal").then((m) => ({
+    default: m.UniversalProviderPanel,
+  })),
+);
+const EnvPanel = lazy(() => import("@/components/openclaw/EnvPanel"));
+const AgentsDefaultsPanel = lazy(
+  () => import("@/components/openclaw/AgentsDefaultsPanel"),
+);
+const HermesMemoryPanel = lazy(
+  () => import("@/components/hermes/HermesMemoryPanel"),
+);
 
 type View =
   | "account"
@@ -2080,7 +2137,20 @@ function App() {
             ) : undefined
           }
         />
-        {currentView !== "creative" && !websiteView && renderContent()}
+        {currentView !== "creative" && !websiteView && (
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                className="m-auto text-sm text-muted-foreground"
+              >
+                {t("common.loading")}
+              </div>
+            }
+          >
+            {renderContent()}
+          </Suspense>
+        )}
       </main>
 
       {configureKey && account.state.identity && (
@@ -2116,62 +2186,76 @@ function App() {
           }}
         />
       )}
-      {tuziDraft &&
-        tuziDraft.generation === account.state.generation &&
-        (isNativeTool(tuziDraft.appId) ? (
-          <TuziNativeToolDialog
-            draft={tuziDraft as TuziProviderDraft<NativeTool>}
-            onClose={() => setTuziDraft(null)}
-            onSaved={(providerId) => {
-              setAccountProviderFocus({ app: tuziDraft.appId, providerId });
-              setTuziDraft(null);
+      <Suspense
+        fallback={
+          <div
+            role="status"
+            className="fixed inset-x-0 top-16 text-center text-sm"
+          >
+            {t("common.loading")}
+          </div>
+        }
+      >
+        {tuziDraft &&
+          tuziDraft.generation === account.state.generation &&
+          (isNativeTool(tuziDraft.appId) ? (
+            <TuziNativeToolDialog
+              draft={tuziDraft as TuziProviderDraft<NativeTool>}
+              onClose={() => setTuziDraft(null)}
+              onSaved={(providerId) => {
+                setAccountProviderFocus({ app: tuziDraft.appId, providerId });
+                setTuziDraft(null);
+              }}
+            />
+          ) : (
+            <TuziProviderDialog
+              draft={tuziDraft as TuziProviderDraft<AppId>}
+              onClose={() => setTuziDraft(null)}
+              onSaved={(providerId) => {
+                setAccountProviderFocus({ app: tuziDraft.appId, providerId });
+                setTuziDraft(null);
+              }}
+            />
+          ))}
+        {isAddOpen && (
+          <AddProviderDialog
+            open={isAddOpen}
+            onOpenChange={setIsAddOpen}
+            appId={activeApp}
+            onSubmit={addProvider}
+          />
+        )}
+
+        {effectiveEditingProvider && (
+          <EditProviderDialog
+            open={Boolean(editingProvider)}
+            provider={effectiveEditingProvider}
+            onOpenChange={(open) => {
+              if (!open) {
+                setEditingProvider(null);
+              }
+            }}
+            onSubmit={handleEditProvider}
+            appId={activeApp}
+            isProxyTakeover={isProxyRunning && isCurrentAppTakeoverActive}
+          />
+        )}
+
+        {effectiveUsageProvider && (
+          <UsageScriptModal
+            key={effectiveUsageProvider.id}
+            provider={effectiveUsageProvider}
+            appId={activeApp}
+            isOpen={Boolean(usageProvider)}
+            onClose={() => setUsageProvider(null)}
+            onSave={(script) => {
+              if (usageProvider) {
+                void saveUsageScript(usageProvider, script);
+              }
             }}
           />
-        ) : (
-          <TuziProviderDialog
-            draft={tuziDraft as TuziProviderDraft<AppId>}
-            onClose={() => setTuziDraft(null)}
-            onSaved={(providerId) => {
-              setAccountProviderFocus({ app: tuziDraft.appId, providerId });
-              setTuziDraft(null);
-            }}
-          />
-        ))}
-      <AddProviderDialog
-        open={isAddOpen}
-        onOpenChange={setIsAddOpen}
-        appId={activeApp}
-        onSubmit={addProvider}
-      />
-
-      <EditProviderDialog
-        open={Boolean(editingProvider)}
-        provider={effectiveEditingProvider}
-        onOpenChange={(open) => {
-          if (!open) {
-            setEditingProvider(null);
-          }
-        }}
-        onSubmit={handleEditProvider}
-        appId={activeApp}
-        isProxyTakeover={isProxyRunning && isCurrentAppTakeoverActive}
-      />
-
-      {effectiveUsageProvider && (
-        <UsageScriptModal
-          key={effectiveUsageProvider.id}
-          provider={effectiveUsageProvider}
-          appId={activeApp}
-          isOpen={Boolean(usageProvider)}
-          onClose={() => setUsageProvider(null)}
-          onSave={(script) => {
-            if (usageProvider) {
-              void saveUsageScript(usageProvider, script);
-            }
-          }}
-        />
-      )}
-
+        )}
+      </Suspense>
       <ConfirmDialog
         isOpen={Boolean(confirmAction)}
         title={

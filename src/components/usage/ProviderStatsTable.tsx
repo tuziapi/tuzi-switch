@@ -1,9 +1,9 @@
+import { useStatsSort } from "./statsSort";
 import { useTranslation } from "react-i18next";
 import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
@@ -36,6 +36,7 @@ export function ProviderStatsTable({
     },
   );
 
+  const { rows, header } = useStatsSort(stats);
   if (isLoading) {
     return <div className="h-[400px] animate-pulse rounded bg-gray-100" />;
   }
@@ -45,26 +46,16 @@ export function ProviderStatsTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("usage.provider", "Provider")}</TableHead>
-            <TableHead className="text-right">
-              {t("usage.requests", "请求数")}
-            </TableHead>
-            <TableHead className="text-right">
-              {t("usage.tokens", "Tokens")}
-            </TableHead>
-            <TableHead className="text-right">
-              {t("usage.cost", "成本")}
-            </TableHead>
-            <TableHead className="text-right">
-              {t("usage.successRate", "成功率")}
-            </TableHead>
-            <TableHead className="text-right">
-              {t("usage.avgLatency", "平均延迟")}
-            </TableHead>
+            {header("name", t("usage.provider", "Provider"))}
+            {header("requestCount", t("usage.requests", "请求数"))}
+            {header("totalTokens", t("usage.tokens", "Tokens"))}
+            {header("totalCost", t("usage.cost", "成本"))}
+            {header("successRate", t("usage.successRate", "成功率"))}
+            {header("avgLatencyMs", t("usage.avgLatency", "平均延迟"))}
           </TableRow>
         </TableHeader>
         <TableBody>
-          {stats?.length === 0 ? (
+          {rows.length === 0 ? (
             <TableRow>
               <TableCell
                 colSpan={6}
@@ -74,7 +65,7 @@ export function ProviderStatsTable({
               </TableCell>
             </TableRow>
           ) : (
-            stats?.map((stat) => (
+            rows.map((stat) => (
               <TableRow key={stat.providerId}>
                 <TableCell className="font-medium">
                   {stat.providerName}

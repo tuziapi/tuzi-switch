@@ -49,12 +49,14 @@ import { SessionItem } from "./SessionItem";
 import { SessionMessageItem } from "./SessionMessageItem";
 import { SessionTocDialog, SessionTocSidebar } from "./SessionToc";
 import {
+  buildSessionToc,
   formatSessionTitle,
   formatTimestamp,
   getBaseName,
   getProviderIconName,
   getProviderLabel,
   getSessionKey,
+  isArchivedSession,
 } from "./utils";
 
 type ProviderFilter =
@@ -75,7 +77,7 @@ export function SessionManagerPage({ appId }: { appId: string }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { data, isLoading, error, refetch } = useSessionsQuery();
-  const sessions = data ?? [];
+  const sessions = useMemo(() => data ?? [], [data]);
   const detailRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [activeMessageIndex, setActiveMessageIndex] = useState<number | null>(
@@ -99,15 +101,83 @@ export function SessionManagerPage({ appId }: { appId: string }) {
   );
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
+  const [archiveFilter, setArchiveFilter] = useState("all");
+  const archiveScopedSessions = useMemo(() => {
+    if (providerFilter !== "codex" || archiveFilter === "all") return sessions;
+    return sessions.filter(
+      (session) =>
+        session.providerId === "codex" &&
+        isArchivedSession(session) === (archiveFilter === "archived"),
+    );
+  }, [sessions, providerFilter, archiveFilter]);
+
   // 使用 FlexSearch 全文搜索
   const { search: searchSessions } = useSessionSearch({
-    sessions,
+    sessions: archiveScopedSessions,
     providerFilter,
   });
 
+  const [includeContent, setIncludeContent] = useState(false);
+  const [bodyResult, setBodyResult] = useState<{
+    key: string;
+    keys: Set<string>;
+    skipped: number;
+    failed: boolean;
+  }>();
+  const needle = search.trim();
+  const lookup =
+    isSearchOpen && includeContent && needle
+      ? JSON.stringify([providerFilter, needle])
+      : "";
+  useEffect(() => {
+    setBodyResult(undefined);
+    if (!lookup) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      void sessionsApi
+        .searchContent(providerFilter, needle, controller.signal)
+        .then(
+          (result) => {
+            if (!controller.signal.aborted)
+              setBodyResult({
+                key: lookup,
+                keys: new Set(result.keys),
+                skipped: result.skipped,
+                failed: false,
+              });
+          },
+          () => {
+            if (!controller.signal.aborted)
+              setBodyResult({
+                key: lookup,
+                keys: new Set(),
+                skipped: 0,
+                failed: true,
+              });
+          },
+        );
+    }, 400);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [lookup, needle, providerFilter, sessions]);
+  const body = bodyResult?.key === lookup ? bodyResult : undefined;
+  const searching = Boolean(lookup && !body);
   const filteredSessions = useMemo(() => {
-    return searchSessions(search);
-  }, [searchSessions, search]);
+    const meta = searchSessions(search);
+    if (!body?.keys.size) return meta;
+    const seen = new Set(meta.map(getSessionKey));
+    return [
+      ...meta,
+      ...archiveScopedSessions.filter(
+        (session) =>
+          (providerFilter === "all" || session.providerId === providerFilter) &&
+          body.keys.has(getSessionKey(session)) &&
+          !seen.has(getSessionKey(session)),
+      ),
+    ];
+  }, [searchSessions, search, body, providerFilter, archiveScopedSessions]);
 
   useEffect(() => {
     if (filteredSessions.length === 0) {
@@ -136,6 +206,7 @@ export function SessionManagerPage({ appId }: { appId: string }) {
   const {
     data: messages = [],
     isLoading: isLoadingMessages,
+    streaming,
     error: messagesError,
     refetch: refetchMessages,
   } = useSessionMessagesQuery(
@@ -177,18 +248,15 @@ export function SessionManagerPage({ appId }: { appId: string }) {
     });
   }, [sessions]);
 
-  // 提取用户消息用于目录
-  const userMessagesToc = useMemo(() => {
-    return messages
-      .map((msg, index) => ({ msg, index }))
-      .filter(({ msg }) => msg.role.toLowerCase() === "user")
-      .map(({ msg, index }) => ({
-        index,
-        preview:
-          msg.content.slice(0, 50) + (msg.content.length > 50 ? "..." : ""),
-        ts: msg.ts,
-      }));
-  }, [messages]);
+  const [chaptersOnly, setChaptersOnly] = useState(false);
+  useEffect(() => setChaptersOnly(false), [selectedKey]);
+  const toc = useMemo(() => buildSessionToc(messages), [messages]);
+  const outline = {
+    items: chaptersOnly && toc.chapters.length ? toc.chapters : toc.all,
+    hasChapters: toc.chapters.length > 0,
+    chaptersOnly,
+    onChaptersOnlyChange: setChaptersOnly,
+  };
 
   const scrollToMessage = (index: number) => {
     virtualizer.scrollToIndex(index, { align: "center", behavior: "smooth" });
@@ -358,10 +426,10 @@ export function SessionManagerPage({ appId }: { appId: string }) {
 
   const selectedSessions = useMemo(
     () =>
-      sessions.filter((session) =>
+      filteredSessions.filter((session) =>
         selectedSessionKeys.has(getSessionKey(session)),
       ),
-    [sessions, selectedSessionKeys],
+    [filteredSessions, selectedSessionKeys],
   );
 
   const selectedDeletableSessions = useMemo(
@@ -485,6 +553,20 @@ export function SessionManagerPage({ appId }: { appId: string }) {
                         <X className="size-3" />
                       </Button>
                     </div>
+                    {needle && (
+                      <Button
+                        type="button"
+                        variant={includeContent ? "secondary" : "ghost"}
+                        size="sm"
+                        aria-pressed={includeContent}
+                        onClick={() => setIncludeContent((value) => !value)}
+                      >
+                        {searching && (
+                          <RefreshCw className="mr-1 size-3 animate-spin" />
+                        )}
+                        {t("sessionManager.searchBodies")}
+                      </Button>
+                    )}
                     {selectionMode && (
                       <Tooltip>
                         <TooltipTrigger asChild>
@@ -519,7 +601,7 @@ export function SessionManagerPage({ appId }: { appId: string }) {
                           {t("sessionManager.sessionList")}
                         </CardTitle>
                         <Badge variant="secondary" className="text-xs">
-                          {filteredSessions.length}
+                          {isLoading ? "…" : filteredSessions.length}
                         </Badge>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
@@ -679,7 +761,11 @@ export function SessionManagerPage({ appId }: { appId: string }) {
                             </SelectItem>
                             <SelectItem value="workbuddy">
                               <div className="flex items-center gap-2">
-                                <ProviderIcon icon="workbuddy" name="WorkBuddy" size={14} />
+                                <ProviderIcon
+                                  icon="workbuddy"
+                                  name="WorkBuddy"
+                                  size={14}
+                                />
                                 <span>WorkBuddy</span>
                               </div>
                             </SelectItem>
@@ -771,14 +857,55 @@ export function SessionManagerPage({ appId }: { appId: string }) {
                     )}
                   </div>
                 )}
+                {providerFilter === "codex" && (
+                  <div
+                    className="flex gap-1 rounded-md bg-muted p-1"
+                    role="group"
+                    aria-label={t("sessionManager.archiveStatus")}
+                  >
+                    {(["all", "unarchived", "archived"] as const).map(
+                      (filter) => (
+                        <button
+                          key={filter}
+                          type="button"
+                          aria-pressed={archiveFilter === filter}
+                          className="flex-1 rounded px-1 py-1 text-xs text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+                          onClick={() => setArchiveFilter(filter)}
+                        >
+                          {t(
+                            filter === "all"
+                              ? "sessionManager.providerFilterAll"
+                              : `sessionManager.${filter}`,
+                          )}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                )}
               </CardHeader>
               <CardContent className="flex-1 min-h-0 p-0">
                 <ScrollArea className="h-full">
                   <div className="p-2">
+                    {body?.failed && (
+                      <p role="alert">
+                        {t("sessionManager.searchBodiesError")}
+                      </p>
+                    )}
+                    {Boolean(body?.skipped) && (
+                      <p role="status">
+                        {t("sessionManager.skippedBodies", {
+                          count: body?.skipped,
+                        })}
+                      </p>
+                    )}
                     {error ? (
                       <WorkspaceQueryError onRetry={() => void refetch()} />
-                    ) : isLoading ? (
-                      <div className="flex items-center justify-center py-12">
+                    ) : isLoading || (searching && !filteredSessions.length) ? (
+                      <div
+                        role="status"
+                        aria-label={t("sessionManager.loadingSessions")}
+                        className="flex items-center justify-center py-12"
+                      >
                         <RefreshCw className="size-5 animate-spin text-muted-foreground" />
                       </div>
                     ) : filteredSessions.length === 0 ? (
@@ -1015,7 +1142,11 @@ export function SessionManagerPage({ appId }: { appId: string }) {
                               })}
                             </span>
                             <Badge variant="secondary" className="text-xs">
-                              {messages.length}
+                              {isLoadingMessages
+                                ? "…"
+                                : streaming
+                                  ? `${messages.length}+`
+                                  : messages.length}
                             </Badge>
                           </div>
                         </div>
@@ -1077,14 +1208,14 @@ export function SessionManagerPage({ appId }: { appId: string }) {
 
                       {/* 右侧目录 - 类似少数派 (大屏幕) */}
                       <SessionTocSidebar
-                        items={userMessagesToc}
+                        {...outline}
                         onItemClick={scrollToMessage}
                       />
                     </div>
 
                     {/* 浮动目录按钮 (小屏幕) */}
                     <SessionTocDialog
-                      items={userMessagesToc}
+                      {...outline}
                       onItemClick={scrollToMessage}
                       open={tocDialogOpen}
                       onOpenChange={setTocDialogOpen}

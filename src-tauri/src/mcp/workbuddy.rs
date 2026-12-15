@@ -112,6 +112,12 @@ fn sync_file(path: &Path, id: &str, spec: Option<&Value>) -> Result<(), AppError
 }
 
 pub fn import(state: &AppState) -> Result<usize, AppError> {
+    let (pending, count) = candidates(state)?;
+    state.db.save_mcp_servers_atomic(&pending)?;
+    Ok(count)
+}
+
+pub(crate) fn candidates(state: &AppState) -> Result<(Vec<McpServer>, usize), AppError> {
     let document = read(&config_path())?;
     let mut existing = state.db.get_all_mcp_servers()?;
     let mut count = 0;
@@ -162,8 +168,7 @@ pub fn import(state: &AppState) -> Result<usize, AppError> {
         pending.push(server);
     }
     if skipped.is_empty() {
-        state.db.save_mcp_servers_atomic(&pending)?;
-        Ok(count)
+        Ok((pending, count))
     } else {
         Err(AppError::InvalidInput(format!(
             "WorkBuddy MCP import cancelled: {}",

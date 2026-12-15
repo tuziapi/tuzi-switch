@@ -86,6 +86,7 @@ class EcommercePlannerSessions {
     }
     this.patch(key, { productToken: token });
   }
+  hasActiveRequests() { return this.requests.size > 0; }
   begin(key: string) {
     if (this.requests.has(key)) return;
     const controller = new AbortController();

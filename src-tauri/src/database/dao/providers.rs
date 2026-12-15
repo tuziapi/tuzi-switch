@@ -4,7 +4,7 @@ use crate::provider::{Provider, ProviderMeta};
 use indexmap::IndexMap;
 use rusqlite::params;
 use serde_json::{json, Value};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 type OmoProviderRow = (
     String,
@@ -255,40 +255,63 @@ impl Database {
             let (id, mut provider) = provider_res.map_err(|e| AppError::Database(e.to_string()))?;
             provider.id = id.clone();
 
-            let mut stmt_endpoints = conn.prepare(
-                "SELECT url, added_at FROM provider_endpoints WHERE provider_id = ?1 AND app_type = ?2 ORDER BY added_at ASC, url ASC"
-            ).map_err(|e| AppError::Database(e.to_string()))?;
-
-            let endpoints_iter = stmt_endpoints
-                .query_map(params![id, app_type], |row| {
-                    let url: String = row.get(0)?;
-                    let added_at: Option<i64> = row.get(1)?;
-                    Ok((
-                        url,
-                        crate::settings::CustomEndpoint {
-                            url: "".to_string(),
-                            added_at: added_at.unwrap_or(0),
-                            last_used: None,
-                        },
-                    ))
-                })
-                .map_err(|e| AppError::Database(e.to_string()))?;
-
-            let mut custom_endpoints = HashMap::new();
-            for ep_res in endpoints_iter {
-                let (url, mut ep) = ep_res.map_err(|e| AppError::Database(e.to_string()))?;
-                ep.url = url.clone();
-                custom_endpoints.insert(url, ep);
-            }
-
+            // The endpoint table is authoritative, even for older metadata
+            // that still embeds a stale copy of the endpoints.
             if let Some(meta) = &mut provider.meta {
-                meta.custom_endpoints = custom_endpoints;
+                meta.custom_endpoints.clear();
             }
-
             providers.insert(id, provider);
+        }
+        if providers.is_empty() {
+            return Ok(providers);
+        }
+
+        // One scan under the same connection lock. Ascending timestamps
+        // preserve the previous last-write-wins behavior for duplicate URLs.
+        let mut endpoints = conn.prepare(
+            "SELECT provider_id, url, added_at FROM provider_endpoints
+             WHERE app_type = ?1 ORDER BY added_at ASC",
+        )?;
+        let mut rows = endpoints.query([app_type])?;
+        while let Some(row) = rows.next()? {
+            let id: String = row.get(0)?;
+            let Some(meta) = providers.get_mut(&id).and_then(|p| p.meta.as_mut()) else {
+                continue;
+            };
+            let url: String = row.get(1)?;
+            meta.custom_endpoints.insert(
+                url.clone(),
+                crate::settings::CustomEndpoint {
+                    url,
+                    added_at: row.get::<_, Option<i64>>(2)?.unwrap_or(0),
+                    last_used: None,
+                },
+            );
         }
 
         Ok(providers)
+    }
+
+    pub(crate) fn provider_exists(&self, app_type: &str, id: &str) -> Result<bool, AppError> {
+        let conn = lock_conn!(self.conn);
+        Ok(conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM providers WHERE app_type = ?1 AND id = ?2)",
+            params![app_type, id],
+            |row| row.get(0),
+        )?)
+    }
+
+    pub(crate) fn has_provider_category(
+        &self,
+        app_type: &str,
+        category: &str,
+    ) -> Result<bool, AppError> {
+        let conn = lock_conn!(self.conn);
+        Ok(conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM providers WHERE app_type = ?1 AND category = ?2)",
+            params![app_type, category],
+            |row| row.get(0),
+        )?)
     }
 
     pub fn get_current_provider(&self, app_type: &str) -> Result<Option<String>, AppError> {

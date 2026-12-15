@@ -23,7 +23,8 @@ export async function readEcommerceVideoResponse(
     throw new Error(
       `下载内容不是可识别的 MP4/MOV/WebM 视频（${blob.type || "未声明类型"}，${blob.size} 字节），请核对原任务结果。`,
     );
-  return blob.slice(0, blob.size, mp4 ? "video/mp4" : "video/webm");
+  const mov = mp4 && (text.slice(8, 12) === "qt  " || blob.type === "video/quicktime");
+  return blob.slice(0, blob.size, mov ? "video/quicktime" : mp4 ? "video/mp4" : "video/webm");
 }
 
 /** Bound the complete operation, including preparation and result decoding. */

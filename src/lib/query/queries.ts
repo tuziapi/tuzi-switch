@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   useQuery,
   type UseQueryResult,
@@ -162,10 +163,39 @@ export const useSessionMessagesQuery = (
   providerId?: string,
   sourcePath?: string,
 ) => {
-  return useQuery<SessionMessage[]>({
+  const [preview, setPreview] = useState<{
+    providerId?: string;
+    sourcePath?: string;
+    first: SessionMessage[];
+    signal: AbortSignal;
+  }>();
+  const query = useQuery<SessionMessage[]>({
     queryKey: ["sessionMessages", providerId, sourcePath],
-    queryFn: async () => sessionsApi.getMessages(providerId!, sourcePath!),
+    queryFn: async ({ signal }) => {
+      try {
+        return await sessionsApi.streamMessages(
+          providerId!,
+          sourcePath!,
+          signal,
+          (first) => setPreview({ providerId, sourcePath, first, signal }),
+        );
+      } finally {
+        setPreview((current) =>
+          current?.signal === signal ? undefined : current,
+        );
+      }
+    },
     enabled: Boolean(providerId && sourcePath),
     staleTime: 30 * 1000,
+    gcTime: 60 * 1000,
   });
+  if (
+    query.isLoading &&
+    preview &&
+    !preview.signal.aborted &&
+    preview.providerId === providerId &&
+    preview.sourcePath === sourcePath
+  )
+    return { ...query, data: preview.first, isLoading: false, streaming: true };
+  return { ...query, streaming: false };
 };

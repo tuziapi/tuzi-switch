@@ -90,6 +90,17 @@ beforeEach(() => {
   mocks.ask.mockResolvedValue(false);
 });
 
+it("checks expiry again after loading the registry, before executing a tool", async () => {
+  const deadline = Date.now() + 120000;
+  const now = vi.spyOn(Date, "now").mockReturnValueOnce(deadline - 1).mockReturnValue(deadline);
+  try {
+    await expect(call("opentu_insert_to_canvas", {}, deadline)).rejects.toThrow("已过期");
+    expect(mocks.execute).not.toHaveBeenCalled();
+  } finally {
+    now.mockRestore();
+  }
+});
+
 it("lists selectable models using an explicit public projection, without provider secrets", async () => {
   const result = await call("opentu_list_models");
   const data = JSON.parse((result.content as any[])[0].text);

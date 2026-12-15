@@ -1,9 +1,9 @@
+import { useStatsSort } from "./statsSort";
 import { useTranslation } from "react-i18next";
 import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
@@ -36,6 +36,7 @@ export function ModelStatsTable({
     },
   );
 
+  const { rows, header } = useStatsSort(stats);
   if (isLoading) {
     return <div className="h-[400px] animate-pulse rounded bg-gray-100" />;
   }
@@ -45,23 +46,15 @@ export function ModelStatsTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("usage.model", "模型")}</TableHead>
-            <TableHead className="text-right">
-              {t("usage.requests", "请求数")}
-            </TableHead>
-            <TableHead className="text-right">
-              {t("usage.tokens", "Tokens")}
-            </TableHead>
-            <TableHead className="text-right">
-              {t("usage.totalCost", "总成本")}
-            </TableHead>
-            <TableHead className="text-right">
-              {t("usage.avgCost", "平均成本")}
-            </TableHead>
+            {header("name", t("usage.model", "模型"))}
+            {header("requestCount", t("usage.requests", "请求数"))}
+            {header("totalTokens", t("usage.tokens", "Tokens"))}
+            {header("totalCost", t("usage.totalCost", "总成本"))}
+            {header("avgCostPerRequest", t("usage.avgCost", "平均成本"))}
           </TableRow>
         </TableHeader>
         <TableBody>
-          {stats?.length === 0 ? (
+          {rows.length === 0 ? (
             <TableRow>
               <TableCell
                 colSpan={5}
@@ -71,7 +64,7 @@ export function ModelStatsTable({
               </TableCell>
             </TableRow>
           ) : (
-            stats?.map((stat) => (
+            rows.map((stat) => (
               <TableRow key={stat.model}>
                 <TableCell className="font-mono text-sm">
                   {stat.model}

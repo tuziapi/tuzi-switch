@@ -92,13 +92,14 @@ export async function checkInstallerUpdate(
 export async function fetchInstallerRelease(
   build: UpdateBuildInfo,
   timeout: number,
+  refresh = false,
 ): Promise<InstallerRelease> {
   if (
     !["tuziapi/tuzi-switch", "AiW520/tuzi-switch"].includes(build.repository) ||
     !installers[build.platform]
   )
     throw Error("Unsupported installer channel or platform");
-  return discoverInstallerRelease(build.repository, timeout);
+  return discoverInstallerRelease(build.repository, timeout, refresh);
 }
 
 export function installerUpdateFromRelease(

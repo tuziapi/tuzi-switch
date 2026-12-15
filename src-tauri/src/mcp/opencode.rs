@@ -210,7 +210,13 @@ pub fn remove_server_from_opencode(id: &str) -> Result<(), AppError> {
 ///
 /// Existing servers will have OpenCode app enabled without overwriting other fields.
 pub fn import_from_opencode(config: &mut MultiAppConfig) -> Result<usize, AppError> {
-    let mcp_map = opencode_config::get_mcp_servers()?;
+    import_entries(config, opencode_config::get_mcp_servers()?)
+}
+
+fn import_entries(
+    config: &mut MultiAppConfig,
+    mcp_map: serde_json::Map<String, Value>,
+) -> Result<usize, AppError> {
     if mcp_map.is_empty() {
         return Ok(0);
     }
@@ -222,6 +228,12 @@ pub fn import_from_opencode(config: &mut MultiAppConfig) -> Result<usize, AppErr
     let mut errors = Vec::new();
 
     for (id, spec) in mcp_map {
+        // Skipping disabled definitions also prevents enabling a matching managed server.
+        if spec.get("disabled") == Some(&Value::Bool(true))
+            || spec.get("enabled") == Some(&Value::Bool(false))
+        {
+            continue;
+        }
         // Convert from OpenCode format to unified format
         let unified_spec = match convert_from_opencode_format(&spec) {
             Ok(s) => s,
@@ -286,6 +298,23 @@ pub fn import_from_opencode(config: &mut MultiAppConfig) -> Result<usize, AppErr
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn opencode_v2_disabled_entries_do_not_become_active_on_import() {
+        let mut config = MultiAppConfig::default();
+        let entries = json!({
+            "v2-off": {"type":"local","command":["demo"],"disabled":true},
+            "legacy-off": {"type":"local","command":["demo"],"enabled":false},
+            "active": {"type":"local","command":["demo"]}
+        });
+        assert_eq!(
+            import_entries(&mut config, entries.as_object().unwrap().clone()).unwrap(),
+            1
+        );
+        let servers = config.mcp.servers.unwrap();
+        assert_eq!(servers.len(), 1);
+        assert!(servers["active"].apps.opencode);
+    }
 
     #[test]
     fn test_convert_stdio_to_local() {

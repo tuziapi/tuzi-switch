@@ -120,6 +120,40 @@ describe('generation queue context passthrough', () => {
     });
   });
 
+  it.each([
+    ['1k', '16x9', '1280x720'],
+    ['1.5k', '9:16', '1080x1920'],
+    ['2k', '1x1', '2048x2048'],
+    ['2K', '21x9', '3024x1296'],
+  ])('sends Seedream 5.5 %s at %s through the queue', async (size, ratio, pixels) => {
+    const { imageGenerationTool } = await import('./image-generation');
+    const { SEEDREAM55_MODEL_ID: model, seedream55GenerationBody } =
+      await import('../../services/model-adapters/seedream55');
+    await imageGenerationTool.execute({
+      prompt: 'SYNTHETIC',
+      model,
+      size,
+      params: { aspect_ratio: ratio, background: 'transparent', output_format: 'png' },
+    }, { mode: 'queue' });
+
+    expect(createdTasks).toHaveLength(1);
+    const queued = createdTasks[0].params;
+    expect(queued.size).toBe(size.toUpperCase());
+    expect(seedream55GenerationBody(queued)).toMatchObject({
+      model, size: pixels, background: 'transparent', output_format: 'png',
+    });
+  });
+
+  it('preserves legacy Seedream ratio and quality without a separate aspect ratio', async () => {
+    const { imageGenerationTool } = await import('./image-generation');
+    const { SEEDREAM55_MODEL_ID: model, seedream55GenerationBody } =
+      await import('../../services/model-adapters/seedream55');
+    await imageGenerationTool.execute({
+      prompt: 'SYNTHETIC', model, size: '1:1', params: { seedream_quality: '1.5k' },
+    }, { mode: 'queue' });
+    expect(seedream55GenerationBody(createdTasks[0].params).size).toBe('1536x1536');
+  });
+
   it('keeps lightweight refs on video queue tasks', async () => {
     const { createVideoTask } = await import('./video-generation');
 

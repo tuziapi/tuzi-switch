@@ -15,7 +15,7 @@ import {
   type DesignDirection,
 } from "./ecommerce-ai-plan";
 import { getActiveInvocationPreset } from "../upstream/packages/drawnix/src/utils/settings-manager";
-import { resolveInvocationPlanFromRoute } from "../upstream/packages/drawnix/src/services/provider-routing";
+import { createSettingsInvocationPlanResolver } from "../upstream/packages/drawnix/src/services/provider-routing";
 import { ASSISTANT_OPEN_SETTINGS } from "../upstream/packages/drawnix/src/services/assistant-account";
 import {
   readEcommerceImage,
@@ -70,12 +70,13 @@ export function EcommerceDesignPlanner({
   ) => void;
 }) {
   const configuredModels = useConfiguredSelectableModels("text");
-  const models = useMemo(() => configuredModels.filter((m) =>
-    resolveInvocationPlanFromRoute("text", {
-      profileId: m.sourceProfileId || null,
-      modelId: m.id,
-    }),
-  ), [configuredModels]);
+  const models = useMemo(() => {
+    if (!configuredModels.length) return [];
+    const resolve = createSettingsInvocationPlanResolver();
+    return configuredModels.filter(m => resolve("text", {
+      profileId: m.sourceProfileId || null, modelId: m.id,
+    }));
+  }, [configuredModels]);
   const session = usePlannerSession(sessionKey);
   const [selected, setSelected] = plannerField(sessionKey, session, "selected");
   const preset = getActiveInvocationPreset()?.text.defaultModelRef;

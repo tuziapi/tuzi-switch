@@ -7324,6 +7324,22 @@
       "sourceRepository": "ljquan/opentu",
       "sourceRevision": "b742f593bfee8b894afa8e59460f5c52b3e288d0",
       "sourceSha256": "297be496704e7322e422cf6164c64d94991deea4a4c503c8e66edab78732ae9e"
+    },
+    {
+      "path": "packages/drawnix/src/utils/gpt-image-26-result-layout.ts",
+      "origin": "ljquan/opentu@6099e425",
+      "reason": "TUZI-NEXT-1213 stage 6: adapt GPT Image 2.6 GIF/source-sheet canvas layout while preserving desktop insertion lifecycle",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "6099e42556791a06811ad4a66c6cfabead68e0e8",
+      "sourceSha256": "4769de08273134bc92f8c9c05efd7fa4dbae08a106b0fdd3e2948da6d9460645"
+    },
+    {
+      "path": "packages/drawnix/src/utils/__tests__/gpt-image-26-result-layout.test.ts",
+      "origin": "ljquan/opentu@6099e425",
+      "reason": "TUZI-NEXT-1213 stage 6: adapt GPT Image 2.6 GIF/source-sheet canvas layout while preserving desktop insertion lifecycle",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "6099e42556791a06811ad4a66c6cfabead68e0e8",
+      "sourceSha256": "9473c6d3a36a6262d19ce1bbe83c005e39b5c35b197d63fd981c05bf707552b5"
     }
   ],
   "integration": {
@@ -7353,6 +7369,15 @@
       "date": "2026-11-16",
       "strategy": "scoped three-way integration of PR338 feature paths plus PR339 actions; retain desktop discussion, native transports, Seedream55 and update UI",
       "record": "docs/development/2026-11-16-canvas-generation-integration.md"
+    },
+    {
+      "task": "TUZI-NEXT-1213-STAGE6",
+      "repository": "ljquan/opentu",
+      "sourceRevision": "6099e42556791a06811ad4a66c6cfabead68e0e8",
+      "desktopBase": "4d8b3c66f0c57ec333d7dec61b21b0115fa5d1dd",
+      "date": "2026-12-13",
+      "strategy": "Adapt GIF and source sheet positioning from #331; retain desktop batch and insertion behavior",
+      "record": "docs/development/2026-12-13-tuzi-next-stage6.md"
     }
   ],
   "incrementalIntegrations": [

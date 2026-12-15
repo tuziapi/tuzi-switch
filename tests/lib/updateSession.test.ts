@@ -142,3 +142,39 @@ describe("download first, explicit guarded install", () => {
     expect(x.install).toHaveBeenCalledTimes(1);
   });
 });
+
+it("samples actual bytes, throttles packet renders and resets speed on retry", async () => {
+  const now = vi.spyOn(performance, "now").mockReturnValue(0);
+  try {
+    const notify = vi.fn();
+    const handle = {
+      download: async (emit: (event: UpdateProgressEvent) => void = () => {}) => {
+        emit({ event: "Started", total: 1024 });
+        for (let i = 0; i < 512; i++)
+          emit({ event: "Progress", downloaded: 1 });
+        now.mockReturnValue(1000);
+        emit({ event: "Progress", downloaded: 128 });
+        emit({ event: "Finished" });
+        throw new Error("synthetic signature");
+      },
+      install: vi.fn(),
+      version: "2",
+      downloadAndInstall: vi.fn(),
+    };
+    const session = new UpdateSession(handle, notify, vi.fn(), vi.fn());
+    await session.download();
+    expect(session.state).toMatchObject({
+      phase: "error",
+      downloaded: 640,
+      speed: 640,
+    });
+    expect(session.state.error).toContain("校验");
+    expect(notify.mock.calls.length).toBeLessThan(10);
+    expect(handle.install).not.toHaveBeenCalled();
+    handle.download = vi.fn().mockResolvedValue(undefined);
+    await session.download();
+    expect(session.state.speed).toBeUndefined();
+  } finally {
+    now.mockRestore();
+  }
+});

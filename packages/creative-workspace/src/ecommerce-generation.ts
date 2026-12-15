@@ -25,7 +25,7 @@ import {
 } from "./ecommerce-model-capabilities";
 import { isPublicHttpMediaUrl } from "../upstream/packages/drawnix/src/utils/virtual-media-url";
 import {
-  ecommerceViduInput,
+  ecommerceViduInput, happyWanInputError, videoRequestParameters,
   resolveEcommerceVideoParameters,
 } from "./ecommerce-video-parameters";
 
@@ -302,8 +302,13 @@ export async function generateEcommerceVideo(params: {
   )
     ? "adaptive"
     : params.aspectRatio || "16:9";
+  if (!params.taskId) {
+    const error = happyWanInputError(plan.modelRef.modelId, generationParams,
+      params.referenceImages.length, aspectRatio, params.seconds || config.defaultDuration);
+    if (error) throw new Error(error);
+  }
   const videoParams: Record<string, unknown> = {
-    ...generationParams,
+    ...videoRequestParameters(plan.modelRef.modelId, generationParams),
     aspect_ratio: aspectRatio,
     ratio: aspectRatio,
     ...(params.referenceVideo
