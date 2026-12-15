@@ -1,0 +1,142 @@
+{
+  "status": "published",
+  "repository": "tuziapi/tuzi-switch",
+  "tag": "v1.7.4",
+  "releaseId": 482720328,
+  "url": "https://github.com/tuziapi/tuzi-switch/releases/tag/v1.7.4",
+  "publishedAt": "2026-12-15T05:28:01Z",
+  "candidateCommit": "1ca49747a7d6826f2741eee5ce1477d8e1fa15b3",
+  "candidateRun": "49459123012",
+  "candidateRepository": "AiW520/tuzi-switch",
+  "mergedPullRequests": {
+    "official": 96,
+    "executor": 37
+  },
+  "integrationCommits": {
+    "official": "ae7def8e5238a84c14e3095470531fab70760a7d",
+    "executor": "f3b41a42aa3eeb7a3e2b8a8f517f90e8ebf4b6b2"
+  },
+  "acceptanceSha256": "fda46bc34bb9d17d4e39d40bc5cce1597722a130de33f3a1a99baac163167b96",
+  "officialPromoteRun": "49470823911",
+  "officialPromoteResult": "Blocked before start by GitHub billing lock",
+  "publicationMethod": "Locally staged unchanged accepted files. Verified all 23 draft digests before publishing.",
+  "pagesRun": "49471212606",
+  "pagesStatus": "success",
+  "assets": [
+    {
+      "name": "latest.json",
+      "size": 6526,
+      "digest": "sha256:d138e681f9806ed6d01ab4952719cb9fad3744548edff58833cb63e7a3155990"
+    },
+    {
+      "name": "manifest-linux-x64.json",
+      "size": 906,
+      "digest": "sha256:15bb03e4f854d1df4dbc316205a362d18593f1d68ab0da21beb3bd3fad35775e"
+    },
+    {
+      "name": "manifest-macos-arm64.json",
+      "size": 562,
+      "digest": "sha256:29e1c8576861f616388680382d042f2d6603296c791c49cb4ba18210c60e5256"
+    },
+    {
+      "name": "manifest-macos-x64.json",
+      "size": 559,
+      "digest": "sha256:4a8808b49c0bc1a890c3aff3e1c95eef282ab3417e1204b8ed5d1c349d0fbf62"
+    },
+    {
+      "name": "manifest-windows-x64.json",
+      "size": 758,
+      "digest": "sha256:49c30c80906a16e42c6825ea0df45563efff3815ca2bb563f3ba6c398492a1bf"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size": 2137,
+      "digest": "sha256:f6618f86ba60232eccfc5c1c0ea70491845eb52c5cc084e26e7e0b24254324df"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.AppImage",
+      "size": 177367544,
+      "digest": "sha256:890e0777a22b6ad238f0fa335ca6327dc60017a9c80832a3ab469695b253a711"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.AppImage.sig",
+      "size": 424,
+      "digest": "sha256:4b2bc241d49b489a59230053889c28a619c95be6fb1692b874f7dcc10ff42ac0"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.deb",
+      "size": 105345156,
+      "digest": "sha256:9c6c113bd90e020f38bc201066885b7d24e89d9d1bbf3509594865fd178dd8eb"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.deb.sig",
+      "size": 420,
+      "digest": "sha256:f0e11f832b4cf217a4116543c2ea2afa67ad615c9ac48f9d981ac797d0513cbd"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.rpm",
+      "size": 105335603,
+      "digest": "sha256:3af0ea9aa4105b71b7838bf92082aebf1f0d6a84a08941a4c3462c6f6f7d27bf"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.rpm.sig",
+      "size": 420,
+      "digest": "sha256:8dd8adabc396478edce38f9b407b8bb87f147e52023254c4676450afc84907b8"
+    },
+    {
+      "name": "tuzi-assistant-macos-arm64.app.tar.gz",
+      "size": 95232760,
+      "digest": "sha256:4af5dbd969f4872ac8661f72d029d6a9d7fb13766d93c5e8227eaea017f00d7a"
+    },
+    {
+      "name": "tuzi-assistant-macos-arm64.app.tar.gz.sig",
+      "size": 432,
+      "digest": "sha256:e7b2dd431853e85a314a0256ff142c355fae28b76a5ed332fda6f8561c1cc9e5"
+    },
+    {
+      "name": "tuzi-assistant-macos-arm64.dmg",
+      "size": 93742145,
+      "digest": "sha256:97885e7592ab85ff0394a57e6a98495fd7deb4a2ea747a726fcec90764533043"
+    },
+    {
+      "name": "tuzi-assistant-macos-x64.app.tar.gz",
+      "size": 99079061,
+      "digest": "sha256:803ca62bb5dae123156d72b6a16972121c98e054d62539981e146afabdc6003d"
+    },
+    {
+      "name": "tuzi-assistant-macos-x64.app.tar.gz.sig",
+      "size": 428,
+      "digest": "sha256:d1d93c9a4936fca3a1a785fb6c62a09ff34e8be4df6c84dc23170b72c06c2d99"
+    },
+    {
+      "name": "tuzi-assistant-macos-x64.dmg",
+      "size": 98095625,
+      "digest": "sha256:48670e8f39ed031f41a0b4e5a892a9715ff654a64f8b4d9bda7eded2001f0f8f"
+    },
+    {
+      "name": "tuzi-assistant-source.tar.gz",
+      "size": 36375882,
+      "digest": "sha256:8adf0a82de0e11cd3b28fb06876efe2651b6fcdc65f560597354387abab7e261"
+    },
+    {
+      "name": "tuzi-assistant-windows-x64.exe",
+      "size": 71756538,
+      "digest": "sha256:012e9dc017c1e53cb03c59776b0df30b6e759de60daaac86f97dca6387b27ad3"
+    },
+    {
+      "name": "tuzi-assistant-windows-x64.exe.sig",
+      "size": 420,
+      "digest": "sha256:3298a7c07da7d40c9b717164f47152b3cb6c2e83850860e741d212f9f01e8613"
+    },
+    {
+      "name": "tuzi-assistant-windows-x64.msi",
+      "size": 90247168,
+      "digest": "sha256:a48d13d6e35efcf280141808f9e9015b843fa91be776c9730ad0a9e3752e6e9e"
+    },
+    {
+      "name": "tuzi-assistant-windows-x64.msi.sig",
+      "size": 420,
+      "digest": "sha256:dbd2bc501325addfb80617e0068330e9a47ae160e93eded72a4bf25b64e4cd20"
+    }
+  ]
+}
