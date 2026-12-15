@@ -113,6 +113,7 @@ c.width=c.height=64;const x=c.getContext('2d');x.drawImage(i,0,0);return [8,32,5
         if current:
             self.action('.parameters-dropdown__trigger')
             self.action('.parameters-dropdown__option', '透明')
+            self.action('.parameters-dropdown__trigger')
             self.action('.parameters-dropdown__option', 'PNG')
         self.action('.ai-input-bar__input', value='SYNTHETIC installed upgrade ' + desired)
         self.action('[data-track=ai_input_click_send]')

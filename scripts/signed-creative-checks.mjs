@@ -89,6 +89,7 @@ async function generate(page, version) {
   if (version === '5.5') {
     await page.locator('.parameters-dropdown__trigger').first().click();
     await page.locator('.parameters-dropdown__option').getByText('透明', { exact: true }).click();
+    await page.locator('.parameters-dropdown__trigger').first().click();
     await page.locator('.parameters-dropdown__option').getByText('PNG', { exact: true }).click();
   }
   await page.locator('.ai-input-bar__input').first().fill('SYNTHETIC installed upgrade ' + version);
