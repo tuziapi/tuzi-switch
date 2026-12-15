@@ -190,8 +190,7 @@ foreach ($program in $programs) {
         let chunks = [], length = 0;
         for await (const chunk of req) { length += chunk.length; assert.ok(length < 1024 * 1024); chunks.push(chunk); }
         const body = JSON.parse(Buffer.concat(chunks).toString());
-        const isLayerRequest = Boolean(body.layer_decomposition_options);
-        assert.equal(url.pathname, isLayerRequest ? '/api/v3/images/generations' : '/v1/images/generations');
+        assert.equal(url.pathname, body.model === model55 ? '/api/v3/images/generations' : '/v1/images/generations');
         const response = syntheticModelResponse(body);
         const channels = url.searchParams.getAll('ch');
         // Both signed builds include v3 generation in mediaActions.json.
@@ -418,17 +417,17 @@ $probe=Join-Path $directory 'restored-write-probe'
   await page.screenshot({ path: path.join(root, '04-real-restarted-application.png') });
   await verifyCreativePreserved(page, currentCreative, root, 'signed-upgrade');
   report.checks.creativeImageLayerOcrTaskPreservation = 'passed';
-  assert.equal(report.creativeRequests.filter(r => r.version === BASE_VERSION && r.path === '/v1/images/generations').length, 1);
+  assert.equal(report.creativeRequests.filter(r => r.version === BASE_VERSION && r.body && !r.body.layer_decomposition_options).length, 1);
   assert.equal(report.creativeRequests.filter(r => r.version === BASE_VERSION && r.path === '/api/v3/images/generations' && r.body.layer_decomposition_options).length, 1);
   const targetEvidence = path.join(root, 'target-native');
   fs.mkdirSync(targetEvidence, { recursive: true });
   report.creativeAfterUpgrade = await createImageProject(page, targetEvidence, '5.5');
-  const generated = report.creativeRequests.filter(r => r.version === TARGET_VERSION && r.path === '/v1/images/generations');
+  const generated = report.creativeRequests.filter(r => r.version === TARGET_VERSION && r.path === '/api/v3/images/generations' && !r.body.layer_decomposition_options);
   assert.equal(generated.length, 1);
   assert.equal(generated[0].body.model, model55);
   assert.equal(generated[0].body.size, '2048x2048');
   report.checks.nativeSeedream55Synthetic = 'passed';
-  assert.ok(report.creativeRequests.some(r => r.version === TARGET_VERSION && r.path === '/v1/images/generations' && r.channels?.length === 1 && r.channels[0] === '3'));
+  assert.deepEqual(generated[0].channels, ['3']);
   report.checks.targetNativeBusinessAttribution = 'passed';
   assert.ok(!report.creativeServerErrors?.length, 'All native synthetic provider requests must match the contract');
   report.checks.installedDesktopAttributionSynthetic = 'passed';

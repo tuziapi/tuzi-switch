@@ -253,8 +253,7 @@ class Handler(BaseHTTPRequestHandler):
                     length = int(self.headers.get('Content-Length', '0'))
                     assert 0 < length < 1024 * 1024
                     body = json.loads(self.rfile.read(length))
-                    is_layer_request = bool(body.get('layer_decomposition_options'))
-                    assert url.path == ('/api/v3/images/generations' if is_layer_request else '/v1/images/generations')
+                    assert url.path == ('/api/v3/images/generations' if body['model'] == MODEL55 else '/v1/images/generations'), (body['model'], url.path)
                     channels = parse_qs(url.query).get('ch', [])
                     if active_version in [BASE_VERSION, TARGET_VERSION]:
                         # Since 1.7.3 mediaActions.json includes v3 generation.
@@ -527,10 +526,10 @@ if(e)e.click();return Boolean(e);'''
     screenshot('05-automatically-restarted')
     creative.preserved(current_creative, 'signed-upgrade')
     assert len([r for r in report['creativeRequests'] if r['version'] == BASE_VERSION]) == 2
-    assert len([r for r in report['creativeRequests'] if r['version'] == BASE_VERSION and r['path'] == '/v1/images/generations']) == 1
+    assert len([r for r in report['creativeRequests'] if r['version'] == BASE_VERSION and not r['layers']]) == 1
     assert len([r for r in report['creativeRequests'] if r['version'] == BASE_VERSION and r['path'] == '/api/v3/images/generations' and r['layers']]) == 1
     report['creativeAfterUpgrade'] = creative.create(seedream55=True)
-    generated = [r for r in report['creativeRequests'] if r['version'] == TARGET_VERSION and r['path'] == '/v1/images/generations']
+    generated = [r for r in report['creativeRequests'] if r['version'] == TARGET_VERSION and r['path'] == '/api/v3/images/generations' and not r['layers']]
     assert len(generated) == 1 and generated[0]['model'] == MODEL55 and generated[0]['size'] == '2048x2048'
     report['checks']['nativeSeedream55Synthetic'] = 'passed'
     assert any(record['version'] == TARGET_VERSION and record['channels'] == ['3'] for record in report['creativeRequests'])
