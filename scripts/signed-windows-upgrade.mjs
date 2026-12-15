@@ -194,9 +194,8 @@ foreach ($program in $programs) {
         assert.equal(url.pathname, isLayerRequest ? '/api/v3/images/generations' : '/v1/images/generations');
         const response = syntheticModelResponse(body);
         const channels = url.searchParams.getAll('ch');
-        // Published 1.6.3 moved layers to v3, outside its attribution allowlist.
-        // Preserve that legacy behavior; ordinary generation still requires ch=3.
-        if (activeVersion === BASE_VERSION || activeVersion === TARGET_VERSION) assert.deepEqual(channels, isLayerRequest ? [] : ['3']);
+        // Both signed builds include v3 generation in mediaActions.json.
+        if (activeVersion === BASE_VERSION || activeVersion === TARGET_VERSION) assert.deepEqual(channels, ['3']);
         report.creativeRequests.push({ version: activeVersion, path: url.pathname, channels, body, syntheticAuthorizationMatched: true });
         res.end(JSON.stringify(response)); return;
       } catch (error) {

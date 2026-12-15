@@ -257,9 +257,8 @@ class Handler(BaseHTTPRequestHandler):
                     assert url.path == ('/api/v3/images/generations' if is_layer_request else '/v1/images/generations')
                     channels = parse_qs(url.query).get('ch', [])
                     if active_version in [BASE_VERSION, TARGET_VERSION]:
-                        # The published base does not attribute its v3 layer path.
-                        # Ordinary generation retains the exact ch=3 assertion.
-                        assert channels == ([] if is_layer_request else ['3'])
+                        # Since 1.7.3 mediaActions.json includes v3 generation.
+                        assert channels == ['3'], (url.path, channels)
                     result = model_response(body)
                     report['creativeRequests'].append(dict(version=active_version, path=url.path, model=body['model'], size=body.get('size'),
                         channels=channels, layers=bool(body.get('layer_decomposition_options')), syntheticAuthorizationMatched=True))
