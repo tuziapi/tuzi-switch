@@ -9,7 +9,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pair, verifyCandidateIdentity } from './signed-candidate-pair.mjs';
 import { verifySignature } from './updater-assets.mjs';
-import { model45, model55, syntheticModelResponse, createLegacyCreative, verifyCreativePreserved, exerciseSeedream55, leaveCreative } from './signed-creative-checks.mjs';
+import { model45, model55, syntheticModelResponse, createImageProject, verifyCreativePreserved, exerciseSeedreamLayers, leaveCreative } from './signed-creative-checks.mjs';
 
 assert.equal(process.platform, 'win32');
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
@@ -283,7 +283,7 @@ foreach ($program in $programs) {
     await acknowledgeWelcome(oldPage);
     await seed(oldPage);
     await assertPreserved(oldPage);
-    legacyCreative = await createLegacyCreative(oldPage, root);
+    legacyCreative = await createImageProject(oldPage, root);
     await leaveCreative(oldPage);
     report.legacyExecutableSha256 = sha(fs.readFileSync(executable));
     await oldPage.screenshot({ path: path.join(root, '00-published-legacy-before-transition.png') });
@@ -317,9 +317,8 @@ foreach ($program in $programs) {
     report.checks.manualTransition = 'passed';
     report.remaining = report.remaining.filter(check => check !== 'older-official-manual-transition');
   } else await seed(page);
-  currentCreative = await exerciseSeedream55(page, root);
+  currentCreative = await createImageProject(page, root, '4.5');
   report.creativeBeforeUpgrade = currentCreative;
-  report.checks.nativeSeedream55Synthetic = 'passed';
   report.checks.completedGenerationPlaceholderRemoved = 'passed';
   if (legacyDir) report.checks.legacyCreativeImageAndTaskPreservation = 'passed';
   await leaveCreative(page);
@@ -421,7 +420,14 @@ $probe=Join-Path $directory 'restored-write-probe'
   assert.equal(report.creativeRequests.filter(r => r.version === BASE_VERSION && r.path === '/api/v3/images/generations' && r.body.layer_decomposition_options).length, 1);
   const targetEvidence = path.join(root, 'target-native');
   fs.mkdirSync(targetEvidence, { recursive: true });
-  report.creativeAfterUpgrade = await createLegacyCreative(page, targetEvidence);
+  report.creativeAfterUpgrade = await createImageProject(page, targetEvidence, '5.5');
+  report.creativeAfterLayers = await exerciseSeedreamLayers(page, targetEvidence, '5.5');
+  const generated = report.creativeRequests.filter(r => r.version === TARGET_VERSION && r.path === '/v1/images/generations');
+  assert.equal(generated.length, 2);
+  assert.ok(generated.every(r => r.body.model === model55 && r.body.size === '2048x2048'));
+  assert.equal(report.creativeRequests.filter(r => r.version === TARGET_VERSION && r.body.layer_decomposition_options).length, 1);
+  report.checks.targetSeedream55LayersOcrSynthetic = 'passed';
+  report.checks.nativeSeedream55Synthetic = 'passed';
   assert.ok(report.creativeRequests.some(r => r.version === TARGET_VERSION && r.path === '/v1/images/generations' && r.channels?.length === 1 && r.channels[0] === '3'));
   report.checks.targetNativeBusinessAttribution = 'passed';
   assert.ok(!report.creativeServerErrors?.length, 'All native synthetic provider requests must match the contract');

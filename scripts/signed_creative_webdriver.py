@@ -22,6 +22,7 @@ def model_response(body):
                              **({'text_recognition': {'text': '你好 ' + str(i), 'lines': []}} if i else {}))
                          for i in range(3)]}
     if body['model'] == MODEL55:
+        assert body['size'] == '2048x2048'
         assert body['background'] == 'transparent' and body['output_format'] == 'png'
     return {'data': [{'url': 'data:image/png;base64,' + PNG}]}
 
@@ -102,15 +103,15 @@ return f?.querySelector('input') || null;''')
 c.width=c.height=64;const x=c.getContext('2d');x.drawImage(i,0,0);return [8,32,56].map(p=>[...x.getImageData(p,8,1,1).data]);''', args=[element_id])
         assert pixels == [[240, 30, 100, 255], [10, 190, 220, 255], [0, 0, 0, 0]], pixels
 
-    def create(self, current=False):
+    def create(self, *, seedream55=False, layers=False):
         self.enter(); self.configure(); self.canvas()
         before = self.records('aitu-app', 'tasks')
         self.action('.model-dropdown__trigger')
         self.action('button,div,span', '豆包')
-        desired = '5.5' if current else '4.5'
+        desired = '5.5' if seedream55 else '4.5'
         option = self.wait(lambda: self.execute('''return [...document.querySelectorAll('.model-dropdown__item')].find(e=>e.getClientRects().length && e.textContent.includes(arguments[0])) || null;''', args=[desired]), 'Model option missing')
         self.element_action(option, None)
-        if current:
+        if seedream55:
             self.action('.parameters-dropdown__trigger')
             self.action('.parameters-dropdown__option', '透明')
             self.action('.parameters-dropdown__trigger')
@@ -121,7 +122,7 @@ c.width=c.height=64;const x=c.getContext('2d');x.drawImage(i,0,0);return [8,32,5
         saved = self.snapshot()
         element = next(e for b in saved['boards'] for e in b['elements'] if e.get('generationTaskId') == task['id'])
         self.pixels(element['id'])
-        if current:
+        if layers:
             self.action('button', 'Seedream 5.5 分层 / OCR')
             checked = self.execute('return document.querySelector(".layer-decomposition-dialog input[type=checkbox]")?.checked')
             if not checked:

@@ -73,12 +73,15 @@ async function configure(p) {
     await p.getByText('豆包',{exact:true}).click();
     await p.locator('.model-dropdown__item').filter({hasText:/Seedream 5.5|doubao-seedream-5-5/}).first().click();
     await p.locator('.parameters-dropdown__trigger').first().click();
-    await p.getByText('透明（PNG）',{exact:true}).click();
+    await p.locator('.parameters-dropdown__option').getByText('透明',{exact:true}).click();
+    await p.locator('.parameters-dropdown__trigger').first().click();
+    await p.locator('.parameters-dropdown__option').getByText('PNG',{exact:true}).click();
     await p.locator('.ai-input-bar__input').first().fill('SYNTHETIC Seedream 5.5');
     await p.locator('[data-track="ai_input_click_send"]').first().click();
     await until(async()=>(await records(p,'aitu-app','tasks')).some(t=>t.insertedToCanvas),'generation not inserted');
     const generation=await p.evaluate(()=>JSON.parse(atob(window.__creativeRequestFixture.requests.find(r=>r.method==='POST').body)));
     assert.equal(generation.model,'doubao-seedream-5-5-261028');
+    assert.equal(generation.size,'2048x2048');
     assert.equal(generation.background,'transparent');
     assert.equal(generation.output_format,'png');
     const boards=await records(p,'aitu-workspace','boards');const original=boards.find(b=>b.elements.some(e=>e.type==='image'));
@@ -91,7 +94,7 @@ async function configure(p) {
     await dialog.getByRole('combobox').selectOption('1.5K');
     await p.evaluate(()=>{
       const png='iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAXklEQVR4nO3QMQ0AMAwDwbAogdIqyOIokcIIhgzeTvrdOtffJ9q6L1oBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIwB6YH0QQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4xqp5OFaPsrjbQAAAABJRU5ErkJggg==';
-      window.__creativeRequestFixture.responses['POST /v1/images/generations']={body:{data:[0,1,2].map(z=>({url:'data:image/png;base64,'+png,z_index:z,name:z?'标题'+z:'底图',description:'SYNTHETIC',size:'64x64',bounding_box:{absolute:[0,0,64,64],normalized:[0,0,1000,1000]},background:z?'transparent':'opaque',...(z?{text_recognition:{text:'你好 '+z,lines:[{font:{family:'Synthetic'},styles:[{bold:true}]}]}}:{}),future_extension:{preserve:true}}))}};
+      window.__creativeRequestFixture.responses['POST /api/v3/images/generations']={body:{data:[0,1,2].map(z=>({url:'data:image/png;base64,'+png,z_index:z,name:z?'标题'+z:'底图',description:'SYNTHETIC',size:'64x64',bounding_box:{absolute:[0,0,64,64],normalized:[0,0,1000,1000]},background:z?'transparent':'opaque',...(z?{text_recognition:{text:'你好 '+z,lines:[{font:{family:'Synthetic'},styles:[{bold:true}]}]}}:{}),future_extension:{preserve:true}}))}};
     });
     await dialog.getByRole('button',{name:'开始分层',exact:true}).click();
     await dialog.getByText('分层已就绪',{exact:true}).waitFor();

@@ -23,6 +23,7 @@ export function syntheticModelResponse(body) {
     })) };
   }
   if (body.model === model55) {
+    assert.equal(body.size, '2048x2048');
     assert.equal(body.background, 'transparent');
     assert.equal(body.output_format, 'png');
   }
@@ -124,16 +125,16 @@ async function imagePixels(page, id) {
   assert.deepEqual(pixels, [[240, 30, 100, 255], [10, 190, 220, 255], [0, 0, 0, 0]], 'Cached synthetic media must retain exact pixels and alpha');
   return pixels;
 }
-export async function createLegacyCreative(page, output) {
+export async function createImageProject(page, output, version = '4.5') {
   await enter(page); await configure(page); await canvas(page);
-  const task = await generate(page, '4.5');
+  const task = await generate(page, version);
   await waitForStableGenerationAnchors(page);
   const saved = await snapshot(page);
   const element = saved.boards.flatMap(b => b.elements).find(e => e.generationTaskId === task.id);
   assert.ok(element);
   saved.pixelElementId = element.id;
   await imagePixels(page, element.id);
-  await page.screenshot({ path: path.join(output, '05-legacy-creative-project.png') });
+  await page.screenshot({ path: path.join(output, version === '4.5' ? '05-legacy-creative-project.png' : '08-native-seedream55.png') });
   return saved;
 }
 export async function verifyCreativePreserved(page, saved, output, label) {
@@ -150,9 +151,10 @@ export async function verifyCreativePreserved(page, saved, output, label) {
   await imagePixels(page, saved.pixelElementId);
   await page.screenshot({ path: path.join(output, `06-${label}-creative-preserved.png`) });
 }
-export async function exerciseSeedream55(page, output) {
+export async function exerciseSeedreamLayers(page, output, sourceVersion = '5.5') {
   await enter(page); await configure(page); await canvas(page);
-  const task = await generate(page, '5.5');
+  const task = await generate(page, sourceVersion);
+  await waitForStableGenerationAnchors(page);
   const initial = await snapshot(page);
   const element = initial.boards.flatMap(b => b.elements).find(e => e.generationTaskId === task.id);
   assert.ok(element); await imagePixels(page, element.id);

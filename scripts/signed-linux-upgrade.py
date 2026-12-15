@@ -261,7 +261,7 @@ class Handler(BaseHTTPRequestHandler):
                         # Ordinary generation retains the exact ch=3 assertion.
                         assert channels == ([] if is_layer_request else ['3'])
                     result = model_response(body)
-                    report['creativeRequests'].append(dict(version=active_version, path=url.path, model=body['model'],
+                    report['creativeRequests'].append(dict(version=active_version, path=url.path, model=body['model'], size=body.get('size'),
                         channels=channels, layers=bool(body.get('layer_decomposition_options')), syntheticAuthorizationMatched=True))
             content = json.dumps(result).encode()
             self.send_response(200)
@@ -452,8 +452,7 @@ window.__TAURI_INTERNALS__.invoke('get_settings').then(settings=>window.__TAURI_
     else:
         click(['我知道了', 'Got it'])
         seed()
-    current_creative = creative.create(current=True)
-    report['checks']['nativeSeedream55Synthetic'] = 'passed'
+    current_creative = creative.create()
     creative.leave()
     # The header notice is persistent even after the initial toast expires.
     update_control_script = 'const names=' + json.dumps([f'检测到新版本：{TARGET_VERSION}', f'New version available: {TARGET_VERSION}']) + ''';
@@ -529,7 +528,13 @@ if(e)e.click();return Boolean(e);'''
     assert len([r for r in report['creativeRequests'] if r['version'] == BASE_VERSION]) == 2
     assert len([r for r in report['creativeRequests'] if r['version'] == BASE_VERSION and r['path'] == '/v1/images/generations']) == 1
     assert len([r for r in report['creativeRequests'] if r['version'] == BASE_VERSION and r['path'] == '/api/v3/images/generations' and r['layers']]) == 1
-    report['creativeAfterUpgrade'] = creative.create()
+    report['creativeAfterUpgrade'] = creative.create(seedream55=True)
+    report['creativeAfterLayers'] = creative.create(seedream55=True, layers=True)
+    generated = [r for r in report['creativeRequests'] if r['version'] == TARGET_VERSION and r['path'] == '/v1/images/generations']
+    assert len(generated) == 2 and all(r['model'] == MODEL55 and r['size'] == '2048x2048' for r in generated)
+    assert len([r for r in report['creativeRequests'] if r['version'] == TARGET_VERSION and r['layers']]) == 1
+    report['checks']['targetSeedream55LayersOcrSynthetic'] = 'passed'
+    report['checks']['nativeSeedream55Synthetic'] = 'passed'
     assert any(record['version'] == TARGET_VERSION and record['channels'] == ['3'] for record in report['creativeRequests'])
     report['checks']['targetNativeBusinessAttribution'] = 'passed'
     assert not report.get('creativeServerErrors')
