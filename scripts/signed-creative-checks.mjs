@@ -88,8 +88,8 @@ async function generate(page, version) {
   await page.locator('.model-dropdown__item').filter({ hasText: version === '5.5' ? /Seedream 5.5|doubao-seedream-5-5/ : /Seedream 4.5|doubao-seedream-4-5/ }).first().click();
   if (version === '5.5') {
     await page.locator('.parameters-dropdown__trigger').first().click();
-    await page.getByRole('button', { name: '图片背景透明', exact: true }).click();
-    await page.getByRole('button', { name: '输出格式PNG', exact: true }).click();
+    await page.locator('.parameters-dropdown__option').getByText('透明', { exact: true }).click();
+    await page.locator('.parameters-dropdown__option').getByText('PNG', { exact: true }).click();
   }
   await page.locator('.ai-input-bar__input').first().fill('SYNTHETIC installed upgrade ' + version);
   await page.locator('[data-track="ai_input_click_send"]').first().click();
