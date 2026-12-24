@@ -327,21 +327,25 @@ foreach ($program in $programs) {
   await openUpdateDialogFromCanvas(page);
   const dialog = page.getByRole('dialog').filter({ hasText: TARGET_VERSION });
   await dialog.waitFor();
+  // Match the installed base's localized actions, scoped to this version.
+  const downloadOrRetry = dialog.getByRole('button', { name: /^(下载更新|Download update|重新下载|Retry download)$/ });
+  const retryDownload = dialog.getByRole('button', { name: /^(重新下载|Retry download)$/ });
+  const restartAndUpdate = dialog.getByRole('button', { name: /^(重启并更新|Restart and update)$/ });
   await page.screenshot({ path: path.join(root, '01-real-update-dialog.png') });
   for (const failure of ['corrupt', 'interrupted', 'missing']) {
     mode = failure;
-    await dialog.getByRole('button', { name: /下载更新|重新下载/, exact: true }).click();
-    await dialog.getByRole('button', { name: '重新下载', exact: true }).waitFor({ timeout: 90000 });
+    await downloadOrRetry.click();
+    await retryDownload.waitFor({ timeout: 90000 });
     assert.ok(report.requests.some(r => r.path.endsWith(assetName) && r.mode === failure), 'Failure must reach the actual native payload request');
     assert.equal(sha(fs.readFileSync(executable)), beforeHash);
     await identity(page, BASE_VERSION, base.commit);
-    assert.equal(await dialog.getByRole('button', { name: '重启并更新', exact: true }).count(), 0);
+    assert.equal(await restartAndUpdate.count(), 0);
     report.checks[failure] = 'passed';
     await page.screenshot({ path: path.join(root, `02-${failure}-rejected.png`) });
   }
   mode = 'normal';
-  await dialog.getByRole('button', { name: '重新下载', exact: true }).click();
-  await dialog.getByRole('button', { name: '重启并更新', exact: true }).waitFor({ timeout: 120000 });
+  await retryDownload.click();
+  await restartAndUpdate.waitFor({ timeout: 120000 });
   await page.screenshot({ path: path.join(root, '03-native-signature-verified.png') });
   // The valid signed payload must also survive a real OS failure while staging
   // its installer. Only the dedicated test temp directory loses create rights.
@@ -360,8 +364,8 @@ try { [System.IO.Directory]::CreateDirectory((Join-Path $directory 'must-be-deni
 catch [System.UnauthorizedAccessException] { $denied=$true }
 if (-not $denied) { throw 'Test temp directory did not reject OS directory creation' }
 `);
-  await dialog.getByRole('button', { name: '重启并更新', exact: true }).click();
-  await dialog.getByRole('button', { name: '重新下载', exact: true }).waitFor({ timeout: 30000 });
+  await restartAndUpdate.click();
+  await retryDownload.waitFor({ timeout: 30000 });
   await identity(page, BASE_VERSION, base.commit);
   assert.equal(sha(fs.readFileSync(executable)), beforeHash);
   assert.match(await dialog.innerText(), /安装未完成/);
@@ -395,10 +399,10 @@ $probe=Join-Path $directory 'restored-write-probe'
 `));
   report.checks.validSignedPackageStagingPermissionDenied = 'passed';
   report.installerFailureScope = 'OS denies temporary installer directory creation after signature verification; application remains alive. External installer failure remains unverified.';
-  await dialog.getByRole('button', { name: '重新下载', exact: true }).click();
-  await dialog.getByRole('button', { name: '重启并更新', exact: true }).waitFor({ timeout: 120000 });
+  await retryDownload.click();
+  await restartAndUpdate.waitFor({ timeout: 120000 });
   mode = 'central-only';
-  await dialog.getByRole('button', { name: '重启并更新', exact: true }).click();
+  await restartAndUpdate.click();
   activeVersion = TARGET_VERSION;
   // No manual launch here: the native updater/installer must restart the app.
   page = await connect(TARGET_VERSION);

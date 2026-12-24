@@ -657,20 +657,24 @@ try:
     # Use the persistent toolbar control, not the expiring 15-second toast.
     click([f'New version available: {TARGET_VERSION}',f'检测到新版本：{TARGET_VERSION}'])
     screenshot('01-update-dialog')
+    # The installed base chooses the update dialog language from the OS.
+    download_labels = ['下载更新', 'Download update']
+    retry_labels = ['重新下载', 'Retry download']
+    restart_labels = ['重启并更新', 'Restart and update']
     for failure in ['corrupt','interrupted','missing']:
         (lab/'mode').write_text(failure)
-        click(['下载更新','重新下载'])
-        wait_for(lambda: button(['重新下载']),failure+' was not rejected',120)
+        click(download_labels + retry_labels)
+        wait_for(lambda: button(retry_labels),failure+' was not rejected',120)
         assert process.poll() is None
         assert_app(expected_base,BASE_VERSION)
-        assert not button(['重启并更新'])
+        assert not button(restart_labels)
         requests=[json.loads(line) for line in (lab/'requests.jsonl').read_text().splitlines()]
         assert any(r['path'].endswith(asset) and r['mode']==failure for r in requests)
         report['checks'][failure]='passed'
         screenshot('02-'+failure)
     (lab/'mode').write_text('normal')
-    click(['重新下载'])
-    wait_for(lambda: button(['重启并更新']),'Native signature verification failed',120)
+    click(retry_labels)
+    wait_for(lambda: button(restart_labels),'Native signature verification failed',120)
     screenshot('03-signature-verified')
     stage('valid signed package staging permission failure')
     installer_temp.chmod(0o500)
@@ -681,8 +685,8 @@ try:
             pass
         else:
             raise AssertionError('OS did not deny installer temp directory creation')
-        click(['重启并更新'])
-        wait_for(lambda: button(['重新下载']),'Staging permission error was not recoverable',60)
+        click(restart_labels)
+        wait_for(lambda: button(retry_labels),'Staging permission error was not recoverable',60)
         assert process.poll() is None
         assert_app(expected_base,BASE_VERSION)
         assert '安装未完成' in tree()
@@ -692,10 +696,10 @@ try:
     report['checks']['validSignedPackageStagingPermissionDenied']='passed'
     report['installerFailureScope']='Real OS temp-directory denial after signature verification; old app remains running. Privileged final app replacement failure is not covered.'
     report['remaining'].remove('valid-package-install-permission-failure')
-    click(['重新下载'])
-    wait_for(lambda: button(['重启并更新']),'Retry after permission restoration failed',120)
+    click(retry_labels)
+    wait_for(lambda: button(restart_labels),'Retry after permission restoration failed',120)
     (lab/'mode').write_text('central-only')
-    click(['重启并更新'])
+    click(restart_labels)
     # No app launch is allowed after this point. Observe the native restart.
     wait_for(lambda: process.poll() is not None,'Old process did not exit',120)
     assert process.returncode==0
