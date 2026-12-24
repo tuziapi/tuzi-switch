@@ -341,6 +341,32 @@ describe('runtime-model-discovery', () => {
       .toBe('models-endpoint');
   });
 
+  it.each(['kling-4.5-preview', 'muse-video-2.0'])('keeps %s video identity for stale cached models and conflicting remote categories', async id => {
+    const profileId = 'kling-preview';
+    const baseUrl = 'https://api.tu-zi.com';
+    const listeners = { addListener: vi.fn(), removeListener: vi.fn() };
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      text: async () => JSON.stringify({ data: [{ id, category: 'text', supported_endpoint_types: ['chat'] }] }),
+    })));
+    vi.doMock('../settings-manager', () => ({
+      LEGACY_DEFAULT_PROVIDER_PROFILE_ID: 'legacy-default',
+      providerCatalogsSettings: {
+        ...listeners, update: vi.fn(),
+        get: () => [{ profileId, signature: 'https://api.tu-zi.com/v1::e063e9a9',
+          discoveredModels: [{ id, label: id, type: 'text', vendor: 'OTHER' }], selectedModelIds: [id] }],
+      },
+      providerProfilesSettings: { ...listeners, get: () => [{ id: profileId, enabled: true, baseUrl, apiKey: 'test-key' }] },
+      invocationPresetsSettings: listeners,
+      settingsManager: { ...listeners, getSetting: () => ({}) },
+    }));
+    const { runtimeModelDiscovery, getConfiguredSelectableModels } = await import('../runtime-model-discovery');
+    const expected = expect.objectContaining({ id, type: 'video', vendor: id === 'muse-video-2.0' ? 'OTHER' : 'KLING',
+      videoDefaults: { duration: id === 'muse-video-2.0' ? '10' : '5', size: id === 'muse-video-2.0' ? '720p' : '1080p', aspectRatio: '16:9' } });
+    expect(getConfiguredSelectableModels('video')).toEqual([expected]);
+    expect(await runtimeModelDiscovery.discover(profileId, baseUrl, 'test-key')).toEqual([expected]);
+  });
+
   it.each(['doubao-seedream-5-0-lite-260128', 'seedream-5.0'])(
     'refreshes cached %s metadata without changing the selected API identity', async (modelId) => {
     vi.stubGlobal('fetch', vi.fn(async () => ({

@@ -1911,6 +1911,10 @@
       "sha256": "f1f71ef649cda5fd6ea9643bc4e31caa38e0f60daade78809e4803c8d4f4ef6e"
     },
     {
+      "path": "packages/drawnix/src/components/startup/DrawnixDeferredRuntime.ppt-recovery.test.tsx",
+      "sha256": "a685f9f1401a0e57eab54178e4e8db53460e39ad7efe3162087f5bec94fff0f8"
+    },
+    {
       "path": "packages/drawnix/src/components/startup/DrawnixDeferredRuntime.tsx",
       "sha256": "1f2bc9515c12e8194954b43ea34b851b2b5dfd0e673981a0d3df8566b3b4c3f3"
     },
@@ -5347,6 +5351,10 @@
       "sha256": "fc4251d3d521210008e583a334f0d0f30d6b17f4aca7466e37feeda325f816b8"
     },
     {
+      "path": "packages/drawnix/src/utils/batch-video-generation.test.ts",
+      "sha256": "9063883fb6add71017842db47f6fc41ff60667b0b13ff5e78327eb02c428fa72"
+    },
+    {
       "path": "packages/drawnix/src/utils/batch-video-generation.ts",
       "sha256": "508ffbac62395dce7190a443d1d5fabb2618dff8e5fd5d2bb95bd1d422c03520"
     },
@@ -7340,6 +7348,181 @@
       "sourceRepository": "ljquan/opentu",
       "sourceRevision": "6099e42556791a06811ad4a66c6cfabead68e0e8",
       "sourceSha256": "9473c6d3a36a6262d19ce1bbe83c005e39b5c35b197d63fd981c05bf707552b5"
+    },
+    {
+      "path": "packages/drawnix/src/components/startup/DrawnixDeferredRuntime.ppt-recovery.test.tsx",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 second batch: Kling 4.5 Preview adaptation and regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "packages/drawnix/src/components/task-queue/TaskItem.kling.test.tsx",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 second batch: Kling 4.5 Preview adaptation and regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "packages/drawnix/src/services/kling-45-upgrade.ts",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 second batch: Kling 4.5 Preview adaptation and regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "packages/drawnix/src/services/kling-45.test.ts",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 second batch: Kling 4.5 Preview adaptation and regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "packages/drawnix/src/services/tuzi-video-result.ts",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 second batch: Kling 4.5 Preview adaptation and regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "packages/drawnix/src/utils/batch-video-generation.test.ts",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 second batch: Kling 4.5 Preview adaptation and regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "openspec/changes/add-kling-45-preview/proposal.md",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 second batch: Kling 4.5 Preview contract adaptation and local regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "openspec/changes/add-kling-45-preview/tasks.md",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 second batch: Kling 4.5 Preview contract adaptation and local regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "openspec/changes/add-kling-45-preview/validation.md",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 second batch: Kling 4.5 Preview contract adaptation and local regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "openspec/changes/add-kling-45-preview/specs/tuzi-video-inputs/spec.md",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 second batch: Kling 4.5 Preview contract adaptation and local regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "packages/drawnix/src/constants/muse-video.ts",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 third batch: Muse Video 2.0 contract adaptation and local regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "packages/drawnix/src/services/muse-video-request.ts",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 third batch: Muse Video 2.0 contract adaptation and local regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "packages/drawnix/src/services/muse-video-request.test.ts",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 third batch: Muse Video 2.0 contract adaptation and local regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "openspec/changes/add-muse-video-2-0/design.md",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 third batch: Muse Video 2.0 contract adaptation and local regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "openspec/changes/add-muse-video-2-0/proposal.md",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 third batch: Muse Video 2.0 contract adaptation and local regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "openspec/changes/add-muse-video-2-0/tasks.md",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 third batch: Muse Video 2.0 contract adaptation and local regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "openspec/changes/add-muse-video-2-0/validation.md",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 third batch: Muse Video 2.0 contract adaptation and local regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "openspec/changes/add-muse-video-2-0/specs/provider-routing/spec.md",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 third batch: Muse Video 2.0 contract adaptation and local regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "openspec/changes/add-muse-video-2-0/specs/tuzi-video-inputs/spec.md",
+      "origin": "ljquan/opentu@be5812d1",
+      "reason": "OPENTU-WEB-NEXT-1224 third batch: Muse Video 2.0 contract adaptation and local regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "openspec/changes/add-nano-banana-3-controls/proposal.md",
+      "origin": "tuzi-switch",
+      "reason": "OPENTU-WEB-NEXT-1224 Nano Banana 3 desktop controls, specification and regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "openspec/changes/add-nano-banana-3-controls/specs/image-generation/spec.md",
+      "origin": "tuzi-switch",
+      "reason": "OPENTU-WEB-NEXT-1224 Nano Banana 3 desktop controls, specification and regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "openspec/changes/add-nano-banana-3-controls/tasks.md",
+      "origin": "tuzi-switch",
+      "reason": "OPENTU-WEB-NEXT-1224 Nano Banana 3 desktop controls, specification and regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "packages/drawnix/src/components/ai-input-bar/nano-banana-controls.ts",
+      "origin": "tuzi-switch",
+      "reason": "OPENTU-WEB-NEXT-1224 Nano Banana 3 desktop controls, specification and regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "packages/drawnix/src/services/__tests__/nano-banana-controls.test.ts",
+      "origin": "tuzi-switch",
+      "reason": "OPENTU-WEB-NEXT-1224 Nano Banana 3 desktop controls, specification and regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "packages/drawnix/src/services/nano-banana-controls.ts",
+      "origin": "tuzi-switch",
+      "reason": "OPENTU-WEB-NEXT-1224 Nano Banana 3 desktop controls, specification and regression coverage",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
     }
   ],
   "integration": {
@@ -7378,6 +7561,15 @@
       "date": "2026-12-13",
       "strategy": "Adapt GIF and source sheet positioning from #331; retain desktop batch and insertion behavior",
       "record": "docs/development/2026-12-13-tuzi-next-stage6.md"
+    },
+    {
+      "task": "OPENTU-WEB-NEXT-1224-KLING45",
+      "repository": "ljquan/opentu",
+      "baseRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "revision": "be5812d1e4041c8fd7152e00d34178fa3d691ded",
+      "date": "2026-12-24",
+      "strategy": "approved batch two: contract-first Kling 4.5 adaptation, retaining desktop native bridge and Kling 4.0",
+      "record": "docs/development/2026-12-24-opentu-web-next-sync.md"
     }
   ],
   "incrementalIntegrations": [
@@ -7421,6 +7613,33 @@
       "strategy": "approved option B: incremental parameter/request/result adaptation, preserve desktop behavior",
       "record": "docs/development/2026-12-10-opentu-parameter-parity.md",
       "sourceManifest": "docs/development/opentu-parameter-parity-1210-source.json"
+    },
+    {
+      "task": "OPENTU-WEB-NEXT-1224-KLING45",
+      "sourceThread": "01a2a5db-01d9-7402-8181-ef9926b137f5",
+      "repository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded",
+      "previousSourceRevision": "485876c1f93df7d125f2f7ea1109d836c816296b",
+      "desktopBase": "f36267808b131c416e6d6efebce3259692ee40f8",
+      "assistantBase": "2a781a66dfd8805b44b6969a42b665f780450d0f",
+      "date": "2026-12-24",
+      "strategy": "approved batch two: contract-first Kling 4.5 adaptation, retain native desktop bridge and legacy Kling 4.0",
+      "record": "docs/development/2026-12-24-opentu-web-next-sync.md",
+      "sourceManifest": "openspec/changes/add-kling-45-preview/validation.md"
+    },
+    {
+      "task": "OPENTU-WEB-NEXT-1224-MUSE20",
+      "sourceThread": "01a2a5db-01d9-7402-8181-ef9926b137f5",
+      "repository": "ljquan/opentu",
+      "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded",
+      "featureRevision": "bce3b9cfe2e54ffaf220547421488b2a3ff9d3bd",
+      "previousSourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded",
+      "desktopBase": "f36267808b131c416e6d6efebce3259692ee40f8",
+      "assistantBase": "54d2a0d6",
+      "date": "2026-12-24",
+      "strategy": "approved batch three: contract-first Muse Video 2.0 adaptation, retaining native desktop bridge, legacy video protocols and existing task persistence",
+      "record": "docs/development/2026-12-24-opentu-web-next-sync.md",
+      "sourceManifest": "openspec/changes/add-muse-video-2-0/validation.md"
     }
   ]
 }

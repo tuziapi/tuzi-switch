@@ -508,3 +508,37 @@ describe('Tuzi video model contracts', () => {
     }
   );
 });
+
+describe('Kling 4.5 Preview contract', () => {
+  const model = 'kling-4.5-preview';
+  const first = 'https://assets.example.test/first.png';
+  const last = 'https://assets.example.test/last.jpg';
+
+  it('builds final output with ordered public frames', async () => {
+    await expect(buildTuziVideoRequest({
+      model, prompt: 'animate', duration: 45, size: '1080p',
+      referenceImages: [first, last], params: { ratio: '21:9' },
+    })).resolves.toEqual({
+      model, prompt: 'animate', first_frame: first, last_frame: last,
+      duration: 45, ratio: '21:9', draft: false, resolution: '1080p',
+    });
+  });
+
+  it('builds a 480p draft and a draft upgrade with mutually exclusive fields', async () => {
+    await expect(buildTuziVideoRequest({
+      model, prompt: 'draft', size: '480p', params: { draft: true, seconds: 4 },
+    })).resolves.toMatchObject({ model, duration: 4, draft: true, resolution: '480p' });
+    await expect(buildTuziVideoRequest({
+      model, prompt: '', params: { draft_task_id: 'task_draft' },
+    })).resolves.toEqual({ model, draft_task_id: 'task_draft', resolution: '1080p' });
+    await expect(buildTuziVideoRequest({
+      model, prompt: 'invalid', params: { draft_task_id: 'task_draft' },
+    })).rejects.toThrow('样片转正');
+  });
+
+  it('rejects private frames, a tail without a first frame, and unsupported resolutions', async () => {
+    await expect(buildTuziVideoRequest({ model, prompt: 'x', params: { first_frame: 'http://127.0.0.1/a.png' } })).rejects.toThrow('公网');
+    await expect(buildTuziVideoRequest({ model, prompt: 'x', params: { last_frame: last } })).rejects.toThrow('尾帧');
+    await expect(buildTuziVideoRequest({ model, prompt: 'x', size: '720p' })).rejects.toThrow('样片仅支持');
+  });
+});

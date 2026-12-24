@@ -64,6 +64,7 @@ export interface VideoGenerationOptions {
 }
 
 export interface GeminiResponse {
+  images?: Array<{ url: string; b64_json?: string; mime_type?: string }>;
   choices: Array<{
     message: {
       role: string;

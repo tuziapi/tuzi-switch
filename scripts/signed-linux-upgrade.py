@@ -460,25 +460,29 @@ const e=[...document.querySelectorAll('button')].find(e=>e.getClientRects().leng
 if(e)e.click();return Boolean(e);'''
     wait_for(lambda: execute(update_control_script), 'Persistent update control missing')
     screenshot('01-update-dialog')
+    # The installed base chooses the update dialog language from the OS.
+    download_labels = ['下载更新', 'Download update']
+    retry_labels = ['重新下载', 'Retry download']
+    restart_labels = ['重启并更新', 'Restart and update']
     for failure in ['corrupt', 'interrupted', 'missing']:
         mode = failure
-        click(['下载更新', '重新下载'])
-        wait_for(lambda: buttons(['重新下载']), failure + ' must be rejected', 90)
+        click(download_labels + retry_labels)
+        wait_for(lambda: buttons(retry_labels), failure + ' must be rejected', 90)
         assert any(r['path'].endswith(asset) and r['mode'] == failure for r in report['requests'])
         assert digest_executable() == before_hash
         identity(BASE_VERSION, base['commit'])
-        assert not buttons(['重启并更新'])
+        assert not buttons(restart_labels)
         report['checks'][failure] = 'passed'
         screenshot('02-' + failure)
     mode = 'normal'
-    click(['重新下载'])
-    wait_for(lambda: buttons(['重启并更新']), 'Native signature did not verify', 120)
+    click(retry_labels)
+    wait_for(lambda: buttons(restart_labels), 'Native signature did not verify', 120)
     screenshot('03-signature-verified')
     # Valid signed package, actual denied OS privileges. No invalid-format substitute.
     if installer == 'appimage':
         assert subprocess.run(['sudo', '-u', username, 'test', '-w', str(executable.parent)]).returncode != 0
-    click(['重启并更新'])
-    wait_for(lambda: buttons(['重新下载']), 'Expected package-manager permission failure', 60)
+    click(restart_labels)
+    wait_for(lambda: buttons(retry_labels), 'Expected package-manager permission failure', 60)
     assert digest_executable() == before_hash
     identity(BASE_VERSION, base['commit'])
     if installer != 'appimage':
@@ -500,10 +504,10 @@ if(e)e.click();return Boolean(e);'''
         os.chown(executable.parent, uid, gid)
         executable.parent.chmod(0o755)
         assert subprocess.run(['sudo', '-u', username, 'test', '-w', str(executable.parent)]).returncode == 0
-    click(['重新下载'])
-    wait_for(lambda: buttons(['重启并更新']), 'Retry signature did not verify', 120)
+    click(retry_labels)
+    wait_for(lambda: buttons(restart_labels), 'Retry signature did not verify', 120)
     mode = 'central-only'
-    click(['重启并更新'])
+    click(restart_labels)
     # From this point there is deliberately no app launch. Observe the updater's restart.
     next_pids = wait_for(lambda: [p for p in application_processes() if p not in initial_pids], 'No automatic restarted process', 120)
     assert digest_executable() != before_hash

@@ -178,7 +178,25 @@ const ids = [
           const labels = await menu
             .locator(".parameters-dropdown__section-title")
             .allTextContents();
-          // Conditional GPT fields are checked by dedicated component tests; all ordinary fields must render.
+          if (id === "gemini-nano-banana-3") {
+            for (const label of ["背景", "操作"]) {
+              assert.equal(labels.includes(label), mode === "account", mode + " " + label);
+            }
+            if (mode === "account") {
+              const choose = async (name) => {
+                await menu.getByRole("button", { name, exact: true }).click();
+                await page.waitForTimeout(250);
+                if (!(await menu.isVisible())) await page.locator(".parameters-dropdown__trigger").click();
+              };
+              await choose("放大");
+              const selected = menu.locator(".parameters-dropdown__option--selected");
+              await selected.filter({ hasText: "2K" }).waitFor({ timeout: 3000 });
+              await selected.filter({ hasText: "放大" }).waitFor({ timeout: 3000 });
+              await choose("1K");
+              assert.equal(await selected.filter({ hasText: "放大" }).count(), 0);
+            }
+          }
+          // Conditional GPT controls are checked by dedicated component tests; all ordinary fields must render.
           const expected = model.params.filter(
             (p) => !p.advanced && !["frame_count", "svg_model"].includes(p.id),
           );

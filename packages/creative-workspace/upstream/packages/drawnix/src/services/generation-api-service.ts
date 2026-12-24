@@ -19,8 +19,9 @@ import {
   extractAudioGenerationResult,
 } from './audio-api-service';
 import { videoAPIService } from './video-api-service';
-import { getHappyWanResultMetadata } from './happywan-video-result';
+import { getTuziVideoResultMetadata } from './tuzi-video-result';
 import { isHappyWanModel } from '../constants/happywan-video-models';
+import { KLING_45_MODEL } from '../constants/tuzi-video-models';
 import { TASK_TIMEOUT } from '../constants/TASK_CONSTANTS';
 import { analytics } from '../utils/umami-analytics';
 import { legacyTaskQueueService as taskQueueService } from './task-queue';
@@ -392,6 +393,7 @@ class GenerationAPIService {
   private async extractReferenceImages(
     params: GenerationParams
   ): Promise<string[]> {
+    if (params.model === KLING_45_MODEL && params.referenceImages?.length) return params.referenceImages;
     const referenceImages: string[] = [];
 
     const uploadedImages = (params as any).uploadedImages as
@@ -400,7 +402,7 @@ class GenerationAPIService {
     if (Array.isArray(uploadedImages)) {
       for (const img of uploadedImages) {
         if (img?.url) {
-          if (img.type === 'url' && !isHappyWanModel(params.model) && params.model !== SEEDREAM_FLASH_MODEL_ID) {
+          if (img.type === 'url' && !isHappyWanModel(params.model) && params.model !== KLING_45_MODEL && params.model !== SEEDREAM_FLASH_MODEL_ID) {
             const imageData = await unifiedCacheService.getImageForAI(img.url);
             referenceImages.push(imageData.value);
           } else {
@@ -793,6 +795,8 @@ class GenerationAPIService {
         format: result.format || 'mp4',
         size: 0,
         duration: result.duration || 0,
+        ...(result.videoTaskId ? { videoTaskId: result.videoTaskId } : {}),
+        ...(result.upgradeExpiresAt != null ? { upgradeExpiresAt: result.upgradeExpiresAt } : {}),
         ...(result.lastFrameUrl ? { lastFrameUrl: result.lastFrameUrl } : {}),
         ...(cacheWarning ? { cacheWarning } : {}),
       };
@@ -996,12 +1000,12 @@ class GenerationAPIService {
         url: videoUrl,
         format: 'mp4',
         size: 0,
-        duration: parseInt(result.seconds) || 8,
-        ...getHappyWanResultMetadata(
+        duration: modelName === KLING_45_MODEL ? undefined : parseInt(result.seconds) || 8,
+        ...getTuziVideoResultMetadata(
           modelName,
           result as unknown as Record<string, unknown>,
           taskQueueService.getTask(taskId)?.params.params,
-          isHappyWanModel(modelName)
+          (isHappyWanModel(modelName) || modelName === KLING_45_MODEL)
             ? getAdapterContextFromSettings('video', routeModel || modelName).baseUrl
             : undefined
         ),

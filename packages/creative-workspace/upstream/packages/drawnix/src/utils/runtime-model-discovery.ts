@@ -1,3 +1,5 @@
+import { isMuseVideoModel, MUSE_VIDEO_CONFIG } from '../constants/muse-video';
+import { KLING_45_MODEL } from '../constants/tuzi-video-models';
 import { isAccountReference, hasAssistantTransport } from '../services/assistant-account';
 import { FLUX_31_MODEL_ID } from '../constants/flux-31-image';
 import { NANO_BANANA_3_MODEL_ID, usesNanoBananaImageBinding } from '../constants/nano-banana';
@@ -1307,6 +1309,28 @@ function adaptRuntimeModel(model: RemoteModelListItem): ModelConfig | null {
     return null;
   }
 
+  // The upstream models endpoint may classify Muse as a text model or omit
+  // category metadata. Its model id is an explicit video contract, so never
+  // let remote category data downgrade it during discovery.
+  if (isMuseVideoModel(model.id)) {
+    return {
+      id: MUSE_VIDEO_CONFIG.id,
+      label: MUSE_VIDEO_CONFIG.label,
+      shortLabel: MUSE_VIDEO_CONFIG.label,
+      shortCode: 'muse2',
+      description: model.description || MUSE_VIDEO_CONFIG.description || MUSE_VIDEO_CONFIG.label,
+      type: 'video',
+      vendor: ModelVendor.OTHER,
+      supportsTools: false,
+      tags: ['runtime'],
+      videoDefaults: {
+        duration: MUSE_VIDEO_CONFIG.defaultDuration,
+        size: MUSE_VIDEO_CONFIG.defaultSize,
+        aspectRatio: '16:9',
+      },
+    };
+  }
+
   const staticConfig = getStaticModelConfig(model.id);
   if (staticConfig) {
     const clonedConfig = cloneModelConfig(staticConfig);
@@ -1314,6 +1338,7 @@ function adaptRuntimeModel(model: RemoteModelListItem): ModelConfig | null {
       GPT_IMAGE_25_MODEL_IDS.includes(staticConfig.id) ||
       GPT_IMAGE_1K_MODEL_IDS.includes(staticConfig.id) ||
       GPT_IMAGE_2_MODEL_IDS.includes(staticConfig.id) ||
+      staticConfig.id === KLING_45_MODEL ||
       staticConfig.id === FLUX_31_MODEL_ID ||
       usesNanoBananaImageBinding(staticConfig.id) ||
       staticConfig.id === 'gemini-omni-1.1-flash' ||
@@ -1452,6 +1477,29 @@ function refreshPersistedModelConfig(
   model: ModelConfig,
   useRemoteDisplayName = false
 ): ModelConfig {
+  // Keep Muse's video contract stable even when a provider catalog was saved
+  // before the static model catalog was loaded (or classified it as text).
+  if (isMuseVideoModel(model.id)) {
+    const refreshed: ModelConfig = {
+      id: MUSE_VIDEO_CONFIG.id,
+      label: MUSE_VIDEO_CONFIG.label,
+      shortLabel: MUSE_VIDEO_CONFIG.label,
+      shortCode: 'muse2',
+      description: MUSE_VIDEO_CONFIG.description || MUSE_VIDEO_CONFIG.label,
+      type: 'video',
+      vendor: ModelVendor.OTHER,
+      videoDefaults: {
+        duration: MUSE_VIDEO_CONFIG.defaultDuration,
+        size: MUSE_VIDEO_CONFIG.defaultSize,
+        aspectRatio: '16:9',
+      },
+    };
+    if (useRemoteDisplayName) {
+      refreshed.label = model.id;
+      refreshed.shortLabel = model.id;
+    }
+    return refreshed;
+  }
   if (isSunoV2Model(model.id) || isSunoNativeModel(model.id)) {
     return applySunoAliasPresentation({ ...model, type: 'audio' });
   }

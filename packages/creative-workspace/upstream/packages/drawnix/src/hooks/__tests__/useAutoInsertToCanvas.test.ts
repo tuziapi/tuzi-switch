@@ -2164,6 +2164,24 @@ describe('useAutoInsertToCanvas', () => {
     expect(mocks.markAsInserted).toHaveBeenCalledWith(task.id, 'auto_insert');
   });
 
+  it('inserts all Nano Banana 3 outputs in order without replacing the source', async () => {
+    const urls = ['a.png', 'b.png', 'a.png'];
+    const task = createCompletedImageTask({
+      id: 'banana-multi',
+      params: {
+        model: 'gemini-nano-banana-3', prompt: 'edit', size: 'auto',
+        replaceElementId: 'source', targetElementId: 'source', autoInsertToCanvas: true,
+      },
+      result: { url: urls[0], urls, format: 'png', size: 123 },
+    });
+    mocks.board = { children: [{ id: 'source', type: 'image' }] };
+    mocks.taskState.tasks = [task];
+    renderHook(() => useAutoInsertToCanvas({ enabled: true, groupSimilarTasks: true, groupTimeWindow: 10 }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(mocks.insertImageGroup.mock.calls[0]?.[0]).toEqual(urls);
+    expect(task.params.replaceElementId).toBe('source');
+  });
+
   it('binds every result from one multi-image task to that task', async () => {
     const task = createCompletedImageTask({
       id: 'task-multi-image',

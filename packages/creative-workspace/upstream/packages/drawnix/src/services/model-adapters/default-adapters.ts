@@ -1,6 +1,8 @@
+import { isMuseVideoModel, museVideoDuration } from '../../constants/muse-video';
 import { FLUX_31_MODEL_ID } from '../../constants/flux-31-image';
 import { tuziFlux31ImageAdapter } from './tuzi-flux-31-image-adapter';
-import { NANO_BANANA_3_MODEL_ID } from '../../constants/nano-banana';
+import { NANO_BANANA_3_MODEL_ID, hasBananaControls, validateBananaControls } from '../../constants/nano-banana';
+import { requireBananaRoute } from '../nano-banana-controls';
 import { registerWanImageAdapter } from './wan-image-adapter';
 import { defaultGeminiClient } from '../../utils/gemini-api';
 import { asyncImageAPIService } from '../async-image-api-service';
@@ -8,10 +10,10 @@ import {
   audioAPIService,
   extractAudioGenerationResult,
 } from '../audio-api-service';
-import { getHappyWanResultMetadata } from '../happywan-video-result';
+import { getTuziVideoResultMetadata } from '../tuzi-video-result';
 import { videoAPIService } from '../video-api-service';
 import { isGeminiOmniModel, getGeminiOmniVideoMetadata } from '../../utils/gemini-omni-model';
-import { getTuziVideoModelConfig } from '../../constants/tuzi-video-models';
+import { KLING_45_MODEL, getTuziVideoModelConfig } from '../../constants/tuzi-video-models';
 import { getFileExtension, normalizeImageDataUrl } from '@aitu/utils';
 import {
   DEFAULT_AUDIO_MODEL_ID,
@@ -70,7 +72,7 @@ const imageModelIds = [...IMAGE_MODEL_VIP_OPTIONS, ...IMAGE_MODEL_MORE_OPTIONS]
 
 const videoModelIds = VIDEO_MODELS.map((model) => model.id).filter(
   (modelId) =>
-    !modelId.startsWith('kling') &&
+    (!modelId.startsWith('kling') || getTuziVideoModelConfig(modelId)?.provider === 'kling') &&
     !modelId.startsWith('seedance') &&
     !modelId.includes('happyhorse')
 );
@@ -179,6 +181,10 @@ export const geminiImageAdapter: ImageModelAdapter = {
       context.binding?.modelId || request.modelRef?.modelId || request.model
     );
     const model = request.model || DEFAULT_IMAGE_MODEL_ID;
+    if (hasBananaControls(request.params, model === NANO_BANANA_3_MODEL_ID ? request.maskImage : undefined)) {
+      requireBananaRoute(model, request.modelRef, context);
+      validateBananaControls(model, request.params, request.referenceImages, request.size, request.maskImage);
+    }
     // Use the native-compatible contract for format and image controls that the
     // basic client cannot forward, preserving the selected provider.
     if (isGPTImage26ModelId(model) && (
@@ -243,7 +249,11 @@ export const geminiImageAdapter: ImageModelAdapter = {
       omitDefaultResponseFormat: isGptImageModel(model),
       quality,
       ...(model === NANO_BANANA_3_MODEL_ID
-        ? { params: { imageSize: request.params?.imageSize ?? request.params?.resolution } }
+        ? { params: {
+            imageSize: request.params?.imageSize ?? request.params?.resolution,
+            ...(request.params?.bananaBackground ? { bananaBackground: request.params.bananaBackground } : {}),
+            ...(request.params?.bananaOperation ? { bananaOperation: request.params.bananaOperation } : {}),
+          } }
         : {}),
       ...(model === 'gemini-nano-banana-2.1'
         ? { thinking: thinking as 'minimal' | 'medium' | 'high' | undefined }
@@ -294,7 +304,7 @@ export const geminiVideoAdapter: VideoModelAdapter = {
     }
     const lowerId = modelConfig.id.toLowerCase();
     return (
-      (!lowerId.includes('kling') || lowerId === 'kling-4.0') &&
+      (!lowerId.includes('kling') || getTuziVideoModelConfig(lowerId)?.provider === 'kling') &&
       !lowerId.includes('seedance') &&
       !lowerId.includes('happyhorse')
     );
@@ -313,7 +323,11 @@ export const geminiVideoAdapter: VideoModelAdapter = {
         )
       : undefined;
     const tuziConfig = getTuziVideoModelConfig(model);
-    const seconds = durationEncoded
+    const kling45 = model === KLING_45_MODEL;
+    const muse = isMuseVideoModel(model);
+    const seconds = muse
+      ? String(museVideoDuration(request.duration ?? adapterParams?.duration ?? adapterParams?.seconds ?? 10))
+      : durationEncoded || (kling45 && request.duration == null)
       ? undefined
       : request.duration
       ? String(request.duration)
@@ -324,7 +338,7 @@ export const geminiVideoAdapter: VideoModelAdapter = {
       : model?.toString().startsWith('sora')
       ? undefined
       : '8';
-    const size = request.size || tuziConfig?.defaultSize || '1280x720';
+    const size = muse ? '720p' : kling45 ? request.size : request.size || tuziConfig?.defaultSize || '1280x720';
     const inputReferences = toUploadedVideoImages(request.referenceImages);
 
     const result = await videoAPIService.generateVideoWithPolling(
@@ -356,8 +370,8 @@ export const geminiVideoAdapter: VideoModelAdapter = {
     return {
       url,
       format: 'mp4',
-      duration: parseInt(result.seconds || seconds || '0', 10),
-      ...getHappyWanResultMetadata(model, result as unknown as Record<string, unknown>, adapterParams, _context.baseUrl),
+      duration: muse || kling45 ? undefined : parseInt(result.seconds || seconds || '0', 10),
+      ...getTuziVideoResultMetadata(model, result as unknown as Record<string, unknown>, adapterParams, _context.baseUrl),
       raw: result,
     };
   },

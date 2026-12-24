@@ -50,7 +50,7 @@ describe('VideoAPIService Tuzi JSON submission', () => {
     vi.unstubAllGlobals();
   });
 
-  it.each(['gemini-omni-1.2-flash', 'wan3.0-video', 'kling-4.0', 'happyhorse-1.1-t2v', 'happyhorse-1.1-i2v', 'happyhorse-1.1-r2v'])
+  it.each(['muse-video-2.0', 'gemini-omni-1.2-flash', 'wan3.0-video', 'kling-4.0', 'kling-4.5-preview', 'happyhorse-1.1-t2v', 'happyhorse-1.1-i2v', 'happyhorse-1.1-r2v'])
   ('sends the documented JSON contract in the main-thread path: %s', async (model) => {
     const send = vi.spyOn(providerTransport, 'send').mockResolvedValue(
       new Response(JSON.stringify({ id: 'task', status: 'queued' }))
@@ -67,10 +67,33 @@ describe('VideoAPIService Tuzi JSON submission', () => {
     expect(request.headers).toEqual({ 'Content-Type': 'application/json' });
     const body = JSON.parse(String(request.body));
     expect(body.model).toBe(model);
+    if (model === 'muse-video-2.0') expect(body).toEqual({ model, prompt: 'animate', duration: 10, resolution: '720p', ratio: '16:9' });
     if (model === 'wan3.0-video') expect(body).toMatchObject({ duration: 5, resolution: '1080P', ratio: 'adaptive' });
     if (model.startsWith('happyhorse')) expect(body.parameters).toMatchObject({ duration: 5, resolution: '1080P' });
     if (model === 'gemini-omni-1.2-flash') expect(body.seconds).toBe('10');
+    if (model === 'kling-4.5-preview') expect(body).toEqual({ model, prompt: 'animate', duration: 5, resolution: '1080p', ratio: '16:9', draft: false });
     if (model === 'kling-4.0') expect(body.settings).toEqual({ duration: 10, resolution: '1080p', aspect_ratio: 'adaptive' });
+  });
+
+  it('submits ordered public frames and resumes the original Kling task', async () => {
+    const model = 'kling-4.5-preview';
+    const first = 'https://images.example.org/start.png';
+    const last = 'https://images.example.org/end.png';
+    const onSubmitted = vi.fn();
+    const send = vi.spyOn(providerTransport, 'send')
+      .mockResolvedValueOnce(Response.json({ task_id: 'task_45', status: 'queued' }))
+      .mockResolvedValueOnce(Response.json({ model, status: 'completed', seconds: 4, metadata: { url: '/media/preview.mp4' } }));
+    const response = await videoAPIService.generateVideoWithPolling({
+      model, prompt: 'animate', size: '480p', seconds: '4', params: { ratio: '4:3' },
+      inputReferences: [{ slot: 1, url: last, name: 'end.png' }, { slot: 0, url: first, name: 'start.png' }],
+    }, { interval: 0, onSubmitted });
+    expect(send.mock.calls.map(([, request]) => [request.method, request.path]))
+      .toEqual([['POST', '/videos'], ['GET', '/videos/task_45']]);
+    expect(JSON.parse(String(send.mock.calls[0][1].body))).toEqual({
+      model, prompt: 'animate', duration: 4, resolution: '480p', draft: true, ratio: '4:3', first_frame: first, last_frame: last,
+    });
+    expect(onSubmitted).toHaveBeenCalledWith('task_45');
+    expect(response).toMatchObject({ id: 'task_45', video_url: 'https://video.example.com/media/preview.mp4' });
   });
 
   it('uses the ecommerce account transport override while preserving the selected route binding', async () => {

@@ -98,6 +98,45 @@ describe('Nano Banana 2.1 generateContent', () => {
     expect(mocks.callGoogleGenerateContentRaw).not.toHaveBeenCalled();
   });
 
+  it('defaults prompt-free upscale to 2K without an aspect ratio', async () => {
+    const modelName = 'gemini-nano-banana-3';
+    await generateImageDirect('', { image: 'https://example.com/a.png', params: { bananaOperation: 'UPSCALE' } }, modelName, undefined, { ...config, modelName });
+    expect(mocks.callGoogleGenerateContentRaw.mock.calls[0][2].generationConfig.imageConfig).toEqual({ imageSize: '2K', task: 'UPSCALE' });
+    expect(mocks.callGoogleGenerateContentRaw.mock.calls[0][2].bananaOutput).toBe(true);
+  });
+
+  it.each([
+    { bananaBackground: 'transparent' },
+    { bananaOperation: 'SVG_LAYERING' },
+    { bananaOperation: 'UPSCALE', imageSize: '1K' },
+    { bananaOperation: 'RASTER_LAYERS' },
+    { bananaThinking: 'HIGH' }, { bananaSearch: 'web' }, { bananaMedia: '[]' },
+  ])('rejects unsupported or contradictory Nano Banana 3 controls %j before POST', async params => {
+    const modelName = 'gemini-nano-banana-3';
+    await expect(generateImageDirect('edit', { image: 'https://example.com/a.png', params }, modelName, undefined, { ...config, modelName })).rejects.toThrow();
+    expect(mocks.callGoogleGenerateContentRaw).not.toHaveBeenCalled();
+    expect(mocks.providerTransportSend).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { baseUrl: 'https://example.test', protocol: 'google.generateContent' },
+    { baseUrl: 'https://api.tu-zi.com', protocol: 'openai.images.generations' },
+  ])('refuses advanced controls on a different provider or protocol %j', async route => {
+    const modelName = 'gemini-nano-banana-3';
+    await expect(generateImageDirect('edit', { params: { bananaBackground: 'TRANSPARENT' } }, modelName, undefined, { ...config, ...route, modelName })).rejects.toThrow('原供应商');
+    expect(mocks.callGoogleGenerateContentRaw).not.toHaveBeenCalled();
+    expect(mocks.providerTransportSend).not.toHaveBeenCalled();
+  });
+
+  it('refuses to move advanced controls to a fallback profile', async () => {
+    const modelName = 'gemini-nano-banana-3';
+    await expect(generateImageDirect('edit', {
+      modelRef: { profileId: 'deleted-profile', modelId: modelName },
+      params: { bananaBackground: 'TRANSPARENT' },
+    }, modelName, undefined, { ...config, modelName })).rejects.toThrow('原供应商');
+    expect(mocks.callGoogleGenerateContentRaw).not.toHaveBeenCalled();
+  });
+
   it('forwards 14 references, resolution, extreme ratio and Thinking', async () => {
     const images = Array.from({ length: 14 }, (_, i) => `https://example.com/ref-${i}.png`);
     const result = await generateImageDirect('edit', {
@@ -119,6 +158,30 @@ describe('Nano Banana 2.1 generateContent', () => {
       responseModalities: ['IMAGE'], imageConfig: { imageSize: '1K' },
       thinkingConfig: { thinkingLevel: 'medium' },
     });
+  });
+
+  it('serializes Nano Banana 3 background and upscale controls in native imageConfig', async () => {
+    const name = 'gemini-nano-banana-3';
+    await generateImageDirect('upscale', {
+      image: 'https://example.com/source.png',
+      params: { imageSize: '4K', bananaBackground: 'TRANSPARENT', bananaOperation: 'UPSCALE' },
+    }, name, undefined, { ...config, modelName: name });
+    expect(mocks.callGoogleGenerateContentRaw.mock.calls[0][2].generationConfig).toEqual({
+      responseModalities: ['IMAGE'],
+      imageConfig: { imageSize: '4K', background: 'TRANSPARENT', task: 'UPSCALE' },
+    });
+  });
+
+  it('rejects invalid Nano Banana 3 operations and upscale without one source image before submission', async () => {
+    const name = 'gemini-nano-banana-3';
+    await expect(generateImageDirect('upscale', {
+      image: ['https://example.com/a.png', 'https://example.com/b.png'],
+      params: { imageSize: '4K', bananaOperation: 'UPSCALE' },
+    }, name, undefined, { ...config, modelName: name })).rejects.toThrow('一张原图');
+    await expect(generateImageDirect('draw', {
+      params: { bananaOperation: 'SVG_LAYERING' },
+    }, name, undefined, { ...config, modelName: name })).rejects.toThrow('操作选项无效');
+    expect(mocks.callGoogleGenerateContentRaw).not.toHaveBeenCalled();
   });
 
   it.each([

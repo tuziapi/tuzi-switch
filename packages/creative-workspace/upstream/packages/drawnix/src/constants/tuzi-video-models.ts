@@ -1,3 +1,4 @@
+import { MUSE_VIDEO_MODEL, MUSE_VIDEO_CONFIG, MUSE_VIDEO_SIZES, MUSE_TRANSIENT_PARAMS, isMuseVideoModel } from './muse-video';
 import { HAPPYWAN_VIDEO_MODEL_CONFIGS, isHappyWanModel, HAPPYWAN_UNSUPPORTED_PARAMS, HAPPYWAN_MEDIA_PARAMS } from './happywan-video-models';
 import type { VideoModelConfig } from '../types/video.types';
 import { getViduVideoContract, VIDU_VIDEO_CONTRACTS, VIDU_VIDEO_MODEL_CONFIGS } from './vidu-video-models';
@@ -10,12 +11,22 @@ export const HAPPYHORSE_11_MODEL_IDS = [
   'happyhorse-1.1-r2v',
 ];
 
+export const KLING_45_MODEL = 'kling-4.5-preview';
+// A local timeout or cancellation does not tell us whether the provider accepted a paid submission.
+export function requiresExplicitVideoResubmission(model?: string | null): boolean {
+  return model === KLING_45_MODEL || isMuseVideoModel(model);
+}
+
+export const KLING_45_RATIOS = ['16:9', '4:3', '1:1', '3:4', '9:16', '21:9'];
+
 export const TUZI_VIDEO_MODEL_SHORT_CODES: Readonly<Record<string, string>> = {
+  [MUSE_VIDEO_MODEL]: 'muse2',
   'gemini-omni-1.2-flash': 'omni12',
   'wan3.0-video': 'wan30',
   happywan: 'hwan',
   'happywan-prime': 'hwanp',
   'kling-4.0': 'k40',
+  [KLING_45_MODEL]: 'k45',
   'happyhorse-1.1-t2v': 'h11t',
   'happyhorse-1.1-i2v': 'h11i',
   'happyhorse-1.1-r2v': 'h11r',
@@ -36,6 +47,7 @@ const resolutions = (values: string[]) =>
   }));
 
 export const TUZI_VIDEO_MODEL_CONFIGS: Record<string, VideoModelConfig> = {
+  [MUSE_VIDEO_MODEL]: MUSE_VIDEO_CONFIG,
   ...VIDU_VIDEO_MODEL_CONFIGS,
   ...HAPPYWAN_VIDEO_MODEL_CONFIGS,
   'gemini-omni-1.2-flash': {
@@ -77,6 +89,20 @@ export const TUZI_VIDEO_MODEL_CONFIGS: Record<string, VideoModelConfig> = {
       mode: 'reference',
       labels: Array.from({ length: 10 }, (_, i) => `参考图${i + 1}`),
     },
+  },
+  [KLING_45_MODEL]: {
+    id: KLING_45_MODEL,
+    label: 'Kling 4.5 Preview',
+    provider: 'kling',
+    description: '4–45 秒，支持公网首尾帧、480p 样片与 1080p 正片',
+    durationOptions: durations(4, 45),
+    defaultDuration: '5',
+    sizeOptions: resolutions(['1080p', '480p']).map((option) => ({
+      ...option,
+      label: option.value === '480p' ? '480p 样片' : '1080p 正片',
+    })),
+    defaultSize: '1080p',
+    imageUpload: { maxCount: 2, mode: 'frames', labels: ['首帧', '尾帧'] },
   },
   ...Object.fromEntries(
     HAPPYHORSE_11_MODEL_IDS.map((id): [string, VideoModelConfig] => {
@@ -164,6 +190,11 @@ export const OMNI_VIDEO_SIZES: Readonly<Record<string, readonly [string, string]
 
 /** Preserve legacy pixel sizes while presenting resolution and ratio separately. */
 export function normalizeTuziVideoParams<T extends Record<string, unknown>>(model: string, params: T): T {
+  if (isMuseVideoModel(model) && typeof params.size === 'string' && Object.prototype.hasOwnProperty.call(MUSE_VIDEO_SIZES, params.size)) {
+    const ratio = MUSE_VIDEO_SIZES[params.size];
+    if ((params.ratio !== undefined && params.ratio !== ratio) || (params.aspect_ratio !== undefined && params.aspect_ratio !== ratio)) return params;
+    return { ...params, size: '720p', ratio };
+  }
   if (model.toLowerCase() !== 'gemini-omni-1.2-flash') return normalizeKling4VideoParams(model, params);
   for (const [size, pixels] of Object.entries(OMNI_VIDEO_SIZES)) {
     const index = pixels.indexOf(String(params.size));
@@ -191,7 +222,7 @@ export function getTuziVideoComposerParams(
   if (!getTuziVideoModelConfig(model)) return params;
   return Object.fromEntries(
     Object.entries(params).filter(([key]) =>
-      key !== 'video_media' && !(isHappyWanModel(model) && [...HAPPYWAN_UNSUPPORTED_PARAMS, ...HAPPYWAN_MEDIA_PARAMS, 'reference_mode', 'video_task', 'previous_interaction_id'].includes(key)) && !(model === 'wan3.0-video' && key === 'reference_mode')
+      key !== 'video_media' && !(isMuseVideoModel(model) && MUSE_TRANSIENT_PARAMS.filter(key => key !== 'muse_previous_video').includes(key)) && !(model === KLING_45_MODEL && ['draft_task_id', 'content', 'draft', 'resolution'].includes(key)) && !(isHappyWanModel(model) && [...HAPPYWAN_UNSUPPORTED_PARAMS, ...HAPPYWAN_MEDIA_PARAMS, 'reference_mode', 'video_task', 'previous_interaction_id'].includes(key)) && !(model === 'wan3.0-video' && key === 'reference_mode')
       && !(getViduVideoContract(model) && ['images', 'sounds', 'input_reference'].includes(key))
     )
   );
@@ -209,11 +240,13 @@ export const KLING_VIDEO_MEDIA_TYPES = [
 ];
 
 export function getTuziVideoMediaTypes(model: string) {
+  if (isMuseVideoModel(model)) return [{ value: 'image', label: '参考图片' }, { value: 'video', label: '参考视频' }, { value: 'audio', label: '参考音频' }];
   if (getViduVideoContract(model)) return [
     { value: 'image', label: '图片' },
     ...(model === 'viduq3-mix' ? [{ value: 'audio', label: '参考音频' }] : []),
   ];
   if (model === 'kling-4.0') return KLING_VIDEO_MEDIA_TYPES;
+  if (model === KLING_45_MODEL) return KLING_VIDEO_MEDIA_TYPES.filter(({ value }) => value === 'first_frame' || value === 'last_frame');
   if (model === 'wan3.0-video' || isHappyWanModel(model)) return [
     { value: 'reference_images', label: '参考图' },
     { value: 'first_frame', label: '首帧' },
@@ -228,6 +261,7 @@ export function getTuziVideoMediaTypes(model: string) {
 export function allowsTuziVideoWithoutPrompt(model?: string, params?: Record<string, unknown>, references?: unknown): boolean {
   if (isHappyWanModel(model)) return Boolean((Array.isArray(references) && references.length) || HAPPYWAN_MEDIA_PARAMS.some((key) => Array.isArray(params?.[key]) ? (params?.[key] as unknown[]).length : params?.[key]));
   if (model === 'happyhorse-1.1-i2v') return Boolean((Array.isArray(references) && references.length) || params?.image);
+  if (model === KLING_45_MODEL) return Boolean(params?.draft_task_id || params?.content);
   if (model === 'kling-4.0') return Boolean(params?.contents);
   if (model !== 'gemini-omni-1.2-flash') return false;
   return Boolean(
