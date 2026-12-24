@@ -7,10 +7,12 @@
 // Known built-in video generation models
 export type KnownVideoModel =
   | 'happywan'
+  | 'muse-video-2.0'
   | 'happywan-prime'
   | 'gemini-omni-1.1-flash'
   | 'gemini-omni-1.2-flash'
   | 'wan3.0-video'
+  | 'kling-4.5-preview'
   | 'kling-4.0'
   | 'sora-2'
   | 'sora-2-pro'
@@ -66,6 +68,7 @@ export type VideoProvider =
   | 'happyhorse'
   | 'wan'
   | 'happywan'
+  | 'muse'
   | 'vidu';
 
 // Image upload mode

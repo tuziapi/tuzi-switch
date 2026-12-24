@@ -1,5 +1,6 @@
+import { isMuseVideoModel } from '../../constants/muse-video';
 import { isDesktopAssetUrl } from '../../utils/desktop-asset-url';
-import { getHappyWanResultMetadata } from '../happywan-video-result';
+import { getTuziVideoResultMetadata, normalizeKling45Submission } from '../tuzi-video-result';
 import { encodeTuziVideoBytes } from '../tuzi-video-media';
 import { getTuziVideoModelConfig } from '../../constants/tuzi-video-models';
 import { buildTuziVideoRequest } from '../tuzi-video-request';
@@ -28,6 +29,7 @@ import type {
 import {
   buildProviderContextFromApiConfig,
   normalizeApiBase,
+  parseSize,
   parseErrorMessage,
   sleep,
 } from './utils';
@@ -55,6 +57,19 @@ const REFERENCE_IMAGE_PREPARE_CONCURRENCY = 3;
 
 const durationEncodedInModel = (model?: string | null) =>
   Boolean(model && model.startsWith(DURATION_IN_MODEL_PREFIX));
+
+function resolveVideoDimensions(result: VideoStatusResponse): {
+  width?: number;
+  height?: number;
+} {
+  if (typeof result.width === 'number' && typeof result.height === 'number') {
+    return { width: result.width, height: result.height };
+  }
+  const parsed = typeof result.size === 'string'
+    ? parseSize(result.size)
+    : null;
+  return parsed || {};
+}
 
 /**
  * 视频生成业务失败错误
@@ -236,7 +251,8 @@ export async function submitVideoGeneration(
       const response = await fetchFn(url, { signal });
       if (!response.ok) throw new Error('参考图片读取失败');
       const mimeType = response.headers.get('Content-Type')?.split(';')[0] || 'application/octet-stream';
-      return encodeTuziVideoBytes(new Uint8Array(await response.arrayBuffer()), mimeType);
+      if (isMuseVideoModel(model) && Number(response.headers.get('Content-Length')) > 128 * 1024 * 1024) throw new Error('Muse 2.0 本地素材超过 128 MiB');
+      return encodeTuziVideoBytes(new Uint8Array(await response.arrayBuffer()), mimeType, isMuseVideoModel(model) ? 128 * 1024 * 1024 : undefined);
     }
   );
 
@@ -335,7 +351,7 @@ export async function submitVideoGeneration(
   }
 
   const rawData = await response.json();
-  const data = isMiniMaxH3 ? normalizeMiniMaxH3VideoResponse(rawData) : rawData;
+  const data = isMiniMaxH3 ? normalizeMiniMaxH3VideoResponse(rawData) : normalizeKling45Submission(model, rawData);
   const apiRequestId = readVideoSubmissionRequestId(response, rawData);
 
   if (data.status === 'failed') {
@@ -408,7 +424,7 @@ export async function queryVideoStatus(
   const data = await response.json();
   return isMiniMaxH3
     ? (normalizeMiniMaxH3VideoResponse(data, videoId) as VideoStatusResponse)
-    : data;
+    : normalizeKling45Submission(config.defaultModel || '', { ...data, id: data.id || data.task_id || videoId }) as VideoStatusResponse;
 }
 
 /**
@@ -500,7 +516,7 @@ export async function pollVideoUntilComplete(
             rawData,
             videoId
           ) as VideoStatusResponse)
-        : rawData;
+        : normalizeKling45Submission(config.defaultModel || '', { ...rawData, id: rawData.id || rawData.task_id || videoId }) as VideoStatusResponse;
       const status =
         data.status?.toLowerCase() as VideoStatusResponse['status'];
 
@@ -616,13 +632,13 @@ export async function generateVideo(
     throw new Error('No video URL in completed response');
   }
 
+  const dimensions = resolveVideoDimensions(result);
   return {
     url: videoUrl,
     format: 'mp4',
-    width: result.width,
-    height: result.height,
+    ...dimensions,
     duration: result.seconds ? parseInt(result.seconds, 10) : undefined,
-    ...getHappyWanResultMetadata(params.model || result.model, result as unknown as Record<string, unknown>, params.params, config.baseUrl),
+    ...getTuziVideoResultMetadata(params.model || result.model, result as unknown as Record<string, unknown>, params.params, config.baseUrl),
   };
 }
 
@@ -653,12 +669,12 @@ export async function resumeVideoPolling(
     throw new Error('No video URL in completed response');
   }
 
+  const dimensions = resolveVideoDimensions(result);
   return {
     url: videoUrl,
     format: 'mp4',
-    width: result.width,
-    height: result.height,
+    ...dimensions,
     duration: result.seconds ? parseInt(result.seconds, 10) : undefined,
-    ...getHappyWanResultMetadata(config.defaultModel || result.model, result as unknown as Record<string, unknown>, config.params, config.baseUrl),
+    ...getTuziVideoResultMetadata(config.defaultModel || result.model, result as unknown as Record<string, unknown>, config.params, config.baseUrl),
   };
 }

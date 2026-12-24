@@ -22,6 +22,38 @@ vi.mock('../../services/model-adapters', () => ({
 afterEach(() => vi.clearAllMocks());
 
 describe('Tuzi MCP video generation', () => {
+  it.each(['async', 'queue'] as const)('normalizes Muse auto duration before %s dispatch', async mode => {
+    mocks.generate.mockResolvedValue({ url: 'https://example.test/result.mp4', duration: 6.5, videoTaskId: 'task_done' });
+    mocks.create.mockImplementation((params, type) => {
+      expect(validateGenerationParams(params, type).valid).toBe(true);
+      expect(sanitizeGenerationParams(params).duration).toBe(-1);
+      return { id: 'local', params };
+    });
+    const params = { previous_video: { video_id: 'task_previous' }, ratio: '9:16' };
+    const result = await videoGenerationTool.execute({ model: 'muse-video-2.0', prompt: 'continue', seconds: 'auto', params }, { mode });
+    expect(result.success).toBe(true);
+    const submitted = mode === 'async' ? mocks.generate.mock.calls[0][1] : mocks.create.mock.calls[0][0];
+    expect(submitted).toMatchObject({ model: 'muse-video-2.0', duration: -1, size: '720p', params });
+    expect((await videoGenerationTool.execute({ model: 'muse-video-2.0', prompt: 'continue', seconds: '3' }, { mode })).success).toBe(false);
+  });
+
+  it.each(['async', 'queue'] as const)('validates Kling 4.5 before %s dispatch and supports promptless upgrade', async mode => {
+    const model = 'kling-4.5-preview';
+    mocks.generate.mockResolvedValue({ url: 'https://example.org/sample.mp4', videoTaskId: 'task_1' });
+    mocks.create.mockImplementation((params, type) => {
+      expect(validateGenerationParams(params, type).valid).toBe(true);
+      return { id: 'local', params };
+    });
+    const invoke = (args: Record<string, unknown>) => videoGenerationTool.execute({ model, ...args }, { mode });
+    expect((await invoke({ prompt: 'animate', seconds: '4.2' })).success).toBe(false);
+    expect((await invoke({ params: { draft_task_id: 'task_1' }, count: 2 })).success).toBe(false);
+    expect((await invoke({ prompt: 'animate', seconds: '4', params: { draft: true } })).success).toBe(true);
+    expect((await invoke({ params: { draft_task_id: 'task_1' } })).success).toBe(true);
+    const calls = mode === 'async' ? mocks.generate.mock.calls.map(call => call[1]) : mocks.create.mock.calls.map(call => call[0]);
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toMatchObject({ model, duration: 4, size: '480p' });
+    expect(calls[1]).toMatchObject({ model, prompt: '', size: '1080p', params: { draft_task_id: 'task_1' } });
+  });
   it.each(['async', 'queue'] as const)('preserves Vidu size, action and ordered images through the %s entry', async (mode) => {
     mocks.generate.mockResolvedValue({ url: 'https://media.example.test/result.mp4' });
     mocks.create.mockImplementation((params, type) => {

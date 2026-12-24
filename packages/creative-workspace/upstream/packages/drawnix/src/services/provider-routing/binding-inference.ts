@@ -1,3 +1,4 @@
+import { isMuseVideoModel } from '../../constants/muse-video';
 import { isHappyWanModel } from '../../constants/happywan-video-models';
 import { SEEDREAM_FLASH_MODEL_ID, SEEDREAM_FLASH_PATH, SEEDREAM_FLASH_REQUEST_SCHEMA } from '../../constants/seedream-flash';
 import { SEEDREAM_55_MODEL_ID } from '../../constants/model-config';
@@ -10,7 +11,7 @@ import {
   ModelVendor,
   type ModelConfig,
 } from '../../constants/model-config';
-import { getTuziVideoModelConfig } from '../../constants/tuzi-video-models';
+import { KLING_45_MODEL, getTuziVideoModelConfig } from '../../constants/tuzi-video-models';
 import type { PricingEndpointInfo } from '../../utils/model-pricing-types';
 import {
   getSeedance2Capabilities,
@@ -148,7 +149,7 @@ function isKlingO1Model(model: ModelConfig): boolean {
 }
 
 function isStandardKlingVideoModel(model: ModelConfig): boolean {
-  if (model.type !== 'video' || isKlingO1Model(model)) {
+  if (model.type !== 'video' || isKlingO1Model(model) || getTuziVideoModelConfig(model.id)?.provider === 'kling') {
     return false;
   }
 
@@ -808,7 +809,7 @@ function inferVideoBindings(
             video: {
               allowedDurations: [...tuziConfig.durationOptions.map((option) => option.value), ...(model.id === 'wan3.0-video' ? ['-1'] : [])],
               defaultDuration: tuziConfig.defaultDuration,
-              durationField: model.id === 'wan3.0-video' || isHappyWanModel(model.id) || tuziConfig.provider === 'vidu' ? 'duration' : 'seconds',
+              durationField: isMuseVideoModel(model.id) || model.id === 'wan3.0-video' || isHappyWanModel(model.id) || tuziConfig.provider === 'vidu' || model.id === KLING_45_MODEL ? 'duration' : 'seconds',
               strictDurationValidation: true,
               downloadPathTemplate: '/videos/{taskId}/content',
             },
@@ -981,6 +982,7 @@ export function inferBindingsForProviderModel(
   model: ModelConfig,
   endpointHints?: Record<string, PricingEndpointInfo> | null
 ): ProviderModelBinding[] {
+  if (model.id === KLING_45_MODEL) return inferVideoBindings(profile, { ...model, type: 'video' });
   // Older cached catalogues may have classified this Gemini ID as text.
   // Preserve explicitly authored manual models/bindings.
   if (isGeminiOmniModel(model.id) && !model.tags?.includes('manual'))

@@ -1,3 +1,4 @@
+import { isNanoBananaUpscale } from '../../../constants/nano-banana';
 import { allowsTuziVideoWithoutPrompt } from '../../../constants/tuzi-video-models';
 /**
  * 队列任务创建工具
@@ -117,7 +118,9 @@ export function createQueueTask(
   options: MCPExecuteOptions,
   config: QueueTaskConfig
 ): MCPTaskResult {
-  const promptError = config.resultType === 'video' && allowsTuziVideoWithoutPrompt(params.model, params.params, params.referenceImages) ? null : validatePrompt(params.prompt);
+  const optionalPrompt = (config.resultType === 'video' && allowsTuziVideoWithoutPrompt(params.model, params.params, params.referenceImages)) ||
+    (config.resultType === 'image' && isNanoBananaUpscale(params.model, params.params) && typeof params.prompt === 'string');
+  const promptError = optionalPrompt ? null : validatePrompt(params.prompt);
   if (promptError)
     return { ...promptError, taskId: undefined, task: undefined };
 

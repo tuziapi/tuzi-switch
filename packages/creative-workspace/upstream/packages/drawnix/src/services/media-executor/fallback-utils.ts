@@ -1,5 +1,8 @@
+import { isMuseVideoModel } from '../../constants/muse-video';
 import { fetchOutputMedia, hasAssistantTransport } from '../assistant-account';
-import { getHappyWanResultMetadata, type HappyWanResultMetadata } from '../happywan-video-result';
+import { getTuziVideoResultMetadata, normalizeKling45Submission, type TuziVideoResultMetadata } from '../tuzi-video-result';
+import { KLING_45_MODEL } from '../../constants/tuzi-video-models';
+import { TASK_TIMEOUT } from '../../constants/TASK_CONSTANTS';
 /**
  * Fallback Executor 辅助函数
  *
@@ -196,8 +199,14 @@ export async function pollVideoStatus(
   onProgress: (progress: number) => void,
   signal?: AbortSignal,
   isCurrentAttempt: () => boolean = () => true
-): Promise<{ url: string } & HappyWanResultMetadata> {
-  const maxAttempts = isMiniMaxH3Model(config.model) ? 1080 : 120;
+): Promise<{ url: string } & TuziVideoResultMetadata> {
+  // Kling 4.5 drafts can take longer than the legacy ten minute window.
+  const kling45 = config.model === KLING_45_MODEL;
+  const maxAttempts = isMiniMaxH3Model(config.model)
+    ? 1080
+    : kling45
+      ? Math.ceil(TASK_TIMEOUT.VIDEO / 5000)
+      : 120;
   const interval = 5000; // 5 秒轮询间隔
   const maxConsecutiveErrors = 3; // 连续 HTTP 错误超过此数才放弃
   let consecutiveErrors = 0;
@@ -236,7 +245,7 @@ export async function pollVideoStatus(
           path: statusPath,
           baseUrlStrategy: isMiniMaxH3
             ? 'trim-v1'
-            : config.binding?.baseUrlStrategy,
+            : kling45 ? 'ensure-v1' : config.binding?.baseUrlStrategy,
           method: 'GET',
           signal,
         }
@@ -262,7 +271,9 @@ export async function pollVideoStatus(
       apiRequestId = readVideoTaskRequestId(rawData);
       data = isMiniMaxH3
         ? normalizeMiniMaxH3VideoResponse(rawData, videoId)
-        : rawData;
+        : kling45
+          ? normalizeKling45Submission(KLING_45_MODEL, { ...rawData, id: rawData.id || rawData.task_id || videoId })
+          : rawData;
       assertPollingActive();
     } catch (error: any) {
       // 网络错误（fetch 本身失败）也计入连续错误
@@ -306,7 +317,7 @@ export async function pollVideoStatus(
       if (!url) {
         throw new Error('No video URL in completed response');
       }
-      return { url, ...getHappyWanResultMetadata(config.model || data.model, data, config.params, config.baseUrl) };
+      return { url, ...getTuziVideoResultMetadata(config.model || data.model, data, config.params, config.baseUrl) };
     }
 
     if (status === 'failed' || status === 'error') {

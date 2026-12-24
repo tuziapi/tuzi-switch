@@ -71,6 +71,24 @@ describe('default image adapter compatibility', () => {
     }));
   });
 
+  it('preserves validated Nano Banana 3 controls through the adapter', async () => {
+    const model = 'gemini-nano-banana-3';
+    mocks.generateImage.mockResolvedValue({ data: [{ url: 'https://example.test/image.png' }] });
+    await geminiImageAdapter.generateImage({ baseUrl: 'https://api.tu-zi.com', binding: { protocol: 'google.generateContent', profileId: 'tuzi' } as any }, {
+      model, modelRef: { profileId: 'tuzi', modelId: model }, prompt: '', referenceImages: ['https://example.test/source.png'],
+      params: { imageSize: '4K', bananaBackground: 'TRANSPARENT', bananaOperation: 'UPSCALE' },
+    });
+    expect(mocks.generateImage).toHaveBeenCalledWith('', expect.objectContaining({ params: expect.objectContaining({ imageSize: '4K', bananaBackground: 'TRANSPARENT', bananaOperation: 'UPSCALE' }) }));
+  });
+
+  it('rejects a Nano Banana 3 mask instead of silently dropping it', async () => {
+    const model = 'gemini-nano-banana-3';
+    await expect(geminiImageAdapter.generateImage({ baseUrl: 'https://api.tu-zi.com', binding: { protocol: 'google.generateContent' } as any }, {
+      model, prompt: 'edit', maskImage: 'https://example.test/mask.png', referenceImages: ['https://example.test/base.png'],
+    })).rejects.toThrow('不支持蒙版');
+    expect(mocks.generateImage).not.toHaveBeenCalled();
+  });
+
   afterEach(() => {
     mocks.generateImage.mockReset();
     mocks.generateWithPolling.mockReset();

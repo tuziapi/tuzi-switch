@@ -1,0 +1,53 @@
+{
+  "status": "passed",
+  "scope": "Offline byte, signature, source and upgrade baseline review only. On-device upgrade acceptance is separate and incomplete.",
+  "reviewCommit": "358aa8fc95ec14a1291b7d670695dcec8b3b5d66",
+  "schemaVersion": 1,
+  "repository": "AiW520/tuzi-switch",
+  "releaseRepository": "tuziapi/tuzi-switch",
+  "publicKeySha256": "8118379cd76c3f4be522498e732856efd5b1a56aed12f0e50a1155993e7d0fb5",
+  "base": {
+    "runId": "49459123012",
+    "commit": "1ca49747a7d6826f2741eee5ce1477d8e1fa15b3",
+    "version": "1.7.4"
+  },
+  "target": {
+    "runId": "51540056524",
+    "commit": "fc93a98639a206f949bd4024696a4f04140a8d38",
+    "version": "1.7.5"
+  },
+  "artifactId": 17785016663,
+  "artifactDigest": "sha256:187755fd68f7314694a59fddbaf1d7a28cb3774b55a4aa06e3b29e31554b365c",
+  "artifactBytes": 969214931,
+  "candidateJsonSha256": "65da0f1d33cc32903322afa8480eb51c25ddd5aa4c2619cc27edabca5f9c13fa",
+  "sumsSha256": "5698337b5bc6c0084fca00f0fafb86aabc3e90c5b5f80bbeb64d1ae6fd9cc5e2",
+  "latestSha256": "4a0961e34ddddc618991a7c128bcd430ab3d87d4b37efb70b266e9ea4300da23",
+  "checks": {
+    "zipEntriesVerified": 24,
+    "publicationFilesVerified": 23,
+    "sha256SumsVerified": 22,
+    "sourceGitBlobsAndModesVerified": 4576,
+    "installerManifestMatches": 7,
+    "updaterSignaturesVerified": 7,
+    "platformMappingsVerified": 9,
+    "macAppVersionIdentifierAndArch": [
+      "arm64",
+      "x64"
+    ],
+    "tauriConfigEqualExceptVersion": true,
+    "mediaV3AndNativeAttributionUnchanged": true,
+    "appIdentity": "com.tuziswitch.desktop",
+    "reviewDeltaOnlyTests": true
+  },
+  "methods": {
+    "files": "Streamed local ZIP against GitHub artifact metadata, candidate.json, local assets and SHA256SUMS. Verified package magic and installer manifest identity, length and SHA-256.",
+    "source": "Compared every archived path, Git blob ID and mode with the target commit, accounting for git archive modes 0664 and 0775. Verified both macOS Info.plist identities, executable bits and Mach-O CPU types.",
+    "signatures": "Verified all seven Tauri Minisign ED payload signatures over BLAKE2b-512 using cryptography Ed25519, plus signed trusted comments and filenames. Matched updater URLs and detached signatures for all nine platform keys.",
+    "baseline": "The 1.7.4 baseline matches the prior published review and is an ancestor of the target. The updater public key, endpoints, application identity and native attribution are unchanged.",
+    "reviewDelta": "The only changes since the target are signed-candidate-pair.json and three upgrade test scripts. Matched English and Chinese download, retry and restart labels with the installed 1.7.4 source. Corruption, interruption, missing payload, permission denial, identity and restart assertions remain. Python and JavaScript syntax checked."
+  },
+  "limits": [
+    "No installation or live update in this review. Four macOS upgrade cases remain pending separately.",
+    "macOS ad-hoc signing, no Apple notarization. This review verifies updater signatures and does not attest platform code signing."
+  ]
+}

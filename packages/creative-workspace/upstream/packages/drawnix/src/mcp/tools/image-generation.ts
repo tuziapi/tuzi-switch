@@ -29,7 +29,7 @@ import { geminiSettings, type ModelRef } from '../../utils/settings-manager';
 import { isWanImageModel } from '../../constants/wan-image';
 import { preferredImageEditSchema } from '../../services/model-adapters/image-request-schemas';
 import { FLUX_31_MODEL_ID, FLUX_31_LEGACY_SIZES } from '../../constants/flux-31-image';
-import { NANO_BANANA_3_MODEL_ID } from '../../constants/nano-banana';
+import { NANO_BANANA_3_MODEL_ID, isNanoBananaUpscale, hasBananaControls, validateBananaControls } from '../../constants/nano-banana';
 import { normalizeToClosestImageSize } from '../../services/media-api/utils';
 import { generateTaskId } from '../../utils/task-utils';
 import {
@@ -198,7 +198,7 @@ async function executeAsync(
 ): Promise<MCPResult> {
   const { prompt, size, referenceImages, modelRef } = params;
 
-  const promptError = validatePrompt(prompt);
+  const promptError = isNanoBananaUpscale(modelRef?.modelId || params.model, params.params) && typeof prompt === 'string' ? null : validatePrompt(prompt);
   if (promptError) return promptError;
 
   try {
@@ -366,7 +366,16 @@ export const imageGenerationTool: MCPTool = {
     properties: {
       prompt: {
         type: 'string',
-        description: '图片描述提示词，详细描述想要生成的图片内容、风格、构图等',
+        description: '图片描述提示词，Nano Banana 3 放大可传空字符串，其余图片任务必填',
+      },
+      params: {
+        type: 'object',
+        description: '兔子原生 Nano Banana 3 可选控制。放大仅限一张原图，比例 auto，默认 2K。',
+        properties: {
+          bananaOperation: { type: 'string', enum: ['UPSCALE'] },
+          bananaBackground: { type: 'string', enum: ['AUTO', 'OPAQUE', 'TRANSPARENT'] },
+          imageSize: { type: 'string', enum: ['1K', '2K', '4K', '8K'] },
+        },
       },
       size: {
         type: 'string',
@@ -449,7 +458,6 @@ export const imageGenerationTool: MCPTool = {
         },
       },
     },
-    required: ['prompt'],
   },
 
   supportedModes: ['async', 'queue'],
@@ -520,6 +528,7 @@ export const imageGenerationTool: MCPTool = {
       : undefined;
     const typedParams: ImageGenerationParams = {
       ...rawParams,
+      ...(isNanoBananaUpscale(requestedModel, rawParams.params) ? { model: requestedModel, prompt: rawParams.prompt ?? '' } : {}),
       size: tier && SEEDREAM_55_RESOLUTION_TIERS.has(tier)
         ? tier
         : requestedModel === FLUX_31_MODEL_ID || requestedModel === NANO_BANANA_3_MODEL_ID
@@ -532,6 +541,16 @@ export const imageGenerationTool: MCPTool = {
         ? normalizeToClosestImageSize(rawParams.size, '1x1')
         : rawParams.size,
     };
+
+    if (hasBananaControls(typedParams.params, requestedModel === NANO_BANANA_3_MODEL_ID ? typedParams.maskImage : undefined)) {
+      try {
+        if (requestedModel !== NANO_BANANA_3_MODEL_ID) throw new Error('高级控制仅适用于 Nano Banana 3');
+        typedParams.model = requestedModel;
+        validateBananaControls(requestedModel, buildAdapterParams(typedParams), typedParams.referenceImages, typedParams.size, typedParams.maskImage);
+      } catch (error) {
+        return { success: false, type: 'error', error: (error as Error).message };
+      }
+    }
 
     if (mode === 'queue') {
       return createQueueTask(
