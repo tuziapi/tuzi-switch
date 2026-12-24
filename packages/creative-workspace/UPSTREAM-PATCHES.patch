@@ -14248,14 +14248,14 @@ index c1eb6f6..ce40ab4 100644
  
  /* hover 大图/大视频预览（portal 到 body） */
 diff --git a/packages/drawnix/src/components/mv-creator/pages/GeneratePage.tsx b/packages/drawnix/src/components/mv-creator/pages/GeneratePage.tsx
-index 6c395b0..f832319 100644
+index 6c395b0..184b97a 100644
 --- a/packages/drawnix/src/components/mv-creator/pages/GeneratePage.tsx
 +++ b/packages/drawnix/src/components/mv-creator/pages/GeneratePage.tsx
 @@ -46,7 +46,10 @@ import { useDrawnix, DialogType } from '../../../hooks/use-drawnix';
  import { useSharedTaskState } from '../../../hooks/useTaskQueue';
  import { TaskStatus, type KnowledgeContextRef } from '../../../types/task.types';
  import { taskQueueService } from '../../../services/task-queue';
-+import { KLING_45_MODEL } from '../../../constants/tuzi-video-models';
++import { KLING_45_MODEL, requiresExplicitVideoResubmission } from '../../../constants/tuzi-video-models';
  import {
 +  type Kling45BatchFrames,
 +  prepareKling45Batch,
@@ -14391,7 +14391,7 @@ index 6c395b0..f832319 100644
            runShotPipeline(shot, index)
              .catch((error) => {
                if (!batchStopRef.current) {
-+                if (klingFrames) {
++                if (requiresExplicitVideoResubmission(videoModel)) {
 +                  MessagePlugin.error(`分镜 ${index + 1}：${error instanceof Error ? error.message : '视频任务异常'}`);
 +                }
                  console.error('[MVCreator] Batch shot pipeline failed:', {
@@ -16863,10 +16863,10 @@ index 5469d9d..0e07366 100644
            result.openedCount > 1
 diff --git a/packages/drawnix/src/components/task-queue/TaskItem.kling.test.tsx b/packages/drawnix/src/components/task-queue/TaskItem.kling.test.tsx
 new file mode 100644
-index 0000000..1b13bf4
+index 0000000..ca3d1ab
 --- /dev/null
 +++ b/packages/drawnix/src/components/task-queue/TaskItem.kling.test.tsx
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,125 @@
 +import React from 'react';
 +import {
 +  cleanup,
@@ -16904,7 +16904,7 @@ index 0000000..1b13bf4
 +      {children}
 +    </button>
 +  ),
-+  Tag: () => null,
++  Tag: ({ children }: React.PropsWithChildren) => <span>{children}</span>,
 +  Checkbox: () => null,
 +}));
 +
@@ -16973,8 +16973,8 @@ index 0000000..1b13bf4
 +  ).toBe(true);
 +});
 +
-+it('blocks retry until a cancelled submission has a remote ID', () => {
-+  const cancelled = { ...task, status: TaskStatus.CANCELLED, result: undefined };
++it.each([model, 'muse-video-2.0'])('blocks %s retry until a cancelled submission has a remote ID', (model) => {
++  const cancelled = { ...task, params: { ...task.params, model }, status: TaskStatus.CANCELLED, result: undefined };
 +  const retry = vi.fn();
 +  const { rerender } = render(<TaskItem isCompact onRetry={retry}
 +    task={{ ...cancelled, remoteId: undefined }} />);
@@ -16984,8 +16984,16 @@ index 0000000..1b13bf4
 +  fireEvent.click(screen.getByRole('button', { name: '重试' }));
 +  expect(retry).toHaveBeenCalledWith(task.id);
 +});
++
++it('shows Muse automatic duration until the measured duration is available', () => {
++  const muse = { ...task, params: { prompt: 'test', model: 'muse-video-2.0', duration: -1, size: '720p' } };
++  const { rerender } = render(<TaskItem isCompact task={{ ...muse, status: TaskStatus.PROCESSING, result: undefined }} />);
++  expect(screen.getByText('智能时长')).toBeTruthy();
++  rerender(<TaskItem isCompact task={{ ...muse, result: { ...task.result!, duration: 12 } }} />);
++  expect(screen.getByText('12s')).toBeTruthy();
++});
 diff --git a/packages/drawnix/src/components/task-queue/TaskItem.tsx b/packages/drawnix/src/components/task-queue/TaskItem.tsx
-index 1b26481..bee1483 100644
+index 1b26481..eb31c00 100644
 --- a/packages/drawnix/src/components/task-queue/TaskItem.tsx
 +++ b/packages/drawnix/src/components/task-queue/TaskItem.tsx
 @@ -8,7 +8,7 @@ import type { NativeSunoResult } from '../../services/suno-native';
@@ -17005,16 +17013,17 @@ index 1b26481..bee1483 100644
    formatDateTime,
    formatImageTaskResultSize,
    formatTaskDuration,
-@@ -59,6 +60,8 @@ import { resolveAudioResultUrls } from '../../services/audio-task-result-utils';
+@@ -59,6 +60,9 @@ import { resolveAudioResultUrls } from '../../services/audio-task-result-utils';
  import { SunoV2ResultDetails } from '../shared/SunoV2ResultDetails';
  import type { SunoV2Result } from '../../services/suno-v2';
  import { getMiniMaxH3RegenerationEligibility } from '../../services/minimax-h3-regeneration-service';
-+import { KLING_45_MODEL } from '../../constants/tuzi-video-models';
++import { isMuseVideoModel } from '../../constants/muse-video';
++import { requiresExplicitVideoResubmission } from '../../constants/tuzi-video-models';
 +import { buildKlingDraftUpgradeParams, getKlingDraftUpgrade } from '../../services/kling-45-upgrade';
  
  // 布局切换阈值：容器宽度小于此值时使用紧凑布局（info 在图片下方全宽）
  // 弹窗侧栏宽度约 280px-500px，任务队列面板宽度约 300px-600px
-@@ -89,7 +92,7 @@ function isKlingTaskModel(model?: string): boolean {
+@@ -89,7 +93,7 @@ function isKlingTaskModel(model?: string): boolean {
    }
  
    const normalized = model.toLowerCase();
@@ -17023,7 +17032,7 @@ index 1b26481..bee1483 100644
  }
  
  function getKlingActionLabel(action?: string): string | undefined {
-@@ -215,26 +218,6 @@ function getStatusTagTheme(
+@@ -215,26 +219,6 @@ function getStatusTagTheme(
    }
  }
  
@@ -17050,19 +17059,21 @@ index 1b26481..bee1483 100644
  /**
   * TaskItem component - displays a single task
   */
-@@ -261,8 +244,10 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
+@@ -261,8 +245,12 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
      const isCompleted = task.status === TaskStatus.COMPLETED;
      const isFailed = task.status === TaskStatus.FAILED;
      const isCancelled = task.status === TaskStatus.CANCELLED;
-+    const unknownKlingSubmission = isCancelled && task.type === TaskType.VIDEO &&
-+      !task.remoteId && (task.invocationRoute?.modelId || task.params.model) === KLING_45_MODEL;
++    const videoModel = task.invocationRoute?.modelId || task.params.model;
++    const singleSubmission = requiresExplicitVideoResubmission(videoModel);
++    const unknownVideoSubmission = isCancelled && task.type === TaskType.VIDEO &&
++      !task.remoteId && singleSubmission;
      const isRetryable =
 -      (isFailed || isCancelled) && task.params.agentAnalysis !== true;
-+      (isFailed || isCancelled) && !unknownKlingSubmission && task.params.agentAnalysis !== true;
++      (isFailed || isCancelled) && !unknownVideoSubmission && task.params.agentAnalysis !== true;
      const pptExplainerStage = task.params.pptExplainer?.stage;
      const pptExplainerDiagnostics = task.params.pptExplainer?.diagnostics || [];
      const latestPptExplainerDiagnostic =
-@@ -284,7 +269,7 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
+@@ -284,7 +272,7 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
          task.status === TaskStatus.PROCESSING) &&
        pptExplainerStageText
          ? pptExplainerStageText
@@ -17071,19 +17082,20 @@ index 1b26481..bee1483 100644
      const modelLabel = getPptExplainerModelLabel(
        pptExplainerStage,
        task.params.model
-@@ -335,6 +320,11 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
+@@ -335,6 +323,12 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
      const sunoNativeResult = isAudioTask ? (task.result?.analysisData as { sunoNative?: NativeSunoResult } | undefined)?.sunoNative : undefined;
      const sunoV2Result = isAudioTask ? (task.result?.analysisData as { sunoV2?: SunoV2Result } | undefined)?.sunoV2 : undefined;
      const canRegenerateTask = task.type === TaskType.IMAGE;
 +    const kling45Upgrade = getKlingDraftUpgrade(task);
 +    const [kling45Upgrading, setKling45Upgrading] = useState(false);
-+    const videoSeconds = task.params.model === KLING_45_MODEL
++    const videoSeconds = singleSubmission
 +      ? task.result?.duration || task.params.seconds || task.params.duration
 +      : task.params.seconds;
++    const autoDuration = isMuseVideoModel(videoModel) && ['-1', 'auto'].includes(String(videoSeconds));
      const h3Upgrade = getMiniMaxH3RegenerationEligibility(task);
      const isPreviewableTask =
        task.type === TaskType.IMAGE ||
-@@ -503,10 +493,10 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
+@@ -503,10 +497,10 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
                {sizeLabel}
              </div>
            )}
@@ -17092,22 +17104,22 @@ index 1b26481..bee1483 100644
              <div>
                <strong>时长：</strong>
 -              {task.params.seconds}秒
-+              {videoSeconds}秒
++              {autoDuration ? '智能时长' : `${videoSeconds}秒`}
              </div>
            )}
            {task.type === TaskType.VIDEO && task.params.size && (
-@@ -794,8 +784,8 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
+@@ -794,8 +788,8 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
                    )}
  
                    {/* Video/Image specific meta as tags */}
 -                  {task.type === TaskType.VIDEO && task.params.seconds && (
 -                    <Tag variant="outline">{task.params.seconds}s</Tag>
 +                  {task.type === TaskType.VIDEO && videoSeconds && (
-+                    <Tag variant="outline">{videoSeconds}s</Tag>
++                    <Tag variant="outline">{autoDuration ? '智能时长' : `${videoSeconds}s`}</Tag>
                    )}
                    {task.type === TaskType.VIDEO && task.params.size && (
                      <Tag variant="outline">{task.params.size}</Tag>
-@@ -982,7 +972,7 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
+@@ -982,7 +976,7 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
                    )}
  
                    {canRegenerateTask && (
@@ -17116,7 +17128,7 @@ index 1b26481..bee1483 100644
                        <Button
                          size="small"
                          variant="text"
-@@ -1030,6 +1020,34 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
+@@ -1030,6 +1024,34 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
                      </HoverTip>
                    )}
  
@@ -17151,11 +17163,11 @@ index 1b26481..bee1483 100644
                    <HoverTip content="删除">
                      <Button
                        size="small"
-@@ -1082,6 +1100,12 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
+@@ -1082,6 +1104,12 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
                </div>
              </div>
  
-+            {unknownKlingSubmission && (
++            {unknownVideoSubmission && (
 +              <div className="task-item__error">
 +                受理结果未知，请先核对供应商任务记录，重新生成可能重复计费。
 +              </div>
@@ -17164,7 +17176,7 @@ index 1b26481..bee1483 100644
              {/* Error Message */}
              {isFailed && task.error && (
                <div className="task-item__error">
-@@ -1123,6 +1147,7 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
+@@ -1123,6 +1151,7 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
      return (
        prev.task.id === next.task.id &&
        prev.task.status === next.task.status &&
@@ -23298,14 +23310,14 @@ index c7d7dc1..9af854c 100644
    &:last-child { border-bottom: none; }
    &:hover { background: rgba(243, 156, 18, 0.06); }
 diff --git a/packages/drawnix/src/components/video-analyzer/pages/GeneratePage.tsx b/packages/drawnix/src/components/video-analyzer/pages/GeneratePage.tsx
-index 78bce36..0abc5a0 100644
+index 78bce36..9514945 100644
 --- a/packages/drawnix/src/components/video-analyzer/pages/GeneratePage.tsx
 +++ b/packages/drawnix/src/components/video-analyzer/pages/GeneratePage.tsx
 @@ -49,7 +49,10 @@ import { useSharedTaskState } from '../../../hooks/useTaskQueue';
  import { TaskStatus } from '../../../types/task.types';
  import { taskQueueService } from '../../../services/task-queue';
  import { extractFrameFromUrl } from '../../../utils/video-frame-cache';
-+import { KLING_45_MODEL } from '../../../constants/tuzi-video-models';
++import { KLING_45_MODEL, requiresExplicitVideoResubmission } from '../../../constants/tuzi-video-models';
  import {
 +  type Kling45BatchFrames,
 +  prepareKling45Batch,
@@ -23451,7 +23463,7 @@ index 78bce36..0abc5a0 100644
            }
          } catch (error) {
            if (!batchStopRef.current) {
-+            if (klingFrames) {
++            if (requiresExplicitVideoResubmission(videoModel)) {
 +              MessagePlugin.error(`分镜 ${index + 1}：${error instanceof Error ? error.message : '视频任务异常'}`);
 +            }
              console.error('[VideoAnalyzer] Batch shot pipeline failed:', {
@@ -25660,10 +25672,10 @@ index 3684e5e..d5fab9a 100644
    /** 发送生图时是否将画布中缺少的参考图加入画布 */
 diff --git a/packages/drawnix/src/constants/tuzi-video-models.ts b/packages/drawnix/src/constants/tuzi-video-models.ts
 new file mode 100644
-index 0000000..d303652
+index 0000000..2a61172
 --- /dev/null
 +++ b/packages/drawnix/src/constants/tuzi-video-models.ts
-@@ -0,0 +1,266 @@
+@@ -0,0 +1,271 @@
 +import { MUSE_VIDEO_MODEL, MUSE_VIDEO_CONFIG, MUSE_VIDEO_SIZES, MUSE_TRANSIENT_PARAMS, isMuseVideoModel } from './muse-video';
 +import { HAPPYWAN_VIDEO_MODEL_CONFIGS, isHappyWanModel, HAPPYWAN_UNSUPPORTED_PARAMS, HAPPYWAN_MEDIA_PARAMS } from './happywan-video-models';
 +import type { VideoModelConfig } from '../types/video.types';
@@ -25678,6 +25690,11 @@ index 0000000..d303652
 +];
 +
 +export const KLING_45_MODEL = 'kling-4.5-preview';
++// A local timeout or cancellation does not tell us whether the provider accepted a paid submission.
++export function requiresExplicitVideoResubmission(model?: string | null): boolean {
++  return model === KLING_45_MODEL || isMuseVideoModel(model);
++}
++
 +export const KLING_45_RATIOS = ['16:9', '4:3', '1:1', '3:4', '9:16', '21:9'];
 +
 +export const TUZI_VIDEO_MODEL_SHORT_CODES: Readonly<Record<string, string>> = {
@@ -51918,12 +51935,12 @@ index ca8c14a..bc681ac 100644
    cacheWarning?: CacheWarning;
  }
 diff --git a/packages/drawnix/src/services/task-queue-service.ts b/packages/drawnix/src/services/task-queue-service.ts
-index 1bd5248..7d44641 100644
+index 1bd5248..78f9257 100644
 --- a/packages/drawnix/src/services/task-queue-service.ts
 +++ b/packages/drawnix/src/services/task-queue-service.ts
 @@ -1,3 +1,5 @@
 +import { isMuseVideoModel } from '../constants/muse-video';
-+import { KLING_45_MODEL } from '../constants/tuzi-video-models';
++import { KLING_45_MODEL, requiresExplicitVideoResubmission } from '../constants/tuzi-video-models';
  /**
   * Task Queue Service
   *
@@ -52171,7 +52188,7 @@ index 1bd5248..7d44641 100644
  
 +    // The provider may still accept a POST after local cancellation.
 +    if (task.status === TaskStatus.CANCELLED && task.type === TaskType.VIDEO &&
-+        !task.remoteId && ((task.invocationRoute?.modelId || task.params.model) === KLING_45_MODEL || isMuseVideoModel(task.invocationRoute?.modelId || task.params.model))) {
++        !task.remoteId && requiresExplicitVideoResubmission(task.invocationRoute?.modelId || task.params.model)) {
 +      return;
 +    }
      const canRetryCompleted =
@@ -65755,7 +65772,7 @@ index afc3c03..0557eb0 100644
    }
    return { valid: true };
 diff --git a/packages/drawnix/src/utils/batch-video-generation.test.ts b/packages/drawnix/src/utils/batch-video-generation.test.ts
-index af8d7c0..e4abdfb 100644
+index af8d7c0..7a158a5 100644
 --- a/packages/drawnix/src/utils/batch-video-generation.test.ts
 +++ b/packages/drawnix/src/utils/batch-video-generation.test.ts
 @@ -1,7 +1,11 @@
@@ -65771,7 +65788,7 @@ index af8d7c0..e4abdfb 100644
    getNonRetryableBatchVideoFailureReason,
  } from './batch-video-generation';
  
-@@ -119,3 +123,78 @@ describe('buildBatchVideoReferenceImages', () => {
+@@ -119,3 +123,81 @@ describe('buildBatchVideoReferenceImages', () => {
      expect(result.referenceImageDescriptions?.[2]).toContain('全局/补充参考图');
    });
  });
@@ -65819,6 +65836,9 @@ index af8d7c0..e4abdfb 100644
 +    expect(batch.get('one')).toEqual({ firstFrameUrl: first, lastFrameUrl: last, extraParams: { ratio: '16:9' } });
 +  });
 +
++});
++
++describe.each([model, 'muse-video-2.0'] as const)('%s batch submission', (model) => {
 +  it.each([33, 91])('waits for a single task for %i minutes or stops safely', async minutes => {
 +    vi.useFakeTimers();
 +    const start = Date.now();
@@ -65840,7 +65860,7 @@ index af8d7c0..e4abdfb 100644
 +    }
 +  });
 +
-+  it.each(['failed', 'cancelled'])('ends the batch loop on %s without retry', async status => {
++  it.each(['failed', 'cancelled', 'completed'])('ends the batch loop on %s without retry', async status => {
 +    const read = vi.spyOn(taskStorageReader, 'getTask').mockResolvedValue({ status } as Task);
 +    try {
 +      await expect(waitForBatchVideoTask('original', undefined, model)).rejects.toThrow(/任务列表/);
@@ -65851,14 +65871,14 @@ index af8d7c0..e4abdfb 100644
 +  });
 +});
 diff --git a/packages/drawnix/src/utils/batch-video-generation.ts b/packages/drawnix/src/utils/batch-video-generation.ts
-index b590f3e..e438b5f 100644
+index b590f3e..82d650d 100644
 --- a/packages/drawnix/src/utils/batch-video-generation.ts
 +++ b/packages/drawnix/src/utils/batch-video-generation.ts
 @@ -1,3 +1,7 @@
 +import { TASK_TIMEOUT } from '../constants/TASK_CONSTANTS';
 +import { isKling45FrameUrl } from '../services/tuzi-video-media';
 +import type { VideoShot } from '../services/video-analysis-service';
-+import { KLING_45_MODEL } from '../constants/tuzi-video-models';
++import { KLING_45_MODEL, requiresExplicitVideoResubmission } from '../constants/tuzi-video-models';
  import { getVideoModelConfig } from '../constants/video-model-config';
  import { waitForTaskCompletion } from '../services/media-executor/task-polling';
  import type { Task } from '../types/task.types';
@@ -65925,16 +65945,16 @@ index b590f3e..e438b5f 100644
 +  model?: VideoModel
  ): Promise<{ success: boolean; task?: Task; error?: string }> {
 -  return waitForTaskCompletion(taskId, {
-+  const kling45 = model === KLING_45_MODEL;
++  const singleSubmission = requiresExplicitVideoResubmission(model);
 +  const result = await waitForTaskCompletion(taskId, {
      interval: 1000,
 -    timeout: 30 * 60 * 1000,
-+    timeout: kling45 ? TASK_TIMEOUT.VIDEO : 30 * 60 * 1000,
++    timeout: singleSubmission ? TASK_TIMEOUT.VIDEO : 30 * 60 * 1000,
      signal,
    });
 +  // Both batch callers retry failures and recreate missing tasks. A local
-+  // timeout or incomplete result cannot establish whether Kling has billed us.
-+  if (kling45 && (!result.success || !result.task?.result?.url)) {
++  // timeout or incomplete result cannot establish whether the provider has billed us.
++  if (singleSubmission && (!result.success || !result.task?.result?.url)) {
 +    const reason = result.task?.error?.message || (result.error === 'Polling timeout'
 +      ? '等待超时' : '未取得视频');
 +    throw new Error(`${reason}，未自动重提，请在任务列表查看原任务。`);

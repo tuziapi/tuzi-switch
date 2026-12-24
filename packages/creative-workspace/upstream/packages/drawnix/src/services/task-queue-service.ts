@@ -1,5 +1,5 @@
 import { isMuseVideoModel } from '../constants/muse-video';
-import { KLING_45_MODEL } from '../constants/tuzi-video-models';
+import { KLING_45_MODEL, requiresExplicitVideoResubmission } from '../constants/tuzi-video-models';
 /**
  * Task Queue Service
  *
@@ -3060,7 +3060,7 @@ class TaskQueueService {
 
     // The provider may still accept a POST after local cancellation.
     if (task.status === TaskStatus.CANCELLED && task.type === TaskType.VIDEO &&
-        !task.remoteId && ((task.invocationRoute?.modelId || task.params.model) === KLING_45_MODEL || isMuseVideoModel(task.invocationRoute?.modelId || task.params.model))) {
+        !task.remoteId && requiresExplicitVideoResubmission(task.invocationRoute?.modelId || task.params.model)) {
       return;
     }
     const canRetryCompleted =

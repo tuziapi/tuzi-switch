@@ -49,7 +49,7 @@ import { useSharedTaskState } from '../../../hooks/useTaskQueue';
 import { TaskStatus } from '../../../types/task.types';
 import { taskQueueService } from '../../../services/task-queue';
 import { extractFrameFromUrl } from '../../../utils/video-frame-cache';
-import { KLING_45_MODEL } from '../../../constants/tuzi-video-models';
+import { KLING_45_MODEL, requiresExplicitVideoResubmission } from '../../../constants/tuzi-video-models';
 import {
   type Kling45BatchFrames,
   prepareKling45Batch,
@@ -1821,7 +1821,7 @@ export const GeneratePage: React.FC<GeneratePageProps> = ({
           }
         } catch (error) {
           if (!batchStopRef.current) {
-            if (klingFrames) {
+            if (requiresExplicitVideoResubmission(videoModel)) {
               MessagePlugin.error(`分镜 ${index + 1}：${error instanceof Error ? error.message : '视频任务异常'}`);
             }
             console.error('[VideoAnalyzer] Batch shot pipeline failed:', {

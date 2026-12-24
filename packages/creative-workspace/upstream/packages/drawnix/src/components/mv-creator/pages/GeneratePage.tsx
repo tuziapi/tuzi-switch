@@ -46,7 +46,7 @@ import { useDrawnix, DialogType } from '../../../hooks/use-drawnix';
 import { useSharedTaskState } from '../../../hooks/useTaskQueue';
 import { TaskStatus, type KnowledgeContextRef } from '../../../types/task.types';
 import { taskQueueService } from '../../../services/task-queue';
-import { KLING_45_MODEL } from '../../../constants/tuzi-video-models';
+import { KLING_45_MODEL, requiresExplicitVideoResubmission } from '../../../constants/tuzi-video-models';
 import {
   type Kling45BatchFrames,
   prepareKling45Batch,
@@ -1806,7 +1806,7 @@ export const GeneratePage: React.FC<GeneratePageProps> = ({
           runShotPipeline(shot, index)
             .catch((error) => {
               if (!batchStopRef.current) {
-                if (klingFrames) {
+                if (requiresExplicitVideoResubmission(videoModel)) {
                   MessagePlugin.error(`分镜 ${index + 1}：${error instanceof Error ? error.message : '视频任务异常'}`);
                 }
                 console.error('[MVCreator] Batch shot pipeline failed:', {

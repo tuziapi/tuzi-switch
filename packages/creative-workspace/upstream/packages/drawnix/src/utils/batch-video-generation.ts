@@ -1,7 +1,7 @@
 import { TASK_TIMEOUT } from '../constants/TASK_CONSTANTS';
 import { isKling45FrameUrl } from '../services/tuzi-video-media';
 import type { VideoShot } from '../services/video-analysis-service';
-import { KLING_45_MODEL } from '../constants/tuzi-video-models';
+import { KLING_45_MODEL, requiresExplicitVideoResubmission } from '../constants/tuzi-video-models';
 import { getVideoModelConfig } from '../constants/video-model-config';
 import { waitForTaskCompletion } from '../services/media-executor/task-polling';
 import type { Task } from '../types/task.types';
@@ -220,15 +220,15 @@ export async function waitForBatchVideoTask(
   signal?: AbortSignal,
   model?: VideoModel
 ): Promise<{ success: boolean; task?: Task; error?: string }> {
-  const kling45 = model === KLING_45_MODEL;
+  const singleSubmission = requiresExplicitVideoResubmission(model);
   const result = await waitForTaskCompletion(taskId, {
     interval: 1000,
-    timeout: kling45 ? TASK_TIMEOUT.VIDEO : 30 * 60 * 1000,
+    timeout: singleSubmission ? TASK_TIMEOUT.VIDEO : 30 * 60 * 1000,
     signal,
   });
   // Both batch callers retry failures and recreate missing tasks. A local
-  // timeout or incomplete result cannot establish whether Kling has billed us.
-  if (kling45 && (!result.success || !result.task?.result?.url)) {
+  // timeout or incomplete result cannot establish whether the provider has billed us.
+  if (singleSubmission && (!result.success || !result.task?.result?.url)) {
     const reason = result.task?.error?.message || (result.error === 'Polling timeout'
       ? '等待超时' : '未取得视频');
     throw new Error(`${reason}，未自动重提，请在任务列表查看原任务。`);

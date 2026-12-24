@@ -12,6 +12,11 @@ export const HAPPYHORSE_11_MODEL_IDS = [
 ];
 
 export const KLING_45_MODEL = 'kling-4.5-preview';
+// A local timeout or cancellation does not tell us whether the provider accepted a paid submission.
+export function requiresExplicitVideoResubmission(model?: string | null): boolean {
+  return model === KLING_45_MODEL || isMuseVideoModel(model);
+}
+
 export const KLING_45_RATIOS = ['16:9', '4:3', '1:1', '3:4', '9:16', '21:9'];
 
 export const TUZI_VIDEO_MODEL_SHORT_CODES: Readonly<Record<string, string>> = {

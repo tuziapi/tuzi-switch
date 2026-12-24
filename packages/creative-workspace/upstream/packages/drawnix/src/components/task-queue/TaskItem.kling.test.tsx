@@ -35,7 +35,7 @@ vi.mock('tdesign-react', () => ({
       {children}
     </button>
   ),
-  Tag: () => null,
+  Tag: ({ children }: React.PropsWithChildren) => <span>{children}</span>,
   Checkbox: () => null,
 }));
 
@@ -104,8 +104,8 @@ it('disables expired drafts', () => {
   ).toBe(true);
 });
 
-it('blocks retry until a cancelled submission has a remote ID', () => {
-  const cancelled = { ...task, status: TaskStatus.CANCELLED, result: undefined };
+it.each([model, 'muse-video-2.0'])('blocks %s retry until a cancelled submission has a remote ID', (model) => {
+  const cancelled = { ...task, params: { ...task.params, model }, status: TaskStatus.CANCELLED, result: undefined };
   const retry = vi.fn();
   const { rerender } = render(<TaskItem isCompact onRetry={retry}
     task={{ ...cancelled, remoteId: undefined }} />);
@@ -114,4 +114,12 @@ it('blocks retry until a cancelled submission has a remote ID', () => {
   rerender(<TaskItem task={cancelled} isCompact onRetry={retry} />);
   fireEvent.click(screen.getByRole('button', { name: '重试' }));
   expect(retry).toHaveBeenCalledWith(task.id);
+});
+
+it('shows Muse automatic duration until the measured duration is available', () => {
+  const muse = { ...task, params: { prompt: 'test', model: 'muse-video-2.0', duration: -1, size: '720p' } };
+  const { rerender } = render(<TaskItem isCompact task={{ ...muse, status: TaskStatus.PROCESSING, result: undefined }} />);
+  expect(screen.getByText('智能时长')).toBeTruthy();
+  rerender(<TaskItem isCompact task={{ ...muse, result: { ...task.result!, duration: 12 } }} />);
+  expect(screen.getByText('12s')).toBeTruthy();
 });

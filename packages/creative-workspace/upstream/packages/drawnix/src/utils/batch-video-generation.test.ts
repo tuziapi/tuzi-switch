@@ -167,6 +167,9 @@ describe('Kling 4.5 batch', () => {
     expect(batch.get('one')).toEqual({ firstFrameUrl: first, lastFrameUrl: last, extraParams: { ratio: '16:9' } });
   });
 
+});
+
+describe.each([model, 'muse-video-2.0'] as const)('%s batch submission', (model) => {
   it.each([33, 91])('waits for a single task for %i minutes or stops safely', async minutes => {
     vi.useFakeTimers();
     const start = Date.now();
@@ -188,7 +191,7 @@ describe('Kling 4.5 batch', () => {
     }
   });
 
-  it.each(['failed', 'cancelled'])('ends the batch loop on %s without retry', async status => {
+  it.each(['failed', 'cancelled', 'completed'])('ends the batch loop on %s without retry', async status => {
     const read = vi.spyOn(taskStorageReader, 'getTask').mockResolvedValue({ status } as Task);
     try {
       await expect(waitForBatchVideoTask('original', undefined, model)).rejects.toThrow(/任务列表/);

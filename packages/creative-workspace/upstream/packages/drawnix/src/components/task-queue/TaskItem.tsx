@@ -60,7 +60,8 @@ import { resolveAudioResultUrls } from '../../services/audio-task-result-utils';
 import { SunoV2ResultDetails } from '../shared/SunoV2ResultDetails';
 import type { SunoV2Result } from '../../services/suno-v2';
 import { getMiniMaxH3RegenerationEligibility } from '../../services/minimax-h3-regeneration-service';
-import { KLING_45_MODEL } from '../../constants/tuzi-video-models';
+import { isMuseVideoModel } from '../../constants/muse-video';
+import { requiresExplicitVideoResubmission } from '../../constants/tuzi-video-models';
 import { buildKlingDraftUpgradeParams, getKlingDraftUpgrade } from '../../services/kling-45-upgrade';
 
 // 布局切换阈值：容器宽度小于此值时使用紧凑布局（info 在图片下方全宽）
@@ -244,10 +245,12 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
     const isCompleted = task.status === TaskStatus.COMPLETED;
     const isFailed = task.status === TaskStatus.FAILED;
     const isCancelled = task.status === TaskStatus.CANCELLED;
-    const unknownKlingSubmission = isCancelled && task.type === TaskType.VIDEO &&
-      !task.remoteId && (task.invocationRoute?.modelId || task.params.model) === KLING_45_MODEL;
+    const videoModel = task.invocationRoute?.modelId || task.params.model;
+    const singleSubmission = requiresExplicitVideoResubmission(videoModel);
+    const unknownVideoSubmission = isCancelled && task.type === TaskType.VIDEO &&
+      !task.remoteId && singleSubmission;
     const isRetryable =
-      (isFailed || isCancelled) && !unknownKlingSubmission && task.params.agentAnalysis !== true;
+      (isFailed || isCancelled) && !unknownVideoSubmission && task.params.agentAnalysis !== true;
     const pptExplainerStage = task.params.pptExplainer?.stage;
     const pptExplainerDiagnostics = task.params.pptExplainer?.diagnostics || [];
     const latestPptExplainerDiagnostic =
@@ -322,9 +325,10 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
     const canRegenerateTask = task.type === TaskType.IMAGE;
     const kling45Upgrade = getKlingDraftUpgrade(task);
     const [kling45Upgrading, setKling45Upgrading] = useState(false);
-    const videoSeconds = task.params.model === KLING_45_MODEL
+    const videoSeconds = singleSubmission
       ? task.result?.duration || task.params.seconds || task.params.duration
       : task.params.seconds;
+    const autoDuration = isMuseVideoModel(videoModel) && ['-1', 'auto'].includes(String(videoSeconds));
     const h3Upgrade = getMiniMaxH3RegenerationEligibility(task);
     const isPreviewableTask =
       task.type === TaskType.IMAGE ||
@@ -496,7 +500,7 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
           {task.type === TaskType.VIDEO && videoSeconds && (
             <div>
               <strong>时长：</strong>
-              {videoSeconds}秒
+              {autoDuration ? '智能时长' : `${videoSeconds}秒`}
             </div>
           )}
           {task.type === TaskType.VIDEO && task.params.size && (
@@ -785,7 +789,7 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
 
                   {/* Video/Image specific meta as tags */}
                   {task.type === TaskType.VIDEO && videoSeconds && (
-                    <Tag variant="outline">{videoSeconds}s</Tag>
+                    <Tag variant="outline">{autoDuration ? '智能时长' : `${videoSeconds}s`}</Tag>
                   )}
                   {task.type === TaskType.VIDEO && task.params.size && (
                     <Tag variant="outline">{task.params.size}</Tag>
@@ -1100,7 +1104,7 @@ export const TaskItem: React.FC<TaskItemProps> = React.memo(
               </div>
             </div>
 
-            {unknownKlingSubmission && (
+            {unknownVideoSubmission && (
               <div className="task-item__error">
                 受理结果未知，请先核对供应商任务记录，重新生成可能重复计费。
               </div>
