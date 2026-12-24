@@ -406,7 +406,7 @@ export function normalizeGoogleImageResponse(response: Record<string, any>): {
 
     return parts
       .map((part: Record<string, any>) => {
-        if (part.thought === true) {
+        if (!part || part.thought === true) {
           return null;
         }
         const inlineData: GoogleInlineData | undefined =
@@ -422,7 +422,7 @@ export function normalizeGoogleImageResponse(response: Record<string, any>): {
         const fileData = part.file_data || part.fileData;
         const fileUri = fileData?.file_uri || fileData?.fileUri;
         if (typeof fileUri === 'string') {
-          return { url: fileUri };
+          return { url: fileUri, ...(fileData.mime_type || fileData.mimeType ? { mime_type: fileData.mime_type || fileData.mimeType } : {}) };
         }
 
         return null;
@@ -541,6 +541,7 @@ export async function callGoogleGenerateContentRaw(
     onChunk?: (content: string) => void;
     signal?: AbortSignal;
     generationConfig?: Record<string, unknown>;
+    bananaOutput?: boolean;
     requestId?: string;
     onSubmissionAttempt?: () => void | Promise<void>;
     onResponse?: (response: Response) => void | Promise<void>;
@@ -618,16 +619,25 @@ export async function callGoogleGenerateContentRaw(
         response
       );
       const modalities = options.generationConfig?.responseModalities;
-      const normalized = normalizeGoogleResponse(
-        result,
-        Array.isArray(modalities) && modalities.includes('IMAGE')
-      );
+      // Avoid joining a second full copy of multi-image 8K payloads into text.
+      const normalized: GeminiResponse = options.bananaOutput
+        ? { choices: [] }
+        : normalizeGoogleResponse(result, Array.isArray(modalities) && modalities.includes('IMAGE'));
+      if (options.bananaOutput) {
+        normalized.images = normalizeGoogleImageResponse(result).data.flatMap(item => {
+          if (item.mime_type && !/^image\//i.test(item.mime_type)) return [];
+          if (item.b64_json) return [{ url: `data:${item.mime_type || 'image/png'};base64,${item.b64_json}`, b64_json: item.b64_json }];
+          if (item.url && /^https?:\/\//i.test(item.url)) return [{ url: item.url }];
+          return [];
+        });
+        if (!normalized.images.length) throw new Error('Nano Banana 3 未返回最终图片');
+      }
       const duration = Date.now() - startTime;
       analytics.trackAPICallSuccess({
         endpoint,
         model,
         duration,
-        responseLength: normalized.choices[0]?.message?.content?.length || 0,
+        responseLength: normalized.images?.reduce((sum, image) => sum + image.url.length, 0) ?? normalized.choices[0]?.message?.content?.length ?? 0,
         stream: false,
         ...buildAPIAnalyticsContext(config),
       });

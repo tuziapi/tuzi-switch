@@ -1,3 +1,5 @@
+import { withBananaControls, updateBananaSelection } from './nano-banana-controls';
+import { NANO_BANANA_3_MODEL_ID, isNanoBananaUpscale } from '../../constants/nano-banana';
 import { isHappyWanModel } from '../../constants/happywan-video-models';
 import { getHappyWanAudioMime, readHappyWanAudioDuration } from './happywan-media-input';
 import { FLUX_31_MODEL_ID, FLUX_31_LEGACY_SIZES } from '../../constants/flux-31-image';
@@ -7,6 +9,7 @@ import { VIDU_MIX_MODEL } from '../../constants/vidu-video-models';
 import { isPublicVideoMediaUrl, mediaMimeFromUrl } from '../../services/tuzi-video-media';
 import { consumeGenerationDraft, getGenerationSlotPositions } from '../../services/generation-node-lifecycle';
 import {
+  KLING_45_MODEL,
   normalizeTuziVideoParams,
   allowsTuziVideoWithoutPrompt,
   getTuziVideoComposerParams,
@@ -3051,6 +3054,9 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
         );
       }
       const params = getCompatibleParams(selectedModel);
+      if (selectedModel === NANO_BANANA_3_MODEL_ID) {
+        return withBananaControls(params, selectedModelRef);
+      }
       if (generationType !== 'audio') {
         return params;
       }
@@ -3071,7 +3077,7 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
       }
 
       return params;
-    }, [generationType, selectedModel, selectedModelRef, selectedParams, sunoParameterResources, parameterTasks, sunoParameterProfileId]);
+    }, [generationType, selectedModel, selectedModelRef, selectedParams, sunoParameterResources, parameterTasks, sunoParameterProfileId, imageModels]);
 
     // 点击外部关闭输入框的展开状态
     useEffect(() => {
@@ -4497,11 +4503,27 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
       async (files: File[] | FileList) => {
         const fileList = Array.from(files);
         if (fileList.length === 0) return;
+        if (generationType === 'video' && selectedModel === KLING_45_MODEL) {
+          MessagePlugin.error('Kling 4.5 需要公网图片直链，请在高级参数中填写首帧或尾帧 URL');
+          return;
+        }
         const keepOriginal = readKeepOriginalImageEnabled();
 
         const newContent: SelectedContent[] = [];
 
         for (const [index, file] of fileList.entries()) {
+          if (generationType === 'video' && isMuseVideoModel(selectedModel)) {
+            const mime = getMuseFileMime(file);
+            const kind = Object.keys(MUSE_MEDIA_MIMES).find(kind => mime && MUSE_MEDIA_MIMES[kind].includes(mime));
+            if (!mime || !kind) { MessagePlugin.error('Muse 2.0 支持 JPEG/PNG/GIF/WebP 图片、MP4/MOV 视频和 MP3/WAV/OGG/FLAC/M4A 音频'); continue; }
+            if (file.size > (kind === 'image' ? 50 : 128) * 1024 * 1024) { MessagePlugin.error('Muse 2.0 本地素材过大，请使用公网 URL'); continue; }
+            try {
+              const mediaFile = new File([file], file.name, { type: mime });
+              const asset = await addAsset(mediaFile, kind === 'image' ? AssetType.IMAGE : kind === 'video' ? AssetType.VIDEO : AssetType.AUDIO, AssetSource.LOCAL, file.name);
+              newContent.push({ type: kind as 'image' | 'video' | 'audio', url: asset.url, name: file.name });
+            } catch { MessagePlugin.error('Muse 2.0 素材导入失败，请重新选择'); }
+            continue;
+          }
           const isImage = file.type.startsWith('image/');
           const videoMime = getSupportedVideoFileMimeType(file);
           const isVideo = Boolean(videoMime);
@@ -4578,7 +4600,7 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
 
             let processedBlob: Blob = file;
 
-            if (!keepOriginal && !happywan && selectedModel !== SEEDREAM_FLASH_MODEL_ID && file.size > 10 * 1024 * 1024) {
+            if (!keepOriginal && !happywan && !isNanoBananaUpscale(selectedModel, selectedParamsRef.current) && selectedModel !== SEEDREAM_FLASH_MODEL_ID && file.size > 10 * 1024 * 1024) {
               const { compressImageBlob, getCompressionStrategy } =
                 await import('@aitu/utils');
               const strategy = getCompressionStrategy(
@@ -4752,7 +4774,7 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
           selectedModel
         );
         if (matchedSize) {
-          setSelectedParams((prev) => ({ ...prev, size: matchedSize }));
+          setSelectedParams(prev => isNanoBananaUpscale(selectedModel, prev) ? prev : { ...prev, size: matchedSize });
         }
       },
       [selectedModel]
@@ -5088,11 +5110,11 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
         if (
           activeElement === inputRef.current &&
           generationType === 'video' &&
-          (selectedModel === VIDU_MIX_MODEL || isHappyWanModel(selectedModel))
+          (selectedModel === VIDU_MIX_MODEL || isHappyWanModel(selectedModel) || isMuseVideoModel(selectedModel))
         ) {
           const link = e.clipboardData?.getData('text/plain').trim() || '';
           if (
-            (mediaMimeFromUrl(link) === 'audio/mpeg' || (isHappyWanModel(selectedModel) && ['audio/wav', 'video/mp4', 'video/quicktime'].includes(mediaMimeFromUrl(link) || ''))) &&
+            ((isMuseVideoModel(selectedModel) && /\.(mp4|mov|mp3|wav|ogg|flac|m4a)(?:[?#]|$)/i.test(link)) || mediaMimeFromUrl(link) === 'audio/mpeg' || (isHappyWanModel(selectedModel) && ['audio/wav', 'video/mp4', 'video/quicktime'].includes(mediaMimeFromUrl(link) || ''))) &&
             !/\s/.test(link) &&
             isPublicVideoMediaUrl(link)
           ) {
@@ -5505,6 +5527,9 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
             delete next[paramId];
           } else {
             next[paramId] = value;
+          }
+          if (selectedModel === NANO_BANANA_3_MODEL_ID) {
+            return updateBananaSelection(next, paramId);
           }
           return normalizeWanImageUiParams(
             selectedModel,
@@ -9278,38 +9303,40 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept={generationType === 'video' && isHappyWanModel(selectedModel) ? 'image/png,image/jpeg,image/webp,image/bmp,audio/wav,audio/mpeg,.wav,.mp3' : 'image/*,video/*'}
+                  accept={generationType === 'video' && isMuseVideoModel(selectedModel) ? '.png,.jpg,.jpeg,.gif,.webp,.mp4,.mov,.mp3,.wav,.ogg,.flac,.m4a' : generationType === 'video' && isHappyWanModel(selectedModel) ? 'image/png,image/jpeg,image/webp,image/bmp,audio/wav,audio/mpeg,.wav,.mp3' : 'image/*,video/*'}
                   multiple
                   onChange={handleFileChange}
                   style={{ display: 'none' }}
                 />
 
-                <HoverTip
-                  content={
-                    language === 'zh'
-                      ? (generationType === 'video' && isHappyWanModel(selectedModel) ? '上传图片或音频；视频请粘贴公网链接' : '上传图片或视频')
-                      : (generationType === 'video' && isHappyWanModel(selectedModel) ? 'Upload images or audio; paste a public video URL' : 'Upload images or videos')
-                  }
-                  showArrow={false}
-                >
-                  <button
-                    className="ai-input-bar__upload-btn"
-                    aria-label={
+                {!(generationType === 'video' && selectedModel === KLING_45_MODEL) && (
+                  <HoverTip
+                    content={
                       language === 'zh'
                         ? (generationType === 'video' && isHappyWanModel(selectedModel) ? '上传图片或音频；视频请粘贴公网链接' : '上传图片或视频')
                         : (generationType === 'video' && isHappyWanModel(selectedModel) ? 'Upload images or audio; paste a public video URL' : 'Upload images or videos')
                     }
-                    disabled={isSubmitting}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                    }}
-                    onClick={handleUploadClick}
-                    data-track="ai_input_click_upload"
+                    showArrow={false}
                   >
-                    <ImageUploadIcon size={18} />
-                  </button>
-                </HoverTip>
+                    <button
+                      className="ai-input-bar__upload-btn"
+                      aria-label={
+                        language === 'zh'
+                          ? (generationType === 'video' && isHappyWanModel(selectedModel) ? '上传图片或音频；视频请粘贴公网链接' : '上传图片或视频')
+                          : (generationType === 'video' && isHappyWanModel(selectedModel) ? 'Upload images or audio; paste a public video URL' : 'Upload images or videos')
+                      }
+                      disabled={isSubmitting}
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                      }}
+                      onClick={handleUploadClick}
+                      data-track="ai_input_click_upload"
+                    >
+                      <ImageUploadIcon size={18} />
+                    </button>
+                  </HoverTip>
+                )}
 
                 <HoverTip
                   content={
@@ -9773,3 +9800,4 @@ export const AIInputBar: React.FC<AIInputBarProps> = React.memo(
 AIInputBar.displayName = 'AIInputBar';
 
 export default AIInputBar;
+import { isMuseVideoModel, getMuseFileMime, MUSE_MEDIA_MIMES } from '../../constants/muse-video';

@@ -78,6 +78,35 @@ describe('callGoogleGenerateContentRaw', () => {
     );
   });
 
+  it('delivers ordered Nano Banana 3 final image parts with MIME and duplicate layers', async () => {
+    sendMock.mockResolvedValue(Response.json({ candidates: [{ content: { parts: [
+      { text: 'source https://example.test/source.png' },
+      { thought: true, inlineData: { mimeType: 'image/png', data: 'THOUGHT' } },
+      { fileData: { mimeType: 'image/jpeg', fileUri: 'https://example.test/background.jpg?token=synthetic' } },
+      { inlineData: { mimeType: 'image/png', data: 'AAAA' } },
+      { fileData: { mimeType: 'audio/mp3', fileUri: 'https://example.test/audio.mp3' } },
+      { inlineData: { mimeType: 'audio/wav', data: 'BBBB' } },
+      { inlineData: { mimeType: 'image/jpeg', data: 'CCCC' } },
+      { inlineData: { mimeType: 'image/png', data: 'AAAA' } },
+    ] } }] }));
+    const response = await callGoogleGenerateContentRaw({ apiKey: 'synthetic', baseUrl: 'https://example.test', modelName: 'gemini-nano-banana-3' }, [{ role: 'user', content: [{ type: 'text', text: 'layers' }] }], { stream: false, bananaOutput: true });
+    expect(response.images).toEqual([
+      { url: 'https://example.test/background.jpg?token=synthetic' },
+      { url: 'data:image/png;base64,AAAA', b64_json: 'AAAA' },
+      { url: 'data:image/jpeg;base64,CCCC', b64_json: 'CCCC' },
+      { url: 'data:image/png;base64,AAAA', b64_json: 'AAAA' },
+    ]);
+  });
+
+  it('fails a Nano Banana 3 response containing only explanation and thought images', async () => {
+    sendMock.mockResolvedValue(Response.json({ candidates: [{ content: { parts: [
+      { text: 'https://example.test/not-generated.png' },
+      { thought: true, inlineData: { mimeType: 'image/png', data: 'AAAA' } },
+    ] } }] }));
+    await expect(callGoogleGenerateContentRaw({ apiKey: 'synthetic', baseUrl: 'https://example.test' }, [], { stream: false, bananaOutput: true })).rejects.toThrow('未返回最终图片');
+    expect(sendMock).toHaveBeenCalledOnce();
+  });
+
   it('retains Google truncation metadata for planner validation', async () => {
     sendMock.mockResolvedValue(Response.json({ candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: 'partial' }] } }] }));
     const result = await callGoogleGenerateContentRaw({ apiKey: 'test-key', baseUrl: 'https://api.example.test/v1', modelName: 'gemini-text', protocol: 'google.generateContent', authType: 'bearer' }, [{role:'user',content:'plan'}]);

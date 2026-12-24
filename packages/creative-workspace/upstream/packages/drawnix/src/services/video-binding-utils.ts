@@ -1,10 +1,11 @@
+import { isMuseVideoModel, museVideoDuration } from '../constants/muse-video';
 import { getViduDurationOptions, getViduVideoContract } from '../constants/vidu-video-models';
 import {
   getCompatibleParams,
   SORA_MODE_PARAM_ID,
   type ParamConfig,
 } from '../constants/model-config';
-import { getTuziVideoModelConfig } from '../constants/tuzi-video-models';
+import { KLING_45_MODEL, getTuziVideoModelConfig } from '../constants/tuzi-video-models';
 import { getVideoModelConfig } from '../constants/video-model-config';
 import type { VideoModelConfig } from '../types/video.types';
 import type { ModelRef } from '../utils/settings-manager';
@@ -48,6 +49,14 @@ const SORA_MODE_VALUES = new Set(['api', 'web']);
 const KLING_ACTION_VALUES = new Set(['text2video', 'image2video']);
 const WAN_VIDEO_MODEL_ID = 'wan3.0-video';
 const KLING_4_MODEL_ID = 'kling-4.0';
+const KLING_45_VIDEO_METADATA: ProviderVideoBindingMetadata = {
+  allowedDurations: Array.from({ length: 42 }, (_, index) => String(index + 4)),
+  defaultDuration: '5',
+  durationMode: 'request-param',
+  durationField: 'duration',
+  strictDurationValidation: true,
+  downloadPathTemplate: '/videos/{taskId}/content',
+};
 const WAN_VIDEO_METADATA: ProviderVideoBindingMetadata = {
   allowedDurations: [...Array.from({ length: 29 }, (_, index) => String(index + 2)), '-1'],
   defaultDuration: '5',
@@ -319,6 +328,10 @@ export function isKling4VideoModel(modelId?: string | null): boolean {
   return modelId?.trim().toLowerCase() === KLING_4_MODEL_ID;
 }
 
+export function isKling45VideoModel(modelId?: string | null): boolean {
+  return modelId?.trim().toLowerCase() === KLING_45_MODEL;
+}
+
 export function resolveVideoReferenceField(
   modelId: string | undefined,
   index: number
@@ -524,6 +537,7 @@ export function getResolvedVideoBindingMetadata(
   if (isGeminiOmniModel(modelId)) return getGeminiOmniVideoMetadata(modelId);
   if (isWanVideoModel(modelId)) return WAN_VIDEO_METADATA;
   if (isKling4VideoModel(modelId)) return KLING_4_VIDEO_METADATA;
+  if (isKling45VideoModel(modelId)) return KLING_45_VIDEO_METADATA;
   const staticMetadata = buildStaticSoraMetadata(modelId);
   const bindingMetadata = binding?.metadata?.video || null;
   const frontendMetadata = buildFrontendSoraMetadata(modelId, binding, params);
@@ -727,6 +741,10 @@ export function resolveVideoSubmission(
   binding?: ProviderModelBinding | null,
   params?: Record<string, unknown> | null
 ): ResolvedVideoSubmission {
+  if (isMuseVideoModel(modelId)) {
+    const duration = museVideoDuration(requestedDuration ?? params?.duration ?? params?.seconds ?? 10);
+    return { model: modelId, duration: String(duration), durationField: 'duration', bindingMetadata: binding?.metadata?.video ?? null };
+  }
   const metadata = getResolvedVideoBindingMetadata(modelId, binding, params);
   const durationField = metadata?.durationField || 'seconds';
   const duration =
@@ -768,6 +786,27 @@ export function extractInlineVideoUrl(
   return payload?.video_url || payload?.url || payload?.output?.url || payload?.metadata?.url;
 }
 
+export function resolveKling45OutputUrl(
+  payload: Record<string, unknown>,
+  baseUrl: string
+): string | undefined {
+  const value = extractInlineVideoUrl(payload);
+  if (!value) return undefined;
+  try {
+    const output = new URL(value, baseUrl);
+    if (!['https:', 'http:'].includes(output.protocol) || output.username || output.password)
+      throw new Error('Kling 4.5 返回的视频链接无效');
+    // The API may return its authenticated content endpoint. Keep it unresolved
+    // so the caller can download it with the provider credentials and task ID.
+    if (output.origin === new URL(baseUrl).origin && /\/videos\/[^/]+\/content\/?$/.test(output.pathname))
+      return undefined;
+    return output.href;
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('返回的视频链接无效')) throw error;
+    throw new Error('Kling 4.5 返回的视频链接无效');
+  }
+}
+
 function resolveTemplatePath(
   template: string,
   taskId: string,
@@ -798,6 +837,9 @@ export function resolveVideoPollPathForModel(
   binding?: ProviderModelBinding | null,
   params?: Record<string, unknown> | null
 ): string {
+  if (isKling45VideoModel(modelId)) {
+    return resolveTemplatePath(DEFAULT_VIDEO_POLL_PATH, videoId);
+  }
   if (isMiniMaxH3Model(modelId)) {
     return resolveTemplatePath(MINIMAX_H3_VIDEO_POLL_PATH, videoId);
   }
@@ -904,6 +946,19 @@ export async function resolveCompletedVideoUrl(
 ): Promise<string | undefined> {
   const inlineUrl = extractInlineVideoUrl(payload);
   const requestedModel = params.modelId || params.binding?.modelId;
+  if (isMuseVideoModel(requestedModel)) {
+    const fallbackUrl = resolveKling45OutputUrl(payload, params.provider.baseUrl);
+    try {
+      return await downloadVideoContentToLocalUrl({ ...params, modelId: requestedModel });
+    } catch (error) {
+      params.signal?.throwIfAborted();
+      if ((error as Error)?.name === 'AbortError' || !fallbackUrl) throw error;
+      return fallbackUrl;
+    }
+  }
+  if (isKling45VideoModel(requestedModel))
+    return resolveKling45OutputUrl(payload, params.provider.baseUrl) ||
+      downloadVideoContentToLocalUrl({ ...params, modelId: requestedModel });
   const modelId = isSeedance25ModelId(requestedModel) || typeof payload.model !== 'string'
     ? requestedModel
     : payload.model;

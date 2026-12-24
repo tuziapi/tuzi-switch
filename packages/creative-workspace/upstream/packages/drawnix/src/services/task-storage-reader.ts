@@ -56,6 +56,8 @@ interface SWTask {
     width?: number;
     height?: number;
     duration?: number;
+    videoTaskId?: string;
+    upgradeExpiresAt?: number;
     thumbnailUrl?: string;
     previewImageUrl?: string;
     title?: string;
@@ -126,6 +128,8 @@ export interface AssetTaskRecord {
     format: string;
     size: number;
     duration?: number;
+    videoTaskId?: string;
+    upgradeExpiresAt?: number;
     previewImageUrl?: string;
     title?: string;
     providerTaskId?: string;
@@ -328,6 +332,8 @@ function convertSWTaskToAssetTask(swTask: SWTask): AssetTaskRecord | null {
           format: normalizedResult.format,
           size: normalizedResult.size,
           duration: normalizedResult.duration,
+          videoTaskId: normalizedResult.videoTaskId,
+          upgradeExpiresAt: normalizedResult.upgradeExpiresAt,
           previewImageUrl: normalizedResult.previewImageUrl,
           title: normalizedResult.title,
           providerTaskId: normalizedResult.providerTaskId,

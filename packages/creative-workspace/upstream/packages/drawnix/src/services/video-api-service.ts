@@ -1,3 +1,4 @@
+import { isMuseVideoModel } from '../constants/muse-video';
 import { createGenerationApiError, extractGenerationErrorDiagnostics } from '../utils/generation-error-details';
 import { notifyTaskSubmitted } from './submission-persistence';
 /**
@@ -20,7 +21,7 @@ import {
 import type { VideoModel, UploadedVideoImage } from '../types/video.types';
 import { unifiedCacheService } from './unified-cache-service';
 import { encodeTuziVideoBlob } from './tuzi-video-media';
-import { getTuziVideoModelConfig } from '../constants/tuzi-video-models';
+import { KLING_45_MODEL, getTuziVideoModelConfig } from '../constants/tuzi-video-models';
 import {
   startLLMApiLog,
   completeLLMApiLog,
@@ -31,6 +32,8 @@ import {
   appendVideoOutputParams,
   downloadVideoContentToLocalUrl,
   extractInlineVideoUrl,
+  resolveKling45OutputUrl,
+  resolveCompletedVideoUrl,
   isMiniMaxH3Model,
   normalizeMiniMaxH3VideoResponse,
   resolveVideoPollPathForModel,
@@ -39,6 +42,7 @@ import {
   shouldDownloadVideoContent,
 } from './video-binding-utils';
 import { buildTuziVideoRequest } from './tuzi-video-request';
+import { normalizeKling45Submission } from './tuzi-video-result';
 import { prepareVideoReferenceImageBlob } from './video-reference-image-utils';
 import { appendVeoAdvancedMetadata } from '../utils/veo-parameters';
 import { isGeminiOmniModel } from '../utils/gemini-omni-model';
@@ -83,6 +87,7 @@ export interface VideoSubmitResponse {
   seconds: string;
   size?: string;
   error?: string | { code: string; message: string };
+  task_id?: string;
 }
 
 // Video query response
@@ -104,6 +109,7 @@ export interface VideoQueryResponse {
   url?: string;
   created_at: number;
   error?: string | { code: string; message: string };
+  task_id?: string;
 }
 
 // Polling options
@@ -208,6 +214,8 @@ class VideoAPIService {
       : params.inputReference
       ? [{ slot: 0, url: params.inputReference }]
       : [];
+    if (params.model === KLING_45_MODEL && references.some((ref, index) => ref.slot !== index))
+      throw new Error('Kling 4.5 请按首帧、尾帧顺序添加图片，每种帧最多一张');
     if (
       getTuziVideoModelConfig(params.model)?.imageUpload.mode === 'frames' &&
       params.params?.reference_mode !== 'mixed' &&
@@ -417,7 +425,7 @@ class VideoAPIService {
     const rawResult = await response.json();
     const result = isMiniMaxH3
       ? normalizeMiniMaxH3VideoResponse(rawResult)
-      : rawResult;
+      : normalizeKling45Submission(params.model, rawResult);
     const duration = Date.now() - startTime;
 
     // 记录视频提交成功（此时视频尚未生成完成，只是提交成功）
@@ -502,7 +510,10 @@ class VideoAPIService {
     const rawResult = await response.json();
     const result = isMiniMaxH3
       ? normalizeMiniMaxH3VideoResponse(rawResult, videoId)
-      : rawResult;
+      : normalizeKling45Submission(
+          typeof routeModel === 'string' ? routeModel : routeModel?.modelId || '',
+          { ...rawResult, id: rawResult.id || rawResult.task_id || videoId },
+        );
     // console.log('[VideoAPI] Query response:', JSON.stringify(result, null, 2));
     return result;
   }
@@ -762,11 +773,21 @@ class VideoAPIService {
     const resolved = resolveVideoPlanContext(routeModel || status.model);
     const providerContext = contextOverride?.providerContext || resolved.providerContext;
     const binding = contextOverride?.binding ?? resolved.binding;
-    const modelId = status.model || (typeof routeModel === 'string' ? routeModel : routeModel?.modelId);
-    const inlineUrl = extractInlineVideoUrl(status as Record<string, any>);
+    const routeModelId = typeof routeModel === 'string' ? routeModel : routeModel?.modelId;
+    const modelId = isMuseVideoModel(routeModelId) ? routeModelId : status.model || routeModelId;
+    if (isMuseVideoModel(modelId)) {
+      const url = await resolveCompletedVideoUrl(status as unknown as Record<string, unknown>, {
+        videoId, provider: providerContext, binding, modelId, cacheKey: videoId,
+      });
+      return { ...status, id: videoId, url, video_url: url };
+    }
+    const inlineUrl = modelId === KLING_45_MODEL
+      ? resolveKling45OutputUrl(status as unknown as Record<string, unknown>, providerContext.baseUrl)
+      : extractInlineVideoUrl(status as Record<string, any>);
 
+    if (modelId === KLING_45_MODEL && inlineUrl) return { ...status, id: videoId, url: inlineUrl, video_url: inlineUrl };
     if (
-      !shouldDownloadVideoContent(
+      modelId !== KLING_45_MODEL && !shouldDownloadVideoContent(
         modelId,
         binding,
         status as Record<string, any>

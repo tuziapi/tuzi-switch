@@ -11,7 +11,7 @@ import { allowsTuziVideoWithoutPrompt, getTuziVideoModelConfig, normalizeTuziVid
 
 import { geminiSettings, type ModelRef } from './settings-manager';
 import { FLUX_31_MODEL_ID } from '../constants/flux-31-image';
-import { NANO_BANANA_3_MODEL_ID } from '../constants/nano-banana';
+import { NANO_BANANA_3_MODEL_ID, isNanoBananaUpscale } from '../constants/nano-banana';
 import {
   getDefaultAudioModel as getSystemDefaultAudioModel,
   getModelConfig,
@@ -374,7 +374,7 @@ export function parseAIInput(
   } else if (hasSelectedElements && imageCount > 0) {
     // 只有图片，生成默认提示词
     prompt =
-      (generationType === 'text' || (generationType === 'video' && allowsTuziVideoWithoutPrompt(modelId, options?.params, new Array(imageCount))))
+      (generationType === 'text' || isNanoBananaUpscale(modelId, options?.params) || (generationType === 'video' && allowsTuziVideoWithoutPrompt(modelId, options?.params, new Array(imageCount))))
         ? ''
         : generateDefaultPrompt(hasSelectedElements, [], imageCount);
   } else {

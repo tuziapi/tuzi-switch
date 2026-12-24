@@ -1,3 +1,4 @@
+import { NANO_BANANA_3_MODEL_ID } from '../constants/nano-banana';
 /**
  * useAutoInsertToCanvas Hook
  *
@@ -301,13 +302,15 @@ function resolveTaskForCanvasInsertion(
   task: Task;
   replacementSuppressed: boolean;
 } {
-  if (!isTaskbarBoundTargetReplacement(task)) {
+  const avoidSourceReplacement = (task.params.modelRef?.modelId || task.params.model) === NANO_BANANA_3_MODEL_ID &&
+    (task.result?.urls?.length || 0) > 1 && !!getTaskTargetElementId(task);
+  if (!avoidSourceReplacement && !isTaskbarBoundTargetReplacement(task)) {
     return { task, replacementSuppressed: false };
   }
 
   const currentReplaceElementId = getTaskReplaceElementId(task);
   const replacementSuppressed =
-    !readBoundTargetFollowEnabled() ||
+    avoidSourceReplacement || !readBoundTargetFollowEnabled() ||
     isBoundTargetReferenceOnly(
       findBoundTargetElement(board.children, currentReplaceElementId || '')
     );

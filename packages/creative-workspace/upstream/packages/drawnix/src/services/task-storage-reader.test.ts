@@ -89,6 +89,21 @@ describe('taskStorageReader result visibility', () => {
     });
   });
 
+  it('preserves optional Kling upgrade metadata and reads legacy results without it', async () => {
+    const current = createCompletedTask('kling-current', TaskType.VIDEO, { createdAt: 2 });
+    current.result!.videoTaskId = 'draft-task';
+    current.result!.upgradeExpiresAt = 1900000000000;
+    const legacy = createCompletedTask('kling-legacy', TaskType.VIDEO, { createdAt: 1 });
+    await putTasks([current, legacy]);
+    taskStorageReader.close();
+    await expect(taskStorageReader.getTask(current.id)).resolves.toMatchObject({
+      result: { videoTaskId: 'draft-task', upgradeExpiresAt: 1900000000000 },
+    });
+    await expect(taskStorageReader.getTask(legacy.id)).resolves.toMatchObject({
+      result: { url: legacy.result!.url },
+    });
+  });
+
   it('keeps internal completed media out of asset and prompt projections', async () => {
     await putTasks([
       createCompletedTask('legacy-image', TaskType.IMAGE, {

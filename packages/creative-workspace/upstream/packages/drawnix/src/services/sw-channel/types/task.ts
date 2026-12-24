@@ -62,6 +62,9 @@ export interface TaskResult {
   width?: number;
   height?: number;
   duration?: number;
+  /** Optional Tuzi video metadata. Older persisted tasks may omit these fields. */
+  videoTaskId?: string;
+  upgradeExpiresAt?: number;
   thumbnailUrl?: string;
   cacheWarning?: CacheWarning;
 }

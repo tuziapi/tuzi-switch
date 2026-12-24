@@ -1,5 +1,8 @@
+import { isNanoBananaUpscale } from '../../constants/nano-banana';
+import { isMuseVideoModel, museVideoDuration } from '../../constants/muse-video';
 import { imageRecoveryCredentialIdentity } from '../image-recovery-credential';
 import { isHappyWanModel } from '../../constants/happywan-video-models';
+import { KLING_45_MODEL } from '../../constants/tuzi-video-models';
 import { preferredImageEditSchema } from '../model-adapters/image-request-schemas';
 import { FLUX_31_MODEL_ID, FLUX_31_EDIT_SCHEMA } from '../../constants/flux-31-image';
 import { isWanImageModel } from '../../constants/wan-image';
@@ -206,6 +209,7 @@ export async function executeImageViaAdapter(
           ...options,
           preserveUrl: (imgUrl) =>
             // These adapters read the original files themselves.
+            isNanoBananaUpscale(requestModel, params.params) ||
             requestModel === SEEDREAM_FLASH_MODEL_ID || requestModel === FLUX_31_MODEL_ID || isWanImageModel(requestModel) ||
             // Mask coordinates require the original image dimensions.
             (adapter.id === 'tuzi-gpt-image-adapter' &&
@@ -429,14 +433,15 @@ export async function executeVideoViaAdapter(
     if (refUrls && refUrls.length > 0) {
       processedImages = await materializeReferenceImagesSequentially(refUrls, {
         ...options,
-        preserveUrl: (url) => isHappyWanModel(params.model) || !isVirtualPath(url),
+        preserveUrl: (url) => isHappyWanModel(params.model) || params.model === KLING_45_MODEL || isMuseVideoModel(params.model) || !isVirtualPath(url),
       });
     }
     assertCurrentExecutionAttempt(options);
 
     options?.onProgress?.({ progress: 10, phase: 'submitting' });
 
-    const durationNum = params.duration
+    const museDuration = isMuseVideoModel(params.model) ? museVideoDuration(params.duration ?? params.params?.duration ?? params.params?.seconds ?? 10) : undefined;
+    const durationNum = museDuration !== undefined ? (museDuration === 'auto' ? -1 : museDuration) : params.duration
       ? parseInt(params.duration, 10)
       : undefined;
 
@@ -466,6 +471,10 @@ export async function executeVideoViaAdapter(
             });
           },
           onSubmitted: async (videoId: string, apiRequestId?: string) => {
+            if (params.model !== KLING_45_MODEL && !isMuseVideoModel(params.model) &&
+                (options?.signal?.aborted || options?.isCurrentAttempt?.() === false)) return;
+            const route = createTaskInvocationRouteSnapshot('video', params.modelRef || params.model);
+            options?.onVideoSubmitted?.(videoId, route, apiRequestId);
             if (
               options?.signal?.aborted ||
               options?.isCurrentAttempt?.() === false
@@ -477,10 +486,7 @@ export async function executeVideoViaAdapter(
             await taskStorageWriter.updateRemoteId(
               taskId,
               videoId,
-              createTaskInvocationRouteSnapshot(
-                'video',
-                params.modelRef || params.model
-              ),
+              route,
               undefined,
               { ...createStorageWriteGuard(options), apiRequestId }
             );
@@ -530,6 +536,8 @@ export async function executeVideoViaAdapter(
         format: videoFmt,
         size: 0,
         duration: result.duration,
+        ...(result.videoTaskId ? { videoTaskId: result.videoTaskId } : {}),
+        ...(result.upgradeExpiresAt != null ? { upgradeExpiresAt: result.upgradeExpiresAt } : {}),
         ...(result.lastFrameUrl ? { lastFrameUrl: result.lastFrameUrl } : {}),
         ...(cacheWarning ? { cacheWarning } : {}),
       },

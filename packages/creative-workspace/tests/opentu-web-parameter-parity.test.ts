@@ -2,11 +2,17 @@ import { describe, expect, it } from 'vitest';
 import fixture from './opentu-web-parameters-485876c1.json';
 import { getCompatibleParams, getStaticModelsByType, type ModelType } from '../upstream/packages/drawnix/src/constants/model-config';
 
-describe('committed web 485876c1 model parameters', () => {
+describe('committed web 485876c1 model parameters plus verified 844277bc MJ update', () => {
   for (const model of fixture.models) it(`${model.type}: ${model.id}`, () => {
     expect(getStaticModelsByType(model.type as ModelType).some(m => m.id === model.id)).toBe(true);
     const params = getCompatibleParams(model.id).map(({ compatibleModels, compatibleTags, ...param }) => param);
-    expect(params).toEqual(model.params);
+    // Web commit 844277bc added V9 immediately after the default version.
+    const expected = model.params.map(param =>
+      model.id === 'mj-imagine' && param.id === 'mj_v' && param.options
+        ? { ...param, options: [param.options[0], { value: '9', label: 'V9' }, ...param.options.slice(1)] }
+        : param
+    );
+    expect(params).toEqual(expected);
   });
   it('retains desktop legacy models', () => {
     expect(getCompatibleParams('gpt-image-2-1k').find(p => p.id === 'size')?.options).toHaveLength(4);

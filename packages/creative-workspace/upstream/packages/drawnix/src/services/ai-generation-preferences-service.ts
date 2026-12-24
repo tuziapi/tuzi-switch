@@ -1,7 +1,8 @@
+import { isMuseVideoModel, MUSE_TRANSIENT_PARAMS } from '../constants/muse-video';
 import { normalizeSeedream55Params } from '../constants/seedream55-params';
 import { isHappyWanModel, HAPPYWAN_UNSUPPORTED_PARAMS, HAPPYWAN_MEDIA_PARAMS } from '../constants/happywan-video-models';
 import { FLUX_31_MODEL_ID, FLUX_31_LEGACY_SIZES } from '../constants/flux-31-image';
-import { normalizeTuziVideoParams, getTuziVideoModelConfig } from '../constants/tuzi-video-models';
+import { KLING_45_MODEL, normalizeTuziVideoParams, getTuziVideoModelConfig } from '../constants/tuzi-video-models';
 import { isSunoNativeModel } from './suno-native';
 import { getSunoNativeParams } from './suno-native-params';
 import {
@@ -332,7 +333,7 @@ function sanitizeVideoToolParams(
   rawParams: unknown,
   selectionKey?: string | null
 ): PersistedParams {
-  const persistedParams = normalizeTuziVideoParams(modelId, asRecord(rawParams));
+  const persistedParams = normalizeTuziVideoParams(modelId, withoutTransientInputs(modelId, asRecord(rawParams)));
   if (isSeedance2ModelId(modelId) && persistedParams.size?.includes('@')) {
     const [resolution, ratio] = persistedParams.size.split('@');
     persistedParams.size = resolution;
@@ -633,7 +634,11 @@ export function loadAIInputPreferences(): AIInputPreferences {
   };
 }
 
-function withoutNativeFileData(model: string, params: PersistedParams): PersistedParams {
+function withoutTransientInputs(model: string, params: PersistedParams): PersistedParams {
+  if (isMuseVideoModel(model)) return Object.fromEntries(Object.entries(params).filter(([key]) => !MUSE_TRANSIENT_PARAMS.includes(key)));
+  if (model === KLING_45_MODEL) {
+    return Object.fromEntries(Object.entries(params).filter(([key]) => ['size', 'duration', 'ratio'].includes(key)));
+  }
   if (!isSunoNativeModel(model)) return params;
   const { file: _file, base64Data: _base64Data, ...rest } = params;
   return rest;
@@ -649,7 +654,7 @@ export function saveAIInputPreferences(preferences: AIInputPreferences): void {
     ...preferences,
     modeVersion: 2,
     selectedParams:
-      preferences.generationType === 'agent' ? {} : withoutNativeFileData(preferences.selectedModel, preferences.selectedParams),
+      preferences.generationType === 'agent' ? {} : withoutTransientInputs(preferences.selectedModel, preferences.selectedParams),
     selectedCount:
       preferences.generationType === 'agent' ||
       preferences.generationType === 'text'
@@ -836,6 +841,8 @@ export function loadScopedAIInputModelParams(
   const scopedParams =
     stored.scopedPreferences?.[generationType]?.[preferenceKey];
   const params = asRecord(scopedParams ?? fallbackParams);
+  if (isMuseVideoModel(modelId)) return normalizeTuziVideoParams(modelId, withoutTransientInputs(modelId, scopedParams ? params : {}));
+  if (modelId === KLING_45_MODEL) return withoutTransientInputs(modelId, scopedParams ? params : {});
   if (!scopedParams && getTuziVideoModelConfig(modelId)) {
     // References and continuation identities belong to the original model/profile.
     delete params.video_media;
@@ -871,7 +878,7 @@ export function saveScopedAIInputModelParams(
         ...(stored.scopedPreferences || {}),
         [generationType]: {
           ...(stored.scopedPreferences?.[generationType] || {}),
-          [preferenceKey]: withoutNativeFileData(modelId, asRecord(selectedParams)),
+          [preferenceKey]: withoutTransientInputs(modelId, asRecord(selectedParams)),
         },
       },
     }

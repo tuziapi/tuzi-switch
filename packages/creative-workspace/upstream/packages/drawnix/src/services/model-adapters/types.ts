@@ -94,6 +94,8 @@ export interface VideoGenerationResult {
   height?: number;
   duration?: number;
   raw?: unknown;
+  videoTaskId?: string;
+  upgradeExpiresAt?: number;
 }
 
 export interface AudioGenerationRequest {
