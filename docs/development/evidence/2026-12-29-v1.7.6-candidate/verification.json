@@ -102,7 +102,7 @@
   "realUpgradeStatus": {
     "windows": "4/4 passed",
     "linux": "6/6 passed",
-    "macos": "0/4 executed; no hosted runners after three attempts"
+    "macos": "0/4 executed; no hosted runners after four attempts"
   },
   "publication": "not published",
   "evidenceFiles": [
@@ -226,5 +226,9 @@
       "artifactDigest": "sha256:347596953b01ebd4129d74fdbffb1b742ac4c09c49fd015c3b553e3fc02caf58",
       "runId": "52338714523"
     }
-  ]
+  ],
+  "draftPullRequests": {
+    "official": 98,
+    "executor": 39
+  }
 }
