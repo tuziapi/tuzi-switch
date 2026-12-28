@@ -16996,6 +16996,19 @@ index e9d0700..f6275d6 100644
    useAutoInsertToCanvas({
      enabled: true,
      insertPrompt: false,
+diff --git a/packages/drawnix/src/components/sync-settings/SyncSettings.tsx b/packages/drawnix/src/components/sync-settings/SyncSettings.tsx
+index 0eadee9..436ce28 100644
+--- a/packages/drawnix/src/components/sync-settings/SyncSettings.tsx
++++ b/packages/drawnix/src/components/sync-settings/SyncSettings.tsx
+@@ -220,7 +220,7 @@ export function SyncSettings({ visible, onClose }: SyncSettingsProps) {
+     try {
+       const success = await setToken(tokenInput.trim());
+       if (success) {
+-        MessagePlugin.success('Token 配置成功');
++        MessagePlugin.success('GitHub 连接已验证');
+         setTokenInput('');
+       }
+     } finally {
 diff --git a/packages/drawnix/src/components/task-queue/DialogTaskList.tsx b/packages/drawnix/src/components/task-queue/DialogTaskList.tsx
 index 5469d9d..0e07366 100644
 --- a/packages/drawnix/src/components/task-queue/DialogTaskList.tsx
@@ -26609,6 +26622,124 @@ index 11181ca..abf50d9 100644
  }
  
  /** 重试处理器类型 */
+diff --git a/packages/drawnix/src/contexts/GitHubSyncContext.tsx b/packages/drawnix/src/contexts/GitHubSyncContext.tsx
+index 1946d71..622078b 100644
+--- a/packages/drawnix/src/contexts/GitHubSyncContext.tsx
++++ b/packages/drawnix/src/contexts/GitHubSyncContext.tsx
+@@ -7,6 +7,7 @@ import React, { createContext, useContext, useCallback, useEffect, useState, use
+ import { maskId } from '@aitu/utils';
+ import {
+   syncEngine,
++  gitHubApiService,
+   tokenService,
+   mediaSyncService,
+   SyncStatus,
+@@ -249,7 +250,7 @@ export function GitHubSyncProvider({ children }: GitHubSyncProviderProps) {
+ 
+       if (hasToken) {
+         // 验证 Token 并获取用户信息（一次请求完成）
+-        const { isValid, userInfo: info } = await tokenService.validateAndGetUserInfo();
++        const { isValid, userInfo: info, error: validationError } = await tokenService.validateAndGetUserInfo();
+         setIsConnected(isValid);
+ 
+         if (isValid) {
+@@ -305,7 +306,7 @@ export function GitHubSyncProvider({ children }: GitHubSyncProviderProps) {
+             scheduleSync();
+           }
+         } else {
+-          setError('Token 无效，请重新配置');
++          setError(validationError || 'Token 无效，请重新配置');
+         }
+       }
+ 
+@@ -436,23 +437,36 @@ export function GitHubSyncProvider({ children }: GitHubSyncProviderProps) {
+         return false;
+       }
+ 
++      // 保留当前连接和配置，候选 Token 只有在首次同步成功后才应成为新连接。
++      const previousToken = await tokenService.getToken();
++      const previousConfig = await syncEngine.getConfig();
++      const previousGistId = gitHubApiService.getGistId();
++      const restoreConnection = async () => {
++        if (previousToken) await tokenService.saveToken(previousToken);
++        else tokenService.clearToken();
++        await syncEngine.saveConfig(previousConfig);
++        gitHubApiService.setGistId(previousGistId);
++        setConfig(previousConfig);
++        setLastSyncTime(previousConfig.lastSyncTime);
++        setGistUrl(syncEngine.getGistUrl());
++      };
++
+       // 验证 Token 有效性并获取用户信息（一次请求完成）
+-      const { isValid, userInfo: info } = await tokenService.validateAndGetUserInfo(token);
++      const { isValid, userInfo: info, error: validationError } = await tokenService.validateAndGetUserInfo(token);
+       if (!isValid) {
+-        setError('Token 无效或已过期');
++        setError(validationError || 'Token 无效或已过期');
+         return false;
+       }
+ 
+       // 检查 gist 权限
+-      await tokenService.saveToken(token);
+-      const hasGistScope = await tokenService.hasGistScope();
+-      if (!hasGistScope) {
+-        setError('Token 缺少 gist 权限，请重新创建');
+-        tokenService.clearToken();
++      const gistAccess = await tokenService.validateGistAccess(token);
++      if (!gistAccess.hasGistScope) {
++        setError(gistAccess.error || 'Token 缺少 gist 权限，请重新创建');
+         return false;
+       }
+ 
+-      setUserInfo(info);
++      // 两次 GitHub API 检查通过后再替换本地 Token；首次同步失败时会恢复快照。
++      await tokenService.saveToken(token);
+ 
+       // 自动查找主数据库并同步（sync 内部会使用 findSyncGist 选择最新的主 Gist）
+       try {
+@@ -464,24 +478,30 @@ export function GitHubSyncProvider({ children }: GitHubSyncProviderProps) {
+         // 调用 sync()，它会自动查找包含 master-index.json 的最新主 Gist
+         const result = await syncEngine.sync();
+         
+-        // 更新配置状态（无论同步是否成功，Gist ID 可能已经被设置）
++        if (!result.success) {
++          logWarning('Auto-connect sync failed', { error: result.error });
++          await restoreConnection();
++          setError(`首次同步失败，已恢复之前的连接配置：${result.error || '请稍后重试'}`);
++          return false;
++        }
++
+         const syncConfig = await syncEngine.getConfig();
+         setConfig(syncConfig);
+         setLastSyncTime(syncConfig.lastSyncTime);
+         setGistUrl(syncEngine.getGistUrl());
+-        
+-        if (!result.success) {
+-          logWarning('Auto-connect sync failed', { error: result.error });
+-        } else {
+-          // 同步成功后，处理画板切换逻辑
+-          logSuccess('Auto-connect sync successful', { 
+-            downloaded: result.downloaded,
+-            gistId: syncConfig.gistId ? maskId(syncConfig.gistId) : null,
+-          });
+-          await handleBoardSwitchAfterSync(result);
+-        }
++        await handleBoardSwitchAfterSync(result);
++        setUserInfo(info);
+       } catch (error) {
+         logError('Failed to auto-connect gist', error instanceof Error ? error : new Error(String(error)));
++        try {
++          await restoreConnection();
++          setError('首次同步失败，已恢复之前的连接配置，请检查网络和 Gist 权限后重试');
++        } catch (restoreError) {
++          logError('Failed to restore previous GitHub connection', restoreError instanceof Error ? restoreError : new Error(String(restoreError)));
++          setIsConnected(false);
++          setError('首次同步失败，恢复之前的连接配置也失败，请重新检查同步设置');
++        }
++        return false;
+       }
+ 
+       // 更新状态 - 延迟到所有初始化完成后
 diff --git a/packages/drawnix/src/contexts/WorkflowContext.tsx b/packages/drawnix/src/contexts/WorkflowContext.tsx
 index 39a1537..7b9f463 100644
 --- a/packages/drawnix/src/contexts/WorkflowContext.tsx
@@ -42353,6 +42484,107 @@ index 0000000..5fca62d
 +      )
 +    : refs;
 +}
+diff --git a/packages/drawnix/src/services/github-sync/token-service.ts b/packages/drawnix/src/services/github-sync/token-service.ts
+index 7924e1b..579498d 100644
+--- a/packages/drawnix/src/services/github-sync/token-service.ts
++++ b/packages/drawnix/src/services/github-sync/token-service.ts
+@@ -169,6 +169,7 @@ class TokenService {
+   async validateAndGetUserInfo(token?: string): Promise<{
+     isValid: boolean;
+     userInfo: { login: string; name: string | null; avatar_url: string } | null;
++    error?: string;
+   }> {
+     const tokenToValidate = token || await this.getToken();
+     
+@@ -190,7 +191,7 @@ class TokenService {
+       });
+ 
+       if (!response.ok) {
+-        return { isValid: false, userInfo: null };
++        return { isValid: false, userInfo: null, error: this.getResponseError(response.status, response.headers) };
+       }
+ 
+       const data = await response.json();
+@@ -210,10 +211,24 @@ class TokenService {
+       return { isValid: true, userInfo };
+     } catch (error: any) {
+       logError('TokenService] Token validation failed:', error);
+-      return { isValid: false, userInfo: null };
++      return {
++        isValid: false,
++        userInfo: null,
++        error: '无法连接 GitHub API，请检查网络或代理设置后重试',
++      };
+     }
+   }
+ 
++  private getResponseError(status: number, headers: Headers): string {
++    if (status === 401) return 'Token 无效或已过期，请检查 Token 后重试';
++    if (status === 403 && (headers.get('X-RateLimit-Remaining') === '0' || headers.has('Retry-After'))) {
++      return 'GitHub API 请求过于频繁，请稍后重试';
++    }
++    if (status === 403) return 'GitHub 拒绝了此 Token，请检查账号策略和 Token 权限';
++    if (status === 429) return 'GitHub API 请求过于频繁，请稍后重试';
++    return `GitHub API 请求失败（HTTP ${status}）`;
++  }
++
+   /**
+    * 获取 Token 关联的 GitHub 用户信息
+    */
+@@ -231,9 +246,18 @@ class TokenService {
+    * 检查 Token 是否有 gist scope
+    */
+   async hasGistScope(): Promise<boolean> {
+-    const token = await this.getToken();
++    const result = await this.validateGistAccess();
++    return result.hasGistScope;
++  }
++
++  /** 验证 Gist API 可访问性，并保留可展示的失败原因。 */
++  async validateGistAccess(tokenOverride?: string): Promise<{
++    hasGistScope: boolean;
++    error?: string;
++  }> {
++    const token = tokenOverride || await this.getToken();
+     if (!token) {
+-      return false;
++      return { hasGistScope: false, error: '请先输入 GitHub Token' };
+     }
+ 
+     try {
+@@ -245,17 +269,27 @@ class TokenService {
+         },
+       });
+ 
++      // 失败响应即使包含 gist scope 也不能视为连接成功。
++      if (!response.ok) {
++        return { hasGistScope: false, error: this.getResponseError(response.status, response.headers) };
++      }
++
+       // 检查响应头中的 scope
+       const scopes = response.headers.get('X-OAuth-Scopes');
+-      if (scopes) {
+-        return scopes.includes('gist');
++      if (scopes !== null) {
++        return scopes.split(',').some((scope) => scope.trim() === 'gist')
++          ? { hasGistScope: true }
++          : { hasGistScope: false, error: 'Token 缺少 gist 权限，请在 GitHub Token 设置中启用 gist' };
+       }
+ 
+-      // 如果没有 scope 头，通过响应状态判断
+-      return response.ok;
++      // 未提供 scope 头时只能确认读取成功，不能据此保证写入权限。
++      return { hasGistScope: true };
+     } catch (error: any) {
+       logError('TokenService] Failed to check gist scope:', error);
+-      return false;
++      return {
++        hasGistScope: false,
++        error: '无法连接 GitHub Gist API，请检查网络或代理设置后重试',
++      };
+     }
+   }
+ 
 diff --git a/packages/drawnix/src/services/happywan-video-request.test.ts b/packages/drawnix/src/services/happywan-video-request.test.ts
 new file mode 100644
 index 0000000..814ab80

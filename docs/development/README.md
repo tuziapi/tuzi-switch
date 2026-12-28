@@ -1,3 +1,5 @@
+2026-12-28 CREATIVE-GIST-CONNECTION-FIX：自由画布 GitHub Gist 连接错误分类及首次同步失败恢复本地连接配置已修复；16项合成测试、创作构建和宿主类型检查通过。真实用户失败原因待错误原文，未发布。见[记录](2026-12-28-opentu-web-sync.md)。
+
 2026-12-28 CREATIVE-SYNC-PERF-1228：同步 OpenTu `develop` `6472181a` 的 Seedance 2.6、Muse Image 2.0 和 Nano Banana 3 大响应边界；侧栏 120 次事件的 React 更新 120→1，证件照 120 次裁切的 canvas 尺寸设置 240→2，自由画布 121 个快照的存储写入 121→2。完整验证、类型基线差异和边界见[同步记录](2026-12-28-opentu-web-sync.md)与[性能测量](2026-12-28-creative-sync-performance-proposal.md)。仅本地开发、验证和提交。
 
 2026-12-25 REL-175-1224 已发布正式 v1.7.5。同步 OpenTu 四批模型改动并修复批量视频任务重复提交。14 条真实升级、23 个附件、7 种安装下载及自动更新源公网检查通过。详见[发布记录](2026-12-25-v1.7.5-publication.md)。
