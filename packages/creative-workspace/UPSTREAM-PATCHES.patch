@@ -271,7 +271,7 @@ index 920c7f1..0d3c050 100644
      const h = createHarness();
      const sync = h.callbacks.handleTabSyncNeeded();
 diff --git a/apps/web/src/app/app.tsx b/apps/web/src/app/app.tsx
-index b1fcad1..cf835a7 100644
+index b1fcad1..8ab0e7f 100644
 --- a/apps/web/src/app/app.tsx
 +++ b/apps/web/src/app/app.tsx
 @@ -29,18 +29,20 @@ import {
@@ -461,6 +461,18 @@ index b1fcad1..cf835a7 100644
        updateLatestBoardData(currentBoard.id, data);
  
        workspaceService
+@@ -847,9 +835,9 @@ export function App() {
+         .then(() => {
+           if (pendingPersistence.complete(persistenceRevision)) {
+             clearBoardCloseSnapshot(currentBoard.id);
++            // Notify tabs once the newest edit is durable.
++            markTabSyncVersion(currentBoard.id);
+           }
+-          // 通知其他标签页数据已更新
+-          markTabSyncVersion(currentBoard.id);
+         })
+         .catch((err: Error) => {
+           console.error('[App] Failed to save board:', err);
 @@ -880,6 +868,11 @@ export function App() {
          return;
        }
@@ -492,14 +504,14 @@ index b1fcad1..cf835a7 100644
            // 只保存 viewport，不影响其他数据
            workspaceService
              .saveCurrentBoard({
-@@ -909,6 +902,7 @@ export function App() {
+@@ -908,6 +901,7 @@ export function App() {
+             .then(() => {
                if (pendingPersistence.complete(persistenceRevision)) {
                  clearBoardCloseSnapshot(currentBoard.id);
++                markTabSyncVersion(currentBoard.id);
                }
-+              markTabSyncVersion(currentBoard.id);
              })
              .catch((err: Error) => {
-               console.error('[App] Failed to save viewport:', err);
 @@ -919,6 +913,28 @@ export function App() {
      [pendingPersistence]
    );
@@ -2480,6 +2492,106 @@ index 0000000..0b53d32
 +- [x] 更新 QA 与当前范围，只创建本地提交，不推送或重新打开已关闭的 PR。
 +
 +用户随后授权创建新 PR：显式 fetch/merge 最新 develop（`f7e25e6b`）返回 Already up to date，无冲突。业务代码与 622 项测试、类型/构建及真实页面生图验收版本一致，复用该验证；更新交付说明后推送并创建新 PR，旧 #340 保持关闭，不部署或合并。
+diff --git a/openspec/changes/refactor-creative-interaction-hotpaths/design.md b/openspec/changes/refactor-creative-interaction-hotpaths/design.md
+new file mode 100644
+index 0000000..11ebfc4
+--- /dev/null
++++ b/openspec/changes/refactor-creative-interaction-hotpaths/design.md
+@@ -0,0 +1,22 @@
++## Context
++Canvas edits and crop controls can fire faster than a display frame. IndexedDB stores each full board record, so overlapping writes waste serialization and disk work.
++
++## Goals / Non-Goals
++- Goals: bound sidebar state updates to animation frames; avoid unnecessary same-size canvas reallocations; allow one active board write plus one latest pending snapshot.
++- Non-Goals: rewrite the canvas editor, defer paid-task intent persistence, change board schemas, or change user-visible controls.
++
++## Decisions
++- Keep final sidebar width synchronous at pointer-up and restore prior width on cancellation.
++- Assign canvas dimensions only when they differ; drawing already paints the complete opaque preview surface each time.
++- Each storage caller resolves only after the write containing its revision succeeds. Callers covered by one coalesced latest snapshot share its result. Failures reject callers and leave the workspace service's unsaved marker intact for retry.
++- Drain queued writes before board deletion or bulk clear.
++
++## Risks / Trade-offs
++- A latest-snapshot queue can hide intermediate board states, but only the newest complete snapshot is needed for recovery. All waiting callers remain pending until that snapshot is durable.
++- Canvas elements must continue to be supplied immutably by Plait; the queue snapshots the board shell and retains the existing element tree reference.
++
++## Migration Plan
++No migration. Revert the local change if interaction or persistence regression tests fail.
++
++## Open Questions
++None.
+diff --git a/openspec/changes/refactor-creative-interaction-hotpaths/proposal.md b/openspec/changes/refactor-creative-interaction-hotpaths/proposal.md
+new file mode 100644
+index 0000000..03ae87e
+--- /dev/null
++++ b/openspec/changes/refactor-creative-interaction-hotpaths/proposal.md
+@@ -0,0 +1,15 @@
++# Change: Refactor creative interaction hot paths
++
++## Why
++Rapid sidebar resizing, repeated photo crop redraws, and rapid canvas edits currently schedule avoidable React renders, canvas backing-store resets, or full-board IndexedDB writes.
++
++## What Changes
++- Limit sidebar drag state updates to one per animation frame and flush the final value on pointer completion.
++- Reuse ID-photo preview canvas dimensions when output size is unchanged.
++- Coalesce pending full-board storage snapshots per board while retaining durable completion, failure, deletion, and clear semantics.
++- Preserve existing workbench data formats and model/API contracts.
++
++## Impact
++- Affected specs: creative workspace persistence and interaction behavior (the embedded upstream package has no canonical specs directory).
++- Affected code: desktop creative sidebar, ID-photo rendering, and Drawnix workspace storage.
++- No schema or user data migration.
+diff --git a/openspec/changes/refactor-creative-interaction-hotpaths/specs/creative-interaction/spec.md b/openspec/changes/refactor-creative-interaction-hotpaths/specs/creative-interaction/spec.md
+new file mode 100644
+index 0000000..a8cedd5
+--- /dev/null
++++ b/openspec/changes/refactor-creative-interaction-hotpaths/specs/creative-interaction/spec.md
+@@ -0,0 +1,26 @@
++## ADDED Requirements
++### Requirement: Bounded interactive work
++The desktop creative workspaces SHALL avoid redundant sidebar render updates within one animation frame and same-size photo buffer resets.
++
++#### Scenario: Continuous sidebar drag
++- **WHEN** several pointer moves arrive before the next frame
++- **THEN** the workbench applies only the latest width for that frame, commits the final width on completion, and restores the previous width on cancellation.
++
++#### Scenario: Continuous photo crop
++- **WHEN** crop position changes without output dimension changes
++- **THEN** the photo is redrawn without assigning unchanged canvas dimensions, while export still uses the requested full dimensions.
++
++### Requirement: Durable coalesced board persistence
++The workspace SHALL keep at most one active and one latest pending storage snapshot per board, without reporting completion before a covering snapshot is durable.
++
++#### Scenario: Rapid edits during an active write
++- **WHEN** multiple complete snapshots arrive while one write is active
++- **THEN** the latest pending snapshot replaces intermediate pending snapshots, and their callers settle after the covering write completes.
++
++#### Scenario: Storage error and retry
++- **WHEN** a queued write fails
++- **THEN** affected callers receive the error and the workspace retains unsaved state for retry.
++
++#### Scenario: Deletion and clearing
++- **WHEN** a board is deleted or content is cleared while saves are pending
++- **THEN** pending saves drain before removal so older writes cannot resurrect removed content.
+diff --git a/openspec/changes/refactor-creative-interaction-hotpaths/tasks.md b/openspec/changes/refactor-creative-interaction-hotpaths/tasks.md
+new file mode 100644
+index 0000000..3fd7bc8
+--- /dev/null
++++ b/openspec/changes/refactor-creative-interaction-hotpaths/tasks.md
+@@ -0,0 +1,13 @@
++## 1. Implementation
++- [x] 1.1 Coalesce ecommerce sidebar drag updates by animation frame and flush/cancel correctly.
++- [x] 1.2 Avoid reassigning unchanged ID-photo preview canvas dimensions.
++- [x] 1.3 Coalesce pending full-board writes and preserve failure, deletion, and clearing behavior.
++- [x] 1.4 Run targeted and full creative validation, then update task evidence.
++- [x] 1.5 Memoize ecommerce result derivation and ID-photo plan/layout calculations against their actual state dependencies.
++
++## Validation
++- Synthetic baseline/current: sidebar updates 120/1, photo buffer dimension assignments 240/2, board storage writes 121/2.
++- Creative full suite: 4,518 passed; one 5-second image-compression timeout passed in an isolated 12-test rerun. Host: 1,116 passed. Native creative/account: 45 + 17 passed, 2 desktop-dependent tests ignored.
++- Host typecheck and both builds passed. Creative strict check: 34 pre-existing diagnostics in both the exact baseline and current snapshot, with no added diagnostics after path/line normalization.
++- Browser: ecommerce draft and photo crop restore passed; 1,000-element board / 120 snapshots produced one IndexedDB put and retained revision 119. External network blocked.
++- Full evidence: docs/development/2026-12-28-creative-sync-performance-proposal.md in the assistant repository.
 diff --git a/openspec/changes/sync-assistant-creative-features/proposal.md b/openspec/changes/sync-assistant-creative-features/proposal.md
 new file mode 100644
 index 0000000..0bd44a2
@@ -64610,7 +64722,7 @@ index 9d8240d..0ca9d03 100644
          // 更新本地缓存
          const failedWorkflow = this.workflows.get(event.workflowId);
 diff --git a/packages/drawnix/src/services/workspace-service.ts b/packages/drawnix/src/services/workspace-service.ts
-index 36a5ecd..b9f51af 100644
+index 36a5ecd..5be0393 100644
 --- a/packages/drawnix/src/services/workspace-service.ts
 +++ b/packages/drawnix/src/services/workspace-service.ts
 @@ -276,7 +276,7 @@ class WorkspaceService {
@@ -64697,7 +64809,24 @@ index 36a5ecd..b9f51af 100644
  
      // Generate new name with "副本" suffix
      let newName = `${sourceBoard.name} 副本`;
-@@ -975,6 +996,18 @@ class WorkspaceService {
+@@ -964,17 +985,30 @@ class WorkspaceService {
+     const saveToken = {};
+     this.unsavedBoards.set(boardId, saveToken);
+     await workspaceStorageService.saveBoard(board);
+-    if (this.unsavedBoards.get(boardId) === saveToken) this.unsavedBoards.delete(boardId);
++    // Only the newest durable revision may clear dirty state or notify sync.
++    // Older coalesced callers must not announce an edit still waiting to persist.
++    if (this.unsavedBoards.get(boardId) === saveToken) {
++      this.unsavedBoards.delete(boardId);
++      this.emit('boardUpdated', board);
++    }
+     this.trimLoadedBoards(boardId);
+-    
+-    // 触发 boardUpdated 事件，让同步引擎感知变更
+-    // 注意：之前这里没有 emit，导致画布变更不会触发自动同步
+-    this.emit('boardUpdated', board);
+   }
+ 
    /**
     * Save data to the current board (convenience method)
     */
@@ -64717,7 +64846,7 @@ index 36a5ecd..b9f51af 100644
      const currentBoardId = this.state.currentBoardId;
      if (!currentBoardId) {
 diff --git a/packages/drawnix/src/services/workspace-storage-service.ts b/packages/drawnix/src/services/workspace-storage-service.ts
-index 30a3220..295c8fb 100644
+index 30a3220..6780bfc 100644
 --- a/packages/drawnix/src/services/workspace-storage-service.ts
 +++ b/packages/drawnix/src/services/workspace-storage-service.ts
 @@ -6,6 +6,7 @@
@@ -64728,15 +64857,67 @@ index 30a3220..295c8fb 100644
  import {
    Folder,
    Board,
-@@ -238,6 +239,7 @@ class WorkspaceStorageService {
+@@ -238,6 +239,14 @@ class WorkspaceStorageService {
    private initialized: boolean = false;
    private initPromise: Promise<void> | null = null;
    private writesSuspended = false;
++  // One IndexedDB write and one latest pending snapshot per board. Each caller
++  // settles only after the snapshot covering its revision has reached storage.
++  private boardWrites = new Map<string, {
++    pending?: { board: Board; waiters: { resolve: () => void; reject: (error: unknown) => void }[] };
++    idle: Promise<void>;
++    running?: boolean;
++  }>();
 +  isWriteSuspended(): boolean { return this.writesSuspended; }
  
    constructor() {
      // Defer store creation until initialization to detect version first
-@@ -442,6 +444,17 @@ class WorkspaceStorageService {
+@@ -365,8 +374,43 @@ class WorkspaceStorageService {
+ 
+   async saveBoard(board: Board): Promise<void> {
+     if (this.writesSuspended) return;
++    // Plait replaces children/viewport on edits; capture the mutable Board shell.
++    const snapshot = { ...board };
+     await this.ensureInitialized();
+-    await this.getBoardsStore().setItem(board.id, board);
++    if (this.writesSuspended) return;
++    let queue = this.boardWrites.get(board.id);
++    if (!queue) {
++      queue = { idle: Promise.resolve() };
++      this.boardWrites.set(board.id, queue);
++    }
++    const active = queue;
++    const completion = new Promise<void>((resolve, reject) => {
++      if (active.pending) {
++        active.pending.board = snapshot;
++        active.pending.waiters.push({ resolve, reject });
++      } else {
++        active.pending = { board: snapshot, waiters: [{ resolve, reject }] };
++      }
++    });
++    if (active.running) return completion;
++    // Mark running before yielding so callers joining this turn share the queue.
++    active.running = true;
++    const drain = async () => {
++      await Promise.resolve();
++      while (active.pending) {
++        const pending = active.pending;
++        active.pending = undefined;
++        try {
++          await this.getBoardsStore().setItem(board.id, pending.board);
++          pending.waiters.forEach(waiter => waiter.resolve());
++        } catch (error) {
++          pending.waiters.forEach(waiter => waiter.reject(error));
++        }
++      }
++      this.boardWrites.delete(board.id);
++    };
++    active.idle = drain();
++    return completion;
+   }
+ 
+   async loadBoard(id: string): Promise<Board | null> {
+@@ -442,6 +486,17 @@ class WorkspaceStorageService {
     */
    async loadAllBoardMetadata(): Promise<BoardMetadata[]> {
      await this.ensureInitialized();
@@ -64754,6 +64935,46 @@ index 30a3220..295c8fb 100644
      const boards: BoardMetadata[] = [];
      await this.getBoardsStore().iterate<Board, void>((value) => {
        if (value && value.id) {
+@@ -483,6 +538,7 @@ class WorkspaceStorageService {
+ 
+   async deleteBoard(id: string): Promise<void> {
+     await this.ensureInitialized();
++    await this.boardWrites.get(id)?.idle;
+     await this.getBoardsStore().removeItem(id);
+   }
+ 
+@@ -522,11 +578,18 @@ class WorkspaceStorageService {
+ 
+   async clearAll(): Promise<void> {
+     await this.ensureInitialized();
+-    await Promise.all([
+-      this.getFoldersStore().clear(),
+-      this.getBoardsStore().clear(),
+-      this.getStateStore().clear(),
+-    ]);
++    const suspended = this.writesSuspended;
++    this.writesSuspended = true;
++    try {
++      await Promise.all([...this.boardWrites.values()].map(queue => queue.idle));
++      await Promise.all([
++        this.getFoldersStore().clear(),
++        this.getBoardsStore().clear(),
++        this.getStateStore().clear(),
++      ]);
++    } finally {
++      this.writesSuspended = suspended;
++    }
+   }
+ 
+   /**
+@@ -537,6 +600,7 @@ class WorkspaceStorageService {
+     const state = await this.loadState();
+     this.writesSuspended = true;
+     try {
++      await Promise.all([...this.boardWrites.values()].map(queue => queue.idle));
+       await Promise.all([
+         this.getFoldersStore().clear(),
+         this.getBoardsStore().clear(),
 diff --git a/packages/drawnix/src/styles/index.scss b/packages/drawnix/src/styles/index.scss
 index 7b4fee3..dc45613 100644
 --- a/packages/drawnix/src/styles/index.scss
