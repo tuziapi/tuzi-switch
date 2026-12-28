@@ -11,6 +11,15 @@ use std::{
 };
 
 const MAX_BYTES: usize = 64 * 1024 * 1024;
+// The URL is already validated by prepare. Keep request and error limits unchanged.
+fn success_response_limit(request: &ManualRequest) -> usize {
+    let large_image = request.method == "POST"
+        && reqwest::Url::parse(&request.url).is_ok_and(|url| {
+            url.path().ends_with("/v1beta/models/gemini-nano-banana-3:generateContent")
+        });
+    if large_image { 256 * 1024 * 1024 } else { MAX_BYTES }
+}
+
 static PENDING: LazyLock<Mutex<BTreeMap<String, tokio::sync::watch::Sender<bool>>>> =
     LazyLock::new(|| Mutex::new(BTreeMap::new()));
 
@@ -132,6 +141,7 @@ async fn execute(
         .build()
         .map_err(|_| "http_unavailable")?;
     let builder = prepare(&request, &client)?;
+    let response_limit = success_response_limit(&request);
     let (cancel, mut cancelled) = tokio::sync::watch::channel(false);
     {
         let mut pending = PENDING.lock().unwrap();
@@ -162,7 +172,7 @@ async fn execute(
         } else {
             if response
                 .content_length()
-                .is_some_and(|n| n > MAX_BYTES as u64)
+                .is_some_and(|n| n > response_limit as u64)
             {
                 return Err("response_too_large".into());
             }
@@ -192,7 +202,7 @@ async fn execute(
             while let Some(chunk) = stream.next().await {
                 let bytes = chunk.map_err(|_| "creative_stream_interrupted")?;
                 total += bytes.len();
-                if total > MAX_BYTES {
+                if total > response_limit {
                     return Err("response_too_large".into());
                 }
                 send(CreativeChunk::Data {
