@@ -1,0 +1,230 @@
+{
+  "candidate": {
+    "schemaVersion": 2,
+    "repository": "AiW520/tuzi-switch",
+    "releaseRepository": "tuziapi/tuzi-switch",
+    "commit": "20386357dbcda09f8cc17a1437fafd1808b7cefb",
+    "runId": "52314778564",
+    "tag": "v1.7.6",
+    "files": {
+      "SHA256SUMS": "51da4ece3541ed5b3092622ee19b480ec0443bb305b8e8ede226df3bebe16931",
+      "latest.json": "13ff2944f2aa54becbd4d8bc0c18cba703f8c3748e560fc68621875158e4bd66",
+      "manifest-linux-x64.json": "44d4000636f60ba2b32a643a395868e592867ecc7d91c31cc5865fcc894bf9f9",
+      "manifest-macos-arm64.json": "3b782e105243398aba7ee474383c258cf7fe2d27d45606b97be7d80568e5c268",
+      "manifest-macos-x64.json": "b5ba7eb4bf28fb5f3065fba4cbe712e69484498d9c3505b7dbeac2727c77d265",
+      "manifest-windows-x64.json": "4ec30d5599b0953325f3a2d56d598a46c35aa37abb7da7182e1d36cd1c3df7cd",
+      "tuzi-assistant-linux-x64.AppImage": "5880c65eda2110256c9b62521e88483d39d8048b33e68c00a6207390e951e4ea",
+      "tuzi-assistant-linux-x64.AppImage.sig": "3dbfd03c8f403b76cbb557f5183837063a666c9bd211cc8f94ad4bb8ee718d28",
+      "tuzi-assistant-linux-x64.deb": "fa4c3b7153ddd92ac3da9fd411a967b00351a7d45c70a67bd46e44bbac757f5d",
+      "tuzi-assistant-linux-x64.deb.sig": "8b5544ee1df97f73e51e26663e4affe2e433fa290702340aafb273e4acc0bad1",
+      "tuzi-assistant-linux-x64.rpm": "7a93009aa6b5b3c910c54dd5bb1a97fdbbe53e2bc0f262661737a787744faade",
+      "tuzi-assistant-linux-x64.rpm.sig": "1f3d32a6fd1bafb5e30224298749000b2ebd65c5c82edad4fa256b23de2d6ea0",
+      "tuzi-assistant-macos-arm64.app.tar.gz": "a5e5ca5d496457c02a49f27efb4326f8cef4dea896364134981bf0baee80e3e1",
+      "tuzi-assistant-macos-arm64.app.tar.gz.sig": "db3f8a1be0aaf4aaef3bde610f882783c5032d03196fbd3087b7ea934015c9b2",
+      "tuzi-assistant-macos-arm64.dmg": "755e72d10c2ba58776c30e9048781aad85044614f39ba5b8313fa5c4196a6dce",
+      "tuzi-assistant-macos-x64.app.tar.gz": "49f527a503c07dcb40ef34efecd6ec8616e2f9b7075b6ab98ef1912b72595f2a",
+      "tuzi-assistant-macos-x64.app.tar.gz.sig": "ea1ecf4e82798108cefbe582e544d46720e8e0ab8023090930fb5ee821cc3f6c",
+      "tuzi-assistant-macos-x64.dmg": "ffbb6fa8a12f4f2099c36c1d7cbfb18b5d70911441e85aa3b02129ae2788f71f",
+      "tuzi-assistant-source.tar.gz": "4784875ba2bbbb832a37455d06cb37321c82691f216054882b3cc7d3f6b0bf5c",
+      "tuzi-assistant-windows-x64.exe": "583b7b814f5637005e1bace326b913f48ccd8a7ef8c7ef138b5489c8a394d833",
+      "tuzi-assistant-windows-x64.exe.sig": "f2f5b0a3efd19f407de92a5470fbb19b5cb3ede05de7839bf904a951168dd3a9",
+      "tuzi-assistant-windows-x64.msi": "4e77ca83d11054610ebce9ee5047ef67a48c7e3726587dbb540e67d10f81d8a0",
+      "tuzi-assistant-windows-x64.msi.sig": "d898a7d84b537fac926a20ceb583132df7ad4c680947afa2044e41d445fe60a0"
+    },
+    "delivery": "signed-update",
+    "publicKeySha256": "8118379cd76c3f4be522498e732856efd5b1a56aed12f0e50a1155993e7d0fb5",
+    "publicationFiles": [
+      "SHA256SUMS",
+      "latest.json",
+      "manifest-linux-x64.json",
+      "manifest-macos-arm64.json",
+      "manifest-macos-x64.json",
+      "manifest-windows-x64.json",
+      "tuzi-assistant-linux-x64.AppImage",
+      "tuzi-assistant-linux-x64.AppImage.sig",
+      "tuzi-assistant-linux-x64.deb",
+      "tuzi-assistant-linux-x64.deb.sig",
+      "tuzi-assistant-linux-x64.rpm",
+      "tuzi-assistant-linux-x64.rpm.sig",
+      "tuzi-assistant-macos-arm64.app.tar.gz",
+      "tuzi-assistant-macos-arm64.app.tar.gz.sig",
+      "tuzi-assistant-macos-arm64.dmg",
+      "tuzi-assistant-macos-x64.app.tar.gz",
+      "tuzi-assistant-macos-x64.app.tar.gz.sig",
+      "tuzi-assistant-macos-x64.dmg",
+      "tuzi-assistant-source.tar.gz",
+      "tuzi-assistant-windows-x64.exe",
+      "tuzi-assistant-windows-x64.exe.sig",
+      "tuzi-assistant-windows-x64.msi",
+      "tuzi-assistant-windows-x64.msi.sig"
+    ]
+  },
+  "artifact": {
+    "id": 18067655819,
+    "node_id": "MDg6QXJ0aWZhY3QxODA2NzY1NTgxOQ==",
+    "name": "verified-release",
+    "size_in_bytes": 957020340,
+    "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18067655819",
+    "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18067655819/zip",
+    "expired": false,
+    "digest": "sha256:1d19340c631c3513f64f355dd738b4634c3ad9ab11b2bfa0623c4eb8bc77a908",
+    "created_at": "2026-12-28T16:24:10Z",
+    "updated_at": "2026-12-28T16:24:10Z",
+    "expires_at": "2027-01-27T16:23:50Z",
+    "workflow_run": {
+      "id": 52314778564,
+      "repository_id": 1247221151,
+      "head_repository_id": 1247221151,
+      "head_branch": "codex/verified-desktop-updates",
+      "head_sha": "20386357dbcda09f8cc17a1437fafd1808b7cefb"
+    }
+  },
+  "localChecks": {
+    "originalArtifactSha256": "passed",
+    "zipCrc24Entries": "passed",
+    "publicationFileSha256Count": 23,
+    "sourceGitBlobAndPermissionCount": 4609,
+    "updaterManifestAndSevenSignatures": "passed",
+    "bothMacDmgDeepStrictCodeSign": "passed",
+    "bothMacAllMachOArchitecturesMinimumAtMost12": "passed",
+    "macNodeMinimum": "11.0",
+    "macFfmpegMinimum": "12.0",
+    "armNodeFfmpegExecution": "passed"
+  },
+  "upgradeProbes": {
+    "head": "b41e7df21e51f79f6be99fd60c12aa7187849fff",
+    "ids": {
+      "macos": "52338587520",
+      "linux": "52338714523",
+      "windows": "52338733174"
+    }
+  },
+  "realUpgradeStatus": {
+    "windows": "4/4 passed",
+    "linux": "6/6 passed",
+    "macos": "0/4 executed; no hosted runners after three attempts"
+  },
+  "publication": "not published",
+  "evidenceFiles": [
+    {
+      "file": "signed-installed-windows-nsis-from-1.6.0.json",
+      "sha256": "f82695be84c01e92501d945afb74fbf4b99cc6f7a204d32783954cb3005a58b1",
+      "artifactDigest": "sha256:deced868614f537fb2a1eca1b4148230ac697c15ac5e511bb77fe594b3bd1149",
+      "runId": "52338733174"
+    },
+    {
+      "file": "signed-installed-windows-nsis-from-1.6.0.png",
+      "sha256": "4ed36ad5f7d9487c19af88a0bfd1946db5c80617105b16c4027a51853bca49be",
+      "artifactDigest": "sha256:deced868614f537fb2a1eca1b4148230ac697c15ac5e511bb77fe594b3bd1149",
+      "runId": "52338733174"
+    },
+    {
+      "file": "signed-installed-windows-msi-from-1.6.1.json",
+      "sha256": "530f2e7c3c7e78f58b923202d9ee74a97aa7b770a32789379d171a6889342b58",
+      "artifactDigest": "sha256:ce0f111181e99fd09498ef7084669af00274ee9a4d7fa11b8e219103f4547280",
+      "runId": "52338733174"
+    },
+    {
+      "file": "signed-installed-windows-msi-from-1.6.1.png",
+      "sha256": "8d632446697c2a6a6ed48ca92e8eea1fb4f4813e8b730d1e5605ba90a58b509f",
+      "artifactDigest": "sha256:ce0f111181e99fd09498ef7084669af00274ee9a4d7fa11b8e219103f4547280",
+      "runId": "52338733174"
+    },
+    {
+      "file": "signed-installed-windows-msi-from-1.6.0.json",
+      "sha256": "2dcfe9bb471eecbd6bfd0d960c0bd2d7d7aca864b77cff63ba94d5e7d0e020c1",
+      "artifactDigest": "sha256:fb2b26777b7a529765f3887e85fb0d93060bb7f8f84173792d91005718f8bd52",
+      "runId": "52338733174"
+    },
+    {
+      "file": "signed-installed-windows-msi-from-1.6.0.png",
+      "sha256": "5424ae05e45ecc70da8d52adda16a0828428332d3b283f1bb75b7305c7f7c9e1",
+      "artifactDigest": "sha256:fb2b26777b7a529765f3887e85fb0d93060bb7f8f84173792d91005718f8bd52",
+      "runId": "52338733174"
+    },
+    {
+      "file": "signed-installed-windows-nsis-from-1.6.1.json",
+      "sha256": "027ea89490b9e5ea38bba7ef0791f2d7f544a3677f402dbd6d6fb718984dfac6",
+      "artifactDigest": "sha256:24c2f0605ef3db7227145a127ccad8915fba5d21a9f1b27cf2aed5a0c84892da",
+      "runId": "52338733174"
+    },
+    {
+      "file": "signed-installed-windows-nsis-from-1.6.1.png",
+      "sha256": "4a8020acf5d8d2653f3dc2f24dc1080fab417d0a1031ecab587575a236483628",
+      "artifactDigest": "sha256:24c2f0605ef3db7227145a127ccad8915fba5d21a9f1b27cf2aed5a0c84892da",
+      "runId": "52338733174"
+    },
+    {
+      "file": "signed-installed-linux-appimage-1.6.1.json",
+      "sha256": "eabd906e87517b52b2e859091acea696b63c6ccdff3e2284ddb789e3f8d0076f",
+      "artifactDigest": "sha256:fa80c9992ab24668e2b6a70b5ce70c737c51d6ed1ee04d8769001e888fe7355d",
+      "runId": "52338714523"
+    },
+    {
+      "file": "signed-installed-linux-appimage-1.6.1.png",
+      "sha256": "933d50b0f24338cbb1013dcb02f84c4ba7e119d2aebd00a488d5edaca7b90e0a",
+      "artifactDigest": "sha256:fa80c9992ab24668e2b6a70b5ce70c737c51d6ed1ee04d8769001e888fe7355d",
+      "runId": "52338714523"
+    },
+    {
+      "file": "signed-installed-linux-appimage-1.6.0.json",
+      "sha256": "33d86bf7caf1c21cbfc12e207346183425e45de5cb0ee2933a5cdb19218f8d32",
+      "artifactDigest": "sha256:5f061dbf5094763d4f9e6d7546bee66a63a1688d1f917f5e0531853ba8cd5343",
+      "runId": "52338714523"
+    },
+    {
+      "file": "signed-installed-linux-appimage-1.6.0.png",
+      "sha256": "502c9520d13dfeafe9ae7ea2f6c8e39de390461491038d1d87e73f8d7561eb33",
+      "artifactDigest": "sha256:5f061dbf5094763d4f9e6d7546bee66a63a1688d1f917f5e0531853ba8cd5343",
+      "runId": "52338714523"
+    },
+    {
+      "file": "signed-installed-linux-deb-1.6.0.json",
+      "sha256": "9073119df9b5462481883377abbf3ed2f051422fb171a420d65d4417213c24f3",
+      "artifactDigest": "sha256:e7638f17596e75f0d4cbc02e0966f25a481f3d5228aa0bcda073872291f840b2",
+      "runId": "52338714523"
+    },
+    {
+      "file": "signed-installed-linux-deb-1.6.0.png",
+      "sha256": "7d58b4daec6cafaa2b4bff29e5ebda98cb857a19cd14ec501a1e39e180175215",
+      "artifactDigest": "sha256:e7638f17596e75f0d4cbc02e0966f25a481f3d5228aa0bcda073872291f840b2",
+      "runId": "52338714523"
+    },
+    {
+      "file": "signed-installed-linux-rpm-1.6.1.json",
+      "sha256": "f4fcc021c35ec4e8be4f0cfa5bfda9e6cb69efeb4edbf8f7d3dca630410b44e6",
+      "artifactDigest": "sha256:0410f01600135ef8095acbf6ae762423a361f2ab845495a49134af9074b9ed11",
+      "runId": "52338714523"
+    },
+    {
+      "file": "signed-installed-linux-rpm-1.6.1.png",
+      "sha256": "ff81dd73b1fe63b64a9d27de9801adc3a627c6a4c88abd32b7b3e0afd9389b3f",
+      "artifactDigest": "sha256:0410f01600135ef8095acbf6ae762423a361f2ab845495a49134af9074b9ed11",
+      "runId": "52338714523"
+    },
+    {
+      "file": "signed-installed-linux-rpm-1.6.0.json",
+      "sha256": "e53c417817e489c044efd5f48983e77df6a1e4493f8af0ddda6c6775c2085871",
+      "artifactDigest": "sha256:e92ee5605dee916b62fb9c8f62972f819aa3500e801ae5375299ed3bf1473dae",
+      "runId": "52338714523"
+    },
+    {
+      "file": "signed-installed-linux-rpm-1.6.0.png",
+      "sha256": "8fc07783705c2d9b638ffa09922668c577efe5ed978000899cca2574905d5faf",
+      "artifactDigest": "sha256:e92ee5605dee916b62fb9c8f62972f819aa3500e801ae5375299ed3bf1473dae",
+      "runId": "52338714523"
+    },
+    {
+      "file": "signed-installed-linux-deb-1.6.1.json",
+      "sha256": "90555158e767bb7d887b3aa42c8aa9e0d787e83aafc456fdea6b928410e7ac7f",
+      "artifactDigest": "sha256:347596953b01ebd4129d74fdbffb1b742ac4c09c49fd015c3b553e3fc02caf58",
+      "runId": "52338714523"
+    },
+    {
+      "file": "signed-installed-linux-deb-1.6.1.png",
+      "sha256": "2163fcb765dea556bc3ea5c9aca3dbd0cbd9df58a27fbd986c851c174b65d4b9",
+      "artifactDigest": "sha256:347596953b01ebd4129d74fdbffb1b742ac4c09c49fd015c3b553e3fc02caf58",
+      "runId": "52338714523"
+    }
+  ]
+}
