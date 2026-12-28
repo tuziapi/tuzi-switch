@@ -1,0 +1,70 @@
+{
+  "checkedAt": "2026-12-28T12:29:29.883191+00:00",
+  "repository": "AiW520/tuzi-switch",
+  "runId": "52261769652",
+  "commit": "ac9fe9fc742b16ab1bfe8058c2daae1e05926925",
+  "runAttempt": 7,
+  "status": "completed",
+  "conclusion": "failure",
+  "blocker": {
+    "jobId": 161718763004,
+    "jobName": "installers (macos-15-intel, x86_64-apple-darwin, macos-x64)",
+    "status": "completed",
+    "conclusion": "cancelled",
+    "runnerName": "",
+    "steps": [],
+    "messages": [
+      "The job was not acquired by Runner of type hosted even after multiple attempts"
+    ]
+  },
+  "successfulInstallerJobs": [
+    {
+      "jobId": 161718764932,
+      "name": "installers (macos-15, aarch64-apple-darwin, macos-arm64)",
+      "conclusion": "success"
+    },
+    {
+      "jobId": 161718766393,
+      "name": "installers (ubuntu-22.04, x86_64-unknown-linux-gnu, linux-x64)",
+      "conclusion": "success"
+    },
+    {
+      "jobId": 161718832256,
+      "name": "installers (windows-latest, x86_64-pc-windows-msvc, windows-x64)",
+      "conclusion": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 18042206999,
+      "name": "release-macos-arm64",
+      "digest": "sha256:caa6d27d2ee998e70d6446cfdaf1333f9a23d0d5183c398e01991be62ee1a96a",
+      "sizeInBytes": 190277312,
+      "expired": false
+    },
+    {
+      "id": 18039312028,
+      "name": "release-windows-x64",
+      "digest": "sha256:788523a70c317a281928f3979329517d7f526c85dd06e4c4c5e4aaa08c65639e",
+      "sizeInBytes": 161625678,
+      "expired": false
+    },
+    {
+      "id": 18039115892,
+      "name": "release-linux-x64",
+      "digest": "sha256:3157a8d525ee0e976bd52268946667bad764f81dbd6a12ad75257a53ba1b0dce",
+      "sizeInBytes": 386709340,
+      "expired": false
+    },
+    {
+      "id": 18037285054,
+      "name": "download-page-template",
+      "digest": "sha256:a49bddba78dd7ed196275db4e6facff5b62428ffaee86bc02643d62184ad8103",
+      "sizeInBytes": 404949,
+      "expired": false
+    }
+  ],
+  "published": false,
+  "installedUpgradeAcceptance": "not-started",
+  "retryPolicy": "Finite hosted-runner allocation retries exhausted; monitor stopped."
+}
