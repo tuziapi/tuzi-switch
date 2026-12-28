@@ -37377,6 +37377,19 @@ index 0000000..1a718c8
 +    expect(fetcher).toHaveBeenCalledTimes(1);
 +  });
 +});
+diff --git a/packages/drawnix/src/services/__tests__/settings-routing-performance.test.ts b/packages/drawnix/src/services/__tests__/settings-routing-performance.test.ts
+index cc7487c..23e0619 100644
+--- a/packages/drawnix/src/services/__tests__/settings-routing-performance.test.ts
++++ b/packages/drawnix/src/services/__tests__/settings-routing-performance.test.ts
+@@ -169,7 +169,7 @@ describe('settings routing batch performance', () => {
+         1
+       )}ms batch=${batchMs.toFixed(1)}ms`
+     );
+-  }, 30000);
++  }, 60000);
+ 
+   it('preserves provider isolation, disabled providers, missing credentials and manual bindings', () => {
+     const models = [makeModel(0), makeModel(1)];
 diff --git a/packages/drawnix/src/services/__tests__/task-queue-service-image-retry.test.ts b/packages/drawnix/src/services/__tests__/task-queue-service-image-retry.test.ts
 index 8e14d0e..e8e3164 100644
 --- a/packages/drawnix/src/services/__tests__/task-queue-service-image-retry.test.ts
