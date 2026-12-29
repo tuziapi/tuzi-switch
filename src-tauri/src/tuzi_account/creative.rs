@@ -246,6 +246,14 @@ static MEDIA_ACTIONS: LazyLock<Vec<MediaAction>> = LazyLock::new(|| {
     ))
     .expect("bundled media action contract")
 });
+fn success_response_limit(request: &ModelRequest) -> usize {
+    if request.action == "gemini.generate" && request.model == "gemini-nano-banana-3" {
+        256 * 1024 * 1024
+    } else {
+        MAX_BODY
+    }
+}
+
 fn media_action(action: &str) -> Option<&'static MediaAction> {
     MEDIA_ACTIONS.iter().find(|entry| entry.action == action)
 }
@@ -763,9 +771,10 @@ async fn execute(
                 // Do not expose upstream error bodies or authentication diagnostics.
                 return Err(format!("creative_upstream_{}", status.as_u16()));
             }
+            let response_limit = success_response_limit(&request);
             if response
                 .content_length()
-                .is_some_and(|n| n > MAX_BODY as u64)
+                .is_some_and(|n| n > response_limit as u64)
             {
                 return Err("response_too_large".into());
             }
@@ -792,7 +801,7 @@ async fn execute(
                 account(&service, request.generation)?;
                 let bytes = chunk.map_err(|_| "creative_stream_interrupted")?;
                 total += bytes.len();
-                if total > MAX_BODY {
+                if total > response_limit {
                     return Err("response_too_large".into());
                 }
                 on_chunk
@@ -827,6 +836,21 @@ mod tests {
     fn request(action: &str) -> ModelRequest {
         serde_json::from_value(json!({"generation":1,"bindingId":"synthetic","requestId":uuid::Uuid::new_v4().to_string(),"action":action,"body":{"model":"synthetic"}})).unwrap()
     }
+    #[test]
+    fn large_success_response_limit_does_not_change_other_actions_or_request_limit() {
+        let mut r = request("gemini.generate");
+        r.model = "gemini-nano-banana-3".into();
+        assert_eq!(success_response_limit(&r), 256 * 1024 * 1024);
+        for action in ["gemini.stream", "image.generate", "image.edit", "models"] {
+            r.action = action.into();
+            assert_eq!(success_response_limit(&r), MAX_BODY);
+        }
+        r.action = "gemini.generate".into();
+        r.model = "gemini-nano-banana-3-preview".into();
+        assert_eq!(success_response_limit(&r), MAX_BODY);
+        assert_eq!(MAX_BODY, 64 * 1024 * 1024);
+    }
+
     #[test]
     fn every_media_action_has_a_fixed_target_and_enforces_qualification() {
         let mut names = std::collections::HashSet::new();

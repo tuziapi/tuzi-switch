@@ -22,6 +22,22 @@ export function useEcommerceSidebar<T extends HTMLElement = HTMLElement>() {
     startWidth: number;
     previous: number | null;
   } | null>(null);
+  const pendingWidth = useRef<number | null>(null);
+  const frame = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+  }, []);
+
+  const scheduleWidth = (next: number) => {
+    pendingWidth.current = clamp(next);
+    if (frame.current !== null) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null;
+      if (pendingWidth.current !== null) setRequestedWidth(pendingWidth.current);
+      pendingWidth.current = null;
+    });
+  };
 
   useEffect(() => {
     const root = rootRef.current;
@@ -66,12 +82,21 @@ export function useEcommerceSidebar<T extends HTMLElement = HTMLElement>() {
       : Math.min(bounds.max, Math.max(MIN_WIDTH, next));
   const width = clamp(requestedWidth ?? bounds.initial);
   const collapsed = width === COLLAPSED_WIDTH;
-  const restore = () => setRequestedWidth(null);
+  const stopFrame = () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+    const next = pendingWidth.current;
+    pendingWidth.current = null;
+    return next;
+  };
+  const restore = () => { stopFrame(); setRequestedWidth(null); };
   const finish = (event: PointerEvent<HTMLDivElement>, cancel = false) => {
     const active = drag.current;
     if (!active || active.pointerId !== event.pointerId) return;
     drag.current = null;
+    const next = stopFrame();
     if (cancel) setRequestedWidth(active.previous);
+    else if (next !== null) setRequestedWidth(next);
     setResizing(false);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
@@ -79,6 +104,7 @@ export function useEcommerceSidebar<T extends HTMLElement = HTMLElement>() {
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape" && drag.current) {
+      stopFrame();
       setRequestedWidth(drag.current.previous);
       const pointerId = drag.current.pointerId;
       drag.current = null;
@@ -154,9 +180,7 @@ export function useEcommerceSidebar<T extends HTMLElement = HTMLElement>() {
       onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
         const active = drag.current;
         if (active?.pointerId === event.pointerId)
-          setRequestedWidth(
-            clamp(active.startWidth + event.clientX - active.startX),
-          );
+          scheduleWidth(active.startWidth + event.clientX - active.startX);
       },
       onPointerUp: (event: PointerEvent<HTMLDivElement>) => finish(event),
       onPointerCancel: (event: PointerEvent<HTMLDivElement>) =>

@@ -985,12 +985,13 @@ class WorkspaceService {
     const saveToken = {};
     this.unsavedBoards.set(boardId, saveToken);
     await workspaceStorageService.saveBoard(board);
-    if (this.unsavedBoards.get(boardId) === saveToken) this.unsavedBoards.delete(boardId);
+    // Only the newest durable revision may clear dirty state or notify sync.
+    // Older coalesced callers must not announce an edit still waiting to persist.
+    if (this.unsavedBoards.get(boardId) === saveToken) {
+      this.unsavedBoards.delete(boardId);
+      this.emit('boardUpdated', board);
+    }
     this.trimLoadedBoards(boardId);
-    
-    // 触发 boardUpdated 事件，让同步引擎感知变更
-    // 注意：之前这里没有 emit，导致画布变更不会触发自动同步
-    this.emit('boardUpdated', board);
   }
 
   /**

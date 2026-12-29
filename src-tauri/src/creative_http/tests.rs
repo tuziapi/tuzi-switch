@@ -242,3 +242,43 @@ async fn native_video_range_request_retains_response_headers() {
         && headers.get("etag").map(String::as_str) == Some("synthetic"))));
     server.abort();
 }
+
+#[test]
+fn large_response_allowance_is_only_for_exact_non_streaming_banana3() {
+    for (path, method, expected) in [
+        ("/v1beta/models/gemini-nano-banana-3:generateContent", "POST", 256),
+        ("/proxy/v1beta/models/gemini-nano-banana-3:generateContent?trace=1", "POST", 256),
+        ("/v1beta/models/gemini-nano-banana-3:streamGenerateContent", "POST", 64),
+        ("/v1beta/models/gemini-nano-banana-3-preview:generateContent", "POST", 64),
+        ("/v1beta/models/gemini-nano-banana-3:generateContent", "GET", 64),
+        ("/v1/images/generations", "POST", 64),
+    ] {
+        let mut req = request(&format!("https://synthetic.invalid{path}"));
+        req.method = method.into();
+        assert_eq!(success_response_limit(&req), expected * 1024 * 1024);
+    }
+}
+
+#[tokio::test]
+async fn large_banana_response_streams_beyond_64_mib_but_other_models_stop() {
+    async fn endpoint() -> Response {
+        // No content length: exercise cumulative stream accounting as well.
+        let chunks = futures::stream::iter((0..65).map(|_| Ok::<_, std::io::Error>(vec![42u8; 1024 * 1024])));
+        axum::body::Body::from_stream(chunks).into_response()
+    }
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, Router::new().fallback(endpoint)).await.unwrap() });
+    for (model, allowed) in [("gemini-nano-banana-3", true), ("gemini-nano-banana-2.1", false)] {
+        let total = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let measured = total.clone();
+        let result = execute(request(&format!("{base}/v1beta/models/{model}:generateContent")), move |chunk| {
+            if let CreativeChunk::Data { data } = chunk { measured.fetch_add(STANDARD.decode(data).unwrap().len(), std::sync::atomic::Ordering::Relaxed); }
+            Ok(())
+        }).await;
+        let total = total.load(std::sync::atomic::Ordering::Relaxed);
+        if allowed { result.unwrap(); assert_eq!(total, 65 * 1024 * 1024); }
+        else { assert_eq!(result.unwrap_err(), "response_too_large"); assert!(total <= 64 * 1024 * 1024); }
+    }
+    server.abort();
+}

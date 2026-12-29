@@ -273,13 +273,13 @@ export function IdPhotoWorkbench({
   const sourceUrl = useBlobUrl(source);
   const purpose = PURPOSES.find((p) => p.id === recipe.purpose)!;
   const validation = validateRecipe(recipe);
-  let outputItems: ReturnType<typeof planPhotoOutputs> = [];
-  let outputError = "";
-  try {
-    outputItems = planPhotoOutputs(outputMode, recipe, count, plans);
-  } catch (e) {
-    outputError = errorMessage(e);
-  }
+  const { outputItems, outputError } = useMemo(() => {
+    try {
+      return { outputItems: planPhotoOutputs(outputMode, recipe, count, plans), outputError: "" };
+    } catch (e) {
+      return { outputItems: [], outputError: errorMessage(e) };
+    }
+  }, [outputMode, recipe, count, plans]);
   const outputCount =
     outputMode === "single"
       ? count
@@ -287,13 +287,13 @@ export function IdPhotoWorkbench({
   const exportErrors = validateRecipe(exportRecipe);
   const dimensions = photoDimensions(exportRecipe);
   const millimeters = photoMillimeters(exportRecipe);
-  let sheetCount = 0,
-    sheetError = "";
-  try {
-    sheetCount = sheetLayout(exportRecipe, paper, margin, gap).count;
-  } catch (e) {
-    sheetError = errorMessage(e);
-  }
+  const { sheetCount, sheetError } = useMemo(() => {
+    try {
+      return { sheetCount: sheetLayout(exportRecipe, paper, margin, gap).count, sheetError: "" };
+    } catch (e) {
+      return { sheetCount: 0, sheetError: errorMessage(e) };
+    }
+  }, [exportRecipe, paper, margin, gap]);
   const patch = (changes: Partial<PhotoRecipe>) =>
     setRecipe((r) => ({ ...r, ...changes }));
   const patchExport = (changes: Partial<PhotoRecipe>) =>

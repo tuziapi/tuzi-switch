@@ -7523,6 +7523,28 @@
       "reason": "OPENTU-WEB-NEXT-1224 Nano Banana 3 desktop controls, specification and regression coverage",
       "sourceRepository": "ljquan/opentu",
       "sourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded"
+    },
+    {
+      "path": "packages/drawnix/src/constants/muse-image.ts",
+      "reason": "desktop-local constants adapted from web Muse Image 2.0 model contract",
+      "sourceRepository": "ljquan/opentu",
+      "sourceRevision": "6472181a8ecc731fce17f4652f8d4dd701224c85"
+    },
+    {
+      "path": "openspec/changes/refactor-creative-interaction-hotpaths/tasks.md",
+      "reason": "approved desktop creative interaction performance specification"
+    },
+    {
+      "path": "openspec/changes/refactor-creative-interaction-hotpaths/design.md",
+      "reason": "approved desktop creative interaction performance specification"
+    },
+    {
+      "path": "openspec/changes/refactor-creative-interaction-hotpaths/proposal.md",
+      "reason": "approved desktop creative interaction performance specification"
+    },
+    {
+      "path": "openspec/changes/refactor-creative-interaction-hotpaths/specs/creative-interaction/spec.md",
+      "reason": "approved desktop creative interaction performance specification"
     }
   ],
   "integration": {
@@ -7640,6 +7662,16 @@
       "strategy": "approved batch three: contract-first Muse Video 2.0 adaptation, retaining native desktop bridge, legacy video protocols and existing task persistence",
       "record": "docs/development/2026-12-24-opentu-web-next-sync.md",
       "sourceManifest": "openspec/changes/add-muse-video-2-0/validation.md"
+    },
+    {
+      "task": "CREATIVE-SYNC-PERF-1228",
+      "repository": "ljquan/opentu",
+      "sourceRevision": "6472181a8ecc731fce17f4652f8d4dd701224c85",
+      "previousSourceRevision": "be5812d1e4041c8fd7152e00d34178fa3d691ded",
+      "assistantBase": "60fae3d04ae119f4297a3e90475a94adc45f39dc",
+      "date": "2026-12-28",
+      "strategy": "incremental Seedance 2.6 and Muse Image 2.0 adaptation plus bounded Nano Banana 3 success responses; preserve desktop native transport and existing workspaces",
+      "record": "docs/development/2026-12-28-opentu-web-sync.md"
     }
   ]
 }

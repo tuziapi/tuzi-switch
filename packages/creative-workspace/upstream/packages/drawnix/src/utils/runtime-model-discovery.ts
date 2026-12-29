@@ -2,6 +2,8 @@ import { isMuseVideoModel, MUSE_VIDEO_CONFIG } from '../constants/muse-video';
 import { KLING_45_MODEL } from '../constants/tuzi-video-models';
 import { isAccountReference, hasAssistantTransport } from '../services/assistant-account';
 import { FLUX_31_MODEL_ID } from '../constants/flux-31-image';
+import { MUSE_IMAGE_20_MODEL_ID } from '../constants/muse-image';
+import { isSeedance26ModelId } from './seedance-model';
 import { NANO_BANANA_3_MODEL_ID, usesNanoBananaImageBinding } from '../constants/nano-banana';
 import { isSunoNativeModel } from '../services/suno-native';
 import {
@@ -1340,9 +1342,12 @@ function adaptRuntimeModel(model: RemoteModelListItem): ModelConfig | null {
       GPT_IMAGE_2_MODEL_IDS.includes(staticConfig.id) ||
       staticConfig.id === KLING_45_MODEL ||
       staticConfig.id === FLUX_31_MODEL_ID ||
-      usesNanoBananaImageBinding(staticConfig.id) ||
+      isGPTImage26ModelId(staticConfig.id) ||
+      staticConfig.id === MUSE_IMAGE_20_MODEL_ID ||
+      isSeedance26ModelId(staticConfig.id) ||
       staticConfig.id === 'gemini-omni-1.1-flash' ||
-      staticConfig.id === 'gemini-omni-1.2-flash'
+      staticConfig.id === 'gemini-omni-1.2-flash' ||
+      usesNanoBananaImageBinding(staticConfig.id)
     ) {
       return clonedConfig;
     }
@@ -1544,7 +1549,7 @@ function decorateRuntimeModels(
     .find((cache) => cache.profileId === profileId)?.modelCatalog;
   return models.map((model) => {
     if (
-      (model.id === 'gemini-omni-1.1-flash' || model.id === 'gemini-omni-1.2-flash' || model.id === FLUX_31_MODEL_ID || model.id === NANO_BANANA_3_MODEL_ID) &&
+      (model.id === 'gemini-omni-1.1-flash' || model.id === 'gemini-omni-1.2-flash' || isMuseVideoModel(model.id) || model.id === MUSE_IMAGE_20_MODEL_ID || isSeedance26ModelId(model.id) || model.id === FLUX_31_MODEL_ID || model.id === NANO_BANANA_3_MODEL_ID) &&
       !(model.tags || []).includes('manual')
     ) {
       return attachRuntimeSource(profileId, refreshPersistedModelConfig(model, useRemoteDisplayName));

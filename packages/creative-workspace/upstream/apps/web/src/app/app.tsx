@@ -835,9 +835,9 @@ export function App() {
         .then(() => {
           if (pendingPersistence.complete(persistenceRevision)) {
             clearBoardCloseSnapshot(currentBoard.id);
+            // Notify tabs once the newest edit is durable.
+            markTabSyncVersion(currentBoard.id);
           }
-          // 通知其他标签页数据已更新
-          markTabSyncVersion(currentBoard.id);
         })
         .catch((err: Error) => {
           console.error('[App] Failed to save board:', err);
@@ -901,8 +901,8 @@ export function App() {
             .then(() => {
               if (pendingPersistence.complete(persistenceRevision)) {
                 clearBoardCloseSnapshot(currentBoard.id);
+                markTabSyncVersion(currentBoard.id);
               }
-              markTabSyncVersion(currentBoard.id);
             })
             .catch((err: Error) => {
               console.error('[App] Failed to save viewport:', err);

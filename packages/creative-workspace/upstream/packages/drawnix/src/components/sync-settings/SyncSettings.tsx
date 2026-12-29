@@ -220,7 +220,7 @@ export function SyncSettings({ visible, onClose }: SyncSettingsProps) {
     try {
       const success = await setToken(tokenInput.trim());
       if (success) {
-        MessagePlugin.success('Token 配置成功');
+        MessagePlugin.success('GitHub 连接已验证');
         setTokenInput('');
       }
     } finally {

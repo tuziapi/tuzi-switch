@@ -1,0 +1,322 @@
+{
+  "recordedAt": "2026-12-28T17:54:51.216554+00:00",
+  "runId": "52338587520",
+  "head": "b41e7df21e51f79f6be99fd60c12aa7187849fff",
+  "status": "blocked-hosted-macos-capacity",
+  "attempts": [
+    {
+      "attempt": 1,
+      "unstartedJobs": [
+        {
+          "id": 161875867769,
+          "name": "signed-candidate-macos / installed-control (macos-26-intel, macos-x64, 1.6.0)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T16:37:36Z",
+          "completed_at": "2026-12-28T16:52:37Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            }
+          ]
+        },
+        {
+          "id": 161875867833,
+          "name": "signed-candidate-macos / installed-control (macos-26-intel, macos-x64, 1.6.1)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T16:37:36Z",
+          "completed_at": "2026-12-28T16:52:37Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            }
+          ]
+        },
+        {
+          "id": 161875868019,
+          "name": "signed-candidate-macos / installed-control (macos-15, macos-arm64, 1.6.0)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T16:37:36Z",
+          "completed_at": "2026-12-28T16:52:37Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            },
+            {
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+            }
+          ]
+        },
+        {
+          "id": 161875868108,
+          "name": "signed-candidate-macos / installed-control (macos-15, macos-arm64, 1.6.1)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T16:37:36Z",
+          "completed_at": "2026-12-28T16:52:37Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            },
+            {
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "attempt": 2,
+      "unstartedJobs": [
+        {
+          "id": 161885791419,
+          "name": "signed-candidate-macos / installed-control (macos-26-intel, macos-x64, 1.6.0)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T16:53:57Z",
+          "completed_at": "2026-12-28T17:08:57Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            }
+          ]
+        },
+        {
+          "id": 161885791459,
+          "name": "signed-candidate-macos / installed-control (macos-26-intel, macos-x64, 1.6.1)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T16:53:57Z",
+          "completed_at": "2026-12-28T17:08:58Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            }
+          ]
+        },
+        {
+          "id": 161885791499,
+          "name": "signed-candidate-macos / installed-control (macos-15, macos-arm64, 1.6.1)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T16:53:57Z",
+          "completed_at": "2026-12-28T17:08:58Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            },
+            {
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+            }
+          ]
+        },
+        {
+          "id": 161885791512,
+          "name": "signed-candidate-macos / installed-control (macos-15, macos-arm64, 1.6.0)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T16:53:57Z",
+          "completed_at": "2026-12-28T17:08:58Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            },
+            {
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "attempt": 3,
+      "unstartedJobs": [
+        {
+          "id": 161895529672,
+          "name": "signed-candidate-macos / installed-control (macos-26-intel, macos-x64, 1.6.1)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T17:09:48Z",
+          "completed_at": "2026-12-28T17:24:49Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            }
+          ]
+        },
+        {
+          "id": 161895530155,
+          "name": "signed-candidate-macos / installed-control (macos-15, macos-arm64, 1.6.1)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T17:09:48Z",
+          "completed_at": "2026-12-28T17:24:49Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            },
+            {
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+            }
+          ]
+        },
+        {
+          "id": 161895530247,
+          "name": "signed-candidate-macos / installed-control (macos-15, macos-arm64, 1.6.0)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T17:09:48Z",
+          "completed_at": "2026-12-28T17:24:49Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            },
+            {
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+            }
+          ]
+        },
+        {
+          "id": 161895530314,
+          "name": "signed-candidate-macos / installed-control (macos-26-intel, macos-x64, 1.6.0)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T17:09:48Z",
+          "completed_at": "2026-12-28T17:24:49Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "attempt": 4,
+      "unstartedJobs": [
+        {
+          "id": 161910223875,
+          "name": "signed-candidate-macos / installed-control (macos-26-intel, macos-x64, 1.6.1)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T17:33:43Z",
+          "completed_at": "2026-12-28T17:51:52Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            }
+          ]
+        },
+        {
+          "id": 161910224378,
+          "name": "signed-candidate-macos / installed-control (macos-15, macos-arm64, 1.6.0)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T17:33:43Z",
+          "completed_at": "2026-12-28T17:53:44Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            },
+            {
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+            }
+          ]
+        },
+        {
+          "id": 161910224574,
+          "name": "signed-candidate-macos / installed-control (macos-15, macos-arm64, 1.6.1)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T17:33:43Z",
+          "completed_at": "2026-12-28T17:48:44Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            },
+            {
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+            }
+          ]
+        },
+        {
+          "id": 161910224786,
+          "name": "signed-candidate-macos / installed-control (macos-26-intel, macos-x64, 1.6.0)",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "runner_name": "",
+          "started_at": "2026-12-28T17:33:43Z",
+          "completed_at": "2026-12-28T17:48:44Z",
+          "steps": [],
+          "annotations": [
+            {
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "published": false,
+  "notClaimed": [
+    "macOS installed upgrade acceptance",
+    "v1.7.6 publication",
+    "production Gist upload/download"
+  ]
+}

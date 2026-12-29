@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import stat
 import struct
 import subprocess
@@ -17,17 +18,20 @@ import tarfile
 import tempfile
 import urllib.request
 import zipfile
+import shutil
 
-VERSION = "24.22.3"
-# Official v24.22.3 SHASUMS256.txt, fetched 2026-11-17. Adding a target is not
+VERSION = "22.24.0"
+# Official v22.24.0 SHASUMS256.txt, fetched 2026-12-28. Its published macOS
+# binaries declare minos 11.0, so they preserve this app's macOS 12 floor.
+# Adding a target is not
 # a declaration that Claude itself is supported or has passed acceptance there.
 TARGETS = {
-    "aarch64-apple-darwin": ("darwin-arm64.tar.gz", "ff6e17d4874b76d272212b908cc020d6e815fba5a6c7eaaa06add725840307fd", "macho", 0x100000C),
-    "x86_64-apple-darwin": ("darwin-x64.tar.gz", "977614af0504c81045e7fd85596dbca0e5f951b96681516dadafedcca8c447f7", "macho", 0x1000007),
-    "x86_64-pc-windows-msvc": ("win-x64.zip", "e612af99f626ab415ea225af6bce5c971feb448cb5cae250bb1c3fa50c5f7d9f", "pe", 0x8664),
-    "aarch64-pc-windows-msvc": ("win-arm64.zip", "b3cc74a295b39d4f273271e96f58c06dd2b35757ca12abec64c7d0598b434f14", "pe", 0xAA64),
-    "x86_64-unknown-linux-gnu": ("linux-x64.tar.xz", "4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb", "elf", 62),
-    "aarch64-unknown-linux-gnu": ("linux-arm64.tar.xz", "6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c", "elf", 183),
+    "aarch64-apple-darwin": ("darwin-arm64.tar.gz", "3c50870c74752340f1413be9b5005f1b1d71dbbe8e1a890a9425568614a75b5b", "macho", 0x100000C),
+    "x86_64-apple-darwin": ("darwin-x64.tar.gz", "c31d8e8e0312aa534472f9bbc08745cc00df11ec32038a29a52c34a486478741", "macho", 0x1000007),
+    "x86_64-pc-windows-msvc": ("win-x64.zip", "4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366", "pe", 0x8664),
+    "aarch64-pc-windows-msvc": ("win-arm64.zip", "05f458a6f16a9f035b1ee8e007416892b081fc3e3ce89f8f60feba99a8efae61", "pe", 0xAA64),
+    "x86_64-unknown-linux-gnu": ("linux-x64.tar.xz", "d97f6cf3dcda8aac8401ffc168b0e6b6debb387a10816752e40e4bc88de33fa2", "elf", 62),
+    "aarch64-unknown-linux-gnu": ("linux-arm64.tar.xz", "2c80687029b236cb3db838be270e061391b6cee0bf32ac9aa303a3f15c405152", "elf", 183),
 }
 MAX_ARCHIVE_BYTES = 100 * 1024 * 1024
 
@@ -108,6 +112,45 @@ def verify_binary(path, target):
                     actual = struct.unpack_from("<H", pe, 4)[0]
         if actual != machine:
             raise ValueError(f"Node executable architecture does not match {target}")
+    if kind == "macho":
+        if shutil.which("vtool"):
+            result = subprocess.run(["vtool", "-show-build", str(path)],
+                                    text=True, capture_output=True, check=True, timeout=15)
+            minimums = [tuple(int(part) for part in value.split("."))
+                        for value in re.findall(r"(?m)^\s*minos\s+(\d+(?:\.\d+){1,2})\s*$", result.stdout)]
+        else:
+            minimums = _portable_macho_minimums(path)
+        if not minimums or any((version + (0, 0, 0))[:3] > (12, 0, 0) for version in minimums):
+            raise ValueError(f"Node executable requires macOS newer than 12.0: {minimums or 'unknown'}")
+
+
+def _portable_macho_minimums(path):
+    """Read LC_BUILD_VERSION/LC_VERSION_MIN_MACOSX without host Mach-O tools."""
+    data = Path(path).read_bytes()
+    if data[:4] != b"\xcf\xfa\xed\xfe" or len(data) < 32:
+        return []
+    _, _, _, _, ncmds, sizeofcmds, _, _ = struct.unpack_from("<IiiIIIII", data, 0)
+    cursor = 32
+    end = cursor + sizeofcmds
+    if end > len(data) or ncmds > sizeofcmds // 8:
+        return []
+    minimums = []
+    for _ in range(ncmds):
+        if cursor + 8 > end:
+            return []
+        cmd, size = struct.unpack_from("<II", data, cursor)
+        if size < 8 or cursor + size > end:
+            return []
+        if cmd == 0x32 and size >= 24:
+            if struct.unpack_from("<I", data, cursor + 8)[0] != 1:
+                return []
+            version = struct.unpack_from("<I", data, cursor + 12)[0]
+            minimums.append((version >> 16, (version >> 8) & 0xff, version & 0xff))
+        elif cmd == 0x24 and size >= 16:
+            version = struct.unpack_from("<I", data, cursor + 8)[0]
+            minimums.append((version >> 16, (version >> 8) & 0xff, version & 0xff))
+        cursor += size
+    return minimums if cursor == end else []
 
 
 def stage_runtime(target, output):

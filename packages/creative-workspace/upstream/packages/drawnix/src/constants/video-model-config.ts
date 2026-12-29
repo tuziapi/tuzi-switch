@@ -13,7 +13,14 @@ import type {
   VideoModelConfig,
 } from '../types/video.types';
 import { getModelConfig, ModelVendor } from './model-config';
-import { SEEDANCE_25_MODEL_ID } from '../utils/seedance-model';
+import {
+  getSeedance2Label,
+  getSeedanceResolutions,
+  SEEDANCE_25_MODEL_ID,
+  SEEDANCE_26_CAPABILITIES,
+  SEEDANCE_26_DURATION_OPTIONS,
+  SEEDANCE_26_MODEL_IDS,
+} from '../utils/seedance-model';
 import {
   GEMINI_OMNI_LEGACY_MODEL_ID,
   GEMINI_OMNI_LEGACY_DURATIONS,
@@ -362,6 +369,17 @@ export const VIDEO_MODEL_CONFIGS: Record<string, VideoModelConfig> = {
   },
 
   // Seedance models
+  ...Object.fromEntries(SEEDANCE_26_MODEL_IDS.map((id) => [id, {
+    id,
+    label: getSeedance2Label(id),
+    provider: 'seedance',
+    description: '支持文生视频、参考图和同步音频，时长 4–30 秒',
+    durationOptions: SEEDANCE_26_DURATION_OPTIONS,
+    defaultDuration: String(SEEDANCE_26_CAPABILITIES.defaultDuration),
+    sizeOptions: SEEDANCE_2_SIZE_OPTIONS.filter(({ value }) => getSeedanceResolutions(id).includes(value)),
+    defaultSize: '720p',
+    imageUpload: { maxCount: SEEDANCE_26_CAPABILITIES.maxReferenceImages, mode: 'reference', labels: ['参考图'] },
+  } satisfies VideoModelConfig])),
   [SEEDANCE_25_MODEL_ID]: {
     id: SEEDANCE_25_MODEL_ID,
     label: 'Seedance 2.5',

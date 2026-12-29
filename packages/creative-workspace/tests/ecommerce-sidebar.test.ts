@@ -28,9 +28,11 @@ function Sidebar({ reserved = 0 }: { reserved?: number }) {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 it("supports continuous dragging, collapse, reopening, cancel and reset without losing draft", () => {
+  vi.useFakeTimers();
   render(React.createElement(Sidebar));
   const handle = screen.getByRole("separator");
   let captured = false;
@@ -51,6 +53,7 @@ it("supports continuous dragging, collapse, reopening, cancel and reset without 
     });
     Object.defineProperty(event, "pointerId", { value: 1 });
     fireEvent(handle, event);
+    if (type === "pointermove") act(() => { vi.advanceTimersByTime(20); });
   };
   pointer("pointerdown", 352);
   pointer("pointermove", 510);

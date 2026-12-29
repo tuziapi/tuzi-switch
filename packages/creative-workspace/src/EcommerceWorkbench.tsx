@@ -1052,9 +1052,9 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     creation,
   ]);
   const taskOwner = accountBridge?.state.identity?.userId || null;
-  const videoRecords = videoState.jobs.filter(
+  const videoRecords = useMemo(() => videoState.jobs.filter(
     (job) => job.tool === tool && (job.owner ?? null) === taskOwner,
-  );
+  ), [videoState, tool, taskOwner]);
   const videoJob =
     videoRecords.find((job) => job.id === selectedVideoId) || videoRecords[0];
   const videoBusy = Boolean(videoState.activeId);
@@ -1071,10 +1071,12 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   );
   const resultPreview = useRef<HTMLDetailsElement>(null);
   const [previewExpanded, setPreviewExpanded] = useState(false);
-  const inputRecords = jobState.batches.filter(
+  // Store snapshots change on every emit; nested batches are mutable. Include
+  // the snapshot revision rather than memoizing only the selected batch object.
+  const inputRecords = useMemo(() => jobState.batches.filter(
     (batch) => batch.tool === tool && (batch.owner ?? null) === taskOwner,
-  );
-  const batches = inputRecords.filter((batch) => batch.items.length > 0);
+  ), [jobState, tool, taskOwner]);
+  const batches = useMemo(() => inputRecords.filter((batch) => batch.items.length > 0), [inputRecords]);
   // A cold start has no selected product. Restore only an explicitly chosen
   // record; a missing/deleted record must never fall back to another product.
   const recoveryBatch = workspaceMode === "record"
@@ -1084,8 +1086,8 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
     ? batches.find((batch) => batch.id === selectedBatchId)
     : undefined;
   const busy = videoBusy || Boolean(jobState.activeId);
-  const imageBlobs =
-    batch?.items.filter((item) => item.image).map((item) => item.image!) || [];
+  const imageItems = useMemo(() => batch?.items.filter((item) => item.image) || [], [jobState, batch]);
+  const imageBlobs = useMemo(() => imageItems.map((item) => item.image!), [imageItems]);
   const imageUrls = useImagePreviewUrls(imageBlobs);
   useEffect(() => {
     void ecommerceJobs.load();
@@ -1961,7 +1963,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
             </div>
             <div className="ec-results-heading">
               <h2>{batch ? "生成成果" : "商品预览"}</h2>
-              <span>{batch ? `${new Date(batch.createdAt).toLocaleString()} · ${batch.items.filter(item => item.image).length} 张已保存` : "上传原图后开始策划，确认方案才会生图"}</span>
+              <span>{batch ? `${new Date(batch.createdAt).toLocaleString()} · ${imageItems.length} 张已保存` : "上传原图后开始策划，确认方案才会生图"}</span>
               {ecommerceHistory}
               {resultKind === "image" && jobState.more.includes(tool) && (
                 <button type="button" disabled={jobState.paging} onClick={() => void ecommerceJobs.loadMore(tool)}>
@@ -1980,9 +1982,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 <EcommerceImagePreview
                   key={tool + ":" + (batch?.id || "draft")}
                   images={
-                    batch?.items
-                      .filter((item) => item.image)
-                      .map((item, index) => ({
+                    imageItems.map((item, index) => ({
                         id: item.id,
                         label: item.label,
                         blob: item.image!,
@@ -2115,14 +2115,10 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                 onRetry={(id) => void resumeBatch(id)}
                 onSave={(blob, name) => void saveImage(blob, name)}
                 previewUrls={Object.fromEntries(
-                  batch.items
-                    .filter((item) => item.image)
-                    .map((item, i) => [item.id, imageUrls[i]]),
+                  imageItems.map((item, i) => [item.id, imageUrls[i]]),
                 )}
                 selectedItemId={
-                  batch.items
-                    .filter((item) => item.image)
-                    .find(
+                  imageItems.find(
                       (item, index) =>
                         index === activeResult &&
                         (previewGroup === "all" ||
@@ -2130,9 +2126,7 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                     )?.id
                 }
                 onPreview={(id) => {
-                  const index = batch.items
-                    .filter((item) => item.image)
-                    .findIndex((item) => item.id === id);
+                  const index = imageItems.findIndex((item) => item.id === id);
                   if (index >= 0) {
                     setPreviewExpanded(true);
                     setPreviewGroup("all");

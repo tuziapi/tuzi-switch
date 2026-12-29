@@ -1,0 +1,11 @@
+{
+  "status": "passed-subject-to-publication-gates",
+  "reviewer": "review_macos_harness_1229",
+  "skill": "/Users/sdy09/.codex/skills/pr-break-review/SKILL.md",
+  "reviewedRange": "4ae72579916e3a46a2fbc7d78290539001accba1..e2f4d9206c4b3954681bf857a3800be6d340d767",
+  "candidateCommit": "20386357dbcda09f8cc17a1437fafd1808b7cefb",
+  "candidateRunId": "52314778564",
+  "conclusion": "Harness can merge. Four individually successful macOS jobs and artifacts cover the matrix; cancelled workflow conclusion remains cancelled. Collector and byte verification passed for all 14 installed upgrades.",
+  "databaseTests": "not applicable; no database changes",
+  "reviewWorktree": "/tmp/review-macos-harness-1229"
+}

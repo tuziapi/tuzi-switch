@@ -1,0 +1,17 @@
+{
+  "status": "candidate-evidence-consistent-publication-blocked",
+  "reviewer": "release_review",
+  "reviewedCommit": "3d55b00bd1d98033114b7356bc4d76fb502c976d",
+  "candidateCommit": "20386357dbcda09f8cc17a1437fafd1808b7cefb",
+  "candidateRunId": "52314778564",
+  "confirmed": {
+    "candidateIdentity": "passed",
+    "publicationFileHashes": 23,
+    "updaterSignatures": 7,
+    "windowsUpgradeReports": "4/4 passed",
+    "linuxUpgradeReports": "6/6 passed",
+    "macosUpgradeExecution": "0/4; hosted runners unavailable in attempts 1-3"
+  },
+  "conclusion": "Candidate identity and existing evidence are consistent. Full acceptance and publication remain blocked by missing macOS installed-upgrade execution.",
+  "scope": "Read-only review; no modified files, downloads or publication by reviewer."
+}
