@@ -1,0 +1,186 @@
+{
+  "checkedAt": "2026-12-29T02:43:44.979325+00:00",
+  "repository": "tuziapi/tuzi-switch",
+  "tag": "v1.7.6",
+  "candidateCommit": "20386357dbcda09f8cc17a1437fafd1808b7cefb",
+  "releaseId": 501767358,
+  "assets": [
+    {
+      "name": "latest.json",
+      "size": 6329,
+      "sha256": "13ff2944f2aa54becbd4d8bc0c18cba703f8c3748e560fc68621875158e4bd66",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "name": "manifest-linux-x64.json",
+      "size": 906,
+      "sha256": "44d4000636f60ba2b32a643a395868e592867ecc7d91c31cc5865fcc894bf9f9",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "name": "manifest-macos-arm64.json",
+      "size": 562,
+      "sha256": "3b782e105243398aba7ee474383c258cf7fe2d27d45606b97be7d80568e5c268",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "name": "manifest-macos-x64.json",
+      "size": 559,
+      "sha256": "b5ba7eb4bf28fb5f3065fba4cbe712e69484498d9c3505b7dbeac2727c77d265",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "name": "manifest-windows-x64.json",
+      "size": 758,
+      "sha256": "4ec30d5599b0953325f3a2d56d598a46c35aa37abb7da7182e1d36cd1c3df7cd",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "name": "SHA256SUMS",
+      "size": 2137,
+      "sha256": "51da4ece3541ed5b3092622ee19b480ec0443bb305b8e8ede226df3bebe16931",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.AppImage",
+      "size": 176790008,
+      "sha256": "5880c65eda2110256c9b62521e88483d39d8048b33e68c00a6207390e951e4ea",
+      "method": "anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.AppImage.sig",
+      "size": 424,
+      "sha256": "3dbfd03c8f403b76cbb557f5183837063a666c9bd211cc8f94ad4bb8ee718d28",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.deb",
+      "size": 104594390,
+      "sha256": "fa4c3b7153ddd92ac3da9fd411a967b00351a7d45c70a67bd46e44bbac757f5d",
+      "method": "anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.deb.sig",
+      "size": 420,
+      "sha256": "8b5544ee1df97f73e51e26663e4affe2e433fa290702340aafb273e4acc0bad1",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.rpm",
+      "size": 104586356,
+      "sha256": "7a93009aa6b5b3c910c54dd5bb1a97fdbbe53e2bc0f262661737a787744faade",
+      "method": "anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-linux-x64.rpm.sig",
+      "size": 420,
+      "sha256": "1f3d32a6fd1bafb5e30224298749000b2ebd65c5c82edad4fa256b23de2d6ea0",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-macos-arm64.app.tar.gz",
+      "size": 93875714,
+      "sha256": "a5e5ca5d496457c02a49f27efb4326f8cef4dea896364134981bf0baee80e3e1",
+      "method": "anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-macos-arm64.app.tar.gz.sig",
+      "size": 432,
+      "sha256": "db3f8a1be0aaf4aaef3bde610f882783c5032d03196fbd3087b7ea934015c9b2",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-macos-arm64.dmg",
+      "size": 92435549,
+      "sha256": "755e72d10c2ba58776c30e9048781aad85044614f39ba5b8313fa5c4196a6dce",
+      "method": "anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-macos-x64.app.tar.gz",
+      "size": 96677953,
+      "sha256": "49f527a503c07dcb40ef34efecd6ec8616e2f9b7075b6ab98ef1912b72595f2a",
+      "method": "anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-macos-x64.app.tar.gz.sig",
+      "size": 428,
+      "sha256": "ea1ecf4e82798108cefbe582e544d46720e8e0ab8023090930fb5ee821cc3f6c",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-macos-x64.dmg",
+      "size": 95738009,
+      "sha256": "ffbb6fa8a12f4f2099c36c1d7cbfb18b5d70911441e85aa3b02129ae2788f71f",
+      "method": "anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-source.tar.gz",
+      "size": 36623680,
+      "sha256": "4784875ba2bbbb832a37455d06cb37321c82691f216054882b3cc7d3f6b0bf5c",
+      "method": "anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-windows-x64.exe",
+      "size": 70653808,
+      "sha256": "583b7b814f5637005e1bace326b913f48ccd8a7ef8c7ef138b5489c8a394d833",
+      "method": "anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-windows-x64.exe.sig",
+      "size": 420,
+      "sha256": "f2f5b0a3efd19f407de92a5470fbb19b5cb3ede05de7839bf904a951168dd3a9",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-windows-x64.msi",
+      "size": 88510464,
+      "sha256": "4e77ca83d11054610ebce9ee5047ef67a48c7e3726587dbb540e67d10f81d8a0",
+      "method": "anonymous-range-64",
+      "status": "passed"
+    },
+    {
+      "name": "tuzi-assistant-windows-x64.msi.sig",
+      "size": 420,
+      "sha256": "d898a7d84b537fac926a20ceb583132df7ad4c680947afa2044e41d445fe60a0",
+      "method": "anonymous-full-sha256",
+      "status": "passed"
+    }
+  ],
+  "network": {
+    "metadata": "authenticated read-only gh API; anonymous API rate-limited",
+    "assets": "anonymous HTTPS via existing local proxy 127.0.0.1:7897",
+    "largeAssets": "GitHub full digest plus anonymous first 64 bytes compared to exact candidate"
+  },
+  "count": 23,
+  "latestJson": {
+    "status": "passed",
+    "method": "anonymous-full-sha256",
+    "sha256": "13ff2944f2aa54becbd4d8bc0c18cba703f8c3748e560fc68621875158e4bd66"
+  },
+  "pages": {
+    "workflowRun": "52434081529",
+    "status": "passed",
+    "detail": "GitHub Pages workflow anonymous verification confirmed public v1.7.6 feed and 12 stable download-page files"
+  }
+}
