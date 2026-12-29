@@ -78,6 +78,11 @@ describe('callGoogleGenerateContentRaw', () => {
     );
   });
 
+  it.each(['gemini-nano-banana-3', 'gemini-nano-banana-2.1', 'gemini-nano-banana-3-preview'])('scopes large successful responses to exact model %s', async (modelName) => {
+    await callGoogleGenerateContentRaw({ apiKey: 'synthetic', baseUrl: 'https://example.test', modelName }, [{ role: 'user', content: 'synthetic' }], { stream: false });
+    expect(sendMock.mock.calls[0][1].maxSuccessResponseBytes).toBe(modelName === 'gemini-nano-banana-3' ? 256 * 1024 * 1024 : undefined);
+  });
+
   it('delivers ordered Nano Banana 3 final image parts with MIME and duplicate layers', async () => {
     sendMock.mockResolvedValue(Response.json({ candidates: [{ content: { parts: [
       { text: 'source https://example.test/source.png' },
@@ -138,6 +143,7 @@ describe('callGoogleGenerateContentRaw', () => {
     const [provider, req] = sendMock.mock.calls[0];
     expect(provider.authType).toBe('bearer');
     expect(req.path).toBe('/v1beta/models/gemini-nano-banana-3:generateContent');
+    expect(req.maxSuccessResponseBytes).toBe(256 * 1024 * 1024);
     const body = JSON.parse(req.body);
     expect(body.contents[0].parts).toEqual([{ text: 'draw' }, ...refs.map(url => ({
       inline_data: { mime_type: 'image/jpeg', data: url.split(',')[1] },
@@ -189,6 +195,7 @@ describe('callGoogleGenerateContentRaw', () => {
     const [provider, request] = sendMock.mock.calls[0];
     expect(provider.authType).toBe('bearer');
     expect(request.path).toBe('/v1beta/models/gemini-nano-banana-2.1:generateContent');
+    expect(request).not.toHaveProperty('maxSuccessResponseBytes');
     expect(request.baseUrlStrategy).toBe('trim-v1');
     expect(JSON.parse(request.body)).toMatchObject({
       contents: [{ parts: [{ text: 'edit' }, { inline_data: { mime_type: 'image/jpeg', data: 'AAAA' } }] }],

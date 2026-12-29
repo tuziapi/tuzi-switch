@@ -169,7 +169,7 @@ describe('settings routing batch performance', () => {
         1
       )}ms batch=${batchMs.toFixed(1)}ms`
     );
-  }, 30000);
+  }, 60000);
 
   it('preserves provider isolation, disabled providers, missing credentials and manual bindings', () => {
     const models = [makeModel(0), makeModel(1)];

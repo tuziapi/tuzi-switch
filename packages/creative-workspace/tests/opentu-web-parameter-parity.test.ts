@@ -2,16 +2,23 @@ import { describe, expect, it } from 'vitest';
 import fixture from './opentu-web-parameters-485876c1.json';
 import { getCompatibleParams, getStaticModelsByType, type ModelType } from '../upstream/packages/drawnix/src/constants/model-config';
 
-describe('committed web 485876c1 model parameters plus verified 844277bc MJ update', () => {
+describe('committed web 485876c1 parameters plus verified MJ and Seedance updates', () => {
   for (const model of fixture.models) it(`${model.type}: ${model.id}`, () => {
     expect(getStaticModelsByType(model.type as ModelType).some(m => m.id === model.id)).toBe(true);
     const params = getCompatibleParams(model.id).map(({ compatibleModels, compatibleTags, ...param }) => param);
     // Web commit 844277bc added V9 immediately after the default version.
-    const expected = model.params.map(param =>
-      model.id === 'mj-imagine' && param.id === 'mj_v' && param.options
-        ? { ...param, options: [param.options[0], { value: '9', label: 'V9' }, ...param.options.slice(1)] }
-        : param
-    );
+    const expected = model.params.map(param => {
+      if (model.id === 'mj-imagine' && param.id === 'mj_v' && param.options) {
+        return { ...param, options: [param.options[0], { value: '9', label: 'V9' }, ...param.options.slice(1)] };
+      }
+      // Web 6472181a shares these descriptions across Seedance 2.x and 2.6.
+      // Keep all old parameter values/defaults checked against the frozen fixture.
+      if (model.id.startsWith('doubao-seedance-2-')) {
+        if (param.id === 'ratio') return { ...param, description: 'Seedance 视频画面比例' };
+        if (param.id === 'generate_audio') return { ...param, description: '是否为 Seedance 视频生成同步音频' };
+      }
+      return param;
+    });
     expect(params).toEqual(expected);
   });
   it('retains desktop legacy models', () => {

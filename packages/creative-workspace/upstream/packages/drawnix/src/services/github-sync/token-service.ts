@@ -169,6 +169,7 @@ class TokenService {
   async validateAndGetUserInfo(token?: string): Promise<{
     isValid: boolean;
     userInfo: { login: string; name: string | null; avatar_url: string } | null;
+    error?: string;
   }> {
     const tokenToValidate = token || await this.getToken();
     
@@ -190,7 +191,7 @@ class TokenService {
       });
 
       if (!response.ok) {
-        return { isValid: false, userInfo: null };
+        return { isValid: false, userInfo: null, error: this.getResponseError(response.status, response.headers) };
       }
 
       const data = await response.json();
@@ -210,8 +211,22 @@ class TokenService {
       return { isValid: true, userInfo };
     } catch (error: any) {
       logError('TokenService] Token validation failed:', error);
-      return { isValid: false, userInfo: null };
+      return {
+        isValid: false,
+        userInfo: null,
+        error: '无法连接 GitHub API，请检查网络或代理设置后重试',
+      };
     }
+  }
+
+  private getResponseError(status: number, headers: Headers): string {
+    if (status === 401) return 'Token 无效或已过期，请检查 Token 后重试';
+    if (status === 403 && (headers.get('X-RateLimit-Remaining') === '0' || headers.has('Retry-After'))) {
+      return 'GitHub API 请求过于频繁，请稍后重试';
+    }
+    if (status === 403) return 'GitHub 拒绝了此 Token，请检查账号策略和 Token 权限';
+    if (status === 429) return 'GitHub API 请求过于频繁，请稍后重试';
+    return `GitHub API 请求失败（HTTP ${status}）`;
   }
 
   /**
@@ -231,9 +246,18 @@ class TokenService {
    * 检查 Token 是否有 gist scope
    */
   async hasGistScope(): Promise<boolean> {
-    const token = await this.getToken();
+    const result = await this.validateGistAccess();
+    return result.hasGistScope;
+  }
+
+  /** 验证 Gist API 可访问性，并保留可展示的失败原因。 */
+  async validateGistAccess(tokenOverride?: string): Promise<{
+    hasGistScope: boolean;
+    error?: string;
+  }> {
+    const token = tokenOverride || await this.getToken();
     if (!token) {
-      return false;
+      return { hasGistScope: false, error: '请先输入 GitHub Token' };
     }
 
     try {
@@ -245,17 +269,27 @@ class TokenService {
         },
       });
 
-      // 检查响应头中的 scope
-      const scopes = response.headers.get('X-OAuth-Scopes');
-      if (scopes) {
-        return scopes.includes('gist');
+      // 失败响应即使包含 gist scope 也不能视为连接成功。
+      if (!response.ok) {
+        return { hasGistScope: false, error: this.getResponseError(response.status, response.headers) };
       }
 
-      // 如果没有 scope 头，通过响应状态判断
-      return response.ok;
+      // 检查响应头中的 scope
+      const scopes = response.headers.get('X-OAuth-Scopes');
+      if (scopes !== null) {
+        return scopes.split(',').some((scope) => scope.trim() === 'gist')
+          ? { hasGistScope: true }
+          : { hasGistScope: false, error: 'Token 缺少 gist 权限，请在 GitHub Token 设置中启用 gist' };
+      }
+
+      // 未提供 scope 头时只能确认读取成功，不能据此保证写入权限。
+      return { hasGistScope: true };
     } catch (error: any) {
       logError('TokenService] Failed to check gist scope:', error);
-      return false;
+      return {
+        hasGistScope: false,
+        error: '无法连接 GitHub Gist API，请检查网络或代理设置后重试',
+      };
     }
   }
 

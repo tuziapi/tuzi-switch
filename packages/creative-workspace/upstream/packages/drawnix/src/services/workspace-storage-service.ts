@@ -239,6 +239,13 @@ class WorkspaceStorageService {
   private initialized: boolean = false;
   private initPromise: Promise<void> | null = null;
   private writesSuspended = false;
+  // One IndexedDB write and one latest pending snapshot per board. Each caller
+  // settles only after the snapshot covering its revision has reached storage.
+  private boardWrites = new Map<string, {
+    pending?: { board: Board; waiters: { resolve: () => void; reject: (error: unknown) => void }[] };
+    idle: Promise<void>;
+    running?: boolean;
+  }>();
   isWriteSuspended(): boolean { return this.writesSuspended; }
 
   constructor() {
@@ -367,8 +374,43 @@ class WorkspaceStorageService {
 
   async saveBoard(board: Board): Promise<void> {
     if (this.writesSuspended) return;
+    // Plait replaces children/viewport on edits; capture the mutable Board shell.
+    const snapshot = { ...board };
     await this.ensureInitialized();
-    await this.getBoardsStore().setItem(board.id, board);
+    if (this.writesSuspended) return;
+    let queue = this.boardWrites.get(board.id);
+    if (!queue) {
+      queue = { idle: Promise.resolve() };
+      this.boardWrites.set(board.id, queue);
+    }
+    const active = queue;
+    const completion = new Promise<void>((resolve, reject) => {
+      if (active.pending) {
+        active.pending.board = snapshot;
+        active.pending.waiters.push({ resolve, reject });
+      } else {
+        active.pending = { board: snapshot, waiters: [{ resolve, reject }] };
+      }
+    });
+    if (active.running) return completion;
+    // Mark running before yielding so callers joining this turn share the queue.
+    active.running = true;
+    const drain = async () => {
+      await Promise.resolve();
+      while (active.pending) {
+        const pending = active.pending;
+        active.pending = undefined;
+        try {
+          await this.getBoardsStore().setItem(board.id, pending.board);
+          pending.waiters.forEach(waiter => waiter.resolve());
+        } catch (error) {
+          pending.waiters.forEach(waiter => waiter.reject(error));
+        }
+      }
+      this.boardWrites.delete(board.id);
+    };
+    active.idle = drain();
+    return completion;
   }
 
   async loadBoard(id: string): Promise<Board | null> {
@@ -496,6 +538,7 @@ class WorkspaceStorageService {
 
   async deleteBoard(id: string): Promise<void> {
     await this.ensureInitialized();
+    await this.boardWrites.get(id)?.idle;
     await this.getBoardsStore().removeItem(id);
   }
 
@@ -535,11 +578,18 @@ class WorkspaceStorageService {
 
   async clearAll(): Promise<void> {
     await this.ensureInitialized();
-    await Promise.all([
-      this.getFoldersStore().clear(),
-      this.getBoardsStore().clear(),
-      this.getStateStore().clear(),
-    ]);
+    const suspended = this.writesSuspended;
+    this.writesSuspended = true;
+    try {
+      await Promise.all([...this.boardWrites.values()].map(queue => queue.idle));
+      await Promise.all([
+        this.getFoldersStore().clear(),
+        this.getBoardsStore().clear(),
+        this.getStateStore().clear(),
+      ]);
+    } finally {
+      this.writesSuspended = suspended;
+    }
   }
 
   /**
@@ -550,6 +600,7 @@ class WorkspaceStorageService {
     const state = await this.loadState();
     this.writesSuspended = true;
     try {
+      await Promise.all([...this.boardWrites.values()].map(queue => queue.idle));
       await Promise.all([
         this.getFoldersStore().clear(),
         this.getBoardsStore().clear(),

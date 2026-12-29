@@ -16,7 +16,7 @@ import type {
   ProviderVideoBindingMetadata,
   ResolvedProviderContext,
 } from './provider-routing/types';
-import { isSeedance2ModelId, isSeedance25ModelId } from '../utils/seedance-model';
+import { isSeedance2ModelId, usesSeedanceContentProxy } from '../utils/seedance-model';
 import { getVeoPersonGenerationOptions } from '../utils/veo-parameters';
 import { isGeminiOmniModel, getGeminiOmniVideoMetadata } from '../utils/gemini-omni-model';
 
@@ -959,11 +959,11 @@ export async function resolveCompletedVideoUrl(
   if (isKling45VideoModel(requestedModel))
     return resolveKling45OutputUrl(payload, params.provider.baseUrl) ||
       downloadVideoContentToLocalUrl({ ...params, modelId: requestedModel });
-  const modelId = isSeedance25ModelId(requestedModel) || typeof payload.model !== 'string'
+  const modelId = usesSeedanceContentProxy(requestedModel) || typeof payload.model !== 'string'
     ? requestedModel
     : payload.model;
   const download = shouldDownloadVideoContent(modelId, params.binding, payload);
-  if (inlineUrl && !((isSeedance25ModelId(modelId) || isGeminiOmniModel(modelId)) && download)) return inlineUrl;
+  if (inlineUrl && !((usesSeedanceContentProxy(modelId) || isGeminiOmniModel(modelId)) && download)) return inlineUrl;
   return download ? downloadVideoContentToLocalUrl({ ...params, modelId }) : undefined;
 }
 
@@ -999,7 +999,7 @@ async function readVideoContentPart(params: VideoContentDownload, range?: string
       return { response, blob: await response.blob() };
     } catch (error) {
       params.signal?.throwIfAborted();
-      const waitForProxy = isSeedance25ModelId(modelId) &&
+      const waitForProxy = usesSeedanceContentProxy(modelId) &&
         error instanceof VideoContentHttpError && error.status === 502;
       if (!isSeedance2ModelId(modelId) || !isTransientContentError(error) ||
           attempt >= (waitForProxy ? 7 : 3)) throw error;
@@ -1014,7 +1014,7 @@ async function readFullVideoContent(params: VideoContentDownload): Promise<Blob>
   return full.blob;
 }
 
-async function readSeedance25Video(params: VideoContentDownload): Promise<Blob> {
+async function readSeedanceProxyVideo(params: VideoContentDownload): Promise<Blob> {
   // Bound each transfer: a proxy may send 200 headers then close a long response mid-body.
   const parts: Blob[] = [];
   let offset = 0;
@@ -1061,9 +1061,9 @@ async function readSeedance25Video(params: VideoContentDownload): Promise<Blob> 
 export async function downloadVideoContentToLocalUrl(params: VideoContentDownload): Promise<string> {
   const modelId = params.modelId || params.binding?.modelId;
   let blob: Blob;
-  if (isSeedance25ModelId(modelId)) {
+  if (usesSeedanceContentProxy(modelId)) {
     try {
-      blob = await readSeedance25Video(params);
+      blob = await readSeedanceProxyVideo(params);
     } catch (error) {
       if (params.signal?.aborted) throw error;
       if (error instanceof Error && error.name !== 'AbortError') {

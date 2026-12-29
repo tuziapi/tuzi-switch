@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -27,6 +28,8 @@ def verify_media_resources(root):
     expected = json.loads(Path("src-tauri/target/media-runtime/provenance.json").read_text(encoding="utf-8"))
     packaged = json.loads((media / "provenance.json").read_text(encoding="utf-8"))
     assert packaged == expected, "Packaged compression provenance differs from build"
+    if expected["platform"] == "darwin":
+        assert expected["deploymentTarget"] == "12.0", "Compression build did not target the supported macOS floor"
     engine = media / ("ffmpeg.exe" if expected["platform"] == "win32" else "ffmpeg")
     assert collector.digest(engine) == expected["binarySha256"], "Compression engine bytes changed"
     for source in expected["sources"]:
@@ -36,6 +39,34 @@ def verify_media_resources(root):
         assert (media / name).is_file(), f"Missing compression source or notice: {name}"
     output = subprocess.check_output([str(engine.resolve()), "-version"], text=True, timeout=15)
     assert "--disable-network" in output and "--enable-libx264" in output
+
+
+def verify_macos_bundle_minimum(app):
+    macho_magics = {b"\xfe\xed\xfa\ce", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xcf",
+                    b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca",
+                    b"\xca\xfe\xba\xbf", b"\xbf\xba\xfe\xca"}
+    candidates = []
+    for path in app.rglob("*"):
+        if not path.is_file():
+            continue
+        try:
+            with path.open("rb") as binary:
+                magic = binary.read(4)
+        except OSError as error:
+            raise AssertionError(f"Cannot inspect packaged executable: {path}") from error
+        if magic in macho_magics:
+            candidates.append(path)
+    assert candidates, "No Mach-O files found in macOS app bundle"
+    for path in candidates:
+        architectures = subprocess.check_output(["lipo", "-archs", str(path)], text=True, timeout=15).split()
+        assert architectures, f"Could not determine packaged Mach-O architectures: {path}"
+        for architecture in architectures:
+            result = subprocess.run(["vtool", "-arch", architecture, "-show-build", str(path)],
+                                    text=True, capture_output=True, check=True, timeout=15)
+            minimums = [tuple(int(part) for part in value.split("."))
+                        for value in re.findall(r"(?m)^\s*minos\s+(\d+(?:\.\d+){1,2})\s*$", result.stdout)]
+            assert minimums and all((version + (0, 0, 0))[:3] <= (12, 0, 0) for version in minimums), \
+                f"Packaged Mach-O requires newer than macOS 12.0: {path} ({architecture}) {minimums or 'unknown'}"
 
 
 def main():
@@ -60,6 +91,7 @@ def main():
                 assert info["CFBundleExecutable"] == "tu-zi-switch"
                 assert info["CFBundleShortVersionString"] == version
                 subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
+                verify_macos_bundle_minimum(app)
                 node = app / "Contents/MacOS/tuzi-claude-node"
                 collector.verify_node_entitlements(node)
                 verify_resources(app / "Contents/Resources", node, provenance)

@@ -278,10 +278,46 @@ class NodeArchiveTests(unittest.TestCase):
                     data[64:68] = b"PE\0\0"
                     struct.pack_into("<H", data, 68, machine)
                 binary.write_bytes(data)
-                stage_node.verify_binary(binary, target)
+                if kind == "macho":
+                    with patch.object(stage_node.shutil, "which", return_value="/usr/bin/vtool"), \
+                            patch.object(stage_node.subprocess, "run", return_value=subprocess.CompletedProcess(
+                                ["vtool"], 0, stdout="minos 11.0\n", stderr="")):
+                        stage_node.verify_binary(binary, target)
+                else:
+                    stage_node.verify_binary(binary, target)
                 for wrong in stage_node.TARGETS.keys() - {target}:
                     with self.assertRaisesRegex(ValueError, "architecture"):
                         stage_node.verify_binary(binary, wrong)
+
+    def test_macos_node_rejects_unknown_or_newer_minimum_version(self):
+        target = "aarch64-apple-darwin"
+        binary = bytearray(128)
+        binary[:4] = b"\xcf\xfa\xed\xfe"
+        struct.pack_into("<I", binary, 4, stage_node.TARGETS[target][3])
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "node"
+            path.write_bytes(binary)
+            for output in ("minos 13.5\n", "no build version"):
+                with patch.object(stage_node.shutil, "which", return_value="/usr/bin/vtool"), \
+                        patch.object(stage_node.subprocess, "run", return_value=subprocess.CompletedProcess(
+                            ["vtool"], 0, stdout=output, stderr="")):
+                    with self.assertRaisesRegex(ValueError, "newer than 12.0"):
+                        stage_node.verify_binary(path, target)
+
+    def test_portable_macho_minimum_parser(self):
+        data = bytearray(32 + 24)
+        struct.pack_into("<IiiIIIII", data, 0, 0xFEEDFACF, 0x100000C, 0, 2, 1, 24, 0, 0)
+        struct.pack_into("<IIIIII", data, 32, 0x32, 24, 1, 0x000C0000, 0x000F0000, 0)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "node"
+            path.write_bytes(data)
+            self.assertEqual(stage_node._portable_macho_minimums(path), [(12, 0, 0)])
+            with patch.object(stage_node.shutil, "which", return_value=None):
+                stage_node.verify_binary(path, "aarch64-apple-darwin")
+                struct.pack_into("<I", data, 44, 0x000D0500)
+                path.write_bytes(data)
+                with self.assertRaisesRegex(ValueError, "newer than 12.0"):
+                    stage_node.verify_binary(path, "aarch64-apple-darwin")
 
     def test_truncated_binary_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

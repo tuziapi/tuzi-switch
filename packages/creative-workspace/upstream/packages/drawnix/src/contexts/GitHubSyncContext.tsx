@@ -7,6 +7,7 @@ import React, { createContext, useContext, useCallback, useEffect, useState, use
 import { maskId } from '@aitu/utils';
 import {
   syncEngine,
+  gitHubApiService,
   tokenService,
   mediaSyncService,
   SyncStatus,
@@ -249,7 +250,7 @@ export function GitHubSyncProvider({ children }: GitHubSyncProviderProps) {
 
       if (hasToken) {
         // 验证 Token 并获取用户信息（一次请求完成）
-        const { isValid, userInfo: info } = await tokenService.validateAndGetUserInfo();
+        const { isValid, userInfo: info, error: validationError } = await tokenService.validateAndGetUserInfo();
         setIsConnected(isValid);
 
         if (isValid) {
@@ -305,7 +306,7 @@ export function GitHubSyncProvider({ children }: GitHubSyncProviderProps) {
             scheduleSync();
           }
         } else {
-          setError('Token 无效，请重新配置');
+          setError(validationError || 'Token 无效，请重新配置');
         }
       }
 
@@ -436,23 +437,36 @@ export function GitHubSyncProvider({ children }: GitHubSyncProviderProps) {
         return false;
       }
 
+      // 保留当前连接和配置，候选 Token 只有在首次同步成功后才应成为新连接。
+      const previousToken = await tokenService.getToken();
+      const previousConfig = await syncEngine.getConfig();
+      const previousGistId = gitHubApiService.getGistId();
+      const restoreConnection = async () => {
+        if (previousToken) await tokenService.saveToken(previousToken);
+        else tokenService.clearToken();
+        await syncEngine.saveConfig(previousConfig);
+        gitHubApiService.setGistId(previousGistId);
+        setConfig(previousConfig);
+        setLastSyncTime(previousConfig.lastSyncTime);
+        setGistUrl(syncEngine.getGistUrl());
+      };
+
       // 验证 Token 有效性并获取用户信息（一次请求完成）
-      const { isValid, userInfo: info } = await tokenService.validateAndGetUserInfo(token);
+      const { isValid, userInfo: info, error: validationError } = await tokenService.validateAndGetUserInfo(token);
       if (!isValid) {
-        setError('Token 无效或已过期');
+        setError(validationError || 'Token 无效或已过期');
         return false;
       }
 
       // 检查 gist 权限
-      await tokenService.saveToken(token);
-      const hasGistScope = await tokenService.hasGistScope();
-      if (!hasGistScope) {
-        setError('Token 缺少 gist 权限，请重新创建');
-        tokenService.clearToken();
+      const gistAccess = await tokenService.validateGistAccess(token);
+      if (!gistAccess.hasGistScope) {
+        setError(gistAccess.error || 'Token 缺少 gist 权限，请重新创建');
         return false;
       }
 
-      setUserInfo(info);
+      // 两次 GitHub API 检查通过后再替换本地 Token；首次同步失败时会恢复快照。
+      await tokenService.saveToken(token);
 
       // 自动查找主数据库并同步（sync 内部会使用 findSyncGist 选择最新的主 Gist）
       try {
@@ -464,24 +478,30 @@ export function GitHubSyncProvider({ children }: GitHubSyncProviderProps) {
         // 调用 sync()，它会自动查找包含 master-index.json 的最新主 Gist
         const result = await syncEngine.sync();
         
-        // 更新配置状态（无论同步是否成功，Gist ID 可能已经被设置）
+        if (!result.success) {
+          logWarning('Auto-connect sync failed', { error: result.error });
+          await restoreConnection();
+          setError(`首次同步失败，已恢复之前的连接配置：${result.error || '请稍后重试'}`);
+          return false;
+        }
+
         const syncConfig = await syncEngine.getConfig();
         setConfig(syncConfig);
         setLastSyncTime(syncConfig.lastSyncTime);
         setGistUrl(syncEngine.getGistUrl());
-        
-        if (!result.success) {
-          logWarning('Auto-connect sync failed', { error: result.error });
-        } else {
-          // 同步成功后，处理画板切换逻辑
-          logSuccess('Auto-connect sync successful', { 
-            downloaded: result.downloaded,
-            gistId: syncConfig.gistId ? maskId(syncConfig.gistId) : null,
-          });
-          await handleBoardSwitchAfterSync(result);
-        }
+        await handleBoardSwitchAfterSync(result);
+        setUserInfo(info);
       } catch (error) {
         logError('Failed to auto-connect gist', error instanceof Error ? error : new Error(String(error)));
+        try {
+          await restoreConnection();
+          setError('首次同步失败，已恢复之前的连接配置，请检查网络和 Gist 权限后重试');
+        } catch (restoreError) {
+          logError('Failed to restore previous GitHub connection', restoreError instanceof Error ? restoreError : new Error(String(restoreError)));
+          setIsConnected(false);
+          setError('首次同步失败，恢复之前的连接配置也失败，请重新检查同步设置');
+        }
+        return false;
       }
 
       // 更新状态 - 延迟到所有初始化完成后

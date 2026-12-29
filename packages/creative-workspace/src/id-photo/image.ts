@@ -110,8 +110,12 @@ export function drawPhoto(
   const scale = maxSide
     ? Math.min(1, maxSide / Math.max(dimensions.width, dimensions.height))
     : 1;
-  canvas.width = Math.max(1, Math.round(dimensions.width * scale));
-  canvas.height = Math.max(1, Math.round(dimensions.height * scale));
+  const width = Math.max(1, Math.round(dimensions.width * scale));
+  const height = Math.max(1, Math.round(dimensions.height * scale));
+  // Assigning even the same dimension clears and reallocates the backing buffer.
+  // This canvas is owned by drawPhoto; each draw covers it with an opaque background.
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("无法创建图片画布。");
   const g = cropGeometry(
