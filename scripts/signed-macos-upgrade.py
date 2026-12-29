@@ -404,8 +404,14 @@ def create_creative_fixture():
     # Native image import, not direct IndexedDB insertion or a synthetic app.
     image_path=lab/'SYNTHETIC-migration.png'
     image_path.write_bytes(base64.b64decode(PNG))
-    if button(['不再提示']):
-        click(['不再提示'])
+    # Some published WebKit builds expose the onboarding dismissal in their
+    # accessibility tree while reporting it as disabled. AXPress still works,
+    # and leaving the modal open makes the following toolbar controls
+    # unreachable. Dismiss by its unique visible label and verify it closed.
+    if 'button 不再提示' in tree():
+        press_label('不再提示')
+        wait_for(lambda: 'button 不再提示' not in tree(),
+                 'Creative onboarding prompt did not close')
     if button(['展开工具栏']):
         click(['展开工具栏'])
     # Compact runner screens clip the middle toolbar into an internal
