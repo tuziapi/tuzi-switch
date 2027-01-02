@@ -369,6 +369,40 @@ describe("App integration with MSW", () => {
     toastErrorMock.mockReset();
   });
 
+  it("cancels pre-restore inactive Skills requests before refreshing caches", async () => {
+    const { default: App } = await import("@/App");
+    const { client } = renderApp(App);
+    await openNavigation(true);
+    fireEvent.click(screen.getByTitle("common.settings"));
+    const complete = await screen.findByText("synthetic-import-completed");
+    const key = ["skills", "installed"];
+    let finishOld!: (value: string[]) => void;
+    const oldRequest = client
+      .fetchQuery({
+        queryKey: key,
+        queryFn: () =>
+          new Promise<string[]>((resolve) => {
+            finishOld = resolve;
+          }),
+        staleTime: Infinity,
+      })
+      .catch(() => undefined); // SQL restore intentionally cancels the old request.
+    fireEvent.click(complete);
+    await waitFor(() =>
+      expect(client.getQueryState(key)?.isInvalidated).toBe(true),
+    );
+    finishOld(["synthetic-before-restore"]);
+    await oldRequest;
+    const readRestored = vi.fn(async () => ["synthetic-after-restore"]);
+    const shown = await client.fetchQuery({
+      queryKey: key,
+      queryFn: readRestored,
+      staleTime: Infinity,
+    });
+    expect(shown).toEqual(["synthetic-after-restore"]);
+    expect(readRestored).toHaveBeenCalledOnce();
+  });
+
   it("invalidates inactive Skills and prompt caches after SQL restore", async () => {
     const { default: App } = await import("@/App");
     const { client } = renderApp(App);
