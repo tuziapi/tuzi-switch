@@ -31,7 +31,6 @@ export function CreativeNavigation({
 }) {
   return (
     <aside className="creative-studio-sidebar">
-      <span className="creative-studio-sidebar__label">创作空间</span>
       <nav aria-label="创作导航">
         {pages.map(({ id, label, icon: Icon }) => (
           <button

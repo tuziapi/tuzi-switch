@@ -44,6 +44,7 @@ import {
   Check,
   Clapperboard,
   CopyPlus,
+  Download,
   FileImage,
   ImagePlus,
   Layers2,
@@ -1120,6 +1121,8 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
   );
   const resultPreview = useRef<HTMLDetailsElement>(null);
   const [previewExpanded, setPreviewExpanded] = useState(true);
+  const [previewView, setPreviewView] = useState<"series" | "single">("series");
+  const [resultSelectionRequest, setResultSelectionRequest] = useState(0);
   // Store snapshots change on every emit; nested batches are mutable. Include
   // the snapshot revision rather than memoizing only the selected batch object.
   const inputRecords = useMemo(
@@ -1144,6 +1147,9 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
       ? batches.find((batch) => batch.id === selectedBatchId)
       : undefined;
   const busy = videoBusy || Boolean(jobState.activeId);
+  useEffect(() => {
+    setPreviewView("series");
+  }, [tool, batch?.id]);
   const imageItems = useMemo(
     () => batch?.items.filter((item) => item.image) || [],
     [jobState, batch],
@@ -2061,7 +2067,14 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
           <span>
             电商创作 / {categories.find((item) => item.id === category)?.label}
           </span>
-          <h1>{currentTool.title}</h1>
+          <h1 title={batch?.title || currentTool.title}>
+            {batch?.title || currentTool.title}
+          </h1>
+          <p>
+            {batch
+              ? `${imageItems.length} / ${batch.items.length} 张作品 · 保存在本机`
+              : currentTool.description}
+          </p>
         </div>
         <div className="ec-studio-header-actions">
           {ecommerceHistory}
@@ -2073,6 +2086,17 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
             >
               <Plus size={15} aria-hidden="true" />
               新建创作
+            </button>
+          )}
+          {resultKind === "image" && imageItems.length > 0 && (
+            <button
+              type="button"
+              className="ec-studio-export"
+              disabled={exportBusy}
+              onClick={() => void saveAllImages()}
+            >
+              <Download size={15} aria-hidden="true" />
+              {exportBusy ? "正在导出…" : "导出作品"}
             </button>
           )}
         </div>
@@ -2154,12 +2178,6 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
         <>
           <main className="ecommerce-workbench__main">
             <div className="ec-results-heading">
-              <h2>{batch ? "生成成果" : "作品预览"}</h2>
-              <span>
-                {batch
-                  ? `${imageItems.length} 张已保存`
-                  : currentTool.description}
-              </span>
               {resultKind === "image" && jobState.more.includes(tool) && (
                 <button
                   type="button"
@@ -2194,6 +2212,18 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
               {resultKind === "image" ? (
                 <EcommerceImagePreview
                   key={tool + ":" + (batch?.id || "draft")}
+                  viewMode={previewView}
+                  onViewModeChange={setPreviewView}
+                  resultSelectionRequest={resultSelectionRequest}
+                  onStartProduct={() => {
+                    changeCategory("product");
+                    if (sidebar.collapsed) sidebar.restore();
+                  }}
+                  onStartApparel={() => {
+                    changeCategory("apparel");
+                    if (sidebar.collapsed) sidebar.restore();
+                  }}
+                  onOpenCanvas={onOpenCanvas}
                   images={
                     imageItems.map((item, index) => ({
                       id: item.id,
@@ -2342,6 +2372,8 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   const index = imageItems.findIndex((item) => item.id === id);
                   if (index >= 0) {
                     setPreviewExpanded(true);
+                    setPreviewView("single");
+                    setResultSelectionRequest((request) => request + 1);
                     setPreviewGroup("all");
                     setActiveResult(index);
                     resultPreview.current?.scrollIntoView?.({
@@ -2536,25 +2568,6 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   </small>
                 </label>
               )}
-              {currentTool.media === "image" && (
-                <EcommerceArtDirection
-                  value={artDirection}
-                  detail={tool === "detail-page"}
-                  onChange={(next) => {
-                    if (next.category !== artDirection.category) {
-                      setQuickSelections((current) => ({
-                        ...current,
-                        "detail-page": new Set(
-                          detailModules(next.category)
-                            .filter((option) => option.defaultSelected)
-                            .map((option) => option.id),
-                        ),
-                      }));
-                    }
-                    setArtDirection(next);
-                  }}
-                />
-              )}
               <div className="ecommerce-prompt">
                 <span className="ecommerce-prompt__label">
                   {currentTool.media === "video"
@@ -2580,6 +2593,25 @@ export function EcommerceWorkbench({ accountBridge, onOpenCanvas }: Props) {
                   }
                 />
               </div>
+              {currentTool.media === "image" && (
+                <EcommerceArtDirection
+                  value={artDirection}
+                  detail={tool === "detail-page"}
+                  onChange={(next) => {
+                    if (next.category !== artDirection.category) {
+                      setQuickSelections((current) => ({
+                        ...current,
+                        "detail-page": new Set(
+                          detailModules(next.category)
+                            .filter((option) => option.defaultSelected)
+                            .map((option) => option.id),
+                        ),
+                      }));
+                    }
+                    setArtDirection(next);
+                  }}
+                />
+              )}
               <details
                 className="ecommerce-advanced ec-creation-settings"
                 open={currentTool.media === "video" ? true : undefined}

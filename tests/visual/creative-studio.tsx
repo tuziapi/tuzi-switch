@@ -21,72 +21,73 @@ window.fetch = (input, init) => {
   }
   return originalFetch(input, init);
 };
-const palettes = [
-  ["#dedace", "#f2efe3"],
-  ["#cad0c2", "#edeee1"],
-  ["#c9b9a7", "#faf4e8"],
-  ["#c8ced1", "#e9ece8"],
-];
 async function artwork(index: number) {
   const canvas = document.createElement("canvas");
   canvas.width = 900;
-  canvas.height = 900;
+  canvas.height = 1125;
   const ctx = canvas.getContext("2d")!;
-  const [background, ceramic] = palettes[index];
-  const backdrop = ctx.createLinearGradient(0, 0, 900, 900);
-  backdrop.addColorStop(0, "#f3f1e9");
-  backdrop.addColorStop(1, background);
-  ctx.fillStyle = backdrop;
-  ctx.fillRect(0, 0, 900, 900);
-  ctx.fillStyle = background;
-  ctx.fillRect(0, 625, 900, 275);
+  ctx.fillStyle = ["#ded8ca", "#c9bdab", "#314738"][index];
+  ctx.fillRect(0, 0, 900, 1125);
+  ctx.fillStyle = index === 2 ? "#e6e3d8" : "#344738";
+  ctx.font = "18px sans-serif";
+  ctx.fillText("THE EVERYDAY EDIT / SYNTHETIC", 50, 62);
+  ctx.font = "74px Georgia";
+  ctx.fillText(
+    ["Everyday, elevated.", "Closer to detail.", "Less, but better."][index],
+    50,
+    172,
+  );
   ctx.save();
-  ctx.translate(100 + index * 20, 145);
-  ctx.scale(7, 7);
-  ctx.fillStyle = "#514c3e1c";
+  ctx.translate(index === 1 ? -45 : 80, index === 1 ? 120 : 235);
+  ctx.scale(index === 1 ? 3.1 : 2.5, index === 1 ? 3.1 : 2.5);
+  ctx.fillStyle = "#00000018";
   ctx.beginPath();
-  ctx.ellipse(48, 82, 33, 6, 0, 0, Math.PI * 2);
+  ctx.ellipse(150, 286, 105, 14, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = ceramic;
-  ctx.lineWidth = 8;
+  ctx.fillStyle = "#926342";
   ctx.beginPath();
-  ctx.moveTo(67, 36);
-  ctx.lineTo(74, 36);
-  ctx.bezierCurveTo(92, 36, 92, 65, 74, 65);
-  ctx.lineTo(67, 65);
-  ctx.stroke();
-  ctx.fillStyle = ceramic;
-  ctx.beginPath();
-  ctx.moveTo(23, 29);
-  ctx.lineTo(69, 29);
-  ctx.lineTo(69, 69);
-  ctx.quadraticCurveTo(69, 82, 46, 82);
-  ctx.quadraticCurveTo(23, 82, 23, 69);
+  ctx.moveTo(75, 115);
+  ctx.lineTo(63, 279);
+  ctx.quadraticCurveTo(150, 306, 237, 279);
+  ctx.lineTo(225, 115);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = "#c3b8a3";
+  ctx.fillStyle = "#ab7b53";
   ctx.beginPath();
-  ctx.ellipse(46, 29, 23, 7, 0, 0, Math.PI * 2);
+  ctx.moveTo(107, 125);
+  ctx.lineTo(225, 115);
+  ctx.lineTo(237, 279);
+  ctx.lineTo(100, 290);
+  ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = "#ebe5d8";
+  ctx.strokeStyle = "#593d2b";
+  ctx.lineWidth = 12;
   ctx.beginPath();
-  ctx.ellipse(46, 30, 19, 4, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.moveTo(112, 152);
+  ctx.lineTo(112, 80);
+  ctx.bezierCurveTo(112, 21, 191, 21, 191, 80);
+  ctx.lineTo(191, 152);
+  ctx.stroke();
+  ctx.strokeStyle = "#be9167";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = "#d7bc82";
+  ctx.fillRect(150, 159, 24, 12);
   ctx.restore();
-  ctx.fillStyle = "#756f62";
-  ctx.font = "17px sans-serif";
-  ctx.fillText("SYNTHETIC / UI TEST", 40, 857);
+  ctx.fillStyle = index === 2 ? "#e6e3d8" : "#344738";
+  ctx.font = "18px sans-serif";
+  ctx.fillText("SYNTHETIC UI FIXTURE / NOT GENERATED", 50, 1075);
   return new Promise<Blob>((resolve) =>
     canvas.toBlob((blob) => resolve(blob!), "image/png"),
   );
 }
-const images = await Promise.all(palettes.map((_, index) => artwork(index)));
-const labels = ["首图主视觉", "生活场景图", "材质细节图", "包装展示图"];
+const images = await Promise.all([0, 1, 2].map(artwork));
+const labels = ["穿搭主视觉", "商品细节", "系列海报"];
 const batch: EcommerceBatch = {
   version: 1,
   id: "synthetic-studio-0102",
   createdAt: Date.UTC(2027, 0, 2, 8),
-  title: "工作室界面合成验收",
+  title: "都市日常 · 鞋包系列（合成验收）",
   tool: "product-set",
   owner: null,
   modelRef: { profileId: null, modelId: "synthetic-no-model-request" },

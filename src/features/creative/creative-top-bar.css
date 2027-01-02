@@ -1,11 +1,11 @@
 .creative-studio {
-  --studio-bg: #f7f7f5;
+  --studio-bg: #f5f4ef;
   --studio-panel: #fff;
   --studio-ink: #282d26;
   --studio-muted: #747b71;
   --studio-line: #e6e9e2;
   --studio-soft: #eaf0e4;
-  --studio-accent: #51634b;
+  --studio-accent: #344b3d;
   background: var(--studio-bg);
   color: var(--studio-ink);
   container: creative-shell / inline-size;
@@ -122,10 +122,10 @@
 .creative-studio-sidebar {
   display: flex;
   flex-direction: column;
-  flex: 0 0 148px;
-  width: 148px;
+  flex: 0 0 76px;
+  width: 76px;
   min-height: 0;
-  padding: 24px 10px 14px;
+  padding: 22px 8px 14px;
   background: var(--studio-panel);
   border-right: 1px solid var(--studio-line);
   overflow-y: auto;
@@ -145,16 +145,18 @@
 }
 .creative-studio-sidebar button {
   display: flex;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   width: 100%;
-  padding: 11px 12px;
+  padding: 13px 3px;
   border: 0;
   border-radius: 7px;
   color: var(--studio-muted);
   background: transparent;
-  font-size: 12px;
-  text-align: left;
+  font-size: 10px;
+  text-align: center;
   white-space: nowrap;
 }
 .creative-studio-sidebar button svg {
@@ -175,12 +177,12 @@
   outline-offset: 2px;
 }
 .creative-studio-sidebar .creative-studio-sidebar__secondary {
-  margin-top: auto;
+  margin-top: 12px;
 }
 .creative-studio-sidebar__settings {
   margin-top: 5px;
 }
-@container creative-shell (max-width: 1080px) {
+@container creative-shell (max-width: 850px) {
   .creative-studio-sidebar {
     flex-basis: 62px;
     width: 62px;

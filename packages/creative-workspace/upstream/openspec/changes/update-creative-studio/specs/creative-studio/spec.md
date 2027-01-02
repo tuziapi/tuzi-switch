@@ -28,3 +28,18 @@ The studio SHALL preserve existing lazy editor loading and media URL lifetimes w
 #### Scenario: Image selection
 - **WHEN** the user selects a result thumbnail
 - **THEN** the corresponding existing result is previewed and original-image and export operations retain their existing semantics.
+
+### Requirement: Series overview and single editing
+The workspace SHALL display only actual generated results in its series overview and reuse existing preview URLs.
+
+#### Scenario: Series selection and original comparison
+- **WHEN** a user selects a series image and compares an uploaded original
+- **THEN** returning to the result preserves its identity and result export actions never target the compared original.
+
+#### Scenario: Large or incomplete series
+- **WHEN** a batch contains many or incomplete results
+- **THEN** initial series mounting is limited to twelve actual images with explicit access to more and incomplete tasks retain their status.
+
+#### Scenario: New creative task
+- **WHEN** no product image or result is selected
+- **THEN** the welcome screen offers existing upload and workspaces without requesting remote example imagery or storing fake results.

@@ -834,7 +834,7 @@ describe("sequential image workbench", () => {
       .mockResolvedValue("next");
     const ui = await setup();
     await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(2));
-    expect(screen.getByAltText("生成结果")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "系列作品" }).querySelector("img")).toBeTruthy();
     expect(screen.getByText("已完成 1 / 4 张")).toBeTruthy();
     const signal = mocks.generate.mock.calls[1][2];
     ui.unmount();
@@ -868,7 +868,7 @@ describe("sequential image workbench", () => {
     await waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByRole("button", { name: "暂停生成" }));
     await waitFor(() => expect(screen.getByText("结果待核对")).toBeTruthy());
-    expect(screen.getByAltText("生成结果")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "系列作品" }).querySelector("img")).toBeTruthy();
     mocks.generate.mockResolvedValueOnce("second");
     fireEvent.click(screen.getByRole("button", { name: "重试这一张" }));
     expect(mocks.generate).toHaveBeenCalledTimes(2);
@@ -1102,7 +1102,7 @@ it("keeps a fresh task empty while allowing explicit history recovery", async ()
   await waitFor(() => expect(ecommerceInputSession.current?.files[0]?.name).toBe("latest.png"));
   fireEvent.click(screen.getByRole("button", { name: "新建创作" }));
   expect(screen.queryByText("已保存 1 / 1 张")).toBeNull();
-  expect(screen.getByText("从一张商品图开始创作")).toBeTruthy();
+  expect(screen.getByRole("region", { name: "开始创作" })).toBeTruthy();
   ui.unmount();
   ecommerceInputSession.current = undefined;
   mocks.store = new EcommerceJobStore(db);
@@ -1113,7 +1113,7 @@ it("keeps a fresh task empty while allowing explicit history recovery", async ()
   expect(ecommerceInputSession.current?.files).toEqual([]);
   const history = screen.getByLabelText("生成记录") as HTMLSelectElement;
   fireEvent.change(history, { target: { value: "older" } });
-  await waitFor(() => expect(screen.getByText(/1 张已保存/)).toBeTruthy());
+  await waitFor(() => expect(screen.getByText("1 / 1 张作品 · 保存在本机")).toBeTruthy());
   await waitFor(() => expect(ecommerceInputSession.current?.files[0]?.name).toBe("old.png"));
   ui.unmount();
   renderExpandedWorkbench();
@@ -1633,5 +1633,48 @@ it("review: reopens a preview closed before explicit history recovery", async ()
   fireEvent.click(thumbnail);
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
   expect(preview.open).toBe(true);
+  expect(screen.getByRole("button", { name: "单张编辑" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByAltText("生成结果")).toBeTruthy();
+  expect(mocks.generate).not.toHaveBeenCalled();
+});
+
+
+it("switches welcome pathways to their own tools without submitting or losing per-tool drafts", async () => {
+  render(React.createElement(EcommerceWorkbench));
+  fireEvent.change(screen.getByLabelText("画面要求"), { target: { value: "合成商品画面" } });
+  fireEvent.click(screen.getByRole("button", { name: "服饰穿搭 把风格落实到每一张图" }));
+  expect(screen.getByLabelText("选择创作任务").textContent).toContain("服装组图");
+  fireEvent.click(screen.getByRole("button", { name: "商品套图 主图、场景与细节" }));
+  expect(screen.getByLabelText("选择创作任务").textContent).toContain("商品套图");
+  expect((screen.getByLabelText("画面要求") as HTMLTextAreaElement).value).toBe("合成商品画面");
+  expect(mocks.generate).not.toHaveBeenCalled();
+});
+
+it("review B: task result navigation leaves original comparison and opens the requested work", async () => {
+  const record = {
+    version: 1, id: "review-b-history", createdAt: 1, title: "Synthetic B", tool: "product-set", owner: null,
+    modelRef: { modelId: "synthetic-image", profileId: null }, size: "auto",
+    references: [new File(["source"], "source.png", { type: "image/png" })], referenceRoles: ["product"],
+    items: ["主图", "细节"].map((label, i) => ({ id: `review-b-${i}`, label, prompt: "合成商品", status: "complete", attempts: [], image: new Blob([`image-${i}`], { type: "image/png" }) })),
+  };
+  mocks.store = new EcommerceJobStore({
+    keys: async () => ["batch:review-b-history"],
+    getItem: async () => record as any,
+    setItem: async (_key, value) => value,
+  });
+  renderExpandedWorkbench();
+  await waitFor(() => expect(mocks.store.getSnapshot().ready).toBe(true));
+  fireEvent.change(screen.getByLabelText("生成记录"), { target: { value: "review-b-history" } });
+  fireEvent.click(await screen.findByRole("button", { name: "编辑作品：主图" }));
+  fireEvent.click(screen.getByRole("button", { name: "对照商品原图" }));
+  expect(screen.getByAltText("商品原图预览")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "查看细节" }));
+  expect(screen.queryByAltText("商品原图预览")).toBeNull();
+  expect(screen.getByRole("button", { name: "放大预览：细节" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "保存当前图片" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "对照商品原图" }));
+  fireEvent.click(screen.getByRole("button", { name: "查看细节" }));
+  expect(screen.queryByAltText("商品原图预览")).toBeNull();
+  expect(screen.getByRole("button", { name: "放大预览：细节" })).toBeTruthy();
   expect(mocks.generate).not.toHaveBeenCalled();
 });

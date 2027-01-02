@@ -2816,10 +2816,10 @@ index 0000000..fbe22e3
 +- [x] 1.5 Reconstruct provenance and record verification limits.
 diff --git a/openspec/changes/update-creative-studio/design.md b/openspec/changes/update-creative-studio/design.md
 new file mode 100644
-index 0000000..58e0c09
+index 0000000..f3946de
 --- /dev/null
 +++ b/openspec/changes/update-creative-studio/design.md
-@@ -0,0 +1,15 @@
+@@ -0,0 +1,18 @@
 +## Context
 +批准来源为本会话「作品工作室」视觉稿及用户“可以，现在开始去做吧”。范围与验收见宿主 docs/development/2027-01-02-creative-studio.md。
 +
@@ -2835,6 +2835,9 @@ index 0000000..58e0c09
 +
 +## Migration Plan
 +没有存储变化。回退该提交恢复旧外壳，项目和生成结果继续兼容。
++
++## Approved B refinement
++用户认可 B 版服饰鞋包稿并授权继续实施和同步远程分支。使用 76px 导航、系列概览/单张编辑与 288px 右侧配置；复用全部业务组件及已有 URL。首屏本地插画不作为用户素材，默认系列最多显示 12 张，更多作品按需显示，单张缩略图窗口最多 12 张。状态仅在内存，批次切换重置视图；不新增持久字段。不包含 PR、主线合并或发布。
 diff --git a/openspec/changes/update-creative-studio/proposal.md b/openspec/changes/update-creative-studio/proposal.md
 new file mode 100644
 index 0000000..b4e6ede
@@ -2857,10 +2860,10 @@ index 0000000..b4e6ede
 +- 无持久化字段和迁移；本地实现与验证，未授权发布。
 diff --git a/openspec/changes/update-creative-studio/specs/creative-studio/spec.md b/openspec/changes/update-creative-studio/specs/creative-studio/spec.md
 new file mode 100644
-index 0000000..93c274a
+index 0000000..01ee979
 --- /dev/null
 +++ b/openspec/changes/update-creative-studio/specs/creative-studio/spec.md
-@@ -0,0 +1,30 @@
+@@ -0,0 +1,45 @@
 +## ADDED Requirements
 +
 +### Requirement: Unified studio navigation
@@ -2891,18 +2894,39 @@ index 0000000..93c274a
 +#### Scenario: Image selection
 +- **WHEN** the user selects a result thumbnail
 +- **THEN** the corresponding existing result is previewed and original-image and export operations retain their existing semantics.
++
++### Requirement: Series overview and single editing
++The workspace SHALL display only actual generated results in its series overview and reuse existing preview URLs.
++
++#### Scenario: Series selection and original comparison
++- **WHEN** a user selects a series image and compares an uploaded original
++- **THEN** returning to the result preserves its identity and result export actions never target the compared original.
++
++#### Scenario: Large or incomplete series
++- **WHEN** a batch contains many or incomplete results
++- **THEN** initial series mounting is limited to twelve actual images with explicit access to more and incomplete tasks retain their status.
++
++#### Scenario: New creative task
++- **WHEN** no product image or result is selected
++- **THEN** the welcome screen offers existing upload and workspaces without requesting remote example imagery or storing fake results.
 diff --git a/openspec/changes/update-creative-studio/tasks.md b/openspec/changes/update-creative-studio/tasks.md
 new file mode 100644
-index 0000000..c1691a5
+index 0000000..be937c7
 --- /dev/null
 +++ b/openspec/changes/update-creative-studio/tasks.md
-@@ -0,0 +1,6 @@
+@@ -0,0 +1,12 @@
 +## 1. Implementation and verification
 +- [x] 1.1 Record approved visual scope and inspect existing component lifetimes.
 +- [x] 1.2 Implement studio shell, project presentation and canvas chrome.
 +- [x] 1.3 Reorganize ecommerce task navigation, right inspector and result preview.
 +- [x] 1.4 Verify retained operations, responsive appearance and build/type checks.
 +- [x] 1.5 Complete source provenance, independent review and local delivery record.
++
++## 2. Approved B refinement
++- [x] 2.1 Implement compact rail, offline welcome and series/single presentation.
++- [x] 2.2 Preserve original comparison, history selection and existing export/edit operations.
++- [x] 2.3 Verify partial results, bounded image mounting, lifecycle and responsive themes.
++- [x] 2.4 Complete independent review and provenance; deliver to the authorized remote task branch without release publication.
 diff --git a/openspec/changes/update-generation-node-in-place/design.md b/openspec/changes/update-generation-node-in-place/design.md
 new file mode 100644
 index 0000000..1dbf32a
