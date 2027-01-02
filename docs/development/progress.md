@@ -1,3 +1,5 @@
+2027-01-02 UPSTREAM-COMPAT-0102：核对关联 CC Switch 会话与远程 main `167e58280`，本仓并未全量同步。已适配 MiniMax 多 Key、SQL 恢复缓存及迟到响应保护、Claude/Codex 并行工具调用和 OpenClaw 注释/转义/写前校验；最终代码 `f223dfa5`，宿主 1,154 项、扩展原生 874 项通过/1 项忽略，类型/生产构建通过。独立复审、特性差异与未完成发布门禁见 [上游集成核对](2027-01-02-upstream-integration-check.md)。仅本地，未发布。
+
 2027-01-02 PROVIDER-UX-0102 复审修复：`431a041a` 修复 MiniMax 清空重输模型名导致配置丢失、模型推荐跨规格问题；`1ad81d5d` 追加修复整数模型 ID 连续编辑错位。133 文件/1,147 项宿主测试、类型与构建通过。平台安装升级及原生验收仍待补齐，未发布。证据见 [实施记录](2027-01-02-provider-workspace-implementation.md)。
 
 2027-01-02 PROVIDER-UX-0102 / SEC-ADJACENT-0102：用户选 B，统一供应商工作区、模型版本排序/来源隔离、模型获取及余额查询安全边界已本地实施；追加确认 SQL 导入可逃逸临时库，已加入 SQL 授权限制。验收、兼容与未发布状态见 [实施记录](2027-01-02-provider-workspace-implementation.md)。

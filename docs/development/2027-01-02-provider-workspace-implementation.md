@@ -76,3 +76,12 @@ NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost TAURI_CONFIG='{"bundle
 发布仍待 Linux 正式包双 Unix 用户隔离、Windows 文件/目录 ACL、三平台真实安装升级与接管恢复、原生余额 WebView 跨域/填充及真实 CLI 全流程验收。Docker 守护进程此前不可用，未以宿主测试替代 Linux 实机结果。没有核实真实供应商的“6.3”可用性，测试模型 ID 均为合成数据。
 
 独立复审：按 `pr-break-review` 由另一审查者在 `/tmp/tuzi-ui-release-review-20270102` 核对精确提交 `1ad81d5d1c9c026db3d0cd10c668507d57a6345c`。7 个文件、38 项全部通过，无新增确认的阻塞项；包含原始两项复现、保持原样的 React 整数键输入复现，以及重复空/整数/文字编辑、失效目标、外部 JSON 重新格式化、工具切换、提交 payload 和规格/快照。无参 helper 的连续整数键用例按显式 `editingModel` 参数契约更新，实际组件复现未修改。独立日志 `/tmp/tuzi-ui-review-final-original-repros.log`（3 项）与 `/tmp/tuzi-ui-review-final-boundaries.log`（35 项）。作者全量测试、类型和构建不计入独立验证；该复审不代表平台发行验收通过。
+
+
+## 关联项目核对与后续集成（2027-01-02）
+
+此前 1,147 项统计仅对应 `1ad81d5d`。本轮追加 MiniMax 多 Key 与 SQL 恢复全局缓存刷新 `bb4356e1`；独立复审又复现迟到查询重新写入旧数据，已以 `6c9c8bd9` 取消在途查询后再失效。Claude/Codex 并行工具调用复现已以 `3ec22ed8` 修复。
+
+`3ec22ed8` 全量宿主 134 文件/1,154 项、类型和生产 Vite 构建通过；扩展原生 865 项通过、1 项实际 CLI 测试忽略。独立审查缓存 3 项与流转换 17 项通过；不是作者测试的重复计数。最新配置修复、上游特性差异与构建入口限制统一见 [上游集成核对](2027-01-02-upstream-integration-check.md)。关联对话更新的是另一 CC Switch 仓库，不能推断本仓全部功能已同步；真实供应商目录、平台安装/升级与正式发布状态仍未通过。
+
+OpenClaw 追加配置保护已集成 `f223dfa5`：带注释/转义字符串保存及无效输出不覆盖，最终扩展原生 874 项通过/1 项忽略，独立 OpenClaw 11 项通过。完整差异清单与最终状态仍以上述集成核对记录为准。

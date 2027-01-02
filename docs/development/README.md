@@ -1,3 +1,5 @@
+2027-01-02 UPSTREAM-COMPAT-0102：核对关联 CC Switch 会话与远程 main `167e58280`，本仓并未全量同步。已适配 MiniMax 多 Key、SQL 恢复缓存及迟到响应保护、Claude/Codex 并行工具调用和 OpenClaw 注释/转义/写前校验；最终代码 `f223dfa5`，宿主 1,154 项、扩展原生 874 项通过/1 项忽略，类型/生产构建通过。独立复审、特性差异与未完成发布门禁见 [上游集成核对](2027-01-02-upstream-integration-check.md)。仅本地，未发布。
+
 2027-01-02 PROVIDER-UX-0102 / SEC-ADJACENT-0102：用户选 B，统一供应商工作区、模型版本排序/来源隔离、模型获取及余额查询安全边界已本地实施；追加确认 SQL 导入可逃逸临时库，已加入 SQL 授权限制。验收、兼容与未发布状态见 [实施记录](2027-01-02-provider-workspace-implementation.md)。
 
 SEC-PROXY-AUTH-01：用户选择 B，本地代理统一认证、每工具随机令牌、旧接管配置迁移、私有写入及回环限制已实现；验证状态与平台限制见 [修复记录](proxy-auth-verification.md) 和 [ADR-032](decisions/0032-local-proxy-client-auth.md)。仅本地，未推送或发布。
