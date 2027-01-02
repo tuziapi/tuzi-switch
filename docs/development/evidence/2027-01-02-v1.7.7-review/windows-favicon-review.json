@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "scope": "isolated localhost HTTP fixture; not installed Windows UI acceptance",
+  "checks": [
+    "old favicon false failure reproduced",
+    "POST balance body leak recorded",
+    "balance page preserved",
+    "public status preserved",
+    "authorized metadata preserved",
+    "split creative request doubao-seedream-4-5-251128",
+    "split creative request doubao-seedream-5-5-261028",
+    "rejected-navigation page preserved",
+    "ordinary favicon accepted without error",
+    "favicon GET body leak still recorded",
+    "global leak predicate remains false for leaky requests",
+    "favicon with query rejected",
+    "favicon with model auth rejected",
+    "favicon with wrong auth rejected",
+    "favicon POST rejected",
+    "unknown API without auth rejected",
+    "unknown API with model auth rejected",
+    "metadata without auth rejected",
+    "metadata wrong auth rejected"
+  ]
+}

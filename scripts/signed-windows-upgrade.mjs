@@ -200,6 +200,12 @@ foreach ($program in $programs) {
     if (url.hostname === 'api.tu-zi.com') {
       try {
         res.setHeader('Content-Type', 'application/json');
+        // WebView2 may request the balance page icon without model credentials.
+        // Its body has already passed through the credential-leak recorder.
+        if (req.method === 'GET' && url.pathname === '/favicon.ico' && !url.search) {
+          assert.equal(req.headers.authorization, undefined);
+          res.writeHead(204); res.end(); return;
+        }
         // The account's public connectivity probe is unrelated to model auth.
         if (req.method === 'GET' && url.pathname === '/api/status') {
           assert.equal(req.headers.authorization, undefined);
