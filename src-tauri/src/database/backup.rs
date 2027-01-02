@@ -119,9 +119,7 @@ impl Database {
         let temp_conn =
             Connection::open(&temp_path).map_err(|e| AppError::Database(e.to_string()))?;
 
-        temp_conn
-            .execute_batch(sql_content)
-            .map_err(|e| AppError::Database(format!("执行 SQL 导入失败: {e}")))?;
+        Self::execute_import_sql(&temp_conn, sql_content)?;
 
         // 补齐缺失表/索引并进行基础校验
         Self::create_tables_on_conn(&temp_conn)?;
@@ -163,6 +161,62 @@ impl Database {
         }
 
         Ok(snapshot)
+    }
+
+    fn execute_import_sql(conn: &Connection, sql: &str) -> Result<(), AppError> {
+        Self::validate_tuzi_switch_sql_export(sql)?;
+        use rusqlite::hooks::{AuthAction, AuthContext, Authorization};
+        // Treat an imported backup as data, not as permission to execute SQL
+        // against other files. Apply this to both manual and WebDAV imports.
+        conn.authorizer(Some(|ctx: AuthContext<'_>| {
+            if ctx.database_name.is_some_and(|name| name != "main") {
+                return Authorization::Deny;
+            }
+            let allowed = match ctx.action {
+                AuthAction::CreateTable { .. }
+                | AuthAction::CreateIndex { .. }
+                | AuthAction::Reindex { .. }
+                | AuthAction::Insert { .. }
+                | AuthAction::Read { .. }
+                | AuthAction::Select
+                | AuthAction::Transaction { .. } => true,
+                // SQLite creates tables/indexes by updating its own schema.
+                AuthAction::Update { table_name, .. } => {
+                    matches!(table_name, "sqlite_master" | "sqlite_schema")
+                }
+                AuthAction::Pragma {
+                    pragma_name,
+                    pragma_value,
+                } => match pragma_name.to_ascii_lowercase().as_str() {
+                    "foreign_keys" => pragma_value.is_some_and(|v| {
+                        matches!(v.to_ascii_lowercase().as_str(), "on" | "off" | "0" | "1")
+                    }),
+                    "user_version" => pragma_value
+                        .is_some_and(|v| v.parse::<u32>().is_ok_and(|n| n <= i32::MAX as u32)),
+                    _ => false,
+                },
+                AuthAction::Function { function_name } => matches!(
+                    function_name.to_ascii_lowercase().as_str(),
+                    "datetime" | "strftime" | "length" | "coalesce"
+                ),
+                _ => false,
+            };
+            if allowed {
+                Authorization::Allow
+            } else {
+                Authorization::Deny
+            }
+        }));
+        let started = std::time::Instant::now();
+        conn.progress_handler(
+            10_000,
+            Some(move || started.elapsed() > std::time::Duration::from_secs(30)),
+        );
+        let result = conn.execute_batch(sql);
+        conn.progress_handler(0, None::<fn() -> bool>);
+        conn.authorizer(None::<fn(AuthContext<'_>) -> Authorization>);
+        result
+            .map_err(|_| AppError::Database("SQL 备份包含不支持的操作、无效内容或执行超时".into()))
     }
 
     fn validate_tuzi_switch_sql_export(sql: &str) -> Result<(), AppError> {
@@ -695,6 +749,56 @@ mod tests {
     use crate::error::AppError;
     use crate::settings::{update_settings, AppSettings};
     use serial_test::serial;
+
+    #[test]
+    fn sql_import_cannot_write_an_attached_database() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = dir.path().join("synthetic-external.db");
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        let sql = format!("-- tuzi switch SQLite 导出\nATTACH DATABASE '{}' AS external; CREATE TABLE external.synthetic(value TEXT);", outside.to_string_lossy().replace('\'', "''"));
+        assert!(Database::execute_import_sql(&conn, &sql).is_err());
+        assert!(!outside.exists());
+    }
+
+    #[test]
+    fn sql_import_rejects_file_exports_and_persistent_code() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = dir.path().join("synthetic-export.db");
+        let vacuum = format!("VACUUM INTO '{}';", outside.to_string_lossy());
+        for body in [
+            vacuum.as_str(),
+            "PRAGMA writable_schema=ON;",
+            "CREATE TABLE x(a); CREATE TRIGGER t AFTER INSERT ON x BEGIN DELETE FROM x; END;",
+            "CREATE VIEW v AS SELECT 1;",
+            "SELECT load_extension('synthetic');",
+        ] {
+            let conn = rusqlite::Connection::open_in_memory().unwrap();
+            assert!(
+                Database::execute_import_sql(&conn, &format!("-- tuzi switch SQLite 导出\n{body}"))
+                    .is_err(),
+                "{body}"
+            );
+        }
+        assert!(!outside.exists());
+    }
+
+    #[test]
+    fn sql_import_round_trips_current_export_and_legacy_data() -> Result<(), AppError> {
+        let db = Database::memory()?;
+        let sql = db.export_sql_string()?;
+        let conn = rusqlite::Connection::open_in_memory()?;
+        Database::execute_import_sql(&conn, &sql)?;
+        let count: i64 = conn.query_row("SELECT COUNT(*) FROM providers", [], |r| r.get(0))?;
+        assert!(count > 0);
+        let legacy = rusqlite::Connection::open_in_memory()?;
+        Database::execute_import_sql(&legacy, "-- tuzi switch SQLite 导出\nPRAGMA foreign_keys=OFF; PRAGMA user_version=0; BEGIN; CREATE TABLE historical(id TEXT PRIMARY KEY, value TEXT); INSERT INTO historical VALUES ('synthetic', 'ATTACH; quoted data'); COMMIT; PRAGMA foreign_keys=ON;")?;
+        assert_eq!(
+            legacy.query_row("SELECT value FROM historical", [], |r| r
+                .get::<_, String>(0))?,
+            "ATTACH; quoted data"
+        );
+        Ok(())
+    }
 
     #[test]
     fn sync_import_preserves_local_only_tables() -> Result<(), AppError> {
