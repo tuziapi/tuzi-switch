@@ -1,0 +1,18 @@
+{
+  "status": "blocked",
+  "candidateRunId": "53262352066",
+  "candidateCommit": "8fa43a1ec6d9df5108f2973acc12768ca18abc62",
+  "requiredPaths": 14,
+  "verifiedUniquePaths": 13,
+  "archivedReportsIncludingDuplicates": 15,
+  "missingPath": {
+    "platform": "macos-arm64",
+    "legacyFromVersion": "1.6.1",
+    "signedFromVersion": "1.7.6",
+    "targetVersion": "1.7.7"
+  },
+  "blocker": "GitHub-hosted ARM64 capacity; every excluded job has no runner and no executed steps",
+  "releasePublished": false,
+  "acceptanceFileWritten": false,
+  "latestOfficialVersion": "v1.7.6"
+}

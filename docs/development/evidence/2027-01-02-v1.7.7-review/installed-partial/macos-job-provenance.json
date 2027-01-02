@@ -1,0 +1,39 @@
+{
+  "records": [
+    {
+      "artifact": "signed-installed-macos-macos-x64-from-1.6.0",
+      "artifactId": 18455310928,
+      "createdAt": "2027-01-02T08:20:15Z",
+      "jobId": 164970291403,
+      "runAttempt": 1,
+      "copiedSuccessJobIds": [
+        164976135583
+      ]
+    },
+    {
+      "artifact": "signed-installed-macos-macos-x64-from-1.6.1",
+      "artifactId": 18454079264,
+      "createdAt": "2027-01-02T08:21:39Z",
+      "jobId": 164970291453,
+      "runAttempt": 1,
+      "copiedSuccessJobIds": [
+        164976176160
+      ]
+    },
+    {
+      "artifact": "signed-installed-macos-macos-arm64-from-1.6.0",
+      "artifactId": 18453664957,
+      "createdAt": "2027-01-02T08:26:39Z",
+      "jobId": 164970291437,
+      "runAttempt": 1,
+      "copiedSuccessJobIds": [
+        164976180709
+      ]
+    }
+  ],
+  "syntheticChecks": [
+    "inherited record resolves to original attempt",
+    "ambiguous different execution rejected",
+    "unmatched artifact timestamp rejected"
+  ]
+}

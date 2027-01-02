@@ -1,0 +1,205 @@
+{
+  "total_count": 10,
+  "artifacts": [
+    {
+      "id": 18455280804,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NTI4MDgwNA==",
+      "name": "signed-installed-linux-appimage-1.6.0",
+      "size_in_bytes": 874508,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18455280804",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18455280804/zip",
+      "expired": false,
+      "digest": "sha256:1ff3f162e3268fcdc0b3f9bf785f734362a7ddc1297533d484b15b091156bc03",
+      "created_at": "2027-01-02T08:15:58Z",
+      "updated_at": "2027-01-02T08:15:58Z",
+      "expires_at": "2027-04-02T08:12:09Z",
+      "workflow_run": {
+        "id": 53270623202,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+      }
+    },
+    {
+      "id": 18455106660,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NTEwNjY2MA==",
+      "name": "signed-installed-linux-deb-1.6.0",
+      "size_in_bytes": 875406,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18455106660",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18455106660/zip",
+      "expired": false,
+      "digest": "sha256:18bf1340fddef7fd298f8acf5fd355164ffa8ee7061f24d148b3045ef9f6989c",
+      "created_at": "2027-01-02T08:15:57Z",
+      "updated_at": "2027-01-02T08:15:57Z",
+      "expires_at": "2027-04-02T08:12:09Z",
+      "workflow_run": {
+        "id": 53270623202,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+      }
+    },
+    {
+      "id": 18455016322,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NTAxNjMyMg==",
+      "name": "signed-installed-linux-rpm-1.6.1",
+      "size_in_bytes": 919234,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18455016322",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18455016322/zip",
+      "expired": false,
+      "digest": "sha256:bdf025a0f86ad335398f50fb49e07759fe609f6c813bd72792bd8e0a10bf8241",
+      "created_at": "2027-01-02T08:17:51Z",
+      "updated_at": "2027-01-02T08:17:51Z",
+      "expires_at": "2027-04-02T08:12:09Z",
+      "workflow_run": {
+        "id": 53270623202,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+      }
+    },
+    {
+      "id": 18454926189,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NDkyNjE4OQ==",
+      "name": "signed-installed-linux-deb-1.6.1",
+      "size_in_bytes": 877214,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454926189",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454926189/zip",
+      "expired": false,
+      "digest": "sha256:adafa8a4348b19dd0f7ebb102e9e159792b9dd7f33097e42f3c1301a6234929a",
+      "created_at": "2027-01-02T08:16:20Z",
+      "updated_at": "2027-01-02T08:16:20Z",
+      "expires_at": "2027-04-02T08:12:09Z",
+      "workflow_run": {
+        "id": 53270623202,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+      }
+    },
+    {
+      "id": 18454811796,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NDgxMTc5Ng==",
+      "name": "signed-installed-linux-driver-probe-appimage-1.6.0",
+      "size_in_bytes": 98781,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454811796",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454811796/zip",
+      "expired": false,
+      "digest": "sha256:c78b15e75aa8da268179d0aaec6dc4564d2159502a12c705f0ca30cf8c2c151f",
+      "created_at": "2027-01-02T08:15:57Z",
+      "updated_at": "2027-01-02T08:15:57Z",
+      "expires_at": "2027-04-02T08:12:09Z",
+      "workflow_run": {
+        "id": 53270623202,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+      }
+    },
+    {
+      "id": 18454638638,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NDYzODYzOA==",
+      "name": "signed-installed-linux-appimage-1.6.1",
+      "size_in_bytes": 878060,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454638638",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454638638/zip",
+      "expired": false,
+      "digest": "sha256:abe9095f7969603ae8bf9ea5bc62a6ba09ea0ade1ab9836ddcbee0675d740a86",
+      "created_at": "2027-01-02T08:17:09Z",
+      "updated_at": "2027-01-02T08:17:09Z",
+      "expires_at": "2027-04-02T08:12:09Z",
+      "workflow_run": {
+        "id": 53270623202,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+      }
+    },
+    {
+      "id": 18454398105,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NDM5ODEwNQ==",
+      "name": "signed-installed-linux-driver-probe-appimage-1.6.1",
+      "size_in_bytes": 98512,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454398105",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454398105/zip",
+      "expired": false,
+      "digest": "sha256:db40483dc21084605e2f32f2851fd75e9f328e7dd249e8a9c0996f229aa70be4",
+      "created_at": "2027-01-02T08:17:08Z",
+      "updated_at": "2027-01-02T08:17:08Z",
+      "expires_at": "2027-04-02T08:12:09Z",
+      "workflow_run": {
+        "id": 53270623202,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+      }
+    },
+    {
+      "id": 18454182852,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NDE4Mjg1Mg==",
+      "name": "signed-installed-linux-driver-probe-deb-1.6.1",
+      "size_in_bytes": 98313,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454182852",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454182852/zip",
+      "expired": false,
+      "digest": "sha256:7f05738393f76d9e9e18c9b8ea5587a405771dd36a86d69b4218c1505d722156",
+      "created_at": "2027-01-02T08:16:19Z",
+      "updated_at": "2027-01-02T08:16:19Z",
+      "expires_at": "2027-04-02T08:12:09Z",
+      "workflow_run": {
+        "id": 53270623202,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+      }
+    },
+    {
+      "id": 18454108637,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NDEwODYzNw==",
+      "name": "signed-installed-linux-driver-probe-deb-1.6.0",
+      "size_in_bytes": 98420,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454108637",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454108637/zip",
+      "expired": false,
+      "digest": "sha256:f212e30a7c87effe6cff033959b6b3c1457f2d0f3475a2511f8ca3d80468bc8b",
+      "created_at": "2027-01-02T08:15:55Z",
+      "updated_at": "2027-01-02T08:15:55Z",
+      "expires_at": "2027-04-02T08:12:09Z",
+      "workflow_run": {
+        "id": 53270623202,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+      }
+    },
+    {
+      "id": 18454088768,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NDA4ODc2OA==",
+      "name": "signed-installed-linux-rpm-1.6.0",
+      "size_in_bytes": 920294,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454088768",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454088768/zip",
+      "expired": false,
+      "digest": "sha256:92e8166e93cbdc11be591acc68fd3710c604f0de351aeef334499f2eee040231",
+      "created_at": "2027-01-02T08:16:45Z",
+      "updated_at": "2027-01-02T08:16:45Z",
+      "expires_at": "2027-04-02T08:12:09Z",
+      "workflow_run": {
+        "id": 53270623202,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+      }
+    }
+  ]
+}

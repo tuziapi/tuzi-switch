@@ -1,0 +1,5 @@
+{
+  "status": "passed",
+  "check": "Actual incomplete source selection rejects before writing official acceptance",
+  "missingPaths": 1
+}

@@ -1,0 +1,19 @@
+{
+  "status": "passed-for-blocked-status-archive-only",
+  "uniquePaths": 13,
+  "reports": 15,
+  "screenshots": 15,
+  "capacityCancelledJobs": [
+    164970291430,
+    164976134343,
+    164981301187,
+    164986179751,
+    164986179764,
+    164990000523
+  ],
+  "byteIdenticalArchivedInputs": 56,
+  "macosRunAudit": "3 terminal workflows, every unexecuted cancellation bound to capacity annotations; no executed failure hidden",
+  "incompleteSelection": "rejected before output",
+  "v177AcceptanceExists": false,
+  "repositoryModifiedByReview": false
+}

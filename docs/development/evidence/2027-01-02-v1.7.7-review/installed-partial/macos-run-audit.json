@@ -1,0 +1,218 @@
+[
+  {
+    "runId": "53270640764",
+    "harnessCommit": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1",
+    "runAttempt": 3,
+    "runConclusion": "failure",
+    "excludedUnexecutedJobs": [
+      {
+        "jobId": 164970291430,
+        "runAttempt": 1,
+        "conclusion": "cancelled",
+        "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+        "annotations": [
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/AiW520/tuzi-switch/blob/442c9a4c5f0f4a38cd4b7882655fe0473950cae1/.github",
+            "start_line": 1,
+            "start_column": null,
+            "end_line": 1,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "",
+            "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/AiW520/tuzi-switch/blob/442c9a4c5f0f4a38cd4b7882655fe0473950cae1/.github",
+            "start_line": 1,
+            "start_column": null,
+            "end_line": 1,
+            "end_column": null,
+            "annotation_level": "notice",
+            "title": "",
+            "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+            "raw_details": ""
+          }
+        ]
+      },
+      {
+        "jobId": 164976134343,
+        "runAttempt": 2,
+        "conclusion": "cancelled",
+        "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+        "annotations": [
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/AiW520/tuzi-switch/blob/442c9a4c5f0f4a38cd4b7882655fe0473950cae1/.github",
+            "start_line": 1,
+            "start_column": null,
+            "end_line": 1,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "",
+            "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/AiW520/tuzi-switch/blob/442c9a4c5f0f4a38cd4b7882655fe0473950cae1/.github",
+            "start_line": 1,
+            "start_column": null,
+            "end_line": 1,
+            "end_column": null,
+            "annotation_level": "notice",
+            "title": "",
+            "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+            "raw_details": ""
+          }
+        ]
+      },
+      {
+        "jobId": 164981301187,
+        "runAttempt": 3,
+        "conclusion": "cancelled",
+        "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+        "annotations": [
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/AiW520/tuzi-switch/blob/442c9a4c5f0f4a38cd4b7882655fe0473950cae1/.github",
+            "start_line": 1,
+            "start_column": null,
+            "end_line": 1,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "",
+            "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/AiW520/tuzi-switch/blob/442c9a4c5f0f4a38cd4b7882655fe0473950cae1/.github",
+            "start_line": 1,
+            "start_column": null,
+            "end_line": 1,
+            "end_column": null,
+            "annotation_level": "notice",
+            "title": "",
+            "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+            "raw_details": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "runId": "53275273798",
+    "harnessCommit": "adf77e08129c8b3037e67fd98563dfee4f30a0a4",
+    "runAttempt": 1,
+    "runConclusion": "failure",
+    "excludedUnexecutedJobs": [
+      {
+        "jobId": 164986179751,
+        "runAttempt": 1,
+        "conclusion": "cancelled",
+        "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+        "annotations": [
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+            "start_line": 1,
+            "start_column": null,
+            "end_line": 1,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "",
+            "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+            "start_line": 1,
+            "start_column": null,
+            "end_line": 1,
+            "end_column": null,
+            "annotation_level": "notice",
+            "title": "",
+            "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+            "raw_details": ""
+          }
+        ]
+      },
+      {
+        "jobId": 164986179764,
+        "runAttempt": 1,
+        "conclusion": "cancelled",
+        "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+        "annotations": [
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+            "start_line": 1,
+            "start_column": null,
+            "end_line": 1,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "",
+            "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+            "start_line": 1,
+            "start_column": null,
+            "end_line": 1,
+            "end_column": null,
+            "annotation_level": "notice",
+            "title": "",
+            "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+            "raw_details": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "runId": "53276762311",
+    "harnessCommit": "adf77e08129c8b3037e67fd98563dfee4f30a0a4",
+    "runAttempt": 1,
+    "runConclusion": "failure",
+    "excludedUnexecutedJobs": [
+      {
+        "jobId": 164990000523,
+        "runAttempt": 1,
+        "conclusion": "cancelled",
+        "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+        "annotations": [
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+            "start_line": 1,
+            "start_column": null,
+            "end_line": 1,
+            "end_column": null,
+            "annotation_level": "failure",
+            "title": "",
+            "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+            "raw_details": ""
+          },
+          {
+            "path": ".github",
+            "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+            "start_line": 1,
+            "start_column": null,
+            "end_line": 1,
+            "end_column": null,
+            "annotation_level": "notice",
+            "title": "",
+            "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+            "raw_details": ""
+          }
+        ]
+      }
+    ]
+  }
+]

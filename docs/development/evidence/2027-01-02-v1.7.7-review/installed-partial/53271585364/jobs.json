@@ -1,0 +1,853 @@
+{
+  "total_count": 14,
+  "jobs": [
+    {
+      "id": 164973230222,
+      "run_id": 53271585364,
+      "workflow_name": "\u5154\u5b50\u52a9\u624b \u00b7 codex/verified-desktop-updates",
+      "head_branch": "codex/verified-desktop-updates",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53271585364",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAmaSu4jg",
+      "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/164973230222",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53271585364/job/164973230222",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2027-01-02T08:21:28Z",
+      "started_at": "2027-01-02T08:21:33Z",
+      "completed_at": "2027-01-02T08:21:40Z",
+      "name": "signed-candidate-windows / resolve-pair",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2027-01-02T08:21:33Z",
+          "completed_at": "2027-01-02T08:21:34Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2027-01-02T08:21:34Z",
+          "completed_at": "2027-01-02T08:21:37Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2027-01-02T08:21:37Z",
+          "completed_at": "2027-01-02T08:21:37Z"
+        },
+        {
+          "name": "Run node scripts/signed-candidate-pair.mjs resolve",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2027-01-02T08:21:37Z",
+          "completed_at": "2027-01-02T08:21:37Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2027-01-02T08:21:37Z",
+          "completed_at": "2027-01-02T08:21:38Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2027-01-02T08:21:38Z",
+          "completed_at": "2027-01-02T08:21:38Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2027-01-02T08:21:38Z",
+          "completed_at": "2027-01-02T08:21:38Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/164973230222",
+      "labels": [
+        "ubuntu-22.04"
+      ],
+      "runner_id": 1000006456,
+      "runner_name": "GitHub Actions 1000006456",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 164973231312,
+      "run_id": 53271585364,
+      "workflow_name": "\u5154\u5b50\u52a9\u624b \u00b7 codex/verified-desktop-updates",
+      "head_branch": "codex/verified-desktop-updates",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53271585364",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAmaSu80A",
+      "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/164973231312",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53271585364/job/164973231312",
+      "status": "completed",
+      "conclusion": "skipped",
+      "created_at": "2027-01-02T08:21:28Z",
+      "started_at": "2027-01-02T08:21:28Z",
+      "completed_at": "2027-01-02T08:21:28Z",
+      "name": "signing-preflight",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/164973231312",
+      "labels": [],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    },
+    {
+      "id": 164973231580,
+      "run_id": 53271585364,
+      "workflow_name": "\u5154\u5b50\u52a9\u624b \u00b7 codex/verified-desktop-updates",
+      "head_branch": "codex/verified-desktop-updates",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53271585364",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAmaSu93A",
+      "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/164973231580",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53271585364/job/164973231580",
+      "status": "completed",
+      "conclusion": "skipped",
+      "created_at": "2027-01-02T08:21:28Z",
+      "started_at": "2027-01-02T08:21:28Z",
+      "completed_at": "2027-01-02T08:21:28Z",
+      "name": "native-upgrade-lab",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/164973231580",
+      "labels": [],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    },
+    {
+      "id": 164973231664,
+      "run_id": 53271585364,
+      "workflow_name": "\u5154\u5b50\u52a9\u624b \u00b7 codex/verified-desktop-updates",
+      "head_branch": "codex/verified-desktop-updates",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53271585364",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAmaSu-MA",
+      "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/164973231664",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53271585364/job/164973231664",
+      "status": "completed",
+      "conclusion": "skipped",
+      "created_at": "2027-01-02T08:21:28Z",
+      "started_at": "2027-01-02T08:21:28Z",
+      "completed_at": "2027-01-02T08:21:28Z",
+      "name": "local-macos-preflight",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/164973231664",
+      "labels": [
+        "self-hosted",
+        "macOS",
+        "ARM64",
+        "tuzi-local-arm64-1202"
+      ],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    },
+    {
+      "id": 164973231682,
+      "run_id": 53271585364,
+      "workflow_name": "\u5154\u5b50\u52a9\u624b \u00b7 codex/verified-desktop-updates",
+      "head_branch": "codex/verified-desktop-updates",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53271585364",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAmaSu-Qg",
+      "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/164973231682",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53271585364/job/164973231682",
+      "status": "completed",
+      "conclusion": "skipped",
+      "created_at": "2027-01-02T08:21:28Z",
+      "started_at": "2027-01-02T08:21:28Z",
+      "completed_at": "2027-01-02T08:21:28Z",
+      "name": "verify",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/164973231682",
+      "labels": [
+        "ubuntu-22.04"
+      ],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    },
+    {
+      "id": 164973231946,
+      "run_id": 53271585364,
+      "workflow_name": "\u5154\u5b50\u52a9\u624b \u00b7 codex/verified-desktop-updates",
+      "head_branch": "codex/verified-desktop-updates",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53271585364",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAmaSu_Sg",
+      "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/164973231946",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53271585364/job/164973231946",
+      "status": "completed",
+      "conclusion": "skipped",
+      "created_at": "2027-01-02T08:21:28Z",
+      "started_at": "2027-01-02T08:21:28Z",
+      "completed_at": "2027-01-02T08:21:28Z",
+      "name": "windows-msi-packaging-probe",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/164973231946",
+      "labels": [
+        "windows-latest"
+      ],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    },
+    {
+      "id": 164973232016,
+      "run_id": 53271585364,
+      "workflow_name": "\u5154\u5b50\u52a9\u624b \u00b7 codex/verified-desktop-updates",
+      "head_branch": "codex/verified-desktop-updates",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53271585364",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAmaSu_kA",
+      "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/164973232016",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53271585364/job/164973232016",
+      "status": "completed",
+      "conclusion": "skipped",
+      "created_at": "2027-01-02T08:21:28Z",
+      "started_at": "2027-01-02T08:21:28Z",
+      "completed_at": "2027-01-02T08:21:28Z",
+      "name": "signed-candidate-macos",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/164973232016",
+      "labels": [],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    },
+    {
+      "id": 164973232656,
+      "run_id": 53271585364,
+      "workflow_name": "\u5154\u5b50\u52a9\u624b \u00b7 codex/verified-desktop-updates",
+      "head_branch": "codex/verified-desktop-updates",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53271585364",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAmaSvCEA",
+      "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/164973232656",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53271585364/job/164973232656",
+      "status": "completed",
+      "conclusion": "skipped",
+      "created_at": "2027-01-02T08:21:29Z",
+      "started_at": "2027-01-02T08:21:29Z",
+      "completed_at": "2027-01-02T08:21:28Z",
+      "name": "installers",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/164973232656",
+      "labels": [],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    },
+    {
+      "id": 164973232722,
+      "run_id": 53271585364,
+      "workflow_name": "\u5154\u5b50\u52a9\u624b \u00b7 codex/verified-desktop-updates",
+      "head_branch": "codex/verified-desktop-updates",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53271585364",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAmaSvCUg",
+      "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/164973232722",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53271585364/job/164973232722",
+      "status": "completed",
+      "conclusion": "skipped",
+      "created_at": "2027-01-02T08:21:29Z",
+      "started_at": "2027-01-02T08:21:29Z",
+      "completed_at": "2027-01-02T08:21:28Z",
+      "name": "assemble",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/164973232722",
+      "labels": [
+        "ubuntu-22.04"
+      ],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    },
+    {
+      "id": 164973275889,
+      "run_id": 53271585364,
+      "workflow_name": "\u5154\u5b50\u52a9\u624b \u00b7 codex/verified-desktop-updates",
+      "head_branch": "codex/verified-desktop-updates",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53271585364",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAmaSxq8Q",
+      "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/164973275889",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53271585364/job/164973275889",
+      "status": "completed",
+      "conclusion": "skipped",
+      "created_at": "2027-01-02T08:21:36Z",
+      "started_at": "2027-01-02T08:21:36Z",
+      "completed_at": "2027-01-02T08:21:28Z",
+      "name": "signed-candidate-linux",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/164973275889",
+      "labels": [],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    },
+    {
+      "id": 164973296335,
+      "run_id": 53271585364,
+      "workflow_name": "\u5154\u5b50\u52a9\u624b \u00b7 codex/verified-desktop-updates",
+      "head_branch": "codex/verified-desktop-updates",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53271585364",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAmaSy6zw",
+      "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/164973296335",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53271585364/job/164973296335",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2027-01-02T08:21:40Z",
+      "started_at": "2027-01-02T08:21:42Z",
+      "completed_at": "2027-01-02T08:25:35Z",
+      "name": "signed-candidate-windows / installed-candidate (msi, 1.6.0)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2027-01-02T08:21:43Z",
+          "completed_at": "2027-01-02T08:21:44Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2027-01-02T08:21:44Z",
+          "completed_at": "2027-01-02T08:21:52Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2027-01-02T08:21:52Z",
+          "completed_at": "2027-01-02T08:21:59Z"
+        },
+        {
+          "name": "Run actions/download-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2027-01-02T08:21:59Z",
+          "completed_at": "2027-01-02T08:22:46Z"
+        },
+        {
+          "name": "Run actions/download-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2027-01-02T08:22:46Z",
+          "completed_at": "2027-01-02T08:23:31Z"
+        },
+        {
+          "name": "Verify pinned candidate identities, all bytes and signatures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2027-01-02T08:23:31Z",
+          "completed_at": "2027-01-02T08:23:38Z"
+        },
+        {
+          "name": "Download the immutable published manual-transition source",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2027-01-02T08:23:38Z",
+          "completed_at": "2027-01-02T08:23:39Z"
+        },
+        {
+          "name": "Install browser control client only",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2027-01-02T08:23:39Z",
+          "completed_at": "2027-01-02T08:23:45Z"
+        },
+        {
+          "name": "Exercise actual installed UI and official signatures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2027-01-02T08:23:45Z",
+          "completed_at": "2027-01-02T08:25:29Z"
+        },
+        {
+          "name": "Upload observed evidence only",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2027-01-02T08:25:29Z",
+          "completed_at": "2027-01-02T08:25:30Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2027-01-02T08:25:30Z",
+          "completed_at": "2027-01-02T08:25:31Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20,
+          "started_at": "2027-01-02T08:25:31Z",
+          "completed_at": "2027-01-02T08:25:33Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21,
+          "started_at": "2027-01-02T08:25:33Z",
+          "completed_at": "2027-01-02T08:25:33Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/164973296335",
+      "labels": [
+        "windows-latest"
+      ],
+      "runner_id": 1000006458,
+      "runner_name": "GitHub Actions 1000006458",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 164973296394,
+      "run_id": 53271585364,
+      "workflow_name": "\u5154\u5b50\u52a9\u624b \u00b7 codex/verified-desktop-updates",
+      "head_branch": "codex/verified-desktop-updates",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53271585364",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAmaSy7Cg",
+      "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/164973296394",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53271585364/job/164973296394",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2027-01-02T08:21:40Z",
+      "started_at": "2027-01-02T08:21:42Z",
+      "completed_at": "2027-01-02T08:25:33Z",
+      "name": "signed-candidate-windows / installed-candidate (nsis, 1.6.0)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2027-01-02T08:21:43Z",
+          "completed_at": "2027-01-02T08:21:44Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2027-01-02T08:21:44Z",
+          "completed_at": "2027-01-02T08:21:52Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2027-01-02T08:21:52Z",
+          "completed_at": "2027-01-02T08:21:57Z"
+        },
+        {
+          "name": "Run actions/download-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2027-01-02T08:21:57Z",
+          "completed_at": "2027-01-02T08:22:53Z"
+        },
+        {
+          "name": "Run actions/download-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2027-01-02T08:22:53Z",
+          "completed_at": "2027-01-02T08:23:28Z"
+        },
+        {
+          "name": "Verify pinned candidate identities, all bytes and signatures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2027-01-02T08:23:28Z",
+          "completed_at": "2027-01-02T08:23:34Z"
+        },
+        {
+          "name": "Download the immutable published manual-transition source",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2027-01-02T08:23:34Z",
+          "completed_at": "2027-01-02T08:23:35Z"
+        },
+        {
+          "name": "Install browser control client only",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2027-01-02T08:23:35Z",
+          "completed_at": "2027-01-02T08:23:41Z"
+        },
+        {
+          "name": "Exercise actual installed UI and official signatures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2027-01-02T08:23:41Z",
+          "completed_at": "2027-01-02T08:25:27Z"
+        },
+        {
+          "name": "Upload observed evidence only",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2027-01-02T08:25:27Z",
+          "completed_at": "2027-01-02T08:25:29Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2027-01-02T08:25:29Z",
+          "completed_at": "2027-01-02T08:25:29Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20,
+          "started_at": "2027-01-02T08:25:29Z",
+          "completed_at": "2027-01-02T08:25:31Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21,
+          "started_at": "2027-01-02T08:25:31Z",
+          "completed_at": "2027-01-02T08:25:31Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/164973296394",
+      "labels": [
+        "windows-latest"
+      ],
+      "runner_id": 1000006459,
+      "runner_name": "GitHub Actions 1000006459",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 164973296404,
+      "run_id": 53271585364,
+      "workflow_name": "\u5154\u5b50\u52a9\u624b \u00b7 codex/verified-desktop-updates",
+      "head_branch": "codex/verified-desktop-updates",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53271585364",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAmaSy7FA",
+      "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/164973296404",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53271585364/job/164973296404",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2027-01-02T08:21:40Z",
+      "started_at": "2027-01-02T08:21:41Z",
+      "completed_at": "2027-01-02T08:24:16Z",
+      "name": "signed-candidate-windows / installed-candidate (msi, 1.6.1)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2027-01-02T08:21:42Z",
+          "completed_at": "2027-01-02T08:21:43Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2027-01-02T08:21:43Z",
+          "completed_at": "2027-01-02T08:21:55Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2027-01-02T08:21:55Z",
+          "completed_at": "2027-01-02T08:22:01Z"
+        },
+        {
+          "name": "Run actions/download-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2027-01-02T08:22:01Z",
+          "completed_at": "2027-01-02T08:22:10Z"
+        },
+        {
+          "name": "Run actions/download-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2027-01-02T08:22:10Z",
+          "completed_at": "2027-01-02T08:22:20Z"
+        },
+        {
+          "name": "Verify pinned candidate identities, all bytes and signatures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2027-01-02T08:22:20Z",
+          "completed_at": "2027-01-02T08:22:27Z"
+        },
+        {
+          "name": "Download the immutable published manual-transition source",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2027-01-02T08:22:27Z",
+          "completed_at": "2027-01-02T08:22:29Z"
+        },
+        {
+          "name": "Install browser control client only",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2027-01-02T08:22:29Z",
+          "completed_at": "2027-01-02T08:22:37Z"
+        },
+        {
+          "name": "Exercise actual installed UI and official signatures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2027-01-02T08:22:37Z",
+          "completed_at": "2027-01-02T08:24:12Z"
+        },
+        {
+          "name": "Upload observed evidence only",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2027-01-02T08:24:12Z",
+          "completed_at": "2027-01-02T08:24:13Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2027-01-02T08:24:13Z",
+          "completed_at": "2027-01-02T08:24:13Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20,
+          "started_at": "2027-01-02T08:24:13Z",
+          "completed_at": "2027-01-02T08:24:14Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21,
+          "started_at": "2027-01-02T08:24:14Z",
+          "completed_at": "2027-01-02T08:24:14Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/164973296404",
+      "labels": [
+        "windows-latest"
+      ],
+      "runner_id": 1000006457,
+      "runner_name": "GitHub Actions 1000006457",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 164973296444,
+      "run_id": 53271585364,
+      "workflow_name": "\u5154\u5b50\u52a9\u624b \u00b7 codex/verified-desktop-updates",
+      "head_branch": "codex/verified-desktop-updates",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53271585364",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAmaSy7PA",
+      "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/164973296444",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53271585364/job/164973296444",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2027-01-02T08:21:40Z",
+      "started_at": "2027-01-02T08:21:42Z",
+      "completed_at": "2027-01-02T08:24:52Z",
+      "name": "signed-candidate-windows / installed-candidate (nsis, 1.6.1)",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2027-01-02T08:21:42Z",
+          "completed_at": "2027-01-02T08:21:44Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2027-01-02T08:21:44Z",
+          "completed_at": "2027-01-02T08:21:53Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2027-01-02T08:21:53Z",
+          "completed_at": "2027-01-02T08:21:57Z"
+        },
+        {
+          "name": "Run actions/download-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2027-01-02T08:21:57Z",
+          "completed_at": "2027-01-02T08:22:27Z"
+        },
+        {
+          "name": "Run actions/download-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2027-01-02T08:22:27Z",
+          "completed_at": "2027-01-02T08:22:49Z"
+        },
+        {
+          "name": "Verify pinned candidate identities, all bytes and signatures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2027-01-02T08:22:49Z",
+          "completed_at": "2027-01-02T08:22:57Z"
+        },
+        {
+          "name": "Download the immutable published manual-transition source",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2027-01-02T08:22:57Z",
+          "completed_at": "2027-01-02T08:22:58Z"
+        },
+        {
+          "name": "Install browser control client only",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2027-01-02T08:22:58Z",
+          "completed_at": "2027-01-02T08:23:04Z"
+        },
+        {
+          "name": "Exercise actual installed UI and official signatures",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2027-01-02T08:23:04Z",
+          "completed_at": "2027-01-02T08:24:47Z"
+        },
+        {
+          "name": "Upload observed evidence only",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2027-01-02T08:24:47Z",
+          "completed_at": "2027-01-02T08:24:48Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 19,
+          "started_at": "2027-01-02T08:24:48Z",
+          "completed_at": "2027-01-02T08:24:48Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 20,
+          "started_at": "2027-01-02T08:24:48Z",
+          "completed_at": "2027-01-02T08:24:50Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21,
+          "started_at": "2027-01-02T08:24:50Z",
+          "completed_at": "2027-01-02T08:24:50Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/164973296444",
+      "labels": [
+        "windows-latest"
+      ],
+      "runner_id": 1000006460,
+      "runner_name": "GitHub Actions 1000006460",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}
