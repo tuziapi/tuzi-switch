@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.arm_legacy_fallback && '[{"os":"macos-15","platform":"macos-arm64","legacy":"1.6.1"}]' || '[{"os":"macos-15","platform":"macos-arm64","legacy":"1.6.0"},{"os":"macos-15-intel","platform":"macos-x64","legacy":"1.6.0"},{"os":"macos-15","platform":"macos-arm64","legacy":"1.6.1"},{"os":"macos-15-intel","platform":"macos-x64","legacy":"1.6.1"}]') }}
+        include: ${{ fromJSON(inputs.arm_legacy_fallback && '[{"os":"macos-15","platform":"macos-arm64","legacy":"1.6.1"}]' || '[{"os":"macos-26","platform":"macos-arm64","legacy":"1.6.0"},{"os":"macos-15-intel","platform":"macos-x64","legacy":"1.6.0"},{"os":"macos-26","platform":"macos-arm64","legacy":"1.6.1"},{"os":"macos-15-intel","platform":"macos-x64","legacy":"1.6.1"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
