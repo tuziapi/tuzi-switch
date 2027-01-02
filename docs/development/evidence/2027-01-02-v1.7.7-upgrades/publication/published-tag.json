@@ -1,0 +1,10 @@
+{
+  "ref": "refs/tags/v1.7.7",
+  "node_id": "REF_kwDOR4h0z7ByZWZzL3RhZ3MvdjEuNy43",
+  "url": "https://api.github.com/repos/tuziapi/tuzi-switch/git/refs/tags/v1.7.7",
+  "object": {
+    "sha": "8fa43a1ec6d9df5108f2973acc12768ca18abc62",
+    "type": "commit",
+    "url": "https://api.github.com/repos/tuziapi/tuzi-switch/git/commits/8fa43a1ec6d9df5108f2973acc12768ca18abc62"
+  }
+}

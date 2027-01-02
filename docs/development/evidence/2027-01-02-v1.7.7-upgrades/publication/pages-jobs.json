@@ -1,0 +1,220 @@
+{
+  "total_count": 2,
+  "jobs": [
+    {
+      "id": 165017602742,
+      "run_id": 53285430072,
+      "workflow_name": "\u540c\u6b65\u6b63\u5f0f\u66f4\u65b0\u4fe1\u606f \u00b7 workflow_dispatch",
+      "head_branch": "main",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53285430072",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAma9DKtg",
+      "head_sha": "24d5d0ea68c89cd6645755d05a59c0cf58c5ab20",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/165017602742",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53285430072/job/165017602742",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2027-01-02T10:35:19Z",
+      "started_at": "2027-01-02T10:35:27Z",
+      "completed_at": "2027-01-02T10:36:06Z",
+      "name": "sync",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2027-01-02T10:35:27Z",
+          "completed_at": "2027-01-02T10:35:29Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2027-01-02T10:35:29Z",
+          "completed_at": "2027-01-02T10:35:33Z"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2027-01-02T10:35:33Z",
+          "completed_at": "2027-01-02T10:35:33Z"
+        },
+        {
+          "name": "Test feed verification and site packaging",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2027-01-02T10:35:33Z",
+          "completed_at": "2027-01-02T10:35:34Z"
+        },
+        {
+          "name": "Require the approved Pages workflow source",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2027-01-02T10:35:34Z",
+          "completed_at": "2027-01-02T10:35:34Z"
+        },
+        {
+          "name": "Run pnpm/action-setup@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2027-01-02T10:35:34Z",
+          "completed_at": "2027-01-02T10:35:35Z"
+        },
+        {
+          "name": "Run pnpm install --frozen-lockfile",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2027-01-02T10:35:35Z",
+          "completed_at": "2027-01-02T10:35:45Z"
+        },
+        {
+          "name": "Record the checked-out site source",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8,
+          "started_at": "2027-01-02T10:35:45Z",
+          "completed_at": "2027-01-02T10:35:45Z"
+        },
+        {
+          "name": "Build the canonical download site from the current release",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2027-01-02T10:35:45Z",
+          "completed_at": "2027-01-02T10:35:50Z"
+        },
+        {
+          "name": "Verify official metadata and stage stable page",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2027-01-02T10:35:50Z",
+          "completed_at": "2027-01-02T10:35:52Z"
+        },
+        {
+          "name": "Verify the actual published preview",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2027-01-02T10:35:52Z",
+          "completed_at": "2027-01-02T10:35:53Z"
+        },
+        {
+          "name": "Build preview page without replacing the stable metadata",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 12,
+          "started_at": "2027-01-02T10:35:53Z",
+          "completed_at": "2027-01-02T10:35:56Z"
+        },
+        {
+          "name": "Package both channels under one Pages owner",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2027-01-02T10:35:56Z",
+          "completed_at": "2027-01-02T10:35:56Z"
+        },
+        {
+          "name": "Run actions/upload-pages-artifact@v3",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2027-01-02T10:35:56Z",
+          "completed_at": "2027-01-02T10:35:57Z"
+        },
+        {
+          "name": "Run actions/deploy-pages@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2027-01-02T10:35:57Z",
+          "completed_at": "2027-01-02T10:36:03Z"
+        },
+        {
+          "name": "Verify anonymously served feed and download page",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16,
+          "started_at": "2027-01-02T10:36:03Z",
+          "completed_at": "2027-01-02T10:36:04Z"
+        },
+        {
+          "name": "Post Run pnpm/action-setup@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 30,
+          "started_at": "2027-01-02T10:36:04Z",
+          "completed_at": "2027-01-02T10:36:05Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 31,
+          "started_at": "2027-01-02T10:36:05Z",
+          "completed_at": "2027-01-02T10:36:05Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 32,
+          "started_at": "2027-01-02T10:36:05Z",
+          "completed_at": "2027-01-02T10:36:05Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 33,
+          "started_at": "2027-01-02T10:36:05Z",
+          "completed_at": "2027-01-02T10:36:05Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/165017602742",
+      "labels": [
+        "ubuntu-22.04"
+      ],
+      "runner_id": 1000006504,
+      "runner_name": "GitHub Actions 1000006504",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    },
+    {
+      "id": 165017605096,
+      "run_id": 53285430072,
+      "workflow_name": "\u540c\u6b65\u6b63\u5f0f\u66f4\u65b0\u4fe1\u606f \u00b7 workflow_dispatch",
+      "head_branch": "main",
+      "run_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/runs/53285430072",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOSlcVn88AAAAma9DT6A",
+      "head_sha": "24d5d0ea68c89cd6645755d05a59c0cf58c5ab20",
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/165017605096",
+      "html_url": "https://github.com/AiW520/tuzi-switch/actions/runs/53285430072/job/165017605096",
+      "status": "completed",
+      "conclusion": "skipped",
+      "created_at": "2027-01-02T10:35:19Z",
+      "started_at": "2027-01-02T10:35:19Z",
+      "completed_at": "2027-01-02T10:35:19Z",
+      "name": "request",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/AiW520/tuzi-switch/check-runs/165017605096",
+      "labels": [
+        "ubuntu-22.04"
+      ],
+      "runner_id": null,
+      "runner_name": null,
+      "runner_group_id": null,
+      "runner_group_name": null
+    }
+  ]
+}

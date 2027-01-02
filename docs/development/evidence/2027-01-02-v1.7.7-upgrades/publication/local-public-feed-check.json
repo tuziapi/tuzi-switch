@@ -1,0 +1,15 @@
+{
+  "checkedAt": "2027-01-02T10:38:56.463887+00:00",
+  "files": {
+    "update-release.json": {
+      "tag": "v1.7.7",
+      "sha256": "f6c4b1c32b29ccbe07ec9c6c1d2cf94eb963d4d6479ead39089d994784c0c6ae",
+      "bytes": 7449
+    },
+    "stable/release.json": {
+      "tag": "v1.7.7",
+      "sha256": "2e5ebca4bbc0daa70ceb1c08a1bcb862277d46179ba94358ec6d7b07371d2088",
+      "bytes": 2719
+    }
+  }
+}
