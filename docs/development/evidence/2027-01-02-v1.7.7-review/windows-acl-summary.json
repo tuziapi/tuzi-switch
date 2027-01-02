@@ -1,0 +1,557 @@
+{
+  "scope": "Production permission entry only; not installer acceptance",
+  "records": [
+    {
+      "stage": "baseline",
+      "runId": "53247605704",
+      "commit": "21fd9ddf21e17bfb04108b33a3d067d1d9a5413d",
+      "mode": "elevated",
+      "elevated": true,
+      "failed": 0,
+      "cases": [
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 2,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 3,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 4,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 2,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 3,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 4,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 2,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 3,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 4,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 2,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 3,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 4,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        }
+      ]
+    },
+    {
+      "stage": "baseline",
+      "runId": "53247605704",
+      "commit": "21fd9ddf21e17bfb04108b33a3d067d1d9a5413d",
+      "mode": "standard",
+      "elevated": false,
+      "failed": 12,
+      "cases": [
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 2,
+          "exitCode": 1,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 3,
+          "exitCode": 1,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 4,
+          "exitCode": 1,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 2,
+          "exitCode": 1,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 3,
+          "exitCode": 1,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 4,
+          "exitCode": 1,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 2,
+          "exitCode": 1,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 3,
+          "exitCode": 1,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 4,
+          "exitCode": 1,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 2,
+          "exitCode": 1,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 3,
+          "exitCode": 1,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 4,
+          "exitCode": 1,
+          "timedOut": false,
+          "aclVerified": true
+        }
+      ]
+    },
+    {
+      "stage": "fixed",
+      "runId": "53248019282",
+      "commit": "fb8351121e75cf375778a3f5849a3d4e2cd18dc2",
+      "mode": "elevated",
+      "elevated": true,
+      "failed": 0,
+      "cases": [
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 2,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 3,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 4,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 2,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 3,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 4,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 2,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 3,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 4,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 2,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 3,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 4,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        }
+      ]
+    },
+    {
+      "stage": "fixed",
+      "runId": "53248019282",
+      "commit": "fb8351121e75cf375778a3f5849a3d4e2cd18dc2",
+      "mode": "standard",
+      "elevated": false,
+      "failed": 0,
+      "cases": [
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 2,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 3,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "repeat",
+          "iteration": 4,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 2,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 3,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "directory",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 4,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 2,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 3,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "repeat",
+          "iteration": 4,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 1,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 2,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 3,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        },
+        {
+          "kind": "file",
+          "case": "兔子 space & quote' dollar$",
+          "iteration": 4,
+          "exitCode": 0,
+          "timedOut": false,
+          "aclVerified": true
+        }
+      ]
+    }
+  ]
+}

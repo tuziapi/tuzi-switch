@@ -62,6 +62,8 @@ print(json.dumps(result))
 '''
     original_config = invoke('get_proxy_config')
     original_provider = invoke('get_current_provider', {'app': 'claude'})
+    original_codex = invoke('get_current_provider', {'app': 'codex'})
+    codex_id = 'SYNTHETIC-INSTALLED-CATALOG'
     created = False
     try:
         subprocess.run(['useradd', '--create-home', '--shell', '/bin/false', other], check=True)
@@ -138,6 +140,33 @@ print(json.dumps(result))
         invoke('stop_proxy_with_restore')
         assert json.loads(live.read_text()) == original_live
         checks['originalConfigurationRestored'] = True
+        # Verify the opt-in field through actual installed native serialization,
+        # takeover and restoration; no model inference or external catalog request.
+        invoke('add_provider', {'app': 'codex', 'addToLive': False, 'provider': {
+            'id': codex_id, 'name': 'Synthetic installed catalog', 'settingsConfig': {
+                'auth': {'OPENAI_API_KEY': 'SYNTHETIC_INSTALLED_CODEX_KEY'},
+                'config': 'model_provider="synthetic"\nmodel="synthetic-model"\n'
+                          '[model_providers.synthetic]\nname="Synthetic"\nwire_api="responses"\n'
+                          'env_key="SYNTHETIC_INSTALLED_CATALOG_KEY"\n'
+                          f'base_url="http://127.0.0.1:{server.server_port}/v1"\n',
+                'modelCatalog': {'useRemoteCatalogUrl': True, 'models': []}
+            }}})
+        invoke('switch_provider', {'app': 'codex', 'id': codex_id})
+        codex_config = home / '.codex/config.toml'
+        direct = codex_config.read_text()
+        assert 'model_catalog_url' in direct and '/v1/models?format=codex' in direct
+        assert 'env_key' in direct and 'tuzi-local-v1-' not in direct
+        invoke('set_proxy_takeover_for_app', {'appType': 'codex', 'enabled': True})
+        managed = codex_config.read_text()
+        assert 'model_catalog_url' not in managed and 'tuzi-local-v1-' in managed
+        invoke('stop_proxy_with_restore')
+        restored = codex_config.read_text()
+        assert 'model_catalog_url' in restored and '/v1/models?format=codex' in restored
+        assert 'env_key' in restored and 'tuzi-local-v1-' not in restored
+        stored = invoke('get_providers', {'app': 'codex'})[codex_id]['settingsConfig']
+        assert stored['modelCatalog']['useRemoteCatalogUrl'] is True
+        assert 'tuzi-local-v1-' not in json.dumps(stored)
+        checks['nativeCodexRemoteCatalogProjectionAndRestore'] = True
         return {'scope': 'Real installed native IPC and TCP; two disposable Unix users; synthetic upstream only',
                 'checks': checks, 'upstreamCalls': len(calls)}
     finally:
@@ -147,6 +176,9 @@ print(json.dumps(result))
             if original_provider:
                 invoke('switch_provider', {'app': 'claude', 'id': original_provider})
                 invoke('delete_provider', {'app': 'claude', 'id': provider_id})
+            if original_codex:
+                invoke('switch_provider', {'app': 'codex', 'id': original_codex})
+                invoke('delete_provider', {'app': 'codex', 'id': codex_id})
         finally:
             server.shutdown()
             server.server_close()
