@@ -1,21 +1,24 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useTranslation } from "react-i18next";
-import { Eye, EyeOff, RefreshCw, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { FullScreenPanel } from "@/components/common/FullScreenPanel";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import JsonEditor from "@/components/JsonEditor";
+import { ProviderIcon } from "@/components/ProviderIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { FullScreenPanel } from "@/components/common/FullScreenPanel";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { ProviderIcon } from "@/components/ProviderIcon";
-import JsonEditor from "@/components/JsonEditor";
-import type { UniversalProvider, UniversalProviderModels } from "@/types";
 import {
-  universalProviderPresets,
   createUniversalProviderFromPreset,
+  universalProviderPresets,
   type UniversalProviderPreset,
 } from "@/config/universalProviderPresets";
+import type { UniversalProvider, UniversalProviderModels } from "@/types";
+import { Eye, EyeOff, Loader2, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { useFetchedModels } from "../providers/forms/hooks/useFetchedModels";
+import "../providers/forms/provider-form.css";
+import { ModelInputWithFetch } from "../providers/forms/shared/ModelInputWithFetch";
 
 interface UniversalProviderFormModalProps {
   isOpen: boolean;
@@ -58,6 +61,15 @@ export function UniversalProviderFormModal({
   const [showApiKey, setShowApiKey] = useState(false);
   const [websiteUrl, setWebsiteUrl] = useState("");
   const [notes, setNotes] = useState("");
+
+  const { fetchedModels, isFetchingModels, handleFetchModels } =
+    useFetchedModels(
+      baseUrl,
+      apiKey,
+      false,
+      undefined,
+      `${isOpen}:${editingProvider?.id ?? ""}`,
+    );
 
   // 应用启用状态
   const [claudeEnabled, setClaudeEnabled] = useState(true);
@@ -345,7 +357,10 @@ requires_openai_auth = false`;
       onClose={closeForm}
       footer={footer}
     >
-      <fieldset disabled={submitting} className="min-w-0 space-y-6">
+      <fieldset
+        disabled={submitting}
+        className="provider-form-shell min-w-0 space-y-6"
+      >
         <p className="text-sm text-muted-foreground">
           {t("universalProvider.description")}
         </p>
@@ -517,6 +532,14 @@ requires_openai_auth = false`;
             {t("universalProvider.modelConfig", { defaultValue: "模型配置" })}
           </Label>
 
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleFetchModels}
+            disabled={isFetchingModels}
+          >
+            {t("providerForm.fetchModels")}
+          </Button>
           {/* Claude 模型 */}
           {claudeEnabled && (
             <div className="space-y-3 rounded-lg border p-4">
@@ -529,42 +552,56 @@ requires_openai_auth = false`;
                   <Label className="text-xs">
                     {t("universalProvider.model", { defaultValue: "主模型" })}
                   </Label>
-                  <Input
+                  <ModelInputWithFetch
+                    id="universal-claude-model"
                     value={models.claude?.model || ""}
-                    onChange={(e) =>
-                      updateModel("claude", "model", e.target.value)
-                    }
-                    placeholder="claude-sonnet-5-5"
+                    onChange={(value) => updateModel("claude", "model", value)}
+                    fetchedModels={fetchedModels}
+                    isLoading={isFetchingModels}
+                    protocol="anthropic"
+                    autoSelectLatest={!isEditMode}
                   />
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs">Haiku</Label>
-                  <Input
+                  <ModelInputWithFetch
+                    id="universal-claude-haikuModel"
                     value={models.claude?.haikuModel || ""}
-                    onChange={(e) =>
-                      updateModel("claude", "haikuModel", e.target.value)
+                    onChange={(value) =>
+                      updateModel("claude", "haikuModel", value)
                     }
-                    placeholder="claude-haiku-4-5"
+                    fetchedModels={fetchedModels}
+                    isLoading={isFetchingModels}
+                    protocol="anthropic"
+                    autoSelectLatest={!isEditMode}
                   />
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs">Sonnet</Label>
-                  <Input
+                  <ModelInputWithFetch
+                    id="universal-claude-sonnetModel"
                     value={models.claude?.sonnetModel || ""}
-                    onChange={(e) =>
-                      updateModel("claude", "sonnetModel", e.target.value)
+                    onChange={(value) =>
+                      updateModel("claude", "sonnetModel", value)
                     }
-                    placeholder="claude-sonnet-5-5"
+                    fetchedModels={fetchedModels}
+                    isLoading={isFetchingModels}
+                    protocol="anthropic"
+                    autoSelectLatest={!isEditMode}
                   />
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs">Opus</Label>
-                  <Input
+                  <ModelInputWithFetch
+                    id="universal-claude-opusModel"
                     value={models.claude?.opusModel || ""}
-                    onChange={(e) =>
-                      updateModel("claude", "opusModel", e.target.value)
+                    onChange={(value) =>
+                      updateModel("claude", "opusModel", value)
                     }
-                    placeholder="claude-opus-5"
+                    fetchedModels={fetchedModels}
+                    isLoading={isFetchingModels}
+                    protocol="anthropic"
+                    autoSelectLatest={!isEditMode}
                   />
                 </div>
               </div>
@@ -583,12 +620,14 @@ requires_openai_auth = false`;
                   <Label className="text-xs">
                     {t("universalProvider.model", { defaultValue: "模型" })}
                   </Label>
-                  <Input
+                  <ModelInputWithFetch
+                    id="universal-codex-model"
                     value={models.codex?.model || ""}
-                    onChange={(e) =>
-                      updateModel("codex", "model", e.target.value)
-                    }
-                    placeholder="gpt-6-astra"
+                    onChange={(value) => updateModel("codex", "model", value)}
+                    fetchedModels={fetchedModels}
+                    isLoading={isFetchingModels}
+                    protocol="responses"
+                    autoSelectLatest={!isEditMode}
                   />
                 </div>
                 <div className="space-y-1">
@@ -616,12 +655,14 @@ requires_openai_auth = false`;
                 <Label className="text-xs">
                   {t("universalProvider.model", { defaultValue: "模型" })}
                 </Label>
-                <Input
+                <ModelInputWithFetch
+                  id="universal-gemini-model"
                   value={models.gemini?.model || ""}
-                  onChange={(e) =>
-                    updateModel("gemini", "model", e.target.value)
-                  }
-                  placeholder="gemini-3.1-pro"
+                  onChange={(value) => updateModel("gemini", "model", value)}
+                  fetchedModels={fetchedModels}
+                  isLoading={isFetchingModels}
+                  protocol="gemini"
+                  autoSelectLatest={!isEditMode}
                 />
               </div>
             </div>

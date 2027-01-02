@@ -1,3 +1,10 @@
+import { FullScreenPanel } from "@/components/common/FullScreenPanel";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import type { AppId } from "@/lib/api";
+import { vscodeApi } from "@/lib/api/vscode";
+import type { CustomEndpoint, EndpointCandidate } from "@/types";
+import { AlertCircle, Loader2, Plus, Save, X, Zap } from "lucide-react";
 import React, {
   useCallback,
   useEffect,
@@ -6,13 +13,6 @@ import React, {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Zap, Loader2, Plus, X, AlertCircle, Save } from "lucide-react";
-import type { AppId } from "@/lib/api";
-import { vscodeApi } from "@/lib/api/vscode";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { FullScreenPanel } from "@/components/common/FullScreenPanel";
-import type { CustomEndpoint, EndpointCandidate } from "@/types";
 
 // 端点测速超时配置（秒）
 const ENDPOINT_TIMEOUT_SECS: Record<AppId, number> = {
@@ -111,6 +111,8 @@ const EndpointSpeedTest: React.FC<EndpointSpeedTestProps> = ({
   const [customUrl, setCustomUrl] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
   const [isTesting, setIsTesting] = useState(false);
+  const [endpointsExpanded, setEndpointsExpanded] = useState(false);
+  const [testedAt, setTestedAt] = useState<Date>();
   const [lastError, setLastError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -121,6 +123,25 @@ const EndpointSpeedTest: React.FC<EndpointSpeedTestProps> = ({
   const initialEndpointKeyRef = useRef("");
 
   const normalizedSelected = normalizeEndpointUrl(value);
+  const testGeneration = useRef(0);
+  const testContext = JSON.stringify([
+    appId,
+    providerId,
+    normalizedSelected,
+    autoSelect,
+    visible,
+    entries.map((e) => e.url),
+  ]);
+  const currentContext = useRef(testContext);
+  currentContext.current = testContext;
+  useEffect(() => {
+    testGeneration.current++;
+    setIsTesting(false);
+    setTestedAt(undefined);
+    return () => {
+      testGeneration.current++;
+    };
+  }, [testContext]);
 
   const hasEndpoints = entries.length > 0;
   const isEditMode = Boolean(providerId); // 编辑模式有 providerId
@@ -281,6 +302,14 @@ const EndpointSpeedTest: React.FC<EndpointSpeedTestProps> = ({
       errorMsg = t("endpointTest.onlyHttps");
     }
 
+    if (
+      !errorMsg &&
+      parsed &&
+      (parsed.username || parsed.password || parsed.search || parsed.hash)
+    ) {
+      errorMsg = t("endpointTest.invalidUrlFormat");
+    }
+
     let sanitized = "";
     if (!errorMsg && parsed) {
       sanitized = normalizeEndpointUrl(parsed.toString());
@@ -405,6 +434,10 @@ const EndpointSpeedTest: React.FC<EndpointSpeedTestProps> = ({
       return;
     }
 
+    const request = ++testGeneration.current;
+    const valid = () =>
+      request === testGeneration.current &&
+      testContext === currentContext.current;
     setIsTesting(true);
     setLastError(null);
 
@@ -423,6 +456,8 @@ const EndpointSpeedTest: React.FC<EndpointSpeedTestProps> = ({
         timeoutSecs: ENDPOINT_TIMEOUT_SECS[appId],
       });
 
+      if (!valid()) return;
+      setTestedAt(new Date());
       const resultMap = new Map(
         results.map((item) => [normalizeEndpointUrl(item.url), item]),
       );
@@ -461,16 +496,23 @@ const EndpointSpeedTest: React.FC<EndpointSpeedTestProps> = ({
           onChange(best.url);
         }
       }
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : `${t("endpointTest.testFailed", { error: String(error) })}`;
-      setLastError(message);
+    } catch {
+      if (valid())
+        setLastError(
+          t("endpointTest.testFailed", { error: t("endpointTest.failed") }),
+        );
     } finally {
-      setIsTesting(false);
+      if (valid()) setIsTesting(false);
     }
-  }, [entries, autoSelect, appId, normalizedSelected, onChange, t]);
+  }, [
+    entries,
+    autoSelect,
+    appId,
+    normalizedSelected,
+    onChange,
+    t,
+    testContext,
+  ]);
 
   const handleSelect = useCallback(
     (url: string) => {
@@ -538,7 +580,7 @@ const EndpointSpeedTest: React.FC<EndpointSpeedTestProps> = ({
     <div
       className={
         variant === "inline"
-          ? "rounded-md border border-border-default bg-background p-4 flex flex-col gap-4"
+          ? "rounded-2xl border border-border bg-muted/20 p-4 flex flex-col gap-4"
           : "glass rounded-xl p-6 border border-white/10 flex flex-col gap-6"
       }
     >
@@ -584,80 +626,101 @@ const EndpointSpeedTest: React.FC<EndpointSpeedTestProps> = ({
       {/* 端点列表 */}
       {hasEndpoints ? (
         <div className="space-y-2">
-          {sortedEntries.map((entry) => {
-            const isSelected = normalizedSelected === entry.url;
-            const latency = entry.latency;
+          {sortedEntries
+            .filter(
+              (entry, index) =>
+                endpointsExpanded ||
+                entries.length <= 2 ||
+                (normalizedSelected
+                  ? entry.url === normalizedSelected
+                  : index === 0),
+            )
+            .map((entry) => {
+              const isSelected = normalizedSelected === entry.url;
+              const latency = entry.latency;
 
-            return (
-              <div
-                key={entry.id}
-                onClick={() => handleSelect(entry.url)}
-                className={`group flex cursor-pointer items-center justify-between px-3 py-2.5 rounded-lg border transition text-foreground ${
-                  isSelected
-                    ? "border-primary/70 bg-primary/5 shadow-sm"
-                    : "border-border-default bg-background hover:bg-muted"
-                }`}
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  {/* 选择指示器 */}
-                  <div
-                    className={`h-1.5 w-1.5 flex-shrink-0 rounded-full transition ${
-                      isSelected
-                        ? "bg-blue-500 dark:bg-blue-400"
-                        : "bg-gray-300 dark:bg-gray-700"
-                    }`}
-                  />
-
-                  {/* 内容 */}
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm text-foreground">
-                      {entry.url}
-                    </div>
-                  </div>
-                </div>
-
-                {/* 右侧信息 */}
-                <div className="flex items-center gap-2">
-                  {latency !== null ? (
-                    <div className="text-right">
-                      <div
-                        className={`font-mono text-sm font-medium ${
-                          latency < 300
-                            ? "text-emerald-600 dark:text-emerald-400"
-                            : latency < 500
-                              ? "text-yellow-600 dark:text-yellow-400"
-                              : latency < 800
-                                ? "text-orange-600 dark:text-orange-400"
-                                : "text-red-600 dark:text-red-400"
-                        }`}
-                      >
-                        {latency}ms
-                      </div>
-                    </div>
-                  ) : isTesting ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
-                  ) : entry.error ? (
-                    <div className="text-xs text-gray-400">
-                      {t("endpointTest.failed")}
-                    </div>
-                  ) : (
-                    <div className="text-xs text-gray-400">—</div>
-                  )}
-
+              return (
+                <div
+                  key={entry.id}
+                  className={`group flex cursor-pointer items-center justify-between px-3 py-2.5 rounded-lg border transition text-foreground ${
+                    isSelected
+                      ? "border-primary/70 bg-primary/5 shadow-sm"
+                      : "border-border-default bg-background hover:bg-muted"
+                  }`}
+                >
                   <button
                     type="button"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      handleRemoveEndpoint(entry);
-                    }}
-                    className="opacity-0 transition hover:text-red-600 group-hover:opacity-100 dark:hover:text-red-400"
+                    aria-pressed={isSelected}
+                    onClick={() => handleSelect(entry.url)}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
                   >
-                    <X className="h-4 w-4" />
+                    {/* 选择指示器 */}
+                    <div
+                      className={`h-1.5 w-1.5 flex-shrink-0 rounded-full transition ${
+                        isSelected
+                          ? "bg-blue-500 dark:bg-blue-400"
+                          : "bg-gray-300 dark:bg-gray-700"
+                      }`}
+                    />
+
+                    {/* 内容 */}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm text-foreground">
+                        {entry.url}
+                      </div>
+                      <span className="text-[11px] text-muted-foreground">
+                        {t(
+                          isSelected
+                            ? "providerWorkspace.primaryEndpoint"
+                            : "providerWorkspace.backupEndpoint",
+                        )}
+                      </span>
+                    </div>
                   </button>
+
+                  {/* 右侧信息 */}
+                  <div className="flex items-center gap-2">
+                    {latency !== null ? (
+                      <div className="text-right">
+                        <div
+                          className={`font-mono text-sm font-medium ${
+                            latency < 300
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : latency < 500
+                                ? "text-yellow-600 dark:text-yellow-400"
+                                : latency < 800
+                                  ? "text-orange-600 dark:text-orange-400"
+                                  : "text-red-600 dark:text-red-400"
+                          }`}
+                        >
+                          {latency}ms
+                        </div>
+                      </div>
+                    ) : isTesting ? (
+                      <Loader2 className="h-4 w-4 animate-spin text-gray-400" />
+                    ) : entry.error ? (
+                      <div className="text-xs text-gray-400">
+                        {t("endpointTest.failed")}
+                      </div>
+                    ) : (
+                      <div className="text-xs text-gray-400">—</div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        handleRemoveEndpoint(entry);
+                      }}
+                      aria-label={t("providerWorkspace.removeEndpoint")}
+                      className="rounded-lg p-1.5 text-muted-foreground hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
         </div>
       ) : (
         <div className="rounded-md border border-dashed border-border-default bg-muted px-4 py-8 text-center text-sm text-muted-foreground">
@@ -665,6 +728,31 @@ const EndpointSpeedTest: React.FC<EndpointSpeedTestProps> = ({
         </div>
       )}
 
+      {entries.length > 2 && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-expanded={endpointsExpanded}
+          onClick={() => setEndpointsExpanded(!endpointsExpanded)}
+        >
+          {t(
+            endpointsExpanded
+              ? "providerWorkspace.collapseEndpoints"
+              : "providerWorkspace.expandEndpoints",
+            { count: entries.length },
+          )}
+        </Button>
+      )}
+      <p className="text-xs text-muted-foreground">
+        {t("providerWorkspace.latencyHint")}
+        {testedAt && ` · ${testedAt.toLocaleTimeString()}`}
+      </p>
+      {shouldPersistImmediately && (
+        <p className="text-xs text-muted-foreground">
+          {t("providerWorkspace.endpointImmediate")}
+        </p>
+      )}
       {/* 添加输入 */}
       <div className="space-y-1.5">
         <div className="flex gap-2">

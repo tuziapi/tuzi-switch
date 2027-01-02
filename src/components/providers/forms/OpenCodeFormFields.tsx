@@ -1,8 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
-import { useTranslation } from "react-i18next";
+import { Button } from "@/components/ui/button";
 import { FormLabel } from "@/components/ui/form";
 import { ImeSafeInput } from "@/components/ui/ime-safe-input";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -10,21 +8,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { toast } from "sonner";
-import { Download, Plus, Trash2, ChevronRight, Loader2 } from "lucide-react";
-import { ApiKeySection, ModelDropdown } from "./shared";
-import {
-  fetchModelsForConfig,
-  showFetchModelsError,
-  type FetchedModel,
-} from "@/lib/api/model-fetch";
 import { opencodeNpmPackages } from "@/config/opencodeProviderPresets";
 import { cn } from "@/lib/utils";
+import type { OpenCodeModel, ProviderCategory } from "@/types";
+import { ChevronRight, Download, Loader2, Plus, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   getModelExtraFields,
   isKnownModelKey,
 } from "./helpers/opencodeFormUtils";
-import type { ProviderCategory, OpenCodeModel } from "@/types";
+import { useFetchedModels } from "./hooks/useFetchedModels";
+import { ApiKeySection, ModelDropdown } from "./shared";
 
 /**
  * Model ID input with local state to prevent focus loss.
@@ -185,35 +180,8 @@ export function OpenCodeFormFields({
 }: OpenCodeFormFieldsProps) {
   const { t } = useTranslation();
 
-  const [fetchedModels, setFetchedModels] = useState<FetchedModel[]>([]);
-  const [isFetchingModels, setIsFetchingModels] = useState(false);
-
-  const handleFetchModels = useCallback(() => {
-    if (!baseUrl || !apiKey) {
-      showFetchModelsError(null, t, {
-        hasApiKey: !!apiKey,
-        hasBaseUrl: !!baseUrl,
-      });
-      return;
-    }
-    setIsFetchingModels(true);
-    fetchModelsForConfig(baseUrl, apiKey)
-      .then((models) => {
-        setFetchedModels(models);
-        if (models.length === 0) {
-          toast.info(t("providerForm.fetchModelsEmpty"));
-        } else {
-          toast.success(
-            t("providerForm.fetchModelsSuccess", { count: models.length }),
-          );
-        }
-      })
-      .catch((err) => {
-        console.warn("[ModelFetch] Failed:", err);
-        showFetchModelsError(err, t);
-      })
-      .finally(() => setIsFetchingModels(false));
-  }, [baseUrl, apiKey, t]);
+  const { fetchedModels, isFetchingModels, handleFetchModels } =
+    useFetchedModels(baseUrl, apiKey, false, undefined, npm);
 
   // Track which models have expanded options panel
   const [expandedModels, setExpandedModels] = useState<Set<string>>(new Set());
@@ -659,6 +627,16 @@ export function OpenCodeFormFields({
                     {fetchedModels.length > 0 && (
                       <ModelDropdown
                         models={fetchedModels}
+                        value={key}
+                        protocol={
+                          npm.includes("anthropic")
+                            ? "anthropic"
+                            : npm.includes("google")
+                              ? "gemini"
+                              : npm.includes("openai-compatible")
+                                ? "chat"
+                                : undefined
+                        }
                         onSelect={(id) => handleModelIdChange(key, id)}
                       />
                     )}

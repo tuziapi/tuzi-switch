@@ -1,42 +1,30 @@
-import { useTranslation } from "react-i18next";
-import { useState, useRef, useCallback } from "react";
-import { FormLabel } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { ImeSafeInput } from "@/components/ui/ime-safe-input";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { toast } from "sonner";
+import { FormLabel } from "@/components/ui/form";
+import { ImeSafeInput } from "@/components/ui/ime-safe-input";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import type { OpenClawModel, ProviderCategory } from "@/types";
 import {
-  Download,
-  Plus,
-  Trash2,
   ChevronDown,
   ChevronRight,
+  Download,
   Loader2,
+  Plus,
+  Trash2,
 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ApiKeySection } from "./shared";
-import {
-  fetchModelsForConfig,
-  showFetchModelsError,
-  type FetchedModel,
-} from "@/lib/api/model-fetch";
-import type { ProviderCategory, OpenClawModel } from "@/types";
+import { useCallback, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useFetchedModels } from "./hooks/useFetchedModels";
+import { ApiKeySection, ModelDropdown } from "./shared";
 
 interface OpenClawFormFieldsProps {
+  api?: string;
   // Base URL
   baseUrl: string;
   onBaseUrlChange: (value: string) => void;
@@ -61,6 +49,7 @@ interface OpenClawFormFieldsProps {
 }
 
 export function OpenClawFormFields({
+  api,
   baseUrl,
   onBaseUrlChange,
   apiKey,
@@ -78,8 +67,8 @@ export function OpenClawFormFields({
   const [expandedModels, setExpandedModels] = useState<Record<number, boolean>>(
     {},
   );
-  const [fetchedModels, setFetchedModels] = useState<FetchedModel[]>([]);
-  const [isFetchingModels, setIsFetchingModels] = useState(false);
+  const { fetchedModels, isFetchingModels, handleFetchModels } =
+    useFetchedModels(baseUrl, apiKey, false, undefined, api);
 
   // Stable key tracking for models list
   const modelKeysRef = useRef<string[]>([]);
@@ -118,32 +107,6 @@ export function OpenClawFormFields({
   };
 
   // Fetch models from API
-  const handleFetchModels = useCallback(() => {
-    if (!baseUrl || !apiKey) {
-      showFetchModelsError(null, t, {
-        hasApiKey: !!apiKey,
-        hasBaseUrl: !!baseUrl,
-      });
-      return;
-    }
-    setIsFetchingModels(true);
-    fetchModelsForConfig(baseUrl, apiKey)
-      .then((models) => {
-        setFetchedModels(models);
-        if (models.length === 0) {
-          toast.info(t("providerForm.fetchModelsEmpty"));
-        } else {
-          toast.success(
-            t("providerForm.fetchModelsSuccess", { count: models.length }),
-          );
-        }
-      })
-      .catch((err) => {
-        console.warn("[ModelFetch] Failed:", err);
-        showFetchModelsError(err, t);
-      })
-      .finally(() => setIsFetchingModels(false));
-  }, [baseUrl, apiKey, t]);
 
   // Remove a model entry
   const handleRemoveModel = (index: number) => {
@@ -333,52 +296,24 @@ export function OpenClawFormFields({
                             className="flex-1"
                           />
                           {fetchedModels.length > 0 && (
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  variant="outline"
-                                  size="icon"
-                                  className="shrink-0"
-                                >
-                                  <ChevronDown className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent
-                                align="end"
-                                className="max-h-64 overflow-y-auto z-[200]"
-                              >
-                                {Object.entries(
-                                  fetchedModels.reduce(
-                                    (acc, m) => {
-                                      const v = m.ownedBy || "Other";
-                                      if (!acc[v]) acc[v] = [];
-                                      acc[v].push(m);
-                                      return acc;
-                                    },
-                                    {} as Record<string, FetchedModel[]>,
-                                  ),
-                                )
-                                  .sort(([a], [b]) => a.localeCompare(b))
-                                  .map(([vendor, vModels], vi) => (
-                                    <div key={vendor}>
-                                      {vi > 0 && <DropdownMenuSeparator />}
-                                      <DropdownMenuLabel>
-                                        {vendor}
-                                      </DropdownMenuLabel>
-                                      {vModels.map((m) => (
-                                        <DropdownMenuItem
-                                          key={m.id}
-                                          onSelect={() =>
-                                            handleModelChange(index, "id", m.id)
-                                          }
-                                        >
-                                          {m.id}
-                                        </DropdownMenuItem>
-                                      ))}
-                                    </div>
-                                  ))}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                            <ModelDropdown
+                              models={fetchedModels}
+                              value={model.id}
+                              protocol={
+                                api?.includes("anthropic")
+                                  ? "anthropic"
+                                  : api?.includes("responses")
+                                    ? "responses"
+                                    : api?.includes("completions")
+                                      ? "chat"
+                                      : api?.includes("google")
+                                        ? "gemini"
+                                        : undefined
+                              }
+                              onSelect={(id) =>
+                                handleModelChange(index, "id", id)
+                              }
+                            />
                           )}
                         </div>
                       </div>

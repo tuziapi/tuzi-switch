@@ -1,20 +1,8 @@
-import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
-import { ExternalLink, Plus, Trash2 } from "lucide-react";
+import JsonEditor from "@/components/JsonEditor";
 import { Button } from "@/components/ui/button";
+import { Form, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Form, FormMessage } from "@/components/ui/form";
-import { BasicFormFields } from "./BasicFormFields";
-import JsonEditor from "@/components/JsonEditor";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { toast } from "sonner";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { providerSchema, type ProviderFormData } from "@/lib/schemas/provider";
-import { authApi, providersApi } from "@/lib/api";
-import type { WorkBuddyModelOwner } from "@/lib/api/providers";
 import {
   WORKBUDDY_DEFAULT_CONFIG,
   WORKBUDDY_EFFORTS,
@@ -23,7 +11,21 @@ import {
   workbuddyProviderPresets,
   type WorkBuddyModel,
 } from "@/config/workbuddyProviderPresets";
+import { authApi, providersApi } from "@/lib/api";
+import type { WorkBuddyModelOwner } from "@/lib/api/providers";
+import { providerSchema, type ProviderFormData } from "@/lib/schemas/provider";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery } from "@tanstack/react-query";
+import { ExternalLink, Plus, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { z } from "zod";
+import { BasicFormFields } from "./BasicFormFields";
+import { useFetchedModels } from "./hooks/useFetchedModels";
 import type { ProviderFormProps, ProviderFormValues } from "./ProviderForm";
+import { ModelInputWithFetch } from "./shared";
 
 type WorkBuddyConfig = {
   vendor?: string;
@@ -84,6 +86,8 @@ export function WorkBuddyProviderForm({
   const [vendor, setVendor] = useState(initialConfig.vendor ?? "");
   const [url, setUrl] = useState(initialConfig.url ?? "");
   const [apiKey, setApiKey] = useState(initialConfig.apiKey ?? "");
+  const { fetchedModels, isFetchingModels, handleFetchModels } =
+    useFetchedModels(url, apiKey, true, undefined, providerId);
   const [models, setModels] = useState<WorkBuddyModel[]>(
     (initialConfig.models ?? []).map(cloneModel),
   );
@@ -241,14 +245,14 @@ export function WorkBuddyProviderForm({
         <BasicFormFields form={form} />
         {preset === "official" ? (
           <div className="space-y-3 rounded-lg border p-4">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => void authApi.workbuddyAccountOpenApp()}
-              >
-                <ExternalLink className="mr-1 h-4 w-4" />
-                打开 WorkBuddy
-              </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => void authApi.workbuddyAccountOpenApp()}
+            >
+              <ExternalLink className="mr-1 h-4 w-4" />
+              打开 WorkBuddy
+            </Button>
           </div>
         ) : (
           !jsonMode && (
@@ -299,12 +303,15 @@ export function WorkBuddyProviderForm({
                 {models.map((model, index) => (
                   <div className="space-y-3 rounded-md border p-3" key={index}>
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                      <Input
-                        placeholder="模型 ID"
+                      <ModelInputWithFetch
+                        id={`workbuddy-model-${index}`}
+                        placeholder={t("providerWorkspace.manualModel")}
                         value={model.id}
-                        onChange={(event) =>
-                          updateModel(index, { id: event.target.value })
-                        }
+                        onChange={(id) => updateModel(index, { id })}
+                        fetchedModels={fetchedModels}
+                        isLoading={isFetchingModels}
+                        onFetch={handleFetchModels}
+                        protocol="chat"
                       />
                       <Input
                         placeholder="显示名称"

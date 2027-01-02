@@ -1,3 +1,5 @@
+2027-01-02 PROVIDER-UX-0102 / SEC-ADJACENT-0102：用户选 B，统一供应商工作区、模型版本排序/来源隔离、模型获取及余额查询安全边界已本地实施；追加确认 SQL 导入可逃逸临时库，已加入 SQL 授权限制。验收、兼容与未发布状态见 [实施记录](2027-01-02-provider-workspace-implementation.md)。
+
 SEC-PROXY-AUTH-01：用户选择 B，本地代理统一认证、每工具随机令牌、旧接管配置迁移、私有写入及回环限制已实现；验证状态与平台限制见 [修复记录](proxy-auth-verification.md) 和 [ADR-032](decisions/0032-local-proxy-client-auth.md)。仅本地，未推送或发布。
 
 2026-12-29 REL-176-PUBLISHED：正式 v1.7.6 已发布并设为 Latest。固定候选 `52314778564` / `20386357` 的 Windows 4/4、Linux 6/6、Mac 4/4 真实签名升级通过；23 个正式附件及 latest.json 匿名公网检查通过，Pages run `52434081529` 成功。正式晋级 workflow `52433614011` 因 GitHub 账单锁定、无步骤启动，依照 v1.7.5 流程晋级原始已验收签名产物。见[发布记录](2026-12-29-v1.7.6-publication.md)。

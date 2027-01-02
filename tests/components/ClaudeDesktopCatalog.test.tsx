@@ -388,13 +388,13 @@ describe("vendor-neutral model configuration", () => {
     );
   });
 
-  it("sorts vendors equally and only blocks recognizable dedicated non-chat families", () => {
+  it("groups model families and only blocks recognizable dedicated non-chat families", () => {
     expect(
       sortCatalog([
         { id: "claude-old", createdAt: 10 },
         { id: "vendor-new", createdAt: 20 },
       ]).map((m) => m.id),
-    ).toEqual(["vendor-new", "claude-old"]);
+    ).toEqual(["claude-old", "vendor-new"]);
     for (const id of [
       "gpt-image-2",
       "text-embedding-3-small",

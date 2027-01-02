@@ -1,58 +1,57 @@
-import { CSS } from "@dnd-kit/utilities";
-import { DndContext, closestCenter } from "@dnd-kit/core";
-import {
-  SortableContext,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useCallback,
-  type CSSProperties,
-} from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Search, X } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import type { Provider } from "@/types";
-import type { AppId } from "@/lib/api";
-import { providersApi } from "@/lib/api/providers";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { ProviderCard } from "@/components/providers/ProviderCard";
+import { ProviderEmptyState } from "@/components/providers/ProviderEmptyState";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useDragSort } from "@/hooks/useDragSort";
-import {
-  useOpenClawLiveProviderIds,
-  useOpenClawDefaultModel,
-} from "@/hooks/useOpenClaw";
 import {
   useHermesLiveProviderIds,
   useHermesModelConfig,
 } from "@/hooks/useHermes";
-import { useStreamCheck } from "@/hooks/useStreamCheck";
-import { ProviderCard } from "@/components/providers/ProviderCard";
-import { ProviderEmptyState } from "@/components/providers/ProviderEmptyState";
 import {
+  useOpenClawDefaultModel,
+  useOpenClawLiveProviderIds,
+} from "@/hooks/useOpenClaw";
+import { useStreamCheck } from "@/hooks/useStreamCheck";
+import type { AppId } from "@/lib/api";
+import { providersApi } from "@/lib/api/providers";
+import { settingsApi } from "@/lib/api/settings";
+import {
+  useAddToFailoverQueue,
   useAutoFailoverEnabled,
   useFailoverQueue,
-  useAddToFailoverQueue,
   useRemoveFromFailoverQueue,
 } from "@/lib/query/failover";
 import {
   useCurrentOmoProviderId,
   useCurrentOmoSlimProviderId,
 } from "@/lib/query/omo";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { settingsApi } from "@/lib/api/settings";
+import type { Provider } from "@/types";
 import {
   getApiKeyFromConfig,
   getCodexProviderApiKey,
   getCodexProviderEnvKeyFromSettings,
 } from "@/utils/providerConfigUtils";
+import { DndContext, closestCenter } from "@dnd-kit/core";
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { invoke } from "@tauri-apps/api/core";
+import { AlertTriangle, Search, X } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 interface ProviderListProps {
   focusRequest?: { providerId?: string };
@@ -113,6 +112,7 @@ export function ProviderList({
     setLocatedProviderId(undefined);
     if (!focusProviderId || !focusAvailable || isLoading) return;
     setSearchTerm("");
+    setStatusFilter("all");
     const timer = window.setTimeout(() => {
       document
         .getElementById(`account-provider-${focusProviderId}`)
@@ -190,7 +190,9 @@ export function ProviderList({
         return hermesLiveIds?.includes(providerId) ?? false;
       }
       if (appId === "workbuddy") {
-        return workbuddyOwners?.some(({ owner }) => owner === providerId) ?? false;
+        return (
+          workbuddyOwners?.some(({ owner }) => owner === providerId) ?? false
+        );
       }
       return true; // 其他应用始终返回 true
     },
@@ -254,7 +256,9 @@ export function ProviderList({
   );
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "setup">(
+    "all",
+  );
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [showStreamCheckConfirm, setShowStreamCheckConfirm] = useState(false);
   const [pendingTestProvider, setPendingTestProvider] =
@@ -436,28 +440,19 @@ export function ProviderList({
       const key = event.key.toLowerCase();
       if ((event.metaKey || event.ctrlKey) && key === "f") {
         event.preventDefault();
-        setIsSearchOpen(true);
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
         return;
       }
 
       if (key === "escape") {
-        setIsSearchOpen(false);
+        searchInputRef.current?.blur();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
-
-  useEffect(() => {
-    if (isSearchOpen) {
-      const frame = requestAnimationFrame(() => {
-        searchInputRef.current?.focus();
-        searchInputRef.current?.select();
-      });
-      return () => cancelAnimationFrame(frame);
-    }
-  }, [isSearchOpen]);
 
   const filteredProviders = useMemo(() => {
     const keyword = searchTerm.trim().toLowerCase();
@@ -470,8 +465,42 @@ export function ProviderList({
         })
       : sortedProviders;
 
-    return base;
-  }, [searchTerm, sortedProviders]);
+    return base.filter((provider) => {
+      const active =
+        provider.category === "omo"
+          ? provider.id === currentOmoId
+          : provider.category === "omo-slim"
+            ? provider.id === currentOmoSlimId
+            : appId === "hermes"
+              ? provider.id === hermesCurrentProviderId
+              : appId === "opencode" ||
+                  appId === "openclaw" ||
+                  appId === "workbuddy"
+                ? isProviderInConfig(provider.id)
+                : provider.id ===
+                  (isProxyTakeover && activeProviderId
+                    ? activeProviderId
+                    : currentProviderId);
+      return statusFilter === "active"
+        ? active
+        : statusFilter === "setup"
+          ? !active && needsApiKey(provider)
+          : true;
+    });
+  }, [
+    searchTerm,
+    sortedProviders,
+    statusFilter,
+    currentOmoId,
+    currentOmoSlimId,
+    hermesCurrentProviderId,
+    currentProviderId,
+    activeProviderId,
+    isProxyTakeover,
+    appId,
+    needsApiKey,
+    isProviderInConfig,
+  ]);
 
   const claudeDesktopStatusMessages = useMemo(() => {
     if (appId !== "claude-desktop" || !claudeDesktopStatus) return [];
@@ -563,7 +592,7 @@ export function ProviderList({
         items={filteredProviders.map((provider) => provider.id)}
         strategy={verticalListSortingStrategy}
       >
-        <div className="provider-list flex flex-col gap-2">
+        <div className="provider-list flex flex-col gap-3">
           {filteredProviders.map((provider) => {
             const isOmo = provider.category === "omo";
             const isOmoSlim = provider.category === "omo-slim";
@@ -576,6 +605,7 @@ export function ProviderList({
               <SortableProviderCard
                 key={provider.id}
                 accountFocused={provider.id === locatedProviderId}
+                needsSetup={needsApiKey(provider)}
                 provider={provider}
                 isCurrent={
                   isOmo
@@ -584,7 +614,7 @@ export function ProviderList({
                       ? isOmoSlimCurrent
                       : appId === "hermes"
                         ? isHermesCurrent
-                          : provider.id === currentProviderId
+                        : provider.id === currentProviderId
                 }
                 appId={appId}
                 isInConfig={isProviderInConfig(provider.id)}
@@ -632,7 +662,7 @@ export function ProviderList({
   );
 
   return (
-    <div className="mt-3 space-y-3">
+    <div className="provider-workspace mt-3 space-y-4">
       {claudeDesktopStatusMessages.length > 0 && (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
           <div className="flex items-center gap-2 font-medium">
@@ -648,69 +678,54 @@ export function ProviderList({
           </ul>
         </div>
       )}
-      <AnimatePresence>
-        {isSearchOpen && (
-          <motion.div
-            key="provider-search"
-            initial={{ opacity: 0, y: -8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ duration: 0.18, ease: "easeOut" }}
-            className="fixed left-1/2 top-[6.5rem] z-40 w-[min(90vw,26rem)] -translate-x-1/2 sm:right-6 sm:left-auto sm:translate-x-0"
-          >
-            <div className="p-4 space-y-3 border shadow-md rounded-2xl border-white/10 bg-background/95 shadow-black/20 backdrop-blur-md">
-              <div className="relative flex items-center gap-2">
-                <Search className="absolute w-4 h-4 -translate-y-1/2 pointer-events-none left-3 top-1/2 text-muted-foreground" />
-                <Input
-                  ref={searchInputRef}
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder={t("provider.searchPlaceholder", {
-                    defaultValue: "Search name, notes, or URL...",
-                  })}
-                  aria-label={t("provider.searchAriaLabel", {
-                    defaultValue: "Search providers",
-                  })}
-                  className="pr-16 pl-9"
-                />
-                {searchTerm && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="absolute text-xs -translate-y-1/2 right-11 top-1/2"
-                    onClick={() => setSearchTerm("")}
-                  >
-                    {t("common.clear", { defaultValue: "Clear" })}
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="ml-auto"
-                  onClick={() => setIsSearchOpen(false)}
-                  aria-label={t("provider.searchCloseAriaLabel", {
-                    defaultValue: "Close provider search",
-                  })}
-                >
-                  <X className="w-4 h-4" />
-                </Button>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                <span>
-                  {t("provider.searchScopeHint", {
-                    defaultValue: "Matches provider name, notes, and URL.",
-                  })}
-                </span>
-                <span>
-                  {t("provider.searchCloseHint", {
-                    defaultValue: "Press Esc to close",
-                  })}
-                </span>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div className="provider-workspace-toolbar">
+        <div className="provider-workspace-search">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            ref={searchInputRef}
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            placeholder={t("provider.searchPlaceholder", {
+              defaultValue: "Search name, notes, or URL...",
+            })}
+            aria-label={t("provider.searchAriaLabel")}
+            className="rounded-xl border-transparent bg-background pl-9 pr-9"
+          />
+          {searchTerm && (
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="absolute right-0 top-0 h-9 w-9"
+              onClick={() => setSearchTerm("")}
+              aria-label={t("common.clear")}
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          )}
+        </div>
+        <div
+          className="provider-workspace-filters"
+          role="group"
+          aria-label={t("providerWorkspace.filterStatus")}
+        >
+          {(["all", "active", "setup"] as const).map((filter) => (
+            <button
+              type="button"
+              key={filter}
+              aria-pressed={statusFilter === filter}
+              onClick={() => setStatusFilter(filter)}
+            >
+              {t(`providerWorkspace.filter.${filter}`)}
+            </button>
+          ))}
+        </div>
+        <span className="ml-auto text-xs text-muted-foreground">
+          {t("providerWorkspace.providerCount", {
+            count: filteredProviders.length,
+          })}
+        </span>
+      </div>
 
       {filteredProviders.length === 0 ? (
         <div className="px-6 py-8 text-sm text-center border border-dashed rounded-lg border-border text-muted-foreground">
@@ -755,6 +770,7 @@ export function ProviderList({
 }
 
 interface SortableProviderCardProps {
+  needsSetup?: boolean;
   accountFocused?: boolean;
   provider: Provider;
   isCurrent: boolean;
@@ -790,6 +806,7 @@ interface SortableProviderCardProps {
 }
 
 function SortableProviderCard({
+  needsSetup,
   accountFocused,
   provider,
   isCurrent,
@@ -844,6 +861,7 @@ function SortableProviderCard({
       data-account-focused={accountFocused || undefined}
     >
       <ProviderCard
+        needsSetup={needsSetup}
         provider={provider}
         isCurrent={isCurrent}
         appId={appId}

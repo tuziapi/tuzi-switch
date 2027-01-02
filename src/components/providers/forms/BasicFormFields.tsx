@@ -1,6 +1,12 @@
-import { useTranslation } from "react-i18next";
-import { useState } from "react";
-import type { ReactNode } from "react";
+import { IconPicker } from "@/components/IconPicker";
+import { ProviderIcon } from "@/components/ProviderIcon";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   FormControl,
   FormField,
@@ -8,20 +14,14 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogTrigger,
-  DialogClose,
-} from "@/components/ui/dialog";
-import { ProviderIcon } from "@/components/ProviderIcon";
-import { IconPicker } from "@/components/IconPicker";
-import { getIconMetadata } from "@/icons/extracted/metadata";
 import { ImeSafeInput } from "@/components/ui/ime-safe-input";
-import type { UseFormReturn } from "react-hook-form";
+import { getIconMetadata } from "@/icons/extracted/metadata";
 import type { ProviderFormData } from "@/lib/schemas/provider";
+import { ArrowLeft } from "lucide-react";
+import type { ReactNode } from "react";
+import { useState } from "react";
+import type { UseFormReturn } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 
 interface BasicFormFieldsProps {
   form: UseFormReturn<ProviderFormData>;
@@ -61,12 +61,12 @@ export function BasicFormFields({
   return (
     <>
       {/* 图标选择区域 - 顶部居中，可选 */}
-      <div className="provider-form-icon flex justify-center mb-6">
+      <div className="provider-form-icon flex items-center gap-4">
         <Dialog open={iconDialogOpen} onOpenChange={setIconDialogOpen}>
           <DialogTrigger asChild>
             <button
               type="button"
-              className="w-20 h-20 p-3 rounded-xl border-2 border-muted hover:border-primary transition-colors cursor-pointer bg-muted/30 hover:bg-muted/50 flex items-center justify-center"
+              className="w-14 h-14 p-2 rounded-2xl border border-muted hover:border-primary transition-colors cursor-pointer bg-muted/30 hover:bg-muted/50 flex items-center justify-center"
               title={
                 currentIcon
                   ? t("providerIcon.clickToChange", {
@@ -81,7 +81,7 @@ export function BasicFormFields({
                 icon={currentIcon}
                 name={providerName}
                 color={effectiveIconColor}
-                size={48}
+                size={34}
               />
             </button>
           </DialogTrigger>
@@ -125,6 +125,10 @@ export function BasicFormFields({
             </div>
           </DialogContent>
         </Dialog>
+        <div className="provider-section-heading">
+          <h3>{t("providerWorkspace.basics")}</h3>
+          <p>{t("providerWorkspace.basicsHint")}</p>
+        </div>
       </div>
 
       {/* Slot for additional fields between icon and name */}

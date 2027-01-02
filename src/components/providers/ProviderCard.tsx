@@ -1,31 +1,33 @@
-import { useMemo, useState, useEffect } from "react";
-import { GripVertical, ChevronDown, ChevronUp } from "lucide-react";
-import { useTranslation } from "react-i18next";
-import { invoke } from "@tauri-apps/api/core";
-import type {
-  DraggableAttributes,
-  DraggableSyntheticListeners,
-} from "@dnd-kit/core";
-import type { Provider } from "@/types";
-import type { AppId } from "@/lib/api";
-import { cn } from "@/lib/utils";
-import { ProviderActions } from "@/components/providers/ProviderActions";
-import { ProviderIcon } from "@/components/ProviderIcon";
-import UsageFooter from "@/components/UsageFooter";
-import SubscriptionQuotaFooter from "@/components/SubscriptionQuotaFooter";
-import CopilotQuotaFooter from "@/components/CopilotQuotaFooter";
 import CodexOauthQuotaFooter from "@/components/CodexOauthQuotaFooter";
+import CopilotQuotaFooter from "@/components/CopilotQuotaFooter";
+import { ProviderIcon } from "@/components/ProviderIcon";
+import { FailoverPriorityBadge } from "@/components/providers/FailoverPriorityBadge";
+import { ProviderActions } from "@/components/providers/ProviderActions";
+import { ProviderHealthBadge } from "@/components/providers/ProviderHealthBadge";
+import SubscriptionQuotaFooter from "@/components/SubscriptionQuotaFooter";
+import UsageFooter from "@/components/UsageFooter";
 import { PROVIDER_TYPES } from "@/config/constants";
 import { isHermesReadOnlyProvider } from "@/config/hermesProviderPresets";
-import { ProviderHealthBadge } from "@/components/providers/ProviderHealthBadge";
-import { FailoverPriorityBadge } from "@/components/providers/FailoverPriorityBadge";
+import type { AppId } from "@/lib/api";
+import { useProviderHealth } from "@/lib/query/failover";
+import { useUsageQuery } from "@/lib/query/queries";
+import { cn } from "@/lib/utils";
+import type { Provider } from "@/types";
 import {
   extractCodexBaseUrl,
   getCodexProviderApiKey,
   getCodexProviderEnvKeyFromSettings,
 } from "@/utils/providerConfigUtils";
-import { useProviderHealth } from "@/lib/query/failover";
-import { useUsageQuery } from "@/lib/query/queries";
+import type {
+  DraggableAttributes,
+  DraggableSyntheticListeners,
+} from "@dnd-kit/core";
+import { invoke } from "@tauri-apps/api/core";
+import { ChevronDown, ChevronUp, GripVertical } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import "./provider-workspace.css";
 
 interface DragHandleProps {
   attributes: DraggableAttributes;
@@ -34,6 +36,7 @@ interface DragHandleProps {
 }
 
 interface ProviderCardProps {
+  needsSetup?: boolean;
   provider: Provider;
   isCurrent: boolean;
   appId: AppId;
@@ -133,6 +136,7 @@ const extractApiUrl = (provider: Provider, fallbackText: string) => {
 };
 
 export function ProviderCard({
+  needsSetup,
   provider,
   isCurrent,
   appId,
@@ -171,7 +175,8 @@ export function ProviderCard({
   // OMO and OMO Slim share the same card behavior
   const isAnyOmo = isOmo || isOmoSlim;
   const handleDisableAnyOmo = isOmoSlim ? onDisableOmoSlim : onDisableOmo;
-  const workBuddyCustom = appId === "workbuddy" && provider.category !== "official";
+  const workBuddyCustom =
+    appId === "workbuddy" && provider.category !== "official";
   const isAdditiveMode = (appId === "opencode" && !isAnyOmo) || workBuddyCustom;
 
   const { data: health } = useProviderHealth(provider.id, appId);
@@ -320,14 +325,14 @@ export function ProviderCard({
   return (
     <div
       className={cn(
-        "provider-row relative rounded-xl border p-3 transition-colors duration-150",
+        "provider-row relative rounded-[20px] border p-4 transition-colors duration-150",
         "bg-card text-card-foreground group",
         shouldUseBlue
-          ? "border-blue-500 bg-blue-50/80 dark:bg-blue-950/30"
+          ? "provider-row-active"
           : "border-border hover:bg-muted/30",
         dragHandleProps?.isDragging &&
           "cursor-grabbing border-primary shadow-lg scale-105 z-10",
-        isPresetMissingKey && "opacity-50 grayscale",
+        isPresetMissingKey && "provider-row-pending",
       )}
     >
       <div className="provider-row-content relative flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -346,12 +351,12 @@ export function ProviderCard({
             <GripVertical className="h-4 w-4" />
           </button>
 
-          <div className="h-8 w-8 shrink-0 rounded-lg bg-background flex items-center justify-center border border-border">
+          <div className="h-11 w-11 shrink-0 rounded-2xl bg-background flex items-center justify-center border border-border">
             <ProviderIcon
               icon={provider.icon}
               name={provider.name}
               color={provider.iconColor}
-              size={20}
+              size={24}
             />
           </div>
 
@@ -360,6 +365,21 @@ export function ProviderCard({
               <h3 className="provider-card-title break-words text-sm font-medium leading-5">
                 {provider.name}
               </h3>
+              {(needsSetup ?? isPresetMissingKey) &&
+              !isCurrent &&
+              !isOfficial ? (
+                <span className="provider-state-badge is-pending">
+                  {t("providerWorkspace.needsSetup")}
+                </span>
+              ) : isActiveProvider ? (
+                <span className="provider-state-badge is-active">
+                  {t("provider.inUse")}
+                </span>
+              ) : hasPersistentConfigHighlight ? (
+                <span className="provider-state-badge">
+                  {t("providerWorkspace.inConfig")}
+                </span>
+              ) : null}
 
               {isOmo && (
                 <span className="inline-flex items-center rounded-md bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
@@ -506,7 +526,7 @@ export function ProviderCard({
                       : "";
               const maskedKey =
                 typeof rawKey === "string" && rawKey.trim().length > 12
-                  ? `${rawKey.slice(0, 8)}***${rawKey.slice(-4)}`
+                  ? t("providerWorkspace.credentialConfigured")
                   : null;
               return (
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
@@ -539,7 +559,9 @@ export function ProviderCard({
                             void invoke("open_webview_with_key", {
                               url: links.query,
                               key,
-                            });
+                            }).catch(() =>
+                              toast.error(t("providerWorkspace.queryFailed")),
+                            );
                           } else {
                             onOpenWebsite(links.query);
                           }
@@ -644,7 +666,7 @@ export function ProviderCard({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-shrink-0 opacity-70 transition-opacity duration-200 hover:opacity-100 focus-within:opacity-100">
+          <div className="flex items-center gap-1.5 flex-shrink-0 ">
             <ProviderActions
               workBuddyCustom={workBuddyCustom}
               appId={appId}

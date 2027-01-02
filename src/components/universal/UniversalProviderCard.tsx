@@ -1,8 +1,23 @@
-import { useTranslation } from "react-i18next";
-import { Edit2, Trash2, RefreshCw, Globe, Copy } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { ProviderIcon } from "@/components/ProviderIcon";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { UniversalProvider } from "@/types";
+import {
+  Copy,
+  Edit2,
+  Globe,
+  MoreHorizontal,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import "../providers/provider-workspace.css";
 
 interface UniversalProviderCardProps {
   provider: UniversalProvider;
@@ -29,7 +44,7 @@ export function UniversalProviderCard({
   ].filter((app): app is string => app !== null);
 
   return (
-    <div className="group relative rounded-xl border border-border/50 bg-card p-4 transition-all hover:border-border hover:shadow-md">
+    <div className="provider-row group relative rounded-[20px] border border-border/50 bg-card p-5 transition-colors">
       {/* 头部：图标和名称 */}
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-3">
@@ -44,44 +59,45 @@ export function UniversalProviderCard({
           </div>
         </div>
 
-        {/* 操作按钮 */}
-        <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+        <div className="flex items-center gap-2">
           <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => onSync(provider.id)}
-            title={t("universalProvider.sync", { defaultValue: "同步到应用" })}
-          >
-            <RefreshCw className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => onDuplicate(provider)}
-            title={t("universalProvider.duplicate", { defaultValue: "复制" })}
-          >
-            <Copy className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
+            variant="outline"
+            size="sm"
+            className="rounded-xl"
             onClick={() => onEdit(provider)}
-            title={t("common.edit", { defaultValue: "编辑" })}
           >
-            <Edit2 className="h-4 w-4" />
+            <Edit2 className="mr-1.5 h-3.5 w-3.5" />
+            {t("common.edit")}
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 text-destructive hover:text-destructive"
-            onClick={() => onDelete(provider.id)}
-            title={t("common.delete", { defaultValue: "删除" })}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t("providerWorkspace.moreActions")}
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="rounded-2xl">
+              <DropdownMenuItem onSelect={() => onSync(provider.id)}>
+                <RefreshCw className="mr-2 h-4 w-4" />
+                {t("universalProvider.sync")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onDuplicate(provider)}>
+                <Copy className="mr-2 h-4 w-4" />
+                {t("universalProvider.duplicate")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-destructive"
+                onSelect={() => onDelete(provider.id)}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                {t("common.delete")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 

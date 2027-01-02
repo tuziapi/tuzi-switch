@@ -1,5 +1,3 @@
-import { useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -7,6 +5,8 @@ import {
   sortCatalog,
   type CatalogModel,
 } from "@/lib/claudeDesktopModels";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 export function ClaudeModelCatalog({
   models,
@@ -62,7 +62,7 @@ export function ClaudeModelCatalog({
           )}
         </Button>
       </div>
-      {defaultModel && !models.some((model) => model.id === defaultModel) && (
+      {defaultModel && (
         <p className="text-xs text-muted-foreground break-all">
           {t("claudeDesktop.catalogDefault")}: {defaultModel}
         </p>
