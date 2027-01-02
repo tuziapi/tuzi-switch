@@ -118,3 +118,56 @@ it.each(["old", "1"])(
     });
   },
 );
+
+it("keeps the same active MiniMax key while clearing and retyping", async () => {
+  const source = {
+    options: {
+      apiKey: "synthetic-stale",
+      apiKeys: [
+        { id: "disabled", key: "synthetic-disabled", enabled: false },
+        { id: "active", key: "synthetic-active", name: "primary" },
+        { id: "backup", key: "synthetic-backup", name: "backup" },
+      ],
+    },
+    models: { synthetic: {} },
+  };
+  const save = vi.fn();
+  function Form() {
+    const [value, setValue] = useState(JSON.stringify(source));
+    return (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          save(JSON.parse(value));
+        }}
+      >
+        <NativeProviderConnectionFields
+          tool="mcode"
+          value={value}
+          onChange={setValue}
+          disabled={false}
+        />
+        <button type="submit">Save synthetic key</button>
+      </form>
+    );
+  }
+  render(<Form />);
+  const user = userEvent.setup();
+  const input = screen.getByLabelText("API Key");
+  expect(input).toHaveValue("synthetic-active");
+  await user.clear(input);
+  expect(input).toHaveValue("");
+  await user.type(input, "synthetic-new");
+  await user.click(screen.getByRole("button", { name: "Save synthetic key" }));
+  expect(save).toHaveBeenCalledWith({
+    ...source,
+    options: {
+      apiKey: "synthetic-new",
+      apiKeys: [
+        source.options.apiKeys[0],
+        { key: "synthetic-new", name: "primary", enabled: true },
+        source.options.apiKeys[2],
+      ],
+    },
+  });
+});

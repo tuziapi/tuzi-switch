@@ -5,6 +5,36 @@ import {
 } from "@/components/providers/NativeProviderConnectionFields";
 
 describe("native provider connection editing", () => {
+  it("reads and updates the active MiniMax list key without losing other keys", () => {
+    const source = {
+      options: {
+        apiKey: "synthetic-stale",
+        apiKeys: [
+          { id: "disabled", key: "synthetic-disabled", enabled: false },
+          {
+            id: "active",
+            key: "synthetic-active",
+            enabled: true,
+            name: "keep",
+          },
+        ],
+        baseURL: "https://synthetic.invalid/v1",
+      },
+      models: { original: { context: 100 } },
+    };
+    const raw = JSON.stringify(source);
+    expect(readNativeConnection("mcode", raw)?.apiKey).toBe("synthetic-active");
+    const next = JSON.parse(
+      patchNativeConnection("mcode", raw, "apiKey", "synthetic-new")!,
+    );
+    expect(next.options.apiKeys).toEqual([
+      source.options.apiKeys[0],
+      { key: "synthetic-new", enabled: true, name: "keep" },
+    ]);
+    expect(next.options.apiKey).toBe("synthetic-new");
+    expect(next.models).toEqual(source.models);
+    expect(next.options.baseURL).toBe(source.options.baseURL);
+  });
   it("preserves Pi model metadata and alternative models", () => {
     const source = {
       baseUrl: "https://synthetic.example",
@@ -38,6 +68,7 @@ describe("native provider connection editing", () => {
     );
     expect(next.options.headers).toEqual({ custom: "keep" });
     expect(next.options.apiKey).toBe("synthetic");
+    expect(next.options.baseURL).toBe("https://new.example");
     expect(Object.keys(next.models)).toEqual(["old", "other"]);
   });
   it("uses Grok native keys and does not replace invalid raw JSON", () => {

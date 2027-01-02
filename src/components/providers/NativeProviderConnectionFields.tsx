@@ -5,6 +5,11 @@ import { Input } from "@/components/ui/input";
 import { ModelInputWithFetch } from "./forms/shared";
 import { useFetchedModels } from "./forms/hooks/useFetchedModels";
 import type { ModelProtocol } from "@/lib/modelCatalog";
+import {
+  getMcodeApiKey,
+  setMcodeApiKey,
+  mcodeApiKeyIndex,
+} from "@/utils/mcodeApiKeys";
 
 const record = (value: unknown): Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value)
@@ -12,7 +17,11 @@ const record = (value: unknown): Record<string, unknown> =>
     : {};
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
-export function readNativeConnection(tool: NativeTool, raw: string) {
+export function readNativeConnection(
+  tool: NativeTool,
+  raw: string,
+  editingKeyIndex?: number,
+) {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
@@ -22,6 +31,7 @@ export function readNativeConnection(tool: NativeTool, raw: string) {
     const first = Array.isArray(config.models) ? record(config.models[0]) : {};
     return {
       config,
+      keyIndex: editingKeyIndex ?? mcodeApiKeyIndex(options),
       baseUrl: text(
         tool === "grokbuild"
           ? config.base_url
@@ -34,7 +44,9 @@ export function readNativeConnection(tool: NativeTool, raw: string) {
           ? config.api_key
           : tool === "pi"
             ? config.apiKey
-            : options.apiKey,
+            : tool === "mcode"
+              ? getMcodeApiKey(options, editingKeyIndex)
+              : options.apiKey,
       ),
       model:
         tool === "grokbuild"
@@ -56,6 +68,7 @@ export function patchNativeConnection(
   field: "baseUrl" | "apiKey" | "model",
   value: string,
   editingModel?: string,
+  editingKeyIndex?: number,
 ): string | null {
   const state = readNativeConnection(tool, raw);
   if (!state) return null;
@@ -64,6 +77,12 @@ export function patchNativeConnection(
     if (tool === "grokbuild")
       config[field === "baseUrl" ? "base_url" : "api_key"] = value;
     else if (tool === "pi") config[field] = value;
+    else if (tool === "mcode" && field === "apiKey")
+      config.options = setMcodeApiKey(
+        record(config.options),
+        value,
+        editingKeyIndex,
+      );
     else
       config.options = {
         ...record(config.options),
@@ -116,8 +135,19 @@ export function NativeProviderConnectionFields({
   const [error, setError] = useState(false);
   // JSON object enumeration moves integer keys first. Keep the editing target
   // across our own changes, but re-read it when an external raw config arrives.
-  const lastEdit = useRef<{ tool: NativeTool; raw: string; model: string }>();
-  const state = readNativeConnection(tool, value);
+  const lastEdit = useRef<{
+    tool: NativeTool;
+    raw: string;
+    model: string;
+    keyIndex: number;
+  }>();
+  const ownUpdate =
+    lastEdit.current?.tool === tool && lastEdit.current.raw === value;
+  const state = readNativeConnection(
+    tool,
+    value,
+    ownUpdate ? lastEdit.current?.keyIndex : undefined,
+  );
   if (
     state &&
     lastEdit.current?.tool === tool &&
@@ -154,6 +184,7 @@ export function NativeProviderConnectionFields({
       field,
       next,
       state.model,
+      state.keyIndex,
     );
     setError(patched === null);
     if (patched !== null) {
@@ -161,6 +192,7 @@ export function NativeProviderConnectionFields({
         tool,
         raw: patched,
         model: field === "model" ? next : state.model,
+        keyIndex: state.keyIndex,
       };
       onChange(patched);
     }
