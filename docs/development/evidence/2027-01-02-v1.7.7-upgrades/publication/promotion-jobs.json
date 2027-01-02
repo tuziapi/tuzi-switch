@@ -1,0 +1,32 @@
+{
+  "total_count": 1,
+  "jobs": [
+    {
+      "id": 165014718227,
+      "run_id": 53284531147,
+      "workflow_name": "\u53d1\u5e03\u5df2\u9a8c\u6536\u5b89\u88c5\u5305 \u00b7 v1.7.7",
+      "head_branch": "main",
+      "run_url": "https://api.github.com/repos/tuziapi/tuzi-switch/actions/runs/53284531147",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOR4h0z88AAAAma6THEw",
+      "head_sha": "d70aab6eb37fc197dff6c43a76679e698bc676a3",
+      "url": "https://api.github.com/repos/tuziapi/tuzi-switch/actions/jobs/165014718227",
+      "html_url": "https://github.com/tuziapi/tuzi-switch/actions/runs/53284531147/job/165014718227",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2027-01-02T10:26:48Z",
+      "started_at": "2027-01-02T10:26:48Z",
+      "completed_at": "2027-01-02T10:26:56Z",
+      "name": "publish",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/tuziapi/tuzi-switch/check-runs/165014718227",
+      "labels": [
+        "ubuntu-22.04"
+      ],
+      "runner_id": 0,
+      "runner_name": "",
+      "runner_group_id": 0,
+      "runner_group_name": ""
+    }
+  ]
+}

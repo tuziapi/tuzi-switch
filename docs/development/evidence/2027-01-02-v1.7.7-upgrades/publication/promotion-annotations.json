@@ -1,0 +1,14 @@
+[
+  {
+    "path": ".github",
+    "blob_href": "https://github.com/tuziapi/tuzi-switch/blob/d70aab6eb37fc197dff6c43a76679e698bc676a3/.github",
+    "start_line": 1,
+    "start_column": null,
+    "end_line": 1,
+    "end_column": null,
+    "annotation_level": "failure",
+    "title": "",
+    "message": "The job was not started because your account is locked due to a billing issue.",
+    "raw_details": ""
+  }
+]

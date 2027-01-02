@@ -264,5 +264,13 @@
     "Same-user processes able to read private credentials remain outside cross-user isolation claims",
     "Any new rerun or candidate byte change invalidates this snapshot and requires re-audit"
   ],
-  "scope": "Independent candidate/evidence review only; no product changes, publishing, commits or remote mutations performed"
+  "scope": "Independent candidate/evidence review only; no product changes, publishing, commits or remote mutations performed",
+  "generatedAcceptanceReview": {
+    "status": "passed",
+    "path": "/Users/sdy09/Documents/tuzi-switch/docs/development/update-acceptance/v1.7.7.json",
+    "sha256": "dc1580e1d1dd7f5279809c5bd8c01bc18c3b8ea389c0844ac2ce578232b7182c",
+    "selectedEvidenceRecords": 14,
+    "archivedReportAndScreenshotHashesMatch": true,
+    "xcode27UnselectedAndVisualInconclusiveRetained": true
+  }
 }
