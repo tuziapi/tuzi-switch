@@ -42,13 +42,21 @@ export async function verifyInstalledProxy(page) {
     const port = reserve.address().port;
     await new Promise(resolve=>reserve.close(resolve));
     await invoke('update_proxy_config', {config:{...originalConfig,listen_address:'127.0.0.1',listen_port:port}});
-    const request = async (token, extra={}) => {
-      const response = await fetch(`http://127.0.0.1:${port}/v1/messages`, {method:'POST',
-        headers:{'content-type':'application/json',...(token?{authorization:`Bearer ${token}`} : {}),...extra},
-        body:JSON.stringify({model:'claude-synthetic',max_tokens:16,messages:[{role:'user',content:'synthetic check'}]})});
-      const text = await response.text();
-      return {status:response.status,answer:text.includes('SYNTHETIC_OK')};
-    };
+    // Node fetch adds Sec-Fetch-Mode, which intentionally identifies a browser
+    // request to the proxy. Use ordinary CLI HTTP headers for the success case.
+    const request = (token, extra={}) => new Promise((resolve,reject) => {
+      const body=JSON.stringify({model:'claude-synthetic',max_tokens:16,messages:[{role:'user',content:'synthetic check'}]});
+      const req=http.request(`http://127.0.0.1:${port}/v1/messages`,{method:'POST',
+        headers:{'content-type':'application/json','content-length':Buffer.byteLength(body),
+          ...(token?{authorization:`Bearer ${token}`} : {}),...extra}},response=>{
+          let text='';response.on('data',chunk=>text+=chunk);
+          response.on('end',()=>resolve({status:response.statusCode,answer:text.includes('SYNTHETIC_OK')}));
+          response.on('error',()=>reject(Error('Synthetic proxy response failed')));
+        });
+      req.on('error',()=>reject(Error('Synthetic proxy request failed')));
+      req.setTimeout(15000,()=>req.destroy());
+      req.end(body);
+    });
     let previous;
     for (let iteration=0;iteration<3;iteration++) {
       await invoke('set_proxy_takeover_for_app', {appType:'claude',enabled:true});
