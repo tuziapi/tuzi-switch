@@ -68,6 +68,7 @@ export function CreativeWorkspace({
   onManageAccount = noAccountAction,
   selectedKeyId,
   navigation,
+  modeSwitch,
   reserveMacControls,
   reserveWindowControls,
   updateNotice,
@@ -77,6 +78,7 @@ export function CreativeWorkspace({
   onManageAccount?: () => void;
   selectedKeyId?: string;
   navigation?: ReactNode;
+  modeSwitch?: ReactNode;
   reserveMacControls?: boolean;
   reserveWindowControls?: boolean;
   updateNotice?: ReactNode;
@@ -122,6 +124,7 @@ export function CreativeWorkspace({
         onPageChange={setPage}
         onOpenSettings={() => setSettingsOpen(true)}
         navigation={navigation}
+        modeSwitch={modeSwitch}
         reserveMacControls={reserveMacControls}
         reserveWindowControls={reserveWindowControls}
       />

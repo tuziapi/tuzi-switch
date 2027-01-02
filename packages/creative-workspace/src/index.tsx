@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useMemo, useCallback, useEffect, useRef, useState } from 'react';
 import { ASSISTANT_OPEN_SETTINGS, setAssistantAccount } from '../upstream/packages/drawnix/src/services/assistant-account';
 import {
   ASSISTANT_QUICK_SETUP,
@@ -7,7 +7,10 @@ import {
 import { AssistantAccountQuickPicker } from './AssistantAccountQuickPicker';
 import ConfigProvider from 'tdesign-react/es/config-provider';
 import { Plus, LayoutGrid, ArrowUpRight, Search, Pencil, Plug, Copy, X, RefreshCw, CheckCircle2 } from 'lucide-react';
-const loadCanvas = () => import('../upstream/apps/web/src/app/app');
+const loadCanvas = () => Promise.all([
+  import('../upstream/apps/web/src/app/app'),
+  import('@drawnix/drawnix/canvas'),
+]).then(([app]) => app);
 const App = lazy(loadCanvas);
 import { workspaceService } from '../upstream/packages/drawnix/src/services/workspace-service';
 import type { BoardMetadata } from '../upstream/packages/drawnix/src/types/workspace.types';
@@ -75,6 +78,9 @@ export function CreativeWorkspace({ active = true, page, onPageChange, settingsO
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
+  // Finishing IO must not reopen the canvas after the user changes modes/pages.
+  const viewGenerationRef = useRef(0);
+  useEffect(() => () => { viewGenerationRef.current += 1; }, [active, page]);
   const needsBoards = page === 'projects' || page === 'canvas';
   const [limit, setLimit] = useState(60);
   const ordered = useMemo(() => [...boards].sort((a,b) => b.updatedAt - a.updatedAt), [boards]);
@@ -136,24 +142,27 @@ export function CreativeWorkspace({ active = true, page, onPageChange, settingsO
     return () => { mounted = false; subscription?.unsubscribe(); };
   }, [active, needsBoards, page]);
 
-  const openBoard = async (id: string) => {
+  const openBoard = async (id: string, viewGeneration = viewGenerationRef.current) => {
     setBusy(true); setError('');
+    // Warm the editor on explicit intent, overlapping imports with board IO.
+    void loadCanvas().catch(() => {});
     try {
       await workspaceService.switchBoard(id);
-      onPageChange('canvas');
-    } catch { setError('项目打开失败，已有内容已保留，请重试。'); }
+      if (viewGeneration === viewGenerationRef.current) onPageChange('canvas');
+    } catch { if (viewGeneration === viewGenerationRef.current) setError('项目打开失败，已有内容已保留，请重试。'); }
     finally { setBusy(false); }
   };
   const createBoard = async () => {
     if (busy) return;
+    const viewGeneration = viewGenerationRef.current;
     setBusy(true); setError('');
     try {
       const names = new Set(workspaceService.getAllBoardMetadata().map(board => board.name));
       let name = '未命名项目';
       for (let n = 2; names.has(name); n++) name = `未命名项目 ${n}`;
       const board = await workspaceService.createBoard({ name, elements: [] });
-      await openBoard(board.id);
-    } catch { setError('创建失败，请检查本地存储后重试。'); }
+      if (viewGeneration === viewGenerationRef.current) await openBoard(board.id, viewGeneration);
+    } catch { if (viewGeneration === viewGenerationRef.current) setError('创建失败，请检查本地存储后重试。'); }
     finally { setBusy(false); }
   };
   const rename = async () => {

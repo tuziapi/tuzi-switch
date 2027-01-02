@@ -103,6 +103,9 @@
     "description": "Claude Code・Codex・Gemini CLI のためのオールインワンアシスタント"
   },
   "navigation": {
+    "workspaceMode": "作業・制作モード",
+    "workMode": "作業",
+    "creativeMode": "制作",
     "tools": "ツール",
     "workspace": "ワークスペース",
     "prompts": "プロンプト",

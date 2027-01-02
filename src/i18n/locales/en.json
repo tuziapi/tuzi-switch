@@ -103,6 +103,9 @@
     "description": "All-in-One Assistant for Claude Code, Codex & Gemini CLI"
   },
   "navigation": {
+    "workspaceMode": "Work and Create modes",
+    "workMode": "Work",
+    "creativeMode": "Create",
     "tools": "Tools",
     "workspace": "Workspace",
     "prompts": "Prompts",

@@ -1,5 +1,6 @@
 import { EmbeddedSite } from "@/components/shell/EmbeddedSite";
 import { CreativeWorkspace } from "@/features/creative/CreativeWorkspace";
+import { WorkspaceModeSwitch } from "@/components/shell/WorkspaceModeSwitch";
 import { useAnalyticsView } from "@/hooks/useAnalyticsView";
 import { trackInteraction } from "@/lib/analytics";
 import {
@@ -278,6 +279,10 @@ function App() {
   const [activeApp, setActiveApp] = useState<AppId>(getInitialApp);
   const [accountReturnRequest, setAccountReturnRequest] = useState(0);
   const [currentView, setCurrentView] = useState<View>("account");
+  const lastWorkView = useRef<View>("account");
+  useEffect(() => {
+    if (currentView !== "creative") lastWorkView.current = currentView;
+  }, [currentView]);
   const [accountFullWorkspace, setAccountFullWorkspace] = useState(false);
   const [websiteNavigationOpen, setWebsiteNavigationOpen] = useState(false);
   useEffect(() => setWebsiteNavigationOpen(false), [currentView]);
@@ -302,6 +307,9 @@ function App() {
       ? workspaceTarget
       : null;
   useEffect(() => {
+    // Creative mode temporarily leaves the work page; keep its chosen tool
+    // context so returning does not silently retarget prompts or skills.
+    if (currentView === "creative") return;
     if (!(GLOBAL_WORKSPACE_VIEWS as readonly string[]).includes(currentView)) {
       const origin = ["grokbuild", "pi", "mcode"].includes(currentView)
         ? (currentView as WorkspaceTool)
@@ -1503,7 +1511,16 @@ function App() {
   };
 
   const sidebarWidth = fullWorkspace ? 0 : sidebarCollapsed ? 68 : 228;
+  const modeSwitch = (
+    <WorkspaceModeSwitch
+      mode={currentView === "creative" ? "creative" : "work"}
+      onChange={(mode) =>
+        setCurrentView(mode === "creative" ? "creative" : lastWorkView.current)
+      }
+    />
+  );
   const navigationProps: TuziSidebarProps = {
+    modeSwitch,
     activeApp,
     currentView,
     visibleApps,
@@ -1677,6 +1694,7 @@ function App() {
               style={{ WebkitAppRegion: "no-drag" } as any}
             >
               {fullWorkspace && assistantNavigation}
+              {fullWorkspace && modeSwitch}
               {websiteView ? (
                 <h1 className="text-sm font-medium">
                   {currentView === "direct" ? "直连站" : "兔小店"}
@@ -2109,6 +2127,7 @@ function App() {
           <OpenClawHealthBanner warnings={openclawHealthWarnings} />
         )}
         <CreativeWorkspace
+          modeSwitch={modeSwitch}
           updateNotice={<CanvasUpdateNotice />}
           active={currentView === "creative"}
           accountState={account.state}

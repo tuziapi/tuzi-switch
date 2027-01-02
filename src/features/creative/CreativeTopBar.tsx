@@ -14,7 +14,7 @@ import "./creative-top-bar.css";
 const pages = [
   { id: "projects", label: "我的项目", icon: LayoutGrid },
   { id: "canvas", label: "自由画布", icon: MousePointer2 },
-  { id: "ecommerce", label: "电商生图", icon: WandSparkles },
+  { id: "ecommerce", label: "电商创作", icon: WandSparkles },
   { id: "id-photo", label: "证件照", icon: ContactRound },
 ] as const;
 
@@ -23,6 +23,7 @@ export function CreativeTopBar({
   onPageChange,
   onOpenSettings,
   navigation,
+  modeSwitch,
   reserveMacControls = false,
   reserveWindowControls = false,
 }: {
@@ -30,6 +31,7 @@ export function CreativeTopBar({
   onPageChange: (page: CreativePage) => void;
   onOpenSettings: () => void;
   navigation?: ReactNode;
+  modeSwitch?: ReactNode;
   reserveMacControls?: boolean;
   reserveWindowControls?: boolean;
 }) {
@@ -37,6 +39,7 @@ export function CreativeTopBar({
     <header
       className={cn(
         "creative-top-bar",
+        modeSwitch && "creative-top-bar--studio",
         reserveMacControls && "creative-top-bar--mac",
         reserveWindowControls && "creative-top-bar--window-controls",
       )}
@@ -44,12 +47,18 @@ export function CreativeTopBar({
       {...DRAG_REGION_ATTR}
       style={DRAG_REGION_STYLE}
     >
-      {navigation && (
-        <>
-          <div className="creative-top-bar__brand no-drag">{navigation}</div>
-          <span className="creative-top-bar__divider" aria-hidden="true" />
-        </>
-      )}
+      <div className="creative-top-bar__identity">
+        {navigation && (
+          <>
+            <div className="creative-top-bar__brand no-drag">{navigation}</div>
+            <span className="creative-top-bar__divider" aria-hidden="true" />
+          </>
+        )}
+        {modeSwitch}
+        {modeSwitch && (
+          <span className="creative-top-bar__workspace-label">创作空间</span>
+        )}
+      </div>
       <nav className="creative-top-bar__tabs no-drag" aria-label="创作导航">
         {pages.map(({ id, label, icon: Icon }) => (
           <button

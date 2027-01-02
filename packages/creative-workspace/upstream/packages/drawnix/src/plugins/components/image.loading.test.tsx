@@ -86,6 +86,62 @@ describe('canvas image automatic loading', () => {
     expect(readCache).toHaveBeenCalledWith(props.imageItem.url);
   });
 
+  it('displays the original while the thumbnail is pending and never downgrades before decode', async () => {
+    let resolveThumbnail!: (blob: Blob) => void;
+    readThumbnail.mockReturnValue(new Promise(resolve => { resolveThumbnail = resolve; }));
+    readCache.mockResolvedValue(new Blob(['full'], { type: 'image/png' }));
+    let objectUrl = 0;
+    vi.mocked(URL.createObjectURL).mockImplementation(() => `blob:parallel-${++objectUrl}`);
+    render(<CanvasImage {...props} />);
+    await waitFor(() => expect(document.querySelector('img')?.getAttribute('src')).toBe('blob:parallel-1'));
+    expect(isCanvasImageReady(props.board, 'a', props.imageItem.url)).toBe(false);
+    await act(async () => { resolveThumbnail(new Blob(['thumb'], { type: 'image/png' })); });
+    expect(document.querySelector('img')?.getAttribute('src')).toBe('blob:parallel-1');
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:parallel-2');
+    expect(revokeObjectURL).not.toHaveBeenCalledWith('blob:parallel-1');
+    fireEvent.load(screen.getByRole('presentation'));
+    expect(isCanvasImageReady(props.board, 'a', props.imageItem.url)).toBe(true);
+  });
+
+  it.each(['source-change', 'unmount'] as const)('releases both late cache reads after %s', async (action) => {
+    let resolveThumbnail!: (blob: Blob) => void;
+    let resolveFull!: (blob: Blob) => void;
+    readThumbnail.mockReturnValueOnce(new Promise(resolve => { resolveThumbnail = resolve; }));
+    readCache.mockReturnValueOnce(new Promise(resolve => { resolveFull = resolve; }));
+    let objectUrl = 0;
+    vi.mocked(URL.createObjectURL).mockImplementation(() => `blob:stale-${++objectUrl}`);
+    const view = render(<CanvasImage {...props} />);
+    await waitFor(() => expect(readCache).toHaveBeenCalledWith(props.imageItem.url));
+    const nextUrl = '/__aitu_cache__/image/new-source.png';
+    if (action === 'unmount') view.unmount();
+    else view.rerender(<CanvasImage {...props} imageItem={{ ...props.imageItem, url: nextUrl }} />);
+    await act(async () => {
+      resolveThumbnail(new Blob(['thumb'], { type: 'image/png' }));
+      resolveFull(new Blob(['full'], { type: 'image/png' }));
+    });
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:stale-1');
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:stale-2');
+    if (action === 'source-change') expect(document.querySelector('img')?.getAttribute('src')).toBe(nextUrl);
+  });
+
+  it('prevents a late thumbnail from replacing an original adopted by error recovery', async () => {
+    let resolveThumbnail!: (blob: Blob) => void;
+    readThumbnail.mockReturnValue(new Promise(resolve => { resolveThumbnail = resolve; }));
+    readCache.mockResolvedValueOnce(null).mockResolvedValueOnce(new Blob(['full'], { type: 'image/png' }));
+    let objectUrl = 0;
+    vi.mocked(URL.createObjectURL).mockImplementation(() => `blob:recovery-${++objectUrl}`);
+    render(<CanvasImage {...props} />);
+    await act(async () => {});
+    expect(readCache).toHaveBeenCalledTimes(1);
+    fireEvent.error(screen.getByRole('presentation'));
+    await waitFor(() => expect(document.querySelector('img')?.getAttribute('src')).toBe('blob:recovery-1'));
+    await act(async () => { resolveThumbnail(new Blob(['thumb'], { type: 'image/png' })); });
+    expect(document.querySelector('img')?.getAttribute('src')).toBe('blob:recovery-1');
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:recovery-2');
+    fireEvent.load(screen.getByRole('presentation'));
+    expect(isCanvasImageReady(props.board, 'a', props.imageItem.url)).toBe(true);
+  });
+
   it('uses the original signed URL immediately when no cached image exists', async () => {
     const url = 'https://cdn.example.com/image.png?signature=original';
     render(<CanvasImage {...props} imageItem={{ ...props.imageItem, url }} />);

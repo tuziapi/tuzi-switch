@@ -2592,6 +2592,104 @@ index 0000000..3fd7bc8
 +- Host typecheck and both builds passed. Creative strict check: 34 pre-existing diagnostics in both the exact baseline and current snapshot, with no added diagnostics after path/line normalization.
 +- Browser: ecommerce draft and photo crop restore passed; 1,000-element board / 120 snapshots produced one IndexedDB put and retained revision 119. External network blocked.
 +- Full evidence: docs/development/2026-12-28-creative-sync-performance-proposal.md in the assistant repository.
+diff --git a/openspec/changes/reuse-creative-workspace-modes/design.md b/openspec/changes/reuse-creative-workspace-modes/design.md
+new file mode 100644
+index 0000000..0ef6562
+--- /dev/null
++++ b/openspec/changes/reuse-creative-workspace-modes/design.md
+@@ -0,0 +1,15 @@
++## Context
++用户选定直接复用现有页面；不实施新项目/素材数据模型。详细范围与证据见宿主 docs/development/2027-01-02-creative-modes.md。
++
++## Decisions
++- 工作模式保持原有工具/账户入口；创作采用两行紧凑导航，复用四个现有页面。
++- 仅在打开画布/项目的明确意图下并行预载画布壳与渲染器，避免项目列表启动成本增长。
++- 原图优先级高于预览；并行 Promise 仍受当前 source/version 和挂载状态保护。释放迟到的 Blob URL。
++- 复用原有后台任务生命周期；切出创作时编辑器仍卸载，避免监听器与内存常驻。
++
++## Risks / Trade-offs
++- 并行读取会增加短时 IO 并发，但复用已有缓存去重；实际速度仍受用户素材和磁盘影响。
++- 大型历史项目列表全表读取和旧 Base64 迁移仍可能耗时，后续需基于实测独立设计。
++
++## Migration Plan
++无存储变更，无数据回填。撤回提交即可恢复原加载与导航逻辑，既有项目仍兼容。
+diff --git a/openspec/changes/reuse-creative-workspace-modes/proposal.md b/openspec/changes/reuse-creative-workspace-modes/proposal.md
+new file mode 100644
+index 0000000..b8366ae
+--- /dev/null
++++ b/openspec/changes/reuse-creative-workspace-modes/proposal.md
+@@ -0,0 +1,15 @@
++# Change: 复用创作工作区并缩短本地加载等待
++
++## Why
++用户确认双模式开发后，明确要求直接复用现有电商创作与画布；主要卡顿是进入画布、打开历史项目和加载图片。该确认是本变更的业务批准来源。
++
++## What Changes
++- 宿主增加工作 / 创作模式入口，创作模式继续使用已有项目、电商、画布及证件照页面。
++- 用户打开项目时，将画布壳和编辑器模块预载与项目读取并行；项目列表不主动加载编辑器。
++- 缩略图和原图缓存并行读取，迟到缩略图不得覆盖原图，缩略图不能标记结果就绪。
++- 保留任务运行时、持久化格式、保存和导出语义。
++
++## Impact
++- Affected specs: creative-loading
++- Affected code: host shell, creative workspace entry, RetryImage
++- 无新增持久化字段、数据库迁移或服务端接口；本地开发与验证，不发布。
+diff --git a/openspec/changes/reuse-creative-workspace-modes/specs/creative-loading/spec.md b/openspec/changes/reuse-creative-workspace-modes/specs/creative-loading/spec.md
+new file mode 100644
+index 0000000..dcb66b5
+--- /dev/null
++++ b/openspec/changes/reuse-creative-workspace-modes/specs/creative-loading/spec.md
+@@ -0,0 +1,38 @@
++## ADDED Requirements
++
++### Requirement: Reuse creative pages across modes
++The desktop host SHALL reuse existing creative pages and preserve the selected creative page and the last work page when switching modes.
++
++#### Scenario: Return from creation to a tool
++- **WHEN** a user opens creative mode from a work page and then returns
++- **THEN** the last work page is restored and creative tasks remain managed by the existing runtime
++
++### Requirement: Load the editor on explicit intent
++The workspace SHALL overlap canvas module loading with project IO after an explicit open action and SHALL NOT preload the editor solely for listing projects.
++
++#### Scenario: Open a slow historical project
++- **WHEN** project data is still loading after a user opens it
++- **THEN** canvas shell and renderer loading may proceed, but navigation waits for successful project activation
++
++#### Scenario: Navigate away during project loading
++- **WHEN** a user leaves the project page or mode before the open operation finishes
++- **THEN** the completed IO does not navigate them back to canvas or display a stale operation error
++
++### Requirement: Independent thumbnail and original loading
++The image component SHALL start thumbnail and original cache reads independently, prevent late previews from replacing an adopted original, and release stale Blob URLs.
++
++#### Scenario: Thumbnail stalls
++- **WHEN** the original is available while the thumbnail read is pending
++- **THEN** the original is displayed without waiting for the thumbnail
++
++#### Scenario: Preview arrives first
++- **WHEN** a preview loads before the original
++- **THEN** it is displayed without marking the canvas result ready, until the original loads
++
++#### Scenario: Source changes or component unmounts
++- **WHEN** pending thumbnail or original reads resolve after source replacement or unmount
++- **THEN** their Blob URLs are released and they do not replace the active image
++
++#### Scenario: Original recovered through the error path
++- **WHEN** cache retry has adopted an original while the initial thumbnail read is pending
++- **THEN** the late thumbnail is released without replacing or revoking the original
+diff --git a/openspec/changes/reuse-creative-workspace-modes/tasks.md b/openspec/changes/reuse-creative-workspace-modes/tasks.md
+new file mode 100644
+index 0000000..a27712a
+--- /dev/null
++++ b/openspec/changes/reuse-creative-workspace-modes/tasks.md
+@@ -0,0 +1,6 @@
++## 1. Implementation and verification
++- [x] 1.1 Record the user's approved reuse scope and inspect current loading paths.
++- [x] 1.2 Add the dual-mode shell while retaining existing pages and runtime.
++- [x] 1.3 Parallelize editor/project loading and thumbnail/original reads.
++- [x] 1.4 Verify navigation, cache races, builds, visual layouts and source provenance.
++- [x] 1.5 Document results and local-only delivery boundaries.
 diff --git a/openspec/changes/sync-assistant-creative-features/proposal.md b/openspec/changes/sync-assistant-creative-features/proposal.md
 new file mode 100644
 index 0000000..0bd44a2
@@ -14587,7 +14685,7 @@ index eec8c78..3842aeb 100644
    );
  };
 diff --git a/packages/drawnix/src/components/retry-image.tsx b/packages/drawnix/src/components/retry-image.tsx
-index 06e4659..e7b9232 100644
+index 06e4659..cd4f519 100644
 --- a/packages/drawnix/src/components/retry-image.tsx
 +++ b/packages/drawnix/src/components/retry-image.tsx
 @@ -56,6 +56,8 @@ export interface RetryImageProps
@@ -14672,13 +14770,19 @@ index 06e4659..e7b9232 100644
            if (!active || !isCurrentSource(normalizedSrc, sourceVersion)) {
              if (blobUrl) {
                URL.revokeObjectURL(blobUrl);
-@@ -564,6 +595,21 @@ export const RetryImage = forwardRef<HTMLImageElement, RetryImageProps>(
+@@ -564,6 +595,27 @@ export const RetryImage = forwardRef<HTMLImageElement, RetryImageProps>(
              cacheFallbackTriedRef.current = false;
            }
          });
 +        if (preferThumbnailPreview) {
 +          tryThumbnailPreviewBlobUrl(normalizedSrc).then((previewUrl) => {
-+            if (!active || !isCurrentSource(normalizedSrc, sourceVersion)) {
++            // Include originals adopted by error recovery, not just this read.
++            const fullImageAdopted =
++              blobUrlRef.current && blobUrlRef.current !== previewBlobUrlRef.current;
++            if (
++              !active || fullImageAdopted ||
++              !isCurrentSource(normalizedSrc, sourceVersion)
++            ) {
 +              if (previewUrl) URL.revokeObjectURL(previewUrl);
 +              return;
 +            }
@@ -14686,15 +14790,15 @@ index 06e4659..e7b9232 100644
 +              previewBlobUrlRef.current = previewUrl;
 +              adoptBlobUrl(normalizedSrc, previewUrl, sourceVersion);
 +            }
-+            void loadFullImage();
 +          });
-+        } else {
-+          void loadFullImage();
 +        }
++        // A slow thumbnail must not hold up an available original. Late
++        // previews are released above, even before the original decodes.
++        void loadFullImage();
        } else {
          setImageSrc(normalizedSrc);
        }
-@@ -582,6 +628,8 @@ export const RetryImage = forwardRef<HTMLImageElement, RetryImageProps>(
+@@ -582,6 +634,8 @@ export const RetryImage = forwardRef<HTMLImageElement, RetryImageProps>(
        isCurrentSource,
        normalizedSrc,
        preferCachedBlob,
@@ -14703,7 +14807,7 @@ index 06e4659..e7b9232 100644
        tryFallbackToBlobUrl,
        deferCacheRead,
        skipCacheFallback,
-@@ -675,6 +723,7 @@ export const RetryImage = forwardRef<HTMLImageElement, RetryImageProps>(
+@@ -675,6 +729,7 @@ export const RetryImage = forwardRef<HTMLImageElement, RetryImageProps>(
            URL.revokeObjectURL(blobUrlRef.current);
            blobUrlRef.current = null;
          }
@@ -31368,7 +31472,7 @@ index 84778dd..d638f4e 100644
        : isRectangleHit(element, selection);
    board.drawElement = (context) =>
 diff --git a/packages/drawnix/src/plugins/components/image.loading.test.tsx b/packages/drawnix/src/plugins/components/image.loading.test.tsx
-index 35d13c8..9633535 100644
+index 35d13c8..d9a18c0 100644
 --- a/packages/drawnix/src/plugins/components/image.loading.test.tsx
 +++ b/packages/drawnix/src/plugins/components/image.loading.test.tsx
 @@ -2,6 +2,7 @@ import React from 'react';
@@ -31402,7 +31506,7 @@ index 35d13c8..9633535 100644
      vi.stubGlobal('IntersectionObserver', class {
        observe = observe;
        disconnect = vi.fn();
-@@ -61,6 +65,27 @@ describe('canvas image automatic loading', () => {
+@@ -61,6 +65,83 @@ describe('canvas image automatic loading', () => {
      expect(revokeObjectURL).toHaveBeenCalledWith('blob:cached-image');
    });
  
@@ -31427,10 +31531,66 @@ index 35d13c8..9633535 100644
 +    expect(readCache).toHaveBeenCalledWith(props.imageItem.url);
 +  });
 +
++  it('displays the original while the thumbnail is pending and never downgrades before decode', async () => {
++    let resolveThumbnail!: (blob: Blob) => void;
++    readThumbnail.mockReturnValue(new Promise(resolve => { resolveThumbnail = resolve; }));
++    readCache.mockResolvedValue(new Blob(['full'], { type: 'image/png' }));
++    let objectUrl = 0;
++    vi.mocked(URL.createObjectURL).mockImplementation(() => `blob:parallel-${++objectUrl}`);
++    render(<CanvasImage {...props} />);
++    await waitFor(() => expect(document.querySelector('img')?.getAttribute('src')).toBe('blob:parallel-1'));
++    expect(isCanvasImageReady(props.board, 'a', props.imageItem.url)).toBe(false);
++    await act(async () => { resolveThumbnail(new Blob(['thumb'], { type: 'image/png' })); });
++    expect(document.querySelector('img')?.getAttribute('src')).toBe('blob:parallel-1');
++    expect(revokeObjectURL).toHaveBeenCalledWith('blob:parallel-2');
++    expect(revokeObjectURL).not.toHaveBeenCalledWith('blob:parallel-1');
++    fireEvent.load(screen.getByRole('presentation'));
++    expect(isCanvasImageReady(props.board, 'a', props.imageItem.url)).toBe(true);
++  });
++
++  it.each(['source-change', 'unmount'] as const)('releases both late cache reads after %s', async (action) => {
++    let resolveThumbnail!: (blob: Blob) => void;
++    let resolveFull!: (blob: Blob) => void;
++    readThumbnail.mockReturnValueOnce(new Promise(resolve => { resolveThumbnail = resolve; }));
++    readCache.mockReturnValueOnce(new Promise(resolve => { resolveFull = resolve; }));
++    let objectUrl = 0;
++    vi.mocked(URL.createObjectURL).mockImplementation(() => `blob:stale-${++objectUrl}`);
++    const view = render(<CanvasImage {...props} />);
++    await waitFor(() => expect(readCache).toHaveBeenCalledWith(props.imageItem.url));
++    const nextUrl = '/__aitu_cache__/image/new-source.png';
++    if (action === 'unmount') view.unmount();
++    else view.rerender(<CanvasImage {...props} imageItem={{ ...props.imageItem, url: nextUrl }} />);
++    await act(async () => {
++      resolveThumbnail(new Blob(['thumb'], { type: 'image/png' }));
++      resolveFull(new Blob(['full'], { type: 'image/png' }));
++    });
++    expect(revokeObjectURL).toHaveBeenCalledWith('blob:stale-1');
++    expect(revokeObjectURL).toHaveBeenCalledWith('blob:stale-2');
++    if (action === 'source-change') expect(document.querySelector('img')?.getAttribute('src')).toBe(nextUrl);
++  });
++
++  it('prevents a late thumbnail from replacing an original adopted by error recovery', async () => {
++    let resolveThumbnail!: (blob: Blob) => void;
++    readThumbnail.mockReturnValue(new Promise(resolve => { resolveThumbnail = resolve; }));
++    readCache.mockResolvedValueOnce(null).mockResolvedValueOnce(new Blob(['full'], { type: 'image/png' }));
++    let objectUrl = 0;
++    vi.mocked(URL.createObjectURL).mockImplementation(() => `blob:recovery-${++objectUrl}`);
++    render(<CanvasImage {...props} />);
++    await act(async () => {});
++    expect(readCache).toHaveBeenCalledTimes(1);
++    fireEvent.error(screen.getByRole('presentation'));
++    await waitFor(() => expect(document.querySelector('img')?.getAttribute('src')).toBe('blob:recovery-1'));
++    await act(async () => { resolveThumbnail(new Blob(['thumb'], { type: 'image/png' })); });
++    expect(document.querySelector('img')?.getAttribute('src')).toBe('blob:recovery-1');
++    expect(revokeObjectURL).toHaveBeenCalledWith('blob:recovery-2');
++    fireEvent.load(screen.getByRole('presentation'));
++    expect(isCanvasImageReady(props.board, 'a', props.imageItem.url)).toBe(true);
++  });
++
    it('uses the original signed URL immediately when no cached image exists', async () => {
      const url = 'https://cdn.example.com/image.png?signature=original';
      render(<CanvasImage {...props} imageItem={{ ...props.imageItem, url }} />);
-@@ -182,4 +207,35 @@ describe('canvas image automatic loading', () => {
+@@ -182,4 +263,35 @@ describe('canvas image automatic loading', () => {
      fireEvent.click(screen.getByRole('button', { name: '播放视频' }));
      expect(document.querySelector('video')?.getAttribute('src')).toBe(url);
    });

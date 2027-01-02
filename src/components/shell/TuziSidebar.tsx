@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import {
   BarChart3,
   ChevronLeft,
@@ -51,6 +51,7 @@ export type TuziView =
   | "usage";
 
 export interface TuziSidebarProps {
+  modeSwitch?: ReactNode;
   presentation?: "sidebar" | "menu";
   activeApp: AppId;
   currentView: TuziView | string;
@@ -86,6 +87,7 @@ const APP_NAMES: Record<AppId, string> = {
 };
 
 export function TuziSidebar({
+  modeSwitch,
   presentation = "sidebar",
   activeApp,
   currentView,
@@ -187,6 +189,16 @@ export function TuziSidebar({
         </button>
       </div>
 
+      {presentation === "sidebar" && modeSwitch && (
+        <div
+          className={cn(
+            "tuzi-sidebar-mode",
+            collapsed && "tuzi-sidebar-mode--collapsed",
+          )}
+        >
+          {modeSwitch}
+        </div>
+      )}
       <div className="mt-5 shrink-0 px-2">
         <div className="space-y-1">
           <button
@@ -202,17 +214,19 @@ export function TuziSidebar({
               <span className="truncate">{t("navigation.account")}</span>
             )}
           </button>
-          <button
-            type="button"
-            onClick={() => onNavigate("creative")}
-            className={itemClass(currentView === "creative")}
-            title="opentu 创作"
-            aria-label="opentu 创作"
-            aria-current={currentView === "creative" ? "page" : undefined}
-          >
-            <OpentuIcon size={18} />
-            {!collapsed && <span className="truncate">opentu 创作</span>}
-          </button>
+          {(!modeSwitch || presentation === "menu") && (
+            <button
+              type="button"
+              onClick={() => onNavigate("creative")}
+              className={itemClass(currentView === "creative")}
+              title="opentu 创作"
+              aria-label="opentu 创作"
+              aria-current={currentView === "creative" ? "page" : undefined}
+            >
+              <OpentuIcon size={18} />
+              {!collapsed && <span className="truncate">opentu 创作</span>}
+            </button>
+          )}
           {[
             {
               label: "直连站",

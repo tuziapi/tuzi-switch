@@ -597,7 +597,13 @@ export const RetryImage = forwardRef<HTMLImageElement, RetryImageProps>(
         });
         if (preferThumbnailPreview) {
           tryThumbnailPreviewBlobUrl(normalizedSrc).then((previewUrl) => {
-            if (!active || !isCurrentSource(normalizedSrc, sourceVersion)) {
+            // Include originals adopted by error recovery, not just this read.
+            const fullImageAdopted =
+              blobUrlRef.current && blobUrlRef.current !== previewBlobUrlRef.current;
+            if (
+              !active || fullImageAdopted ||
+              !isCurrentSource(normalizedSrc, sourceVersion)
+            ) {
               if (previewUrl) URL.revokeObjectURL(previewUrl);
               return;
             }
@@ -605,11 +611,11 @@ export const RetryImage = forwardRef<HTMLImageElement, RetryImageProps>(
               previewBlobUrlRef.current = previewUrl;
               adoptBlobUrl(normalizedSrc, previewUrl, sourceVersion);
             }
-            void loadFullImage();
           });
-        } else {
-          void loadFullImage();
         }
+        // A slow thumbnail must not hold up an available original. Late
+        // previews are released above, even before the original decodes.
+        void loadFullImage();
       } else {
         setImageSrc(normalizedSrc);
       }

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CreativeWorkspace } from "@/features/creative/CreativeWorkspace";
 
 vi.mock("@tuzi/creative-workspace", () => ({
@@ -8,6 +8,7 @@ vi.mock("@tuzi/creative-workspace", () => ({
 vi.mock("@tuzi/creative-workspace/style.css", () => ({}));
 
 describe("creative host navigation", () => {
+  beforeEach(() => sessionStorage.removeItem("tuzi-creative-page"));
   it("opens the ID photo tab after ecommerce and restores it", async () => {
     sessionStorage.setItem("tuzi-creative-page", "id-photo");
     render(<CreativeWorkspace />);
@@ -17,7 +18,7 @@ describe("creative host navigation", () => {
       Array.from(tabs.querySelectorAll("button")).map((button) =>
         button.getAttribute("aria-label"),
       ),
-    ).toEqual(["我的项目", "自由画布", "电商生图", "证件照"]);
+    ).toEqual(["我的项目", "自由画布", "电商创作", "证件照"]);
     fireEvent.click(screen.getByRole("button", { name: "自由画布" }));
     fireEvent.click(screen.getByRole("button", { name: "证件照" }));
     expect(sessionStorage.getItem("tuzi-creative-page")).toBe("id-photo");
@@ -46,6 +47,18 @@ describe("creative host navigation", () => {
     expect(localStorage.getItem("legacy-workflow-test")).toBe(
       "synthetic-preserved",
     );
+  });
+  it("keeps the creative page and mounted runtime across mode changes", async () => {
+    sessionStorage.setItem("tuzi-creative-page", "ecommerce");
+    const view = render(<CreativeWorkspace active />);
+    const editor = await screen.findByText("Editor: ecommerce");
+    view.rerender(<CreativeWorkspace active={false} />);
+    expect(editor).toBeInTheDocument();
+    expect(editor).not.toBeVisible();
+    view.rerender(<CreativeWorkspace active />);
+    expect(await screen.findByText("Editor: ecommerce")).toBe(editor);
+    expect(editor).toBeVisible();
+    expect(sessionStorage.getItem("tuzi-creative-page")).toBe("ecommerce");
   });
   it("switches creative pages without navigating to a tool", async () => {
     render(<CreativeWorkspace />);

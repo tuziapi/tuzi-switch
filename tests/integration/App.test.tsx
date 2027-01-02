@@ -33,8 +33,8 @@ vi.mock("sonner", () => ({
 }));
 
 vi.mock("@/features/creative/CreativeWorkspace", () => ({
-  CreativeWorkspace: ({ active, navigation }: { active: boolean; navigation?: ReactNode }) =>
-    active ? <section data-testid="creative-workspace">{navigation}Creative workspace</section> : null,
+  CreativeWorkspace: ({ active, navigation, modeSwitch }: { active: boolean; navigation?: ReactNode; modeSwitch?: ReactNode }) =>
+    active ? <section data-testid="creative-workspace">{navigation}{modeSwitch}Creative workspace</section> : null,
 }));
 
 vi.mock("@/components/providers/ProviderList", () => ({
@@ -154,8 +154,9 @@ vi.mock("@/components/ConfirmDialog", () => ({
 }));
 
 vi.mock("@/components/shell/TuziSidebar", () => ({
-  TuziSidebar: ({ activeApp, onSwitchApp, onNavigate, currentView }: any) => (
+  TuziSidebar: ({ activeApp, onSwitchApp, onNavigate, currentView, modeSwitch }: any) => (
     <div data-testid="app-switcher">
+      {modeSwitch}
       <button onClick={() => onNavigate("providers")}>assistant-home</button>
       <button
         onClick={() => onNavigate("account")}
@@ -463,6 +464,53 @@ describe("App integration with MSW", () => {
     } finally {
       platform.mockRestore();
     }
+  });
+
+  it("restores the previous tool and work page through the mode switch", async () => {
+    const { default: App } = await import("@/App");
+    renderApp(App);
+    await openNavigation(true);
+    fireEvent.click(screen.getByText("switch-codex"));
+    await screen.findByTestId("provider-list");
+    fireEvent.click(screen.getByRole("button", { name: "创作" }));
+    await screen.findByTestId("creative-workspace");
+    fireEvent.click(screen.getByRole("button", { name: "工作" }));
+    expect(await screen.findByTestId("provider-list")).toHaveTextContent("codex-1");
+    expect(screen.queryByTestId("creative-workspace")).toBeNull();
+    fireEvent.click(screen.getByText("nav-prompts"));
+    fireEvent.click(screen.getByRole("button", { name: "创作" }));
+    await screen.findByTestId("creative-workspace");
+    fireEvent.click(screen.getByRole("button", { name: "工作" }));
+    expect(await screen.findByTestId("prompt-target")).toBeInTheDocument();
+  });
+
+  it("preserves an explicitly selected work target across creative mode", async () => {
+    const { default: App } = await import("@/App");
+    renderApp(App);
+    await openNavigation(true);
+    fireEvent.click(screen.getByText("switch-codex"));
+    await screen.findByTestId("provider-list");
+    fireEvent.click(screen.getByText("nav-prompts"));
+    fireEvent.change(await screen.findByRole("combobox", { name: "navigation.targetTool" }), { target: { value: "gemini" } });
+    expect(await screen.findByTestId("prompt-target")).toHaveTextContent("gemini");
+    fireEvent.click(screen.getByRole("button", { name: "创作" }));
+    await screen.findByTestId("creative-workspace");
+    fireEvent.click(screen.getByRole("button", { name: "工作" }));
+    expect(await screen.findByTestId("prompt-target")).toHaveTextContent("gemini");
+  });
+
+  it("keeps a native tool workspace without an implicit target after a mode round trip", async () => {
+    const { default: App } = await import("@/App");
+    renderApp(App);
+    await openNavigation(true);
+    fireEvent.click(screen.getByText("nav-pi"));
+    fireEvent.click(screen.getByText("nav-prompts"));
+    expect(await screen.findByRole("combobox", { name: "navigation.targetTool" })).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "创作" }));
+    await screen.findByTestId("creative-workspace");
+    fireEvent.click(screen.getByRole("button", { name: "工作" }));
+    expect(await screen.findByRole("combobox", { name: "navigation.targetTool" })).toHaveValue("");
+    expect(screen.queryByTestId("prompt-target")).toBeNull();
   });
 
   it("leaves Escape to the active creative workspace instead of navigating to providers", async () => {

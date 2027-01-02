@@ -103,6 +103,9 @@
     "description": "Claude Code / Codex / Gemini CLI 全方位辅助工具"
   },
   "navigation": {
+    "workspaceMode": "工作模式与创作模式",
+    "workMode": "工作",
+    "creativeMode": "创作",
     "tools": "工具",
     "workspace": "工作区",
     "prompts": "提示词",

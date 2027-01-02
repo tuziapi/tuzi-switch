@@ -7545,6 +7545,22 @@
     {
       "path": "openspec/changes/refactor-creative-interaction-hotpaths/specs/creative-interaction/spec.md",
       "reason": "approved desktop creative interaction performance specification"
+    },
+    {
+      "path": "openspec/changes/reuse-creative-workspace-modes/tasks.md",
+      "reason": "Approved desktop dual-mode reuse and targeted loading optimization"
+    },
+    {
+      "path": "openspec/changes/reuse-creative-workspace-modes/design.md",
+      "reason": "Approved desktop dual-mode reuse and targeted loading optimization"
+    },
+    {
+      "path": "openspec/changes/reuse-creative-workspace-modes/proposal.md",
+      "reason": "Approved desktop dual-mode reuse and targeted loading optimization"
+    },
+    {
+      "path": "openspec/changes/reuse-creative-workspace-modes/specs/creative-loading/spec.md",
+      "reason": "Approved desktop dual-mode reuse and targeted loading optimization"
     }
   ],
   "integration": {

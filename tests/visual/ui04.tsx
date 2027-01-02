@@ -1,10 +1,11 @@
 import { creativeManualPreviewIPC, creativeAccountMediaPreviewIPC } from "./creative-request-fixture";
 import { localCodexPreviewIPC } from "./local-codex-fixture";
+import { WorkspaceModeSwitch } from "@/components/shell/WorkspaceModeSwitch";
 import { CreativeWorkspace } from "@/features/creative/CreativeWorkspace";
 import { disconnectedAccount, type AccountState } from "@/lib/api/account";
 import { nativePreviewIPC } from "./native-tool-fixture";
 // Synthetic provider workspace. No real IPC, filesystem or external requests.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
@@ -336,6 +337,9 @@ function Canvas() {
   const [collapsed, setCollapsed] = useState(false);
   const [selected, setSelected] = useState(currentId);
   const [page, setPage] = useState(params.get("page") ?? "providers");
+  const lastWorkPage = useRef("providers");
+  useEffect(() => { if (page !== "creative") lastWorkPage.current = page; }, [page]);
+  const modeSwitch = <WorkspaceModeSwitch mode={page === "creative" ? "creative" : "work"} onChange={mode => setPage(mode === "creative" ? "creative" : lastWorkPage.current)} />;
   const [accountFullWorkspace, setAccountFullWorkspace] = useState(false);
   const [creativeKeyId,setCreativeKeyId] = useState<string>();
   const [creativeAccountState,setCreativeAccountState] = useState<AccountState>({
@@ -462,6 +466,7 @@ function Canvas() {
   const left = fullWorkspace ? 0 : collapsed ? 68 : 228;
   const assistantNavigation = (
     <TuziNavigation
+      modeSwitch={modeSwitch}
       activeApp={app}
       currentView={page}
       accountFullWorkspace={accountFullWorkspace}
@@ -508,6 +513,7 @@ function Canvas() {
       >
         <div className="flex items-center gap-3">
           {fullWorkspace && assistantNavigation}
+          {fullWorkspace && modeSwitch}
           {page === "providers" && app === "codex" && (
             <ProviderIcon icon="openai" name="Codex" size={20} />
           )}
@@ -536,7 +542,7 @@ function Canvas() {
         data-view={page}
         style={{ marginLeft: left }}
       >
-        <CreativeWorkspace active={page === "creative"} accountState={creativeAccountState} selectedKeyId={creativeKeyId} onManageAccount={()=>{setAccountFullWorkspace(true);setPage("account");}} navigation={page === "creative" ? assistantNavigation : undefined} reserveMacControls={params.get("native-titlebar") === "mac"}/>
+        <CreativeWorkspace modeSwitch={modeSwitch} reserveWindowControls={params.get("native-titlebar") === "windows"} active={page === "creative"} accountState={creativeAccountState} selectedKeyId={creativeKeyId} onManageAccount={()=>{setAccountFullWorkspace(true);setPage("account");}} navigation={page === "creative" ? assistantNavigation : undefined} reserveMacControls={params.get("native-titlebar") === "mac"}/>
         {native ? (
           <NativeToolPage
             key={page}

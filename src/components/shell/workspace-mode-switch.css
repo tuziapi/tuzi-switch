@@ -1,0 +1,58 @@
+.workspace-mode-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 9px;
+  background: hsl(var(--muted) / 0.65);
+  -webkit-app-region: no-drag;
+}
+.workspace-mode-switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 7px;
+  min-height: 28px;
+  padding: 3px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: hsl(var(--muted-foreground));
+  white-space: nowrap;
+  font-size: 12px;
+  -webkit-app-region: no-drag;
+}
+.workspace-mode-switch button:hover {
+  color: hsl(var(--foreground));
+}
+.workspace-mode-switch button[aria-pressed="true"] {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-weight: 600;
+  box-shadow: 0 1px 3px hsl(var(--foreground) / 0.07);
+}
+.workspace-mode-switch button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.tuzi-sidebar-mode {
+  padding: 16px 12px 0;
+}
+.tuzi-sidebar-mode .workspace-mode-switch {
+  display: flex;
+}
+.tuzi-sidebar-mode--collapsed {
+  padding: 12px 9px 0;
+}
+.tuzi-sidebar-mode--collapsed .workspace-mode-switch {
+  flex-direction: column;
+}
+.tuzi-sidebar-mode--collapsed .workspace-mode-switch button {
+  min-height: 32px;
+  padding: 6px;
+}
+.tuzi-sidebar-mode--collapsed .workspace-mode-switch span {
+  display: none;
+}
