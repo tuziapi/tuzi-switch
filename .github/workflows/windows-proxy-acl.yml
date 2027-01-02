@@ -1,0 +1,28 @@
+name: Windows proxy private file regression
+on:
+  push:
+    branches: [codex/release-1.7.7-0102]
+    paths:
+      - '.github/workflows/windows-proxy-acl.yml'
+      - 'scripts/qa/windows-proxy-acl.ps1'
+      - 'src-tauri/src/proxy/client_auth.rs'
+      - 'src-tauri/src/proxy/private_access_windows.ps1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  permissions:
+    if: github.repository == 'AiW520/tuzi-switch'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check production ACL with elevated and standard users
+        shell: powershell
+        run: scripts/qa/windows-proxy-acl.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proxy-acl-windows
+          path: proxy-acl-results/*.json
+          if-no-files-found: error
