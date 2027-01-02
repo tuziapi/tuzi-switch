@@ -1027,16 +1027,27 @@ impl ProxyService {
                 // Routing uses the card's local model list, never an external catalog.
                 let current = crate::settings::get_effective_current_provider(&self.db, app_type)
                     .map_err(|e| e.to_string())?;
-                let provider = current.as_deref().map(|id| self.db.get_provider_by_id(id, "codex"))
-                    .transpose().map_err(|e| e.to_string())?.flatten();
+                let provider = current
+                    .as_deref()
+                    .map(|id| self.db.get_provider_by_id(id, "codex"))
+                    .transpose()
+                    .map_err(|e| e.to_string())?
+                    .flatten();
                 let config = if let Some(provider) = provider {
                     let mut settings = provider.settings_config;
-                    if let Some(catalog) = settings.get_mut("modelCatalog").and_then(Value::as_object_mut) {
+                    if let Some(catalog) = settings
+                        .get_mut("modelCatalog")
+                        .and_then(Value::as_object_mut)
+                    {
                         catalog.remove("useRemoteCatalogUrl");
                     }
-                    crate::codex_config::prepare_codex_config_text_with_model_catalog(&settings, config)
-                        .map_err(|e| e.to_string())?
-                } else { config.to_string() };
+                    crate::codex_config::prepare_codex_config_text_with_model_catalog(
+                        &settings, config,
+                    )
+                    .map_err(|e| e.to_string())?
+                } else {
+                    config.to_string()
+                };
                 let config = Self::update_toml_base_url(&config, &codex_url);
                 let config = crate::codex_config::set_codex_local_proxy_auth(&config, &token)
                     .map_err(|e| e.to_string())?;
@@ -1093,14 +1104,7 @@ impl ProxyService {
                 if let Ok(Some(backup)) = self.db.get_live_backup("codex").await {
                     let mut config: Value = serde_json::from_str(&backup.original_config)
                         .map_err(|e| format!("解析 Codex 备份失败: {e}"))?;
-                    // Hot-switch backups contain card settings. Project at restore time,
-                    // without persisting another copy of the provider credential.
-                    if config.get("modelCatalog").is_some() {
-                        let text = config.get("config").and_then(Value::as_str).unwrap_or("");
-                        config["config"] = json!(crate::codex_config::prepare_codex_config_text_with_model_catalog(&config, text)
-                            .map_err(|e| e.to_string())?);
-                    }
-                    self.preserve_codex_oauth_login_on_restore(&mut config);
+                    self.prepare_codex_restore_snapshot(&mut config)?;
                     self.write_codex_live(&config)?;
                     log::info!("Codex Live 配置已恢复");
                 }
@@ -1116,6 +1120,20 @@ impl ProxyService {
             _ => {}
         }
 
+        Ok(())
+    }
+
+    fn prepare_codex_restore_snapshot(&self, config: &mut Value) -> Result<(), String> {
+        // Hot-switch backups contain card settings and need projection on every
+        // restore path. Raw Live snapshots have no modelCatalog and stay intact.
+        if config.get("modelCatalog").is_some() {
+            let text = config.get("config").and_then(Value::as_str).unwrap_or("");
+            config["config"] = json!(
+                crate::codex_config::prepare_codex_config_text_with_model_catalog(config, text)
+                    .map_err(|e| e.to_string())?
+            );
+        }
+        self.preserve_codex_oauth_login_on_restore(config);
         Ok(())
     }
 
@@ -1165,7 +1183,7 @@ impl ProxyService {
             let mut config: Value = serde_json::from_str(&backup.original_config)
                 .map_err(|e| format!("解析 {app_type_str} 备份失败: {e}"))?;
             if matches!(app_type, AppType::Codex) {
-                self.preserve_codex_oauth_login_on_restore(&mut config);
+                self.prepare_codex_restore_snapshot(&mut config)?;
             }
             self.write_live_config_for_app(app_type, &config)?;
             log::info!("{app_type_str} Live 配置已从备份恢复");
@@ -2192,20 +2210,61 @@ mod tests {
 
     #[tokio::test]
     #[serial]
-    async fn remote_catalog_direct_takeover_hot_switch_and_restore_preserve_credentials_and_metadata() {
+    async fn remote_catalog_direct_takeover_hot_switch_and_restore_preserve_credentials_and_metadata(
+    ) {
+        exercise_remote_catalog_restore("rollback").await;
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn remote_catalog_hot_switch_then_disable_takeover_restores_directory() {
+        exercise_remote_catalog_restore("disable").await;
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn remote_catalog_hot_switch_then_stop_restores_directory() {
+        exercise_remote_catalog_restore("stop").await;
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn remote_catalog_hot_switch_then_exit_restores_directory() {
+        exercise_remote_catalog_restore("exit").await;
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn remote_catalog_hot_switch_then_crash_recovery_restores_directory() {
+        exercise_remote_catalog_restore("crash").await;
+    }
+
+    async fn exercise_remote_catalog_restore(exit_path: &str) {
         let _home = TempHome::new();
         crate::settings::reload_settings().unwrap();
         let db = Arc::new(Database::memory().unwrap());
         let service = ProxyService::new(db.clone());
         let official_auth = json!({"tokens":{"refresh_token":"SYNTHETIC_OFFICIAL_LOGIN"}});
         crate::codex_config::write_codex_live_atomic(&official_auth, None).unwrap();
-        let cache_path = crate::codex_config::get_codex_config_path().parent().unwrap().join("models_cache.json");
+        let cache_path = crate::codex_config::get_codex_config_path()
+            .parent()
+            .unwrap()
+            .join("models_cache.json");
         crate::config::write_json_file(&cache_path, &json!({"models":[{"slug":"gpt-5.5","display_name":"Synthetic template","input_modalities":["text"],"supported_reasoning_levels":[],"default_reasoning_level":"medium"}]})).unwrap();
         let make_provider = |id: &str| {
             let config = format!("model_provider=\"synthetic\"\nmodel=\"synthetic-model\"\n[model_providers.synthetic]\nname=\"Synthetic\"\nbase_url=\"https://{id}.invalid/v1\"\nenv_key=\"SYNTHETIC_REMOTE_ENV\"\nwire_api=\"responses\"\nrequires_openai_auth=false\n");
-            Provider::with_id(id.into(), format!("Synthetic {id}"), json!({"auth":{},"config":config,"modelCatalog":{"useRemoteCatalogUrl":true,"models":[{"model":format!("synthetic-{id}")}],"futureMetadata":"keep"}}), None)
+            Provider::with_id(
+                id.into(),
+                format!("Synthetic {id}"),
+                json!({"auth":{},"config":config,"modelCatalog":{"useRemoteCatalogUrl":true,"models":[{"model":format!("synthetic-{id}")}],"futureMetadata":"keep"}}),
+                None,
+            )
         };
-        crate::codex_config::write_managed_env_key("SYNTHETIC_REMOTE_ENV", "SYNTHETIC_PROVIDER_KEY").unwrap();
+        crate::codex_config::write_managed_env_key(
+            "SYNTHETIC_REMOTE_ENV",
+            "SYNTHETIC_PROVIDER_KEY",
+        )
+        .unwrap();
         let first = make_provider("a");
         db.save_provider("codex", &first).unwrap();
         db.set_current_provider("codex", "a").unwrap();
@@ -2213,34 +2272,124 @@ mod tests {
         write_live_with_common_config(db.as_ref(), &AppType::Codex, &first).unwrap();
         let direct = service.read_codex_live().unwrap();
         assert_eq!(direct["auth"], official_auth);
-        assert!(direct["config"].as_str().unwrap().contains("https://a.invalid/v1/models?format=codex"));
-        assert!(!direct["config"].as_str().unwrap().contains("SYNTHETIC_PROVIDER_KEY"));
-        service.backup_live_config_strict(&AppType::Codex).await.unwrap();
-        service.takeover_live_config_strict(&AppType::Codex).await.unwrap();
+        assert!(direct["config"]
+            .as_str()
+            .unwrap()
+            .contains("https://a.invalid/v1/models?format=codex"));
+        assert!(!direct["config"]
+            .as_str()
+            .unwrap()
+            .contains("SYNTHETIC_PROVIDER_KEY"));
+        service
+            .backup_live_config_strict(&AppType::Codex)
+            .await
+            .unwrap();
+        service
+            .takeover_live_config_strict(&AppType::Codex)
+            .await
+            .unwrap();
         let taken = service.read_codex_live().unwrap();
-        assert!(!taken["config"].as_str().unwrap().contains("model_catalog_url"));
-        service.restore_live_config_for_app_inner(&AppType::Codex).await.unwrap();
-        assert!(service.read_codex_live().unwrap()["config"].as_str().unwrap().contains("https://a.invalid/v1/models?format=codex"));
-        service.takeover_live_config_strict(&AppType::Codex).await.unwrap();
+        assert!(!taken["config"]
+            .as_str()
+            .unwrap()
+            .contains("model_catalog_url"));
+        service
+            .restore_live_config_for_app_inner(&AppType::Codex)
+            .await
+            .unwrap();
+        assert!(service.read_codex_live().unwrap()["config"]
+            .as_str()
+            .unwrap()
+            .contains("https://a.invalid/v1/models?format=codex"));
+        service
+            .takeover_live_config_strict(&AppType::Codex)
+            .await
+            .unwrap();
 
         let second = make_provider("b");
         db.save_provider("codex", &second).unwrap();
-        service.hot_switch_provider_inner("codex", "b").await.unwrap();
-        let catalog: Value = read_json_file(&crate::codex_config::get_codex_model_catalog_path()).unwrap();
+        service
+            .hot_switch_provider_inner("codex", "b")
+            .await
+            .unwrap();
+        let catalog: Value =
+            read_json_file(&crate::codex_config::get_codex_model_catalog_path()).unwrap();
         assert_eq!(catalog["models"][0]["slug"], "synthetic-b");
-        assert!(!service.read_codex_live().unwrap()["config"].as_str().unwrap().contains("model_catalog_url"));
+        assert!(!service.read_codex_live().unwrap()["config"]
+            .as_str()
+            .unwrap()
+            .contains("model_catalog_url"));
         let backup = db.get_live_backup("codex").await.unwrap().unwrap();
         assert!(!backup.original_config.contains("SYNTHETIC_PROVIDER_KEY"));
         assert!(!backup.original_config.contains("model_catalog_url"));
-        service.restore_live_config_for_app_inner(&AppType::Codex).await.unwrap();
+        let mut proxy_config = db.get_proxy_config_for_app("codex").await.unwrap();
+        proxy_config.enabled = true;
+        db.update_proxy_config_for_app(proxy_config).await.unwrap();
+        match exit_path {
+            "rollback" => service
+                .restore_live_config_for_app(&AppType::Codex)
+                .await
+                .unwrap(),
+            "disable" => service.set_takeover_for_app("codex", false).await.unwrap(),
+            "stop" => service.stop_with_restore().await.unwrap(),
+            "exit" => service.stop_with_restore_keep_state().await.unwrap(),
+            "crash" => service.recover_from_crash().await.unwrap(),
+            _ => panic!("unknown test restore path"),
+        }
         let restored = service.read_codex_live().unwrap();
-        assert!(restored["config"].as_str().unwrap().contains("https://b.invalid/v1/models?format=codex"));
-        assert!(!restored["config"].as_str().unwrap().contains("https://a.invalid"));
-        assert_eq!(crate::codex_config::read_managed_env_key("SYNTHETIC_REMOTE_ENV").as_deref(), Some("SYNTHETIC_PROVIDER_KEY"));
+        assert!(restored["config"]
+            .as_str()
+            .unwrap()
+            .contains("https://b.invalid/v1/models?format=codex"));
+        assert!(!restored["config"]
+            .as_str()
+            .unwrap()
+            .contains("https://a.invalid"));
+        assert_eq!(
+            crate::codex_config::read_managed_env_key("SYNTHETIC_REMOTE_ENV").as_deref(),
+            Some("SYNTHETIC_PROVIDER_KEY")
+        );
         let mut backfilled = restored;
-        crate::codex_config::restore_codex_settings_for_backfill(&mut backfilled, &second.settings_config, false).unwrap();
-        assert_eq!(backfilled["modelCatalog"], second.settings_config["modelCatalog"]);
-        assert!(!backfilled["config"].as_str().unwrap().contains("model_catalog_url"));
+        crate::codex_config::restore_codex_settings_for_backfill(
+            &mut backfilled,
+            &second.settings_config,
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            backfilled["modelCatalog"],
+            second.settings_config["modelCatalog"]
+        );
+        assert!(!backfilled["config"]
+            .as_str()
+            .unwrap()
+            .contains("model_catalog_url"));
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn remote_catalog_restore_preserves_raw_legacy_snapshots() {
+        let _home = TempHome::new();
+        crate::settings::reload_settings().unwrap();
+        let db = Arc::new(Database::memory().unwrap());
+        let service = ProxyService::new(db);
+        for config in [
+            "# Keep custom local catalog\nmodel_catalog_json = \"/synthetic/manual.json\"\nmodel = \"manual-model\"\n",
+            "# Keep custom remote catalog\nmodel_provider = \"manual\"\n[model_providers.manual]\nbase_url = \"https://synthetic.invalid/v1\"\nmodel_catalog_url = \"https://synthetic.invalid/custom-models\"\n",
+        ] {
+            let original = json!({"auth":{"OPENAI_API_KEY":"SYNTHETIC_LEGACY_KEY"},"config":config});
+            for fallback in [false, true] {
+                service.write_codex_live(&original).unwrap();
+                service.backup_live_config_strict(&AppType::Codex).await.unwrap();
+                service.write_codex_live(&json!({"auth":{},"config":"# Temporary proxy state\n"})).unwrap();
+                if fallback {
+                    service.restore_live_config_for_app_with_fallback(&AppType::Codex).await.unwrap();
+                } else {
+                    service.restore_live_config_for_app(&AppType::Codex).await.unwrap();
+                }
+                assert_eq!(service.read_codex_live().unwrap(), original);
+            }
+        }
     }
 
     #[tokio::test]
