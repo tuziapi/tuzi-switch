@@ -40,6 +40,45 @@ describe("useCodexConfigState", () => {
     invokeMock.mockReset();
   });
 
+  it("defaults remote catalogs off and invalidates explicit opt-in on configuration edits", () => {
+    const data = initialData("custom", "SYNTHETIC_ENV");
+    data.settingsConfig.auth = { OPENAI_API_KEY: "SYNTHETIC_KEY" };
+    const { result, rerender } = renderHook(
+      ({ initial }) =>
+        useCodexConfigState({ initialData: initial, isCreationPrefill: true }),
+      {
+        initialProps: {
+          initial: data as typeof data & {
+            settingsConfig: Record<string, unknown>;
+          },
+        },
+      },
+    );
+    expect(result.current.codexUseRemoteCatalogUrl).toBe(false);
+    rerender({
+      initial: {
+        ...data,
+        settingsConfig: {
+          ...data.settingsConfig,
+          modelCatalog: { useRemoteCatalogUrl: true },
+        },
+      },
+    });
+    expect(result.current.codexUseRemoteCatalogUrl).toBe(true);
+    act(() =>
+      result.current.handleCodexBaseUrlChange("https://other.invalid/v1"),
+    );
+    expect(result.current.codexUseRemoteCatalogUrl).toBe(false);
+    act(() => result.current.setCodexUseRemoteCatalogUrl(true));
+    act(() => result.current.handleCodexApiKeyChange("SYNTHETIC_REPLACEMENT"));
+    expect(result.current.codexUseRemoteCatalogUrl).toBe(false);
+    act(() => result.current.setCodexUseRemoteCatalogUrl(true));
+    act(() =>
+      result.current.handleCodexConfigChange(data.settingsConfig.config),
+    );
+    expect(result.current.codexUseRemoteCatalogUrl).toBe(false);
+  });
+
   it("uses an explicit new draft Key without reading a not-yet-created environment variable", () => {
     invokeMock.mockResolvedValue("SYNTHETIC_OTHER_PROVIDER_KEY");
     const data = initialData("custom", "TUZI_SWITCH_SYNTHETIC_CODEX_API_KEY");

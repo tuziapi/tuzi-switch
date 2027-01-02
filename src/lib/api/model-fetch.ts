@@ -10,6 +10,19 @@ export interface FetchedModel {
   endpoints?: Record<string, unknown>;
 }
 
+export type CodexCatalogProbe =
+  | "supported"
+  | "unsupported"
+  | "authFailed"
+  | "unreachable";
+
+export function probeCodexRemoteModelCatalog(
+  baseUrl: string,
+  apiKey: string,
+): Promise<CodexCatalogProbe> {
+  return invoke("probe_codex_remote_model_catalog", { baseUrl, apiKey });
+}
+
 /**
  * 从供应商获取可用模型列表
  *

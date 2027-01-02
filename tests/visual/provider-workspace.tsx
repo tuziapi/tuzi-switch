@@ -26,7 +26,7 @@ const settings =
     ? {
         auth: { OPENAI_API_KEY: "synthetic-preview-only" },
         config:
-          'model = "gpt-6-astra"\nmodel_provider = "synthetic"\n[model_providers.synthetic]\nname = "Synthetic"\nbase_url = "https://synthetic.example/v1"\nwire_api = "responses"',
+          'model = "gpt-6-astra"\nmodel_provider = "synthetic"\n[model_providers.synthetic]\nname = "Synthetic"\nbase_url = "https://synthetic.example/v1"\nenv_key = "SYNTHETIC_PREVIEW_ENV"\nwire_api = "responses"',
       }
     : appId === "gemini"
       ? {
@@ -75,6 +75,8 @@ const providers: Record<string, Provider> = {
 };
 mockWindows("main");
 mockIPC((command, args) => {
+  if (command === "probe_codex_remote_model_catalog") return "supported";
+  if (command === "read_codex_provider_credential") return { apiKey: "synthetic-preview-only", migratedFrom: null };
   if (
     command === "fetch_models_for_config" ||
     command === "fetch_claude_desktop_models"

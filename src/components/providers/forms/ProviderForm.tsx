@@ -68,6 +68,7 @@ import type {
 } from "@/types";
 import { parseOmoOtherFieldsObject } from "@/types/omo";
 import { validateCodexConfigDocument } from "@/utils/codexConfigValidation";
+import { buildCodexModelCatalog } from "@/utils/codexModelCatalog";
 import {
   CODEX_ENV_KEY_PATTERN,
   resolveCodexFormEnvKey,
@@ -759,6 +760,8 @@ function ProviderFormFull({
     codexBaseUrl,
     codexModelName,
     codexCatalogModels,
+    codexUseRemoteCatalogUrl,
+    setCodexUseRemoteCatalogUrl,
     codexAuthError,
     codexCredentialStatus,
     codexCredentialError,
@@ -821,6 +824,7 @@ function ProviderFormFull({
 
   const handleCodexApiFormatChange = useCallback(
     (format: CodexApiFormat) => {
+      setCodexUseRemoteCatalogUrl(false);
       setLocalCodexApiFormat(format);
       setCodexConfig((prev) => {
         const updated = setCodexWireApi(prev, "responses");
@@ -1591,13 +1595,14 @@ function ProviderFormFull({
           );
         }
         const normalizedCatalogModels =
-          category !== "official" && localCodexApiFormat === "openai_chat"
+          category !== "official"
             ? normalizeCodexCatalogModelsForSave(codexCatalogModels)
             : [];
+        const firstRoutingModel = localCodexApiFormat === "openai_chat" ? normalizedCatalogModels[0]?.model : undefined;
 
         normalizedCodexConfig = setCodexModelNameInConfig(
           normalizedCodexConfig,
-          normalizedCatalogModels[0]?.model || codexModelName,
+          firstRoutingModel || codexModelName,
         );
 
         const validation = validateCodexConfigDocument(
@@ -1621,7 +1626,7 @@ function ProviderFormFull({
               envKey: resolvedCodexEnvKey,
               apiKey: codexApiKey || "",
               model:
-                normalizedCatalogModels[0]?.model ||
+                firstRoutingModel ||
                 codexModelName ||
                 "gpt-6-astra",
               modelReasoningEffort: "high",
@@ -1640,7 +1645,7 @@ function ProviderFormFull({
           auth: Record<string, unknown>;
           config: string;
           env: { envKey: string };
-          modelCatalog?: { models: CodexCatalogModel[] };
+          modelCatalog?: Record<string, unknown>;
         } = {
           auth:
             creationPrefill || (resolvedCodexEnvKey && codexApiKey)
@@ -1651,9 +1656,11 @@ function ProviderFormFull({
           config: normalizedCodexConfig,
           env: { envKey: resolvedCodexEnvKey },
         };
-        if (normalizedCatalogModels.length > 0) {
-          configObj.modelCatalog = { models: normalizedCatalogModels };
-        }
+        configObj.modelCatalog = buildCodexModelCatalog(
+          initialData?.settingsConfig?.modelCatalog,
+          normalizedCatalogModels,
+          category !== "official" && localCodexApiFormat === "openai_responses" && !localIsFullUrl && codexUseRemoteCatalogUrl,
+        );
         settingsConfig = JSON.stringify(configObj);
       } catch (error) {
         const detail =
@@ -2763,7 +2770,10 @@ function ProviderFormFull({
                 codexBaseUrl={codexBaseUrl}
                 onBaseUrlChange={handleCodexBaseUrlChange}
                 isFullUrl={localIsFullUrl}
-                onFullUrlChange={setLocalIsFullUrl}
+                onFullUrlChange={(value) => {
+                  setCodexUseRemoteCatalogUrl(false);
+                  setLocalIsFullUrl(value);
+                }}
                 isEndpointModalOpen={isCodexEndpointModalOpen}
                 onEndpointModalToggle={setIsCodexEndpointModalOpen}
                 onCustomEndpointsChange={
@@ -2778,6 +2788,9 @@ function ProviderFormFull({
                 subagentThreads={codexSubagentThreads}
                 onSubagentThreadsChange={setCodexSubagentThreads}
                 catalogModels={codexCatalogModels}
+                configText={codexConfig}
+                useRemoteCatalogUrl={codexUseRemoteCatalogUrl}
+                onUseRemoteCatalogUrlChange={setCodexUseRemoteCatalogUrl}
                 onCatalogModelsChange={setCodexCatalogModels}
                 speedTestEndpoints={speedTestEndpoints}
               />

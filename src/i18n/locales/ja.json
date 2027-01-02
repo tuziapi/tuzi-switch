@@ -1420,6 +1420,17 @@
     "pricingModelSourceHint": "リクエストモデルまたはレスポンスモデルで価格を照合するかを選択"
   },
   "codexConfig": {
+    "remoteCatalogLabel": "直接接続時にモデル一覧を自動更新",
+    "remoteCatalogHint": "Codex がこのプロバイダーからモデルを取得します。有効にする前に互換性を確認します。URL・キー・設定の変更後は再度有効にしてください。ルーティングと集約ではカードのモデル一覧を使用します。",
+    "remoteCatalogStatus": {
+      "checking": "カタログの互換性を確認中…",
+      "supported": "このプロバイダーは Codex カタログに対応しています。",
+      "unsupported": "互換性のある Codex カタログが見つかりません。手動のモデル設定を利用できます。",
+      "authFailed": "カタログの認証に失敗しました。API キーを確認してください。",
+      "unreachable": "カタログに接続できません。後でもう一度有効にして再試行してください。",
+      "manual": "カスタムカタログが設定されています。エディターで競合する設定を確認・削除してから有効にしてください。",
+      "needConfig": "プロバイダーの URL と API キーを設定してください。"
+    },
     "authJson": "auth.json (JSON) *",
     "authJsonPlaceholder": "{\n  \"OPENAI_API_KEY\": \"sk-your-api-key-here\"\n}",
     "authJsonHint": "Codex の auth.json 設定内容",

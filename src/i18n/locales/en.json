@@ -1425,6 +1425,17 @@
     "pricingModelSourceHint": "Choose whether to match pricing by request model or response model"
   },
   "codexConfig": {
+    "remoteCatalogLabel": "Update model catalog in direct mode",
+    "remoteCatalogHint": "Let Codex fetch models from this provider. Compatibility is checked before enabling. Enable again after changing the endpoint, key or configuration. Routing and aggregation keep using the card's model list.",
+    "remoteCatalogStatus": {
+      "checking": "Checking catalog compatibility…",
+      "supported": "This provider offers a Codex model catalog.",
+      "unsupported": "No compatible Codex catalog found. Manual model configuration remains available.",
+      "authFailed": "Catalog authentication failed. Check this provider's API key.",
+      "unreachable": "The catalog is temporarily unavailable. Toggle on again to retry.",
+      "manual": "A custom catalog is configured. Review and remove the conflicting setting in the editor before enabling automatic discovery.",
+      "needConfig": "Enter the provider endpoint and load its API key to check compatibility."
+    },
     "authJson": "auth.json (JSON) *",
     "authJsonPlaceholder": "{\n  \"OPENAI_API_KEY\": \"sk-your-api-key-here\"\n}",
     "authJsonHint": "Codex auth.json configuration content",

@@ -350,7 +350,7 @@ pub fn build_models_url_candidates(
 
 /// User-configured local endpoints remain supported. Reject embedded credentials,
 /// query secrets and ambiguous URLs before attaching the provider credential.
-fn validate_models_endpoint(raw: &str) -> Result<url::Url, String> {
+pub(crate) fn validate_models_endpoint(raw: &str) -> Result<url::Url, String> {
     let url = url::Url::parse(raw).map_err(|_| "Invalid models endpoint")?;
     if !matches!(url.scheme(), "http" | "https")
         || url.host_str().is_none()

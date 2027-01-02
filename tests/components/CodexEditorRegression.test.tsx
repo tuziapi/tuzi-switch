@@ -46,6 +46,11 @@ it("keeps the cursor and raw draft intact without generating provider fragments"
     name: "Synthetic diagnostic",
   });
   const submit = vi.fn();
+  if (!draft?.settingsConfig) throw new Error("Missing synthetic draft");
+  draft.settingsConfig.modelCatalog = {
+    models: [{ model: "synthetic-routing-fallback" }],
+    futureMetadata: { keep: true },
+  };
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -102,7 +107,10 @@ it("keeps the cursor and raw draft intact without generating provider fragments"
   );
   fireEvent.click(screen.getByRole("button", { name: "保存" }));
   await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
-  const saved = JSON.parse(submit.mock.calls[0][0].settingsConfig).config;
+  const savedSettings = JSON.parse(submit.mock.calls[0][0].settingsConfig);
+  expect(savedSettings.modelCatalog).toEqual(draft.settingsConfig.modelCatalog);
+  const saved = savedSettings.config;
+  expect(saved).toContain('model = "synthetic-model"');
   expect(saved).toContain("[model_providers.cd]");
   expect(saved).toContain("[mcp_servers.synthetic]");
   for (const name of ["custo", "cust", "cus", "cu", "c"])

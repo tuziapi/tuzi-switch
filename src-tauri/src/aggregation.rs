@@ -234,6 +234,8 @@ fn overlay_files(
             serde_json::to_vec_pretty(&value).map_err(|_| "Cannot encode settings")?,
         );
     } else {
+        let text = crate::codex_config::remote_catalog::remove_urls(&text)
+            .map_err(|_| "Invalid Codex catalog configuration")?;
         let mut doc = text
             .parse::<toml_edit::DocumentMut>()
             .map_err(|_| "Invalid Codex TOML")?;

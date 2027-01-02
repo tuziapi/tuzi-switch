@@ -73,6 +73,7 @@ export function useCodexConfigState({
   const [codexEnvKey, setCodexEnvKey] = useState("");
   const [codexBaseUrl, setCodexBaseUrl] = useState("");
   const [codexModelName, setCodexModelName] = useState("");
+  const [codexUseRemoteCatalogUrl, setCodexUseRemoteCatalogUrl] = useState(false);
   const [codexCatalogModels, setCodexCatalogModels] = useState<
     CodexCatalogModel[]
   >([]);
@@ -107,6 +108,7 @@ export function useCodexConfigState({
 
       setCodexConfigState(configStr);
       const modelCatalog = (config as any).modelCatalog;
+      setCodexUseRemoteCatalogUrl(modelCatalog?.useRemoteCatalogUrl === true);
       const models = Array.isArray(modelCatalog?.models)
         ? modelCatalog.models
             .map((model: any) => ({
@@ -266,6 +268,7 @@ export function useCodexConfigState({
 
   // API Key 输入：只更新本地状态，实际写入在保存时通过后端完成
   const handleCodexApiKeyChange = useCallback((key: string) => {
+    setCodexUseRemoteCatalogUrl(false);
     setCodexApiKey(key.trim());
     setCodexCredentialError("");
     setCodexCredentialStatus(key.trim() ? "loaded" : "missing");
@@ -273,6 +276,7 @@ export function useCodexConfigState({
 
   const handleCodexBaseUrlChange = useCallback(
     (url: string) => {
+      setCodexUseRemoteCatalogUrl(false);
       const sanitized = url.trim();
       setCodexBaseUrl(sanitized);
       setCodexConfig((prev) => setCodexBaseUrlInConfig(prev, sanitized));
@@ -291,6 +295,7 @@ export function useCodexConfigState({
 
   const handleCodexConfigChange = useCallback(
     (value: string) => {
+      setCodexUseRemoteCatalogUrl(false);
       setCodexConfig(value);
     },
     [setCodexConfig],
@@ -315,6 +320,7 @@ export function useCodexConfigState({
       if (modelName) setCodexModelName(modelName);
       else setCodexModelName("");
       setCodexCatalogModels([]);
+      setCodexUseRemoteCatalogUrl(false);
 
       const resolvedEnvKey = getCodexProviderEnvKeyFromSettings({
         config,
@@ -344,6 +350,8 @@ export function useCodexConfigState({
     codexBaseUrl,
     codexModelName,
     codexCatalogModels,
+    codexUseRemoteCatalogUrl,
+    setCodexUseRemoteCatalogUrl,
     codexAuthError,
     codexCredentialStatus,
     codexCredentialError,

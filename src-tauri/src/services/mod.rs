@@ -8,6 +8,7 @@ pub mod env_manager;
 pub mod mcp;
 pub mod mcp_review;
 pub mod model_fetch;
+pub(crate) mod codex_catalog;
 pub mod omo;
 pub mod prompt;
 pub mod provider;

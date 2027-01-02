@@ -26,6 +26,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CodexSubagentProviderField } from "./CodexSubagentProviderField";
+import { CodexRemoteCatalogField } from "./CodexRemoteCatalogField";
 import EndpointSpeedTest from "./EndpointSpeedTest";
 import type { CodexCredentialStatus } from "./hooks/useCodexConfigState";
 import { useFetchedModels } from "./hooks/useFetchedModels";
@@ -73,6 +74,9 @@ interface CodexFormFieldsProps {
   // Model Catalog
   catalogModels?: CodexCatalogModel[];
   onCatalogModelsChange?: (models: CodexCatalogModel[]) => void;
+  configText?: string;
+  useRemoteCatalogUrl?: boolean;
+  onUseRemoteCatalogUrlChange?: (value: boolean) => void;
 
   // Speed Test Endpoints
   speedTestEndpoints: EndpointCandidate[];
@@ -133,6 +137,9 @@ export function CodexFormFields({
   onSubagentThreadsChange,
   catalogModels = [],
   onCatalogModelsChange,
+  configText = "",
+  useRemoteCatalogUrl = false,
+  onUseRemoteCatalogUrlChange,
   speedTestEndpoints,
 }: CodexFormFieldsProps) {
   const { t } = useTranslation();
@@ -437,6 +444,12 @@ export function CodexFormFields({
             </div>
           </CollapsibleContent>
         </Collapsible>
+      )}
+
+      {category !== "official" && !needsLocalRouting && !isFullUrl && onUseRemoteCatalogUrlChange && (
+        <CodexRemoteCatalogField baseUrl={codexBaseUrl} apiKey={codexApiKey} config={configText}
+          identity={`${providerId ?? ""}:${apiFormat}:${category ?? ""}`} ready={credentialStatus === "loaded"}
+          enabled={useRemoteCatalogUrl} onChange={onUseRemoteCatalogUrlChange} />
       )}
 
       {needsLocalRouting && canEditCatalog && (

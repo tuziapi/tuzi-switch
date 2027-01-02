@@ -1425,6 +1425,17 @@
     "pricingModelSourceHint": "选择按请求模型还是返回模型进行定价匹配"
   },
   "codexConfig": {
+    "remoteCatalogLabel": "直连时自动更新模型目录",
+    "remoteCatalogHint": "由 Codex 从当前供应商获取模型。开启前检查兼容性；修改地址、密钥或配置后需重新开启。代理与聚合仍使用卡片模型列表。",
+    "remoteCatalogStatus": {
+      "checking": "正在检查目录兼容性…",
+      "supported": "该供应商提供 Codex 模型目录。",
+      "unsupported": "未检测到兼容的 Codex 目录，可继续使用手动模型配置。",
+      "authFailed": "目录认证失败，请检查该供应商的 API Key。",
+      "unreachable": "暂时无法获取目录，请稍后重新开启以重试。",
+      "manual": "已配置自定义模型目录，请在编辑器中确认并移除冲突项，再开启自动目录。",
+      "needConfig": "填写供应商地址并载入 API Key 后可检查。"
+    },
     "authJson": "auth.json (JSON) *",
     "authJsonPlaceholder": "{\n  \"OPENAI_API_KEY\": \"sk-your-api-key-here\"\n}",
     "authJsonHint": "Codex auth.json 配置内容",

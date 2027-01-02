@@ -16,6 +16,8 @@ use std::fs;
 use std::process::Command;
 use toml_edit::DocumentMut;
 
+pub(crate) mod remote_catalog;
+
 pub const CC_SWITCH_CODEX_MODEL_PROVIDER_ID: &str = "tuziswitch";
 pub const DEFAULT_CODEX_MODEL_PROVIDER_ID: &str = "custom";
 pub const TUZI_SWITCH_CODEX_MODEL_CATALOG_FILENAME: &str = "tuzi-switch-model-catalog.json";
@@ -3263,6 +3265,7 @@ pub fn restore_codex_settings_for_backfill(
     if restore_provider_token {
         restore_codex_provider_token_for_backfill(settings, template_settings)?;
     }
+    remote_catalog::restore_for_backfill(settings, template_settings)?;
     Ok(())
 }
 
@@ -3603,6 +3606,11 @@ pub fn prepare_codex_config_text_with_model_catalog(
     settings: &Value,
     config_text: &str,
 ) -> Result<String, AppError> {
+    let config_text = remote_catalog::prepare(settings, config_text)?;
+    if remote_catalog::uses_remote_catalog(settings) {
+        return set_codex_model_catalog_json_field(&config_text, None);
+    }
+    let config_text = config_text.as_str();
     let catalog_path = get_codex_model_catalog_path();
 
     if let Some(catalog) = codex_model_catalog_from_settings(settings, config_text)? {
@@ -3813,6 +3821,7 @@ pub fn update_codex_toml_field(toml_str: &str, field: &str, value: &str) -> Resu
 
 /// Pin proxy authentication ahead of env/OAuth/provider credential sources.
 pub(crate) fn set_codex_local_proxy_auth(config: &str, token: &str) -> Result<String, AppError> {
+    let config = remote_catalog::remove_urls(config)?;
     let mut doc = config.parse::<DocumentMut>().map_err(|_| AppError::Config("Invalid Codex config".into()))?;
     let id = active_codex_model_provider_id(&doc).ok_or_else(|| AppError::Config("Missing active Codex provider".into()))?;
     let table = doc.get_mut("model_providers").and_then(|v| v.as_table_mut())
