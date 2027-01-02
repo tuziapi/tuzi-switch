@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { NativeTool } from "@/lib/api/nativeTools";
 import { Input } from "@/components/ui/input";
@@ -55,6 +55,7 @@ export function patchNativeConnection(
   raw: string,
   field: "baseUrl" | "apiKey" | "model",
   value: string,
+  editingModel?: string,
 ): string | null {
   const state = readNativeConnection(tool, raw);
   if (!state) return null;
@@ -75,8 +76,15 @@ export function patchNativeConnection(
     config.models = models;
   } else {
     const models = record(config.models);
+    const currentModel = editingModel ?? state.model;
     if (
-      value !== state.model &&
+      editingModel !== undefined &&
+      Object.keys(models).length > 0 &&
+      !Object.prototype.hasOwnProperty.call(models, currentModel)
+    )
+      return null;
+    if (
+      value !== currentModel &&
       Object.prototype.hasOwnProperty.call(models, value)
     )
       return null;
@@ -84,7 +92,7 @@ export function patchNativeConnection(
       // An empty ID is still an existing entry while the user clears/retypes it.
       Object.keys(models).length > 0
         ? Object.entries(models).map(([id, data]) => [
-            id === state.model ? value : id,
+            id === currentModel ? value : id,
             data,
           ])
         : [[value, {}]],
@@ -106,7 +114,17 @@ export function NativeProviderConnectionFields({
 }) {
   const { t } = useTranslation();
   const [error, setError] = useState(false);
+  // JSON object enumeration moves integer keys first. Keep the editing target
+  // across our own changes, but re-read it when an external raw config arrives.
+  const lastEdit = useRef<{ tool: NativeTool; raw: string; model: string }>();
   const state = readNativeConnection(tool, value);
+  if (
+    state &&
+    lastEdit.current?.tool === tool &&
+    lastEdit.current.raw === value
+  )
+    state.model = lastEdit.current.model;
+  else lastEdit.current = undefined;
   const indirectCredential =
     !!state &&
     (/^(?:[A-Z][A-Z0-9_]+|!.*)$/.test(state.apiKey) ||
@@ -130,9 +148,22 @@ export function NativeProviderConnectionFields({
           ? "gemini"
           : undefined;
   const update = (field: "baseUrl" | "apiKey" | "model", next: string) => {
-    const patched = patchNativeConnection(tool, value, field, next);
+    const patched = patchNativeConnection(
+      tool,
+      value,
+      field,
+      next,
+      state.model,
+    );
     setError(patched === null);
-    if (patched !== null) onChange(patched);
+    if (patched !== null) {
+      lastEdit.current = {
+        tool,
+        raw: patched,
+        model: field === "model" ? next : state.model,
+      };
+      onChange(patched);
+    }
   };
   return (
     <fieldset

@@ -81,4 +81,24 @@ describe("native provider connection editing", () => {
     )!;
     expect(JSON.parse(next)).toEqual({ models: { new: {} } });
   });
+  it("renames an explicit editing target after integer keys reorder and rejects a stale target", () => {
+    const raw = JSON.stringify({
+      models: { "1": { context: 100 }, "2": { context: 200 } },
+    });
+    const first = patchNativeConnection("mcode", raw, "model", "first", "1")!;
+    const next = patchNativeConnection(
+      "mcode",
+      first,
+      "model",
+      "first-model",
+      "first",
+    )!;
+    expect(JSON.parse(next).models).toEqual({
+      "first-model": { context: 100 },
+      "2": { context: 200 },
+    });
+    expect(
+      patchNativeConnection("mcode", next, "model", "new", "missing"),
+    ).toBeNull();
+  });
 });
