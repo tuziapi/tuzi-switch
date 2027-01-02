@@ -8,6 +8,8 @@ import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pair, verifyCandidateIdentity } from './signed-candidate-pair.mjs';
+import { verifyInstalledProxy } from './proxy-security-windows.mjs';
+import { balanceFixtureHtml, verifyBalanceWebview } from './balance-webview-check.mjs';
 import { verifySignature } from './updater-assets.mjs';
 import { model45, model55, syntheticModelResponse, createImageProject, verifyCreativePreserved, exerciseSeedreamLayers, leaveCreative } from './signed-creative-checks.mjs';
 
@@ -170,6 +172,9 @@ foreach ($program in $programs) {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Headers', 'Accept,Content-Type,Cache-Control');
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+    if (url.hostname === 'api.tu-zi.com' && url.pathname === '/reseller/' && !url.search) {
+      res.setHeader('Content-Type','text/html');res.end(balanceFixtureHtml);return;
+    }
     if (url.hostname === 'api.tu-zi.com') {
       try {
         res.setHeader('Content-Type', 'application/json');
@@ -436,6 +441,10 @@ $probe=Join-Path $directory 'restored-write-probe'
   assert.ok(!report.creativeServerErrors?.length, 'All native synthetic provider requests must match the contract');
   report.checks.installedDesktopAttributionSynthetic = 'passed';
   report.creativeScope = 'Actual installed UI/native HTTP and persistence; synthetic provider only. No production consumption records, real model quality or complete project-format migration acceptance.';
+  report.proxySecurity = await verifyInstalledProxy(page);
+  report.checks.installedProxyCredentialsAndRecovery = 'passed';
+  report.balanceWebview = await verifyBalanceWebview(page,browser,report);
+  report.checks.nativeBalanceWebviewBoundaries = 'passed';
   await leaveCreative(page);
   await page.getByRole('button', {name: /^(Settings|设置)$/}).first().click();
   await page.getByRole('tab', {name: /^(About & updates|关于与更新)$/}).click();

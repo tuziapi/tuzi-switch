@@ -109,6 +109,12 @@ impl ProxyServer {
     }
 
     pub async fn start(&self) -> Result<ProxyServerInfo, ProxyError> {
+        let listener = self.bind_listener().await?;
+        self.start_with_listener(listener).await
+    }
+
+    /// Reserve the endpoint before any capability is published to tool files.
+    pub(crate) async fn bind_listener(&self) -> Result<tokio::net::TcpListener, ProxyError> {
         // 检查是否已在运行
         if self.shutdown_tx.read().await.is_some() {
             return Err(ProxyError::AlreadyRunning);
@@ -118,21 +124,26 @@ impl ProxyServer {
             .map_err(ProxyError::BindFailed)?;
         let addr = SocketAddr::new(ip, self.config.listen_port);
 
-        // 创建关闭通道
-        let (shutdown_tx, shutdown_rx) = oneshot::channel();
-
-        // 构建路由
-        let app = self.build_router();
-
-        // 绑定监听器
-        let listener = tokio::net::TcpListener::bind(&addr)
+        tokio::net::TcpListener::bind(&addr)
             .await
-            .map_err(|e| ProxyError::BindFailed(e.to_string()))?;
+            .map_err(|e| ProxyError::BindFailed(e.to_string()))
+    }
+
+    /// Begin accepting only after the caller has rotated and projected credentials.
+    pub(crate) async fn start_with_listener(
+        &self,
+        listener: tokio::net::TcpListener,
+    ) -> Result<ProxyServerInfo, ProxyError> {
+        if self.shutdown_tx.read().await.is_some() {
+            return Err(ProxyError::AlreadyRunning);
+        }
         let bound_addr = listener
             .local_addr()
             .map_err(|e| ProxyError::BindFailed(e.to_string()))?;
+        let (shutdown_tx, shutdown_rx) = oneshot::channel();
+        let app = self.build_router();
 
-        log::info!("[{}] 代理服务器启动于 {addr}", log_srv::STARTED);
+        log::info!("[{}] 代理服务器启动于 {bound_addr}", log_srv::STARTED);
 
         // 更新全局代理端口，用于系统代理检测
         crate::proxy::http_client::set_proxy_port(bound_addr.port());

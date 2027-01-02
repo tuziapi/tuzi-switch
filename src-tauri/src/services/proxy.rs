@@ -190,6 +190,13 @@ impl ProxyService {
     }
 
     async fn start_inner(&self) -> Result<ProxyServerInfo, String> {
+        self.start_inner_with_takeover(false).await
+    }
+
+    async fn start_inner_with_takeover(
+        &self,
+        takeover_all: bool,
+    ) -> Result<ProxyServerInfo, String> {
         let initial = self
             .db
             .get_proxy_config()
@@ -210,28 +217,20 @@ impl ProxyService {
             .map_err(|e| format!("获取代理配置失败: {e}"))?;
 
         // 3. 若已在运行：确保持久化状态（如需要）并返回当前信息
-        if let Some(server) = self.server.read().await.as_ref() {
-            let status = server.get_status().await;
+        let running_status = match self.server.read().await.as_ref() {
+            Some(server) => Some(server.get_status().await),
+            None => None,
+        };
+        if let Some(status) = running_status {
+            if takeover_all {
+                self.takeover_all_inner().await?;
+            }
             return Ok(ProxyServerInfo {
                 address: status.address,
                 port: status.port,
                 // 无法精确取回首次启动时间，返回当前时间用于 UI 展示即可
                 started_at: chrono::Utc::now().to_rfc3339(),
             });
-        }
-
-        // Refresh enabled/stale takeover files before binding. Never permit legacy credentials.
-        for app in [AppType::Claude, AppType::Codex, AppType::Gemini] {
-            let enabled = self
-                .db
-                .get_proxy_config_for_app(app.as_str())
-                .await
-                .map_err(|e| e.to_string())?
-                .enabled;
-            if enabled || self.detect_takeover_in_live_config_for_app(&app) {
-                self.backup_live_config_strict(&app).await?;
-                self.takeover_live_config_strict(&app).await?;
-            }
         }
 
         // 4. 创建并启动服务器
@@ -245,8 +244,25 @@ impl ProxyService {
         .with_client_auth(self.client_auth.clone());
         #[cfg(feature = "claude-desktop-local")]
         let server = server.with_local_session(self.local_session.clone());
+        let listener = server
+            .bind_listener()
+            .await
+            .map_err(|e| format!("启动代理服务器失败: {e}"))?;
+        // Every new listener owns its socket before fresh capabilities reach CLI files.
+        self.client_auth.revoke(None)?;
+        let projection = if takeover_all {
+            // Preserve a real CLI key changed while the application was closed:
+            // backup/sync must precede replacement by the new local capability.
+            self.takeover_all_inner().await
+        } else {
+            self.refresh_takeover_configs().await
+        };
+        if let Err(error) = projection {
+            let _ = self.client_auth.revoke(None);
+            return Err(error);
+        }
         let info = server
-            .start()
+            .start_with_listener(listener)
             .await
             .map_err(|e| format!("启动代理服务器失败: {e}"))?;
 
@@ -265,10 +281,30 @@ impl ProxyService {
         Ok(info)
     }
 
+    async fn refresh_takeover_configs(&self) -> Result<(), String> {
+        for app in [AppType::Claude, AppType::Codex, AppType::Gemini] {
+            let enabled = self
+                .db
+                .get_proxy_config_for_app(app.as_str())
+                .await
+                .map_err(|e| e.to_string())?
+                .enabled;
+            if enabled || self.detect_takeover_in_live_config_for_app(&app) {
+                self.backup_live_config_strict(&app).await?;
+                self.takeover_live_config_strict(&app).await?;
+            }
+        }
+        Ok(())
+    }
+
     /// 启动代理服务器（带 Live 配置接管）
     pub async fn start_with_takeover(&self) -> Result<ProxyServerInfo, String> {
         let _guard = self.lifecycle.lock().await;
         self.build_proxy_urls().await?;
+        self.start_inner_with_takeover(true).await
+    }
+
+    async fn takeover_all_inner(&self) -> Result<(), String> {
         // 1. 备份各应用的 Live 配置
         self.backup_live_configs().await?;
 
@@ -306,24 +342,7 @@ impl ProxyService {
             return Err(e);
         }
 
-        // 5. 启动代理服务器
-        match self.start_inner().await {
-            Ok(info) => Ok(info),
-            Err(e) => {
-                // 启动失败，恢复原始配置
-                log::error!("代理启动失败，尝试恢复原始配置: {e}");
-                match self.restore_live_configs().await {
-                    Ok(()) => {
-                        let _ = self.db.set_live_takeover_active(false).await;
-                        let _ = self.db.delete_all_live_backups().await;
-                    }
-                    Err(restore_err) => {
-                        log::error!("恢复原始配置失败，将保留备份以便下次启动恢复: {restore_err}");
-                    }
-                }
-                Err(e)
-            }
-        }
+        Ok(())
     }
 
     /// 获取各应用的接管状态（是否改写该应用的 Live 配置指向本地代理）
@@ -2051,90 +2070,69 @@ impl ProxyService {
         client_auth::loopback_address(&config.listen_address)?;
         let _guard = self.lifecycle.lock().await;
         self.ensure_local_idle()?;
-        // 记录旧配置用于判定是否需要重启
         let previous = self
             .db
             .get_proxy_config()
             .await
             .map_err(|e| format!("获取代理配置失败: {e}"))?;
-
-        // 保存到数据库（保持 live_takeover_active 状态不变）
         let mut new_config = config.clone();
         new_config.live_takeover_active = previous.live_takeover_active;
+        let mut server_guard = self.server.write().await;
+        let require_restart = server_guard.is_some()
+            && (new_config.listen_address != previous.listen_address
+                || new_config.listen_port != previous.listen_port);
 
+        // Reserve the replacement endpoint before changing DB, files or the live server.
+        let replacement = if require_restart {
+            let server = ProxyServer::new(
+                new_config.clone(),
+                self.db.clone(),
+                self.app_handle.read().await.clone(),
+                self.image_auth_token.clone(),
+            )
+            .with_client_auth(self.client_auth.clone());
+            #[cfg(feature = "claude-desktop-local")]
+            let server = server.with_local_session(self.local_session.clone());
+            let listener = server
+                .bind_listener()
+                .await
+                .map_err(|e| format!("重启代理服务器失败: {e}"))?;
+            Some((server, listener))
+        } else {
+            None
+        };
         self.db
             .update_proxy_config(new_config.clone())
             .await
             .map_err(|e| format!("保存代理配置失败: {e}"))?;
 
-        // 检查服务器当前状态
-        let mut server_guard = self.server.write().await;
-        if server_guard.is_none() {
-            return Ok(());
-        }
-
-        // 判断是否需要重启（地址或端口变更）
-        let require_restart = new_config.listen_address != previous.listen_address
-            || new_config.listen_port != previous.listen_port;
-
-        if require_restart {
-            if let Some(server) = server_guard.take() {
-                server
+        if let Some((server, listener)) = replacement {
+            let previous_server = server_guard.take();
+            // Hot switching takes a per-tool lock before reading self.server.
+            // Never hold the server lock while restoring/projecting tool files.
+            drop(server_guard);
+            if let Some(previous_server) = previous_server {
+                previous_server
                     .stop()
                     .await
                     .map_err(|e| format!("重启前停止代理服务器失败: {e}"))?;
             }
-
-            let app_handle = self.app_handle.read().await.clone();
-            let new_server = ProxyServer::new(
-                new_config,
-                self.db.clone(),
-                app_handle,
-                self.image_auth_token.clone(),
-            )
-            .with_client_auth(self.client_auth.clone());
-            #[cfg(feature = "claude-desktop-local")]
-            let new_server = new_server.with_local_session(self.local_session.clone());
-            new_server
-                .start()
+            // Fresh lifecycle even within one application process. The socket remains
+            // bound throughout projection; no endpoint can accept the old capability.
+            self.client_auth.revoke(None)?;
+            if let Err(error) = self.refresh_takeover_configs().await {
+                let _ = self.client_auth.revoke(None);
+                return Err(error);
+            }
+            server
+                .start_with_listener(listener)
                 .await
                 .map_err(|e| format!("重启代理服务器失败: {e}"))?;
-
-            *server_guard = Some(new_server);
-            log::info!("代理配置已更新，服务器已自动重启应用最新配置");
-
-            // 如果当前存在任意 app 的 Live 接管，需要同步更新 Live 中的代理地址（否则客户端仍指向旧端口）
-            drop(server_guard);
-            if let Ok(takeover) = self.get_takeover_status().await {
-                let mut updated_any = false;
-
-                if takeover.claude {
-                    self.takeover_live_config_best_effort(&AppType::Claude)
-                        .await?;
-                    updated_any = true;
-                }
-                if takeover.codex {
-                    self.takeover_live_config_best_effort(&AppType::Codex)
-                        .await?;
-                    updated_any = true;
-                }
-                if takeover.gemini {
-                    self.takeover_live_config_best_effort(&AppType::Gemini)
-                        .await?;
-                    updated_any = true;
-                }
-
-                if updated_any {
-                    log::info!("已同步更新 Live 配置中的代理地址");
-                }
-            }
-
-            return Ok(());
+            *self.server.write().await = Some(server);
+            log::info!("代理配置与工具凭据已更新，服务器已自动重启");
         } else if let Some(server) = server_guard.as_ref() {
             server.apply_runtime_config(&new_config).await;
-            log::info!("代理配置已实时应用，无需重启代理服务器");
         }
-
         Ok(())
     }
 
@@ -3844,5 +3842,174 @@ requires_openai_auth = false
             live.pointer("/auth/OPENAI_API_KEY").and_then(Value::as_str),
             Some("sk-restored")
         );
+    }
+    // Independent release review: synthetic lifecycle invariants only.
+    #[tokio::test]
+    #[serial]
+    async fn reviewer_restart_must_not_accept_previous_listener_capability() {
+        let _home = TempHome::new();
+        crate::settings::reload_settings().unwrap();
+        let db = Arc::new(Database::memory().unwrap());
+        let reserved = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = reserved.local_addr().unwrap().port();
+        drop(reserved);
+        let mut config = db.get_proxy_config().await.unwrap();
+        config.listen_address = "127.0.0.1".into();
+        config.listen_port = port;
+        db.update_proxy_config(config).await.unwrap();
+        let first = ProxyService::new(db.clone());
+        first.start().await.unwrap();
+        let previous = first.client_auth.token("claude").unwrap();
+        first.stop().await.unwrap();
+        drop(first);
+        let restarted = ProxyService::new(db);
+        restarted.start().await.unwrap();
+        let reused = restarted.client_auth.accepts("claude", &previous);
+        restarted.stop_with_restore().await.unwrap();
+        assert!(
+            !reused,
+            "new listener lifecycle must reject the previous listener capability"
+        );
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn reviewer_bind_failure_must_not_publish_cli_capability() {
+        let _home = TempHome::new();
+        crate::settings::reload_settings().unwrap();
+        let db = Arc::new(Database::memory().unwrap());
+        // Deliberately reserve the candidate endpoint to exercise normal bind failure.
+        let reserved = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut config = db.get_proxy_config().await.unwrap();
+        config.listen_address = "127.0.0.1".into();
+        config.listen_port = reserved.local_addr().unwrap().port();
+        db.update_proxy_config(config).await.unwrap();
+        let original = json!({"env":{"ANTHROPIC_API_KEY":"SYNTHETIC_ORIGINAL_KEY","ANTHROPIC_BASE_URL":"https://synthetic.invalid"}});
+        let provider = Provider::with_id(
+            "synthetic".into(),
+            "Synthetic".into(),
+            original.clone(),
+            None,
+        );
+        db.save_provider("claude", &provider).unwrap();
+        db.set_current_provider("claude", "synthetic").unwrap();
+        crate::settings::set_current_provider(&AppType::Claude, Some("synthetic")).unwrap();
+        let mut app_config = db.get_proxy_config_for_app("claude").await.unwrap();
+        app_config.enabled = true;
+        db.update_proxy_config_for_app(app_config).await.unwrap();
+        let service = ProxyService::new(db);
+        service.write_claude_live(&original).unwrap();
+        let error = service
+            .start()
+            .await
+            .expect_err("reserved endpoint must prevent listener startup");
+        assert!(error.contains("启动代理服务器失败"));
+        let changed = service.read_claude_live().unwrap() != original;
+        assert!(
+            !changed,
+            "bind failure must leave CLI configuration unchanged"
+        );
+        assert!(service.start_with_takeover().await.is_err());
+        assert_eq!(service.read_claude_live().unwrap(), original);
+    }
+    #[tokio::test]
+    #[serial]
+    async fn listener_reconfiguration_preserves_failed_bind_and_rotates_successful_bind() {
+        let _home = TempHome::new();
+        crate::settings::reload_settings().unwrap();
+        let db = Arc::new(Database::memory().unwrap());
+        let reserved = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut config = db.get_proxy_config().await.unwrap();
+        config.listen_address = "127.0.0.1".into();
+        config.listen_port = reserved.local_addr().unwrap().port();
+        drop(reserved);
+        db.update_proxy_config(config.clone()).await.unwrap();
+        let service = ProxyService::new(db.clone());
+        let original = json!({"env":{"ANTHROPIC_API_KEY":"SYNTHETIC_PROVIDER_KEY"}});
+        let provider = Provider::with_id(
+            "synthetic".into(),
+            "Synthetic".into(),
+            original.clone(),
+            None,
+        );
+        db.save_provider("claude", &provider).unwrap();
+        db.set_current_provider("claude", "synthetic").unwrap();
+        crate::settings::set_current_provider(&AppType::Claude, Some("synthetic")).unwrap();
+        service.write_claude_live(&original).unwrap();
+        service.set_takeover_for_app("claude", true).await.unwrap();
+        let previous_token = service.client_auth.token("claude").unwrap();
+        let previous_live = service.read_claude_live().unwrap();
+        // Idempotent start must keep a running client's capability.
+        service.start().await.unwrap();
+        assert!(service.client_auth.accepts("claude", &previous_token));
+        let occupied = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut next = config.clone();
+        next.listen_port = occupied.local_addr().unwrap().port();
+        assert!(service.update_config(&next).await.is_err());
+        assert_eq!(service.read_claude_live().unwrap(), previous_live);
+        assert_eq!(
+            db.get_proxy_config().await.unwrap().listen_port,
+            config.listen_port
+        );
+        assert_eq!(service.get_status().await.unwrap().port, config.listen_port);
+        assert!(service.client_auth.accepts("claude", &previous_token));
+        drop(occupied);
+        service.update_config(&next).await.unwrap();
+        assert!(!service.client_auth.accepts("claude", &previous_token));
+        let current = service.client_auth.token("claude").unwrap();
+        let live = service.read_claude_live().unwrap();
+        assert!(live.to_string().contains(&current));
+        assert!(live.to_string().contains(&next.listen_port.to_string()));
+        let http = reqwest::Client::builder().no_proxy().build().unwrap();
+        for (token, expected) in [(&previous_token, 401), (&current, 200)] {
+            let response = http
+                .get(format!("http://127.0.0.1:{}/status", next.listen_port))
+                .bearer_auth(token)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(response.status().as_u16(), expected);
+        }
+        service.stop_with_restore().await.unwrap();
+        assert_eq!(service.read_claude_live().unwrap(), original);
+    }
+    #[tokio::test]
+    #[serial]
+    async fn whole_takeover_syncs_real_cli_key_before_publishing_capability() {
+        let _home = TempHome::new();
+        crate::settings::reload_settings().unwrap();
+        let db = Arc::new(Database::memory().unwrap());
+        let reserved = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut config = db.get_proxy_config().await.unwrap();
+        config.listen_address = "127.0.0.1".into();
+        config.listen_port = reserved.local_addr().unwrap().port();
+        drop(reserved);
+        db.update_proxy_config(config).await.unwrap();
+        let service = ProxyService::new(db.clone());
+        let original = json!({"env":{"ANTHROPIC_API_KEY":"SYNTHETIC_OLD_KEY"}});
+        let updated = json!({"env":{"ANTHROPIC_API_KEY":"SYNTHETIC_NEW_KEY"}});
+        db.save_provider(
+            "claude",
+            &Provider::with_id("synthetic".into(), "Synthetic".into(), original, None),
+        )
+        .unwrap();
+        db.set_current_provider("claude", "synthetic").unwrap();
+        crate::settings::set_current_provider(&AppType::Claude, Some("synthetic")).unwrap();
+        let mut app_config = db.get_proxy_config_for_app("claude").await.unwrap();
+        app_config.enabled = true;
+        db.update_proxy_config_for_app(app_config).await.unwrap();
+        service.write_claude_live(&updated).unwrap();
+        service.start_with_takeover().await.unwrap();
+        let stored = db
+            .get_provider_by_id("synthetic", "claude")
+            .unwrap()
+            .unwrap();
+        assert_eq!(stored.settings_config, updated);
+        let live = service.read_claude_live().unwrap();
+        assert!(live
+            .to_string()
+            .contains(&service.client_auth.token("claude").unwrap()));
+        service.stop_with_restore().await.unwrap();
+        assert_eq!(service.read_claude_live().unwrap(), updated);
     }
 }
