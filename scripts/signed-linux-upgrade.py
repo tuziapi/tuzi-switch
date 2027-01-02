@@ -543,7 +543,7 @@ if(e)e.click();return Boolean(e);'''
     report['checks']['creativeImageLayerOcrTaskPreservation'] = 'passed'
     report['checks']['installedDesktopAttributionSynthetic'] = 'passed'
     report['creativeScope'] = 'Installed UI, native HTTP, persisted images/layers/OCR/tasks and exact pixels; synthetic provider. No production billing claim.'
-    report['proxySecurity'] = verify_installed_proxy(execute, username)
+    report['proxySecurity'] = verify_installed_proxy(execute, username, report)
     report['checks']['installedProxyUserIsolationAndRecovery'] = 'passed'
     creative.leave()
     creative.action('button[title="Settings"],button[title="设置"]')

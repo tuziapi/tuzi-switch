@@ -9,7 +9,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pair, verifyCandidateIdentity } from './signed-candidate-pair.mjs';
 import { verifyInstalledProxy } from './proxy-security-windows.mjs';
-import { balanceFixtureHtml, verifyBalanceWebview } from './balance-webview-check.mjs';
+import { balanceFixtureHtml, balanceRejectedHtml, balanceNavigationMarker, balanceSyntheticKey, verifyBalanceWebview } from './balance-webview-check.mjs';
 import { verifySignature } from './updater-assets.mjs';
 import { model45, model55, syntheticModelResponse, createImageProject, verifyCreativePreserved, exerciseSeedreamLayers, leaveCreative } from './signed-creative-checks.mjs';
 
@@ -168,7 +168,29 @@ foreach ($program in $programs) {
 `);
   server = https.createServer({ pfx: fs.readFileSync(path.join(root, 'synthetic-tls.pfx')), passphrase: 'SYNTHETIC-LAB-ONLY' }, async (req, res) => {
     const url = new URL(req.url, `https://${req.headers.host}`);
-    report.requests.push({ host: url.hostname, path: url.pathname, mode });
+    const requestRecord = { host: url.hostname, path: url.pathname, mode,
+      syntheticBalanceKeyPresent: req.url.includes(balanceSyntheticKey) || JSON.stringify(req.headers).includes(balanceSyntheticKey) };
+    report.requests.push(requestRecord);
+    let requestBody;
+    try {
+      const chunks = [];
+      let length = 0;
+      for await (const chunk of req) {
+        length += chunk.length;
+        assert.ok(length < 1024 * 1024, 'Synthetic request body exceeds fixture limit');
+        chunks.push(chunk);
+      }
+      requestBody = Buffer.concat(chunks).toString();
+      requestRecord.syntheticBalanceKeyPresent ||= requestBody.includes(balanceSyntheticKey);
+    } catch {
+      report.creativeServerErrors ??= [];
+      report.creativeServerErrors.push('Synthetic request body could not be inspected');
+      res.writeHead(413);res.end();return;
+    }
+    if (url.pathname.includes(balanceNavigationMarker) ||
+      (url.hostname === 'api.tu-zi.com' && url.pathname === '/reseller/' && url.search)) {
+      res.setHeader('Content-Type','text/html');res.end(balanceRejectedHtml);return;
+    }
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Headers', 'Accept,Content-Type,Cache-Control');
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
@@ -192,9 +214,7 @@ foreach ($program in $programs) {
         }
         assert.equal(req.method, 'POST');
         assert.ok(['/v1/images/generations', '/api/v3/images/generations'].includes(url.pathname));
-        let chunks = [], length = 0;
-        for await (const chunk of req) { length += chunk.length; assert.ok(length < 1024 * 1024); chunks.push(chunk); }
-        const body = JSON.parse(Buffer.concat(chunks).toString());
+        const body = JSON.parse(requestBody);
         assert.equal(url.pathname, body.model === model55 ? '/api/v3/images/generations' : '/v1/images/generations');
         const response = syntheticModelResponse(body);
         const channels = url.searchParams.getAll('ch');

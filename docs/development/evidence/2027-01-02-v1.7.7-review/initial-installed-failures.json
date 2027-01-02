@@ -1,0 +1,227 @@
+{
+  "candidateRun": "53248837398",
+  "candidateCommit": "1cbccdf631a096cbb299b9600b306bd4e91d02fd",
+  "candidateDisposition": "Rejected: product change requires rebuilding all platforms",
+  "records": [
+    {
+      "artifact": "signed-installed-windows-msi-from-1.6.0",
+      "runId": "53258699025",
+      "status": "failed",
+      "error": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert.ok(!report.requests.some(r=>r.path.includes('SYNTHETIC-BALANCE-NAVIGATION')))\n",
+      "checks": {
+        "manualTransition": "passed",
+        "baseSeedream55LayersSynthetic": "passed",
+        "completedGenerationPlaceholderRemoved": "passed",
+        "legacyCreativeImageAndTaskPreservation": "passed",
+        "corrupt": "passed",
+        "interrupted": "passed",
+        "missing": "passed",
+        "validSignedPackageStagingPermissionDenied": "passed",
+        "download": "passed",
+        "nativeSignature": "passed",
+        "install": "passed",
+        "automaticRestart": "passed",
+        "version": "passed",
+        "sqliteProviderAndWebviewPreference": "passed",
+        "sameInstallationRetry": "passed",
+        "creativeImageLayerOcrTaskPreservation": "passed",
+        "nativeSeedream55Synthetic": "passed",
+        "targetNativeBusinessAttribution": "passed",
+        "installedDesktopAttributionSynthetic": "passed",
+        "installedProxyCredentialsAndRecovery": "passed"
+      },
+      "proxySecurity": {
+        "scope": "Actual installed native IPC, private writes and synthetic TCP; elevated runner account",
+        "repeatedTakeover": 3,
+        "unauthenticatedRejected": true,
+        "revokedTokenRejected": true,
+        "configurationRestored": true,
+        "upstreamCalls": 3
+      },
+      "navigationRequests": [
+        {
+          "host": "api.github.com",
+          "path": "/SYNTHETIC-BALANCE-NAVIGATION",
+          "mode": "central-only"
+        },
+        {
+          "host": "api.tu-zi.com",
+          "path": "/SYNTHETIC-BALANCE-NAVIGATION",
+          "mode": "central-only"
+        }
+      ]
+    },
+    {
+      "artifact": "signed-installed-windows-msi-from-1.6.1",
+      "runId": "53258699025",
+      "status": "failed",
+      "error": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert.ok(!report.requests.some(r=>r.path.includes('SYNTHETIC-BALANCE-NAVIGATION')))\n",
+      "checks": {
+        "manualTransition": "passed",
+        "baseSeedream55LayersSynthetic": "passed",
+        "completedGenerationPlaceholderRemoved": "passed",
+        "legacyCreativeImageAndTaskPreservation": "passed",
+        "corrupt": "passed",
+        "interrupted": "passed",
+        "missing": "passed",
+        "validSignedPackageStagingPermissionDenied": "passed",
+        "download": "passed",
+        "nativeSignature": "passed",
+        "install": "passed",
+        "automaticRestart": "passed",
+        "version": "passed",
+        "sqliteProviderAndWebviewPreference": "passed",
+        "sameInstallationRetry": "passed",
+        "creativeImageLayerOcrTaskPreservation": "passed",
+        "nativeSeedream55Synthetic": "passed",
+        "targetNativeBusinessAttribution": "passed",
+        "installedDesktopAttributionSynthetic": "passed",
+        "installedProxyCredentialsAndRecovery": "passed"
+      },
+      "proxySecurity": {
+        "scope": "Actual installed native IPC, private writes and synthetic TCP; elevated runner account",
+        "repeatedTakeover": 3,
+        "unauthenticatedRejected": true,
+        "revokedTokenRejected": true,
+        "configurationRestored": true,
+        "upstreamCalls": 3
+      },
+      "navigationRequests": [
+        {
+          "host": "api.github.com",
+          "path": "/SYNTHETIC-BALANCE-NAVIGATION",
+          "mode": "central-only"
+        },
+        {
+          "host": "api.tu-zi.com",
+          "path": "/SYNTHETIC-BALANCE-NAVIGATION",
+          "mode": "central-only"
+        }
+      ]
+    },
+    {
+      "artifact": "signed-installed-windows-nsis-from-1.6.1",
+      "runId": "53258699025",
+      "status": "failed",
+      "error": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert.ok(!report.requests.some(r=>r.path.includes('SYNTHETIC-BALANCE-NAVIGATION')))\n",
+      "checks": {
+        "manualTransition": "passed",
+        "baseSeedream55LayersSynthetic": "passed",
+        "completedGenerationPlaceholderRemoved": "passed",
+        "legacyCreativeImageAndTaskPreservation": "passed",
+        "corrupt": "passed",
+        "interrupted": "passed",
+        "missing": "passed",
+        "validSignedPackageStagingPermissionDenied": "passed",
+        "download": "passed",
+        "nativeSignature": "passed",
+        "install": "passed",
+        "automaticRestart": "passed",
+        "version": "passed",
+        "sqliteProviderAndWebviewPreference": "passed",
+        "sameInstallationRetry": "passed",
+        "creativeImageLayerOcrTaskPreservation": "passed",
+        "nativeSeedream55Synthetic": "passed",
+        "targetNativeBusinessAttribution": "passed",
+        "installedDesktopAttributionSynthetic": "passed",
+        "installedProxyCredentialsAndRecovery": "passed"
+      },
+      "proxySecurity": {
+        "scope": "Actual installed native IPC, private writes and synthetic TCP; elevated runner account",
+        "repeatedTakeover": 3,
+        "unauthenticatedRejected": true,
+        "revokedTokenRejected": true,
+        "configurationRestored": true,
+        "upstreamCalls": 3
+      },
+      "navigationRequests": [
+        {
+          "host": "api.github.com",
+          "path": "/SYNTHETIC-BALANCE-NAVIGATION",
+          "mode": "central-only"
+        },
+        {
+          "host": "api.tu-zi.com",
+          "path": "/SYNTHETIC-BALANCE-NAVIGATION",
+          "mode": "central-only"
+        }
+      ]
+    },
+    {
+      "artifact": "signed-installed-windows-nsis-from-1.6.0",
+      "runId": "53258699025",
+      "status": "failed",
+      "error": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert.ok(!report.requests.some(r=>r.path.includes('SYNTHETIC-BALANCE-NAVIGATION')))\n",
+      "checks": {
+        "manualTransition": "passed",
+        "baseSeedream55LayersSynthetic": "passed",
+        "completedGenerationPlaceholderRemoved": "passed",
+        "legacyCreativeImageAndTaskPreservation": "passed",
+        "corrupt": "passed",
+        "interrupted": "passed",
+        "missing": "passed",
+        "validSignedPackageStagingPermissionDenied": "passed",
+        "download": "passed",
+        "nativeSignature": "passed",
+        "install": "passed",
+        "automaticRestart": "passed",
+        "version": "passed",
+        "sqliteProviderAndWebviewPreference": "passed",
+        "sameInstallationRetry": "passed",
+        "creativeImageLayerOcrTaskPreservation": "passed",
+        "nativeSeedream55Synthetic": "passed",
+        "targetNativeBusinessAttribution": "passed",
+        "installedDesktopAttributionSynthetic": "passed",
+        "installedProxyCredentialsAndRecovery": "passed"
+      },
+      "proxySecurity": {
+        "scope": "Actual installed native IPC, private writes and synthetic TCP; elevated runner account",
+        "repeatedTakeover": 3,
+        "unauthenticatedRejected": true,
+        "revokedTokenRejected": true,
+        "configurationRestored": true,
+        "upstreamCalls": 3
+      },
+      "navigationRequests": [
+        {
+          "host": "api.github.com",
+          "path": "/SYNTHETIC-BALANCE-NAVIGATION",
+          "mode": "central-only"
+        },
+        {
+          "host": "api.tu-zi.com",
+          "path": "/SYNTHETIC-BALANCE-NAVIGATION",
+          "mode": "central-only"
+        }
+      ]
+    },
+    {
+      "artifact": "signed-installed-linux-deb-1.6.0",
+      "runId": "53258703359",
+      "status": "failed",
+      "error": "Native command failed: switch_provider",
+      "checks": {
+        "publishedLegacyManualTransition": "passed",
+        "legacyCreativeImageTaskPreservation": "passed",
+        "baseSeedream55LayersSynthetic": "passed",
+        "corrupt": "passed",
+        "interrupted": "passed",
+        "missing": "passed",
+        "validPackageInstallPermissionDenied": "passed",
+        "download": "passed",
+        "nativeSignature": "passed",
+        "install": "passed",
+        "automaticRestart": "passed",
+        "version": "passed",
+        "sqliteProviderAndWebviewPreference": "passed",
+        "sameInstallationRetry": "passed",
+        "nativeSeedream55Synthetic": "passed",
+        "targetNativeBusinessAttribution": "passed",
+        "creativeImageLayerOcrTaskPreservation": "passed",
+        "installedDesktopAttributionSynthetic": "passed"
+      },
+      "primaryFailure": "Codex set_proxy_takeover_for_app; confirmed missing auth.json in isolated native regression",
+      "cleanupFailure": "switch_provider to an unconfigured default Codex card masked initial error"
+    }
+  ]
+}

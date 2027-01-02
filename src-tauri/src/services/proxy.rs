@@ -955,7 +955,10 @@ impl ProxyService {
         for app in [AppType::Claude, AppType::Codex, AppType::Gemini] {
             let exists = match app {
                 AppType::Claude => get_claude_settings_path().exists(),
-                AppType::Codex => crate::codex_config::get_codex_auth_path().exists(),
+                AppType::Codex => {
+                    crate::codex_config::get_codex_auth_path().exists()
+                        || crate::codex_config::get_codex_config_path().exists()
+                }
                 _ => crate::gemini_config::get_gemini_env_path().exists(),
             };
             if exists {
@@ -1092,7 +1095,10 @@ impl ProxyService {
     async fn takeover_live_config_best_effort(&self, app: &AppType) -> Result<(), String> {
         let exists = match app {
             AppType::Claude => get_claude_settings_path().exists(),
-            AppType::Codex => crate::codex_config::get_codex_auth_path().exists(),
+            AppType::Codex => {
+                crate::codex_config::get_codex_auth_path().exists()
+                    || crate::codex_config::get_codex_config_path().exists()
+            }
             AppType::Gemini => crate::gemini_config::get_gemini_env_path().exists(),
             _ => return Err("该应用不支持代理功能".into()),
         };
@@ -1968,14 +1974,24 @@ impl ProxyService {
         use crate::codex_config::{get_codex_auth_path, get_codex_config_path};
 
         let auth_path = get_codex_auth_path();
-        if !auth_path.exists() {
-            return Err("Codex auth.json 不存在".to_string());
-        }
-
-        let auth: Value =
-            read_json_file(&auth_path).map_err(|e| format!("读取 Codex auth 失败: {e}"))?;
-
         let config_path = get_codex_config_path();
+        // Third-party env_key providers intentionally leave the official-login
+        // file absent. Only a missing file is empty auth; malformed or unreadable
+        // existing auth must still fail instead of silently replacing a login.
+        let auth_exists = auth_path
+            .try_exists()
+            .map_err(|e| format!("检查 Codex auth 失败: {e}"))?;
+        let auth: Value = if auth_exists {
+            read_json_file(&auth_path).map_err(|e| format!("读取 Codex auth 失败: {e}"))?
+        } else if config_path
+            .try_exists()
+            .map_err(|e| format!("检查 Codex config 失败: {e}"))?
+        {
+            json!({})
+        } else {
+            return Err("Codex 配置不存在".to_string());
+        };
+
         let config_str = if config_path.exists() {
             std::fs::read_to_string(&config_path)
                 .map_err(|e| format!("读取 Codex config 失败: {e}"))?
@@ -2266,6 +2282,80 @@ mod tests {
     async fn remote_catalog_missing_backup_restores_directory_and_cleans_local_auth() {
         exercise_remote_catalog_restore("ssot").await;
         exercise_remote_catalog_restore("ssot-no-login").await;
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn fresh_env_backed_codex_can_enter_takeover_without_official_login() {
+        let _home = TempHome::new();
+        crate::settings::reload_settings().unwrap();
+        let db = Arc::new(Database::memory().unwrap());
+        let service = ProxyService::new(db.clone());
+        let config = "model_provider=\"synthetic\"\nmodel=\"synthetic-model\"\n[model_providers.synthetic]\nname=\"Synthetic\"\nbase_url=\"http://127.0.0.1:54321/v1\"\nenv_key=\"SYNTHETIC_FRESH_CODEX_KEY\"\nwire_api=\"responses\"\n";
+        let provider = Provider::with_id(
+            "synthetic-review".into(),
+            "Synthetic review".into(),
+            json!({"auth":{"OPENAI_API_KEY":"SYNTHETIC_REVIEW_ONLY"},"config":config,"modelCatalog":{"useRemoteCatalogUrl":true,"models":[]}}),
+            None,
+        );
+        db.save_provider("codex", &provider).unwrap();
+        db.set_current_provider("codex", &provider.id).unwrap();
+        crate::settings::set_current_provider(&AppType::Codex, Some(&provider.id)).unwrap();
+        crate::codex_config::write_managed_env_key(
+            "SYNTHETIC_FRESH_CODEX_KEY",
+            "SYNTHETIC_REVIEW_ONLY",
+        )
+        .unwrap();
+        write_live_with_common_config(db.as_ref(), &AppType::Codex, &provider).unwrap();
+        assert!(
+            !crate::codex_config::get_codex_auth_path().exists(),
+            "Third-party selection must preserve absent official auth"
+        );
+        assert!(crate::codex_config::get_codex_config_path().exists());
+        let direct = service.read_codex_live().unwrap();
+        // Both whole-app and per-tool paths must discover config-only providers.
+        service.backup_live_configs().await.unwrap();
+        assert!(db.get_live_backup("codex").await.unwrap().is_some());
+        service
+            .takeover_live_config_best_effort(&AppType::Codex)
+            .await
+            .unwrap();
+        assert!(ProxyService::is_codex_live_taken_over(
+            &service.read_codex_live().unwrap()
+        ));
+        service
+            .restore_live_config_for_app_with_fallback(&AppType::Codex)
+            .await
+            .unwrap();
+        assert_eq!(service.read_codex_live().unwrap(), direct);
+        assert!(!service
+            .read_codex_live()
+            .unwrap()
+            .to_string()
+            .contains("tuzi-local-v1-"));
+        service
+            .backup_live_config_strict(&AppType::Codex)
+            .await
+            .expect("Fresh valid third-party config must support takeover backup");
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn codex_live_missing_auth_does_not_hide_existing_auth_errors() {
+        let _home = TempHome::new();
+        crate::settings::reload_settings().unwrap();
+        let service = ProxyService::new(Arc::new(Database::memory().unwrap()));
+        assert!(service.read_codex_live().is_err());
+        let path = crate::codex_config::get_codex_config_path();
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, "model=\"synthetic\"\n").unwrap();
+        assert_eq!(service.read_codex_live().unwrap()["auth"], json!({}));
+        let auth_path = crate::codex_config::get_codex_auth_path();
+        std::fs::write(&auth_path, "invalid synthetic JSON").unwrap();
+        assert!(service.read_codex_live().is_err());
+        std::fs::remove_file(&auth_path).unwrap();
+        std::fs::create_dir(&auth_path).unwrap();
+        assert!(service.read_codex_live().is_err());
     }
 
     async fn exercise_remote_catalog_restore(exit_path: &str) {

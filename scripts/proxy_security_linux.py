@@ -4,11 +4,12 @@ import json
 import os
 from pathlib import Path
 import socket
+import sys
 import subprocess
 import threading
 
 
-def verify_installed_proxy(execute, username):
+def verify_installed_proxy(execute, username, report):
     assert os.geteuid() == 0 and username == 'tuziupgrade'
     assert os.environ.get('GITHUB_ACTIONS') == 'true'
     assert os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted'
@@ -62,12 +63,29 @@ print(json.dumps(result))
 '''
     original_config = invoke('get_proxy_config')
     original_provider = invoke('get_current_provider', {'app': 'claude'})
-    original_codex = invoke('get_current_provider', {'app': 'codex'})
+    original_codex = None
+    partial = {'scope': 'Installed IPC/TCP with disposable Unix users and synthetic upstream', 'checks': checks}
+    report['proxySecurity'] = partial
     codex_id = 'SYNTHETIC-INSTALLED-CATALOG'
     created = False
     try:
         subprocess.run(['useradd', '--create-home', '--shell', '/bin/false', other], check=True)
         created = True
+        # The startup default Codex card has no credential. Prepare a usable
+        # synthetic baseline so cleanup tests restoration rather than failing
+        # while selecting an intentionally unconfigured default card.
+        baseline_id = 'SYNTHETIC-CODEX-RESTORE-BASELINE'
+        invoke('add_provider', {'app': 'codex', 'addToLive': False, 'provider': {
+            'id': baseline_id, 'name': 'Synthetic restore baseline', 'settingsConfig': {
+                'auth': {'OPENAI_API_KEY': 'SYNTHETIC_CODEX_BASELINE_KEY'},
+                'config': 'model_provider="baseline"\nmodel="synthetic-model"\n'
+                          '[model_providers.baseline]\nname="Synthetic baseline"\nwire_api="responses"\n'
+                          'env_key="SYNTHETIC_CATALOG_BASELINE_KEY"\n'
+                          f'base_url="http://127.0.0.1:{server.server_port}/v1"\n'
+            }}})
+        invoke('switch_provider', {'app': 'codex', 'id': baseline_id})
+        original_codex = baseline_id
+        assert not (home / '.codex/auth.json').exists(), 'Fresh third-party setup must not require official login'
         assert subprocess.check_output(['id', '-u', other]) != subprocess.check_output(['id', '-u', username])
         assert int(subprocess.check_output(['id', '-u', other])) != 0
         invoke('add_provider', {'app': 'claude', 'addToLive': False, 'provider': {
@@ -170,17 +188,30 @@ print(json.dumps(result))
         return {'scope': 'Real installed native IPC and TCP; two disposable Unix users; synthetic upstream only',
                 'checks': checks, 'upstreamCalls': len(calls)}
     finally:
+        primary_failure = sys.exc_info()[0] is not None
+        cleanup_errors = []
+        operations = [('stop_proxy_with_restore', None),
+                      ('update_proxy_config', {'config': original_config})]
+        if original_provider:
+            operations += [('switch_provider', {'app': 'claude', 'id': original_provider}),
+                           ('delete_provider', {'app': 'claude', 'id': provider_id})]
+        if original_codex:
+            operations += [('switch_provider', {'app': 'codex', 'id': original_codex}),
+                           ('delete_provider', {'app': 'codex', 'id': codex_id})]
         try:
-            invoke('stop_proxy_with_restore')
-            invoke('update_proxy_config', {'config': original_config})
-            if original_provider:
-                invoke('switch_provider', {'app': 'claude', 'id': original_provider})
-                invoke('delete_provider', {'app': 'claude', 'id': provider_id})
-            if original_codex:
-                invoke('switch_provider', {'app': 'codex', 'id': original_codex})
-                invoke('delete_provider', {'app': 'codex', 'id': codex_id})
+            for command, args in operations:
+                try:
+                    invoke(command, args)
+                except Exception:
+                    cleanup_errors.append(command)
         finally:
             server.shutdown()
             server.server_close()
             if created:
-                subprocess.run(['userdel', other], check=True)
+                result = subprocess.run(['userdel', other], check=False)
+                if result.returncode:
+                    cleanup_errors.append('delete disposable user')
+        if cleanup_errors:
+            partial['cleanupErrors'] = cleanup_errors
+            if not primary_failure:
+                raise AssertionError('Synthetic cleanup failed: ' + ', '.join(cleanup_errors))
