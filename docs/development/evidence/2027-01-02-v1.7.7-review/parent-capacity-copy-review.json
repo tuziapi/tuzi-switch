@@ -1,0 +1,118 @@
+{
+  "status": "passed",
+  "scope": "exact parent audit logic; synthetic terminal wrapper around independently fetched original/copy metadata; not actual attempt2 completion",
+  "originalJobId": 164986179764,
+  "copiedJobId": 164997008532,
+  "positiveMapping": {
+    "jobId": 164997008532,
+    "runAttempt": 2,
+    "conclusion": "cancelled",
+    "reason": "Inherited original capacity cancellation; no new execution",
+    "inheritedFromJobId": 164986179764,
+    "annotations": [
+      {
+        "path": ".github",
+        "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+        "start_line": 1,
+        "start_column": null,
+        "end_line": 1,
+        "end_column": null,
+        "annotation_level": "failure",
+        "title": "",
+        "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+        "raw_details": ""
+      },
+      {
+        "path": ".github",
+        "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+        "start_line": 1,
+        "start_column": null,
+        "end_line": 1,
+        "end_column": null,
+        "annotation_level": "notice",
+        "title": "",
+        "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+        "raw_details": ""
+      }
+    ]
+  },
+  "negativeCases": [
+    {
+      "case": "normal forward timestamps",
+      "result": "rejected"
+    },
+    {
+      "case": "copy acquired runner",
+      "result": "rejected"
+    },
+    {
+      "case": "copy executed steps",
+      "result": "rejected"
+    },
+    {
+      "case": "different run",
+      "result": "rejected"
+    },
+    {
+      "case": "different harness",
+      "result": "rejected"
+    },
+    {
+      "case": "different path",
+      "result": "rejected"
+    },
+    {
+      "case": "different completion timestamp",
+      "result": "rejected"
+    },
+    {
+      "case": "not earlier original attempt",
+      "result": "rejected"
+    },
+    {
+      "case": "original really failed",
+      "result": "rejected"
+    },
+    {
+      "case": "original had steps",
+      "result": "rejected"
+    },
+    {
+      "case": "original missing capacity annotations",
+      "result": "rejected"
+    },
+    {
+      "case": "copy carries annotations",
+      "result": "rejected"
+    },
+    {
+      "case": "ambiguous original",
+      "result": "rejected"
+    },
+    {
+      "case": "different runner label",
+      "result": "rejected"
+    },
+    {
+      "case": "copy has runner group",
+      "result": "rejected"
+    },
+    {
+      "case": "copy predates rerun",
+      "result": "rejected"
+    },
+    {
+      "case": "rerun attempt not terminal",
+      "result": "rejected"
+    },
+    {
+      "case": "rerun attempt wrong run id",
+      "result": "rejected"
+    },
+    {
+      "case": "rerun attempt wrong harness",
+      "result": "rejected"
+    }
+  ],
+  "fixture": "/tmp/tuzi-177-evidence-independent/parent-copy-audit-7ovvqnz2"
+}

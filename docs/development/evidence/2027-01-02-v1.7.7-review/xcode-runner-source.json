@@ -1,0 +1,13 @@
+{
+  "repository": "actions/runner-images",
+  "commit": "3d8475659fdb1dd8d916b36210cc758e3907ef73",
+  "standardRunnerLabel": "xcode-27",
+  "readmeBlob": "a69cab6b34307d373b1aedeb5a60891dd18f2bdf",
+  "imageBlob": "584edcb1b8c7c9073a5f26a08a5e4edd7e1585e9",
+  "imageRows": [
+    "| Xcode 27<br>![Endpoint Badge](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2Fhosted-runners-images-bot%2F79267492faab096d04cdd25ce7014cec%2Fraw%2Fxcode-27-arm64.json) | arm64 | `xcode-27` or `xcode-27-xlarge` | [xcode-27] |",
+    "- The `-xlarge` and `-large` suffixes are unique to macOS images and are only available for GitHub Actions. Learn more about [GitHub Actions larger runners](https://docs.github.com/en/actions/reference/runners/larger-runners#available-macos-larger-runners-and-labels).",
+    "[xcode-27]: https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md"
+  ],
+  "imageIdentity": "| Announcements |\n|-|\n| [[macOS] The macOS 15 Sequoia based runner images will begin deprecation on August 2 and will be fully unsupported by November 29, 2027](https://github.com/actions/runner-images/issues/15456) |\n| [[macOS] Xcode 27 is now generally available](https://github.com/actions/runner-images/issues/15397) |\n| [[macOS] Azure DevOps macOS 14 Intel runners extended through November 23, 2026](https://github.com/actions/runner-images/issues/15226) |\n| [[macOS] macOS 14 Sonoma retirement: GitHub Actions and ADO arm64 on November 2; ADO Intel on November 23](https://github.com/actions/runner-images/issues/13518) |\n***\n# macOS 27\n- OS Version: macOS 27.0.1 (26A434)\n- Kernel Version: Darwin 27.0.0\n- Image Version: 20261216.0451.1\n\n"
+}

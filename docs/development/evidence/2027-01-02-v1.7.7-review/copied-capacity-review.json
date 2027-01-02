@@ -1,0 +1,26 @@
+{
+  "status": "passed",
+  "originalJobId": 164986179764,
+  "copiedJobId": 164997008532,
+  "runId": 53275273798,
+  "originalAttempt": 1,
+  "copiedAttempt": 2,
+  "originalCompletedAt": "2027-01-02T09:16:11Z",
+  "copyCreatedAt": "2027-01-02T09:33:06Z",
+  "interpretation": "Inherited cancellation metadata only; not a new physical execution or new capacity timeout. Preserve both records; count original once.",
+  "negativeCasesRejected": [
+    "normal forward timestamps",
+    "copy actually acquired a runner",
+    "copy has executed steps",
+    "different run",
+    "different harness",
+    "different path",
+    "different completion timestamp",
+    "not earlier attempt",
+    "original really failed",
+    "original had steps",
+    "original lacks capacity annotation",
+    "copy carries other annotations",
+    "ambiguous original"
+  ]
+}
