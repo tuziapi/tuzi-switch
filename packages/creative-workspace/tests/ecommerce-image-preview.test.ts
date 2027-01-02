@@ -171,7 +171,7 @@ describe("ecommerce image categories and full-size preview", () => {
   it("offers a working upload action when there are no originals", () => {
     render(React.createElement(Preview, { sources: [] }));
     fireEvent.click(category("商品原图"));
-    fireEvent.click(screen.getByRole("button", { name: "选择商品原图" }));
+    fireEvent.click(screen.getByRole("button", { name: "从预览区上传商品原图" }));
     expect(upload).toHaveBeenCalledTimes(1);
   });
   it("opens the selected filtered image, preserves snapshot URLs while background results change, and cleans up on close", async () => {
@@ -203,6 +203,22 @@ describe("ecommerce image categories and full-size preview", () => {
     for (const url of urls)
       expect(URL.revokeObjectURL).toHaveBeenCalledWith(url);
     expect(document.activeElement).toBe(trigger);
+  });
+  it("selects result thumbnails without allocating new image URLs", () => {
+    render(React.createElement(Preview));
+    fireEvent.click(screen.getByRole("button", { name: "选择预览：细节特写图" }));
+    expect(screen.getByAltText("生成结果").getAttribute("src")).toBe(images[2].url);
+    fireEvent.click(screen.getByRole("button", { name: "保存当前图片" }));
+    expect(save).toHaveBeenCalledWith(images[2]);
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
+  it("previews uploaded originals until the first real result arrives", () => {
+    const ui = render(React.createElement(Preview, { items: [] }));
+    expect(screen.getByAltText("商品原图预览").getAttribute("src")).toBe("blob:source-0");
+    expect(screen.queryByRole("button", { name: "保存当前图片" })).toBeNull();
+    ui.rerender(React.createElement(Preview, { items: images }));
+    expect(screen.queryByAltText("商品原图预览")).toBeNull();
+    expect(screen.getByAltText("生成结果").getAttribute("src")).toBe(images[0].url);
   });
   it("opens original thumbnails and releases viewer URLs on unmount", async () => {
     const ui = render(React.createElement(Preview));

@@ -2814,6 +2814,95 @@ index 0000000..fbe22e3
 +- [x] 1.3 Adapt ecommerce, reference assets, old preferences and bounded native range delivery.
 +- [x] 1.4 Complete synthetic regression, type checks, browser and local build.
 +- [x] 1.5 Reconstruct provenance and record verification limits.
+diff --git a/openspec/changes/update-creative-studio/design.md b/openspec/changes/update-creative-studio/design.md
+new file mode 100644
+index 0000000..58e0c09
+--- /dev/null
++++ b/openspec/changes/update-creative-studio/design.md
+@@ -0,0 +1,15 @@
++## Context
++批准来源为本会话「作品工作室」视觉稿及用户“可以，现在开始去做吧”。范围与验收见宿主 docs/development/2027-01-02-creative-studio.md。
++
++## Decisions
++- 复用现有业务组件和数据服务，改造 JSX 布局与作用域样式，不复制工作区或引入重型依赖。
++- 电商使用任务选择菜单与右侧配置；保留原素材、商品事实和画面要求语义。
++- 右侧栏复用拖拽 hook 并明确左右方向；照片页默认左侧行为不变。
++- 项目不为视觉封面增加全量画布读取；已有元数据不足时显示画布占位。
++
++## Risks / Trade-offs
++- DOM 重排可能影响焦点、表单草稿、配置访问及工具调用 → 定向行为回归和真实组件预览。
++- 样式隔离需覆盖小窗口与深色 → 作用域变量和容器断点，不修改画布内容颜色。
++
++## Migration Plan
++没有存储变化。回退该提交恢复旧外壳，项目和生成结果继续兼容。
+diff --git a/openspec/changes/update-creative-studio/proposal.md b/openspec/changes/update-creative-studio/proposal.md
+new file mode 100644
+index 0000000..b4e6ede
+--- /dev/null
++++ b/openspec/changes/update-creative-studio/proposal.md
+@@ -0,0 +1,14 @@
++# Change: 将现有创作界面改为作品工作室
++
++## Why
++用户认为双模式第一版仅整理导航，现有创作界面不符合专业简洁的目标。用户已查看作品工作室交互视觉稿并批准开始实施。
++
++## What Changes
++- 单行顶部、紧凑侧栏与统一创作视觉。
++- 电商使用中央作品区与右侧可收起配置，任务菜单收敛导航层级。
++- 项目入口和画布周边外壳使用相同视觉，同时保留原有编辑、生成、存储和后台任务。
++
++## Impact
++- Affected specs: creative-studio
++- Affected code: host creative shell, embedded workspace, ecommerce presentation and sidebar hook
++- 无持久化字段和迁移；本地实现与验证，未授权发布。
+diff --git a/openspec/changes/update-creative-studio/specs/creative-studio/spec.md b/openspec/changes/update-creative-studio/specs/creative-studio/spec.md
+new file mode 100644
+index 0000000..93c274a
+--- /dev/null
++++ b/openspec/changes/update-creative-studio/specs/creative-studio/spec.md
+@@ -0,0 +1,30 @@
++## ADDED Requirements
++
++### Requirement: Unified studio navigation
++The desktop SHALL provide a single identity row and compact creative navigation using the existing project, ecommerce, canvas and ID photo pages.
++
++#### Scenario: Creative roundtrip
++- **WHEN** the user switches between work and creative modes
++- **THEN** existing page and work tool selections are restored and background creative tasks remain active.
++
++### Requirement: Focused ecommerce presentation
++The ecommerce workspace SHALL place work previews centrally and retain all existing task choices and parameters in an adjustable right inspector.
++
++#### Scenario: Collapsed inspector
++- **WHEN** the inspector is collapsed, resized or reopened
++- **THEN** drafts and generation parameters remain intact without triggering a model request.
++
++#### Scenario: Task selection
++- **WHEN** the user selects an image, apparel or video task
++- **THEN** its existing input, planning, history and result operations remain reachable.
++
++### Requirement: Lightweight project and image presentation
++The studio SHALL preserve existing lazy editor loading and media URL lifetimes without requiring a new project data model.
++
++#### Scenario: Project listing
++- **WHEN** the user opens projects
++- **THEN** only existing project metadata is used for the list and the canvas editor is loaded on explicit open intent.
++
++#### Scenario: Image selection
++- **WHEN** the user selects a result thumbnail
++- **THEN** the corresponding existing result is previewed and original-image and export operations retain their existing semantics.
+diff --git a/openspec/changes/update-creative-studio/tasks.md b/openspec/changes/update-creative-studio/tasks.md
+new file mode 100644
+index 0000000..c1691a5
+--- /dev/null
++++ b/openspec/changes/update-creative-studio/tasks.md
+@@ -0,0 +1,6 @@
++## 1. Implementation and verification
++- [x] 1.1 Record approved visual scope and inspect existing component lifetimes.
++- [x] 1.2 Implement studio shell, project presentation and canvas chrome.
++- [x] 1.3 Reorganize ecommerce task navigation, right inspector and result preview.
++- [x] 1.4 Verify retained operations, responsive appearance and build/type checks.
++- [x] 1.5 Complete source provenance, independent review and local delivery record.
 diff --git a/openspec/changes/update-generation-node-in-place/design.md b/openspec/changes/update-generation-node-in-place/design.md
 new file mode 100644
 index 0000000..1dbf32a

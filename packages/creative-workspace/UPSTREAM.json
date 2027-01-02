@@ -7561,6 +7561,22 @@
     {
       "path": "openspec/changes/reuse-creative-workspace-modes/specs/creative-loading/spec.md",
       "reason": "Approved desktop dual-mode reuse and targeted loading optimization"
+    },
+    {
+      "path": "openspec/changes/update-creative-studio/design.md",
+      "reason": "Approved desktop studio visual redesign"
+    },
+    {
+      "path": "openspec/changes/update-creative-studio/proposal.md",
+      "reason": "Approved desktop studio visual redesign"
+    },
+    {
+      "path": "openspec/changes/update-creative-studio/specs/creative-studio/spec.md",
+      "reason": "Approved desktop studio visual redesign"
+    },
+    {
+      "path": "openspec/changes/update-creative-studio/tasks.md",
+      "reason": "Approved desktop studio visual redesign"
     }
   ],
   "integration": {

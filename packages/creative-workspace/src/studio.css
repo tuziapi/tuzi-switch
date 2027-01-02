@@ -1,0 +1,229 @@
+.creative-root {
+  --studio-bg: #f7f7f5;
+  --studio-panel: #fff;
+  --studio-well: #eff1ec;
+  --studio-text: #282d26;
+  --studio-muted: #747b71;
+  --studio-border: #e6e9e2;
+  --studio-accent: #34452e;
+  --studio-on-accent: #fff;
+  container: creative-workspace / inline-size;
+  background: var(--studio-bg);
+  color: var(--studio-text);
+}
+.creative-root[data-theme="dark"] {
+  --studio-bg: #151716;
+  --studio-panel: #1c1e1d;
+  --studio-well: #242724;
+  --studio-text: #edf0e9;
+  --studio-muted: #a4ada0;
+  --studio-border: #343a33;
+  --studio-accent: #d1e0c5;
+  --studio-on-accent: #253021;
+  background: var(--studio-bg);
+  color: var(--studio-text);
+}
+.creative-root[data-theme]
+  :is(button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 3px;
+}
+.creative-root .creative-projects {
+  padding: 34px clamp(24px, 4cqw, 64px);
+}
+.creative-root .creative-project-list-header {
+  margin-bottom: 34px;
+  gap: 20px;
+}
+.creative-root .creative-project-list-header h2 {
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.4;
+}
+.creative-root .creative-project-list-header h2 small {
+  color: var(--studio-muted);
+  font-size: 12px;
+  font-weight: 400;
+  vertical-align: middle;
+}
+.creative-root .creative-project-eyebrow {
+  font-size: 10px;
+  color: var(--studio-muted);
+  margin-bottom: 9px;
+  letter-spacing: 0.12em;
+}
+.creative-root .creative-project-intro {
+  font-size: 12px;
+  color: var(--studio-muted);
+  margin-top: 9px;
+}
+.creative-root[data-theme] .creative-project-list-actions {
+  gap: 9px;
+}
+.creative-root[data-theme] .creative-project-list-actions :is(label, button) {
+  min-height: 34px;
+  padding: 7px 11px;
+  font-size: 11px;
+  border-radius: 6px;
+  border-color: var(--studio-border);
+}
+.creative-root[data-theme] .creative-project-list-actions input {
+  font-size: 11px;
+  color: var(--studio-text);
+  width: 124px;
+  outline-offset: 6px;
+}
+.creative-root[data-theme] .creative-project-list-actions input::placeholder {
+  color: var(--studio-muted);
+}
+.creative-root[data-theme] .creative-connect-button {
+  background: var(--studio-panel);
+  color: var(--studio-muted);
+  border-color: var(--studio-border);
+}
+.creative-root[data-theme] .creative-connect-button:hover {
+  color: var(--studio-text);
+  background: var(--studio-well);
+}
+.creative-root[data-theme] .creative-primary {
+  background: var(--studio-accent);
+  color: var(--studio-on-accent);
+}
+.creative-root .creative-project-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 28px 22px;
+}
+.creative-root[data-theme] .creative-project-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--studio-text);
+}
+.creative-root .creative-project-open {
+  gap: 7px;
+  padding: 0 0 4px;
+  color: inherit;
+}
+.creative-root[data-theme] .creative-project-thumbnail {
+  height: auto;
+  aspect-ratio: 1.45;
+  width: 100%;
+  margin: 0 0 6px;
+  border: 1px solid var(--studio-border);
+  border-radius: 8px;
+  background: var(--studio-well);
+  color: var(--studio-muted);
+  align-content: center;
+  gap: 12px;
+}
+.creative-root .creative-project-thumbnail small {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+.creative-root .creative-project-sheet {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 76px;
+  border: 1px solid var(--studio-border);
+  border-radius: 3px;
+  background: var(--studio-panel);
+  box-shadow: 0 3px 10px #00000004;
+}
+.creative-root .creative-project-open:hover .creative-project-thumbnail {
+  border-color: var(--studio-muted);
+}
+.creative-root .creative-project-open strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+.creative-root .creative-project-open > span:last-child {
+  color: var(--studio-muted);
+  font-size: 10px;
+}
+.creative-root .creative-rename {
+  bottom: 24px;
+  right: 0;
+  color: var(--studio-muted);
+}
+.creative-root[data-theme] .creative-empty {
+  min-height: 380px;
+  justify-content: center;
+  gap: 16px;
+  border-radius: 8px;
+  border-color: var(--studio-border);
+  color: var(--studio-muted);
+}
+.creative-root[data-theme] .creative-empty h3 {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--studio-text);
+}
+.creative-root .creative-empty p {
+  max-width: 360px;
+  color: var(--studio-muted);
+  line-height: 1.8;
+  font-size: 12px;
+}
+.creative-root .creative-empty button {
+  background: var(--studio-accent);
+  color: var(--studio-on-accent);
+  padding: 9px 15px;
+  border-radius: 6px;
+}
+.creative-root[data-theme] .creative-rename-dialog {
+  background: var(--studio-panel);
+  border-color: var(--studio-border);
+  color: var(--studio-text);
+}
+/* Restyle editor chrome only; project content, coordinates and tools are untouched. */
+.creative-root[data-theme] .drawnix {
+  --island-bg-color: var(--studio-panel);
+  --island-border-color: var(--studio-border);
+  --text-primary-color: var(--studio-text);
+  --text-secondary-color: var(--studio-muted);
+  --color-surface: var(--studio-panel);
+  --color-on-surface: var(--studio-text);
+  --color-on-surface-variant: var(--studio-muted);
+  --color-border: var(--studio-border);
+  --color-border-light: var(--studio-border);
+  --color-surface-container: var(--studio-well);
+  --aitu-ui-surface: var(--studio-panel);
+  --aitu-ui-surface-soft: var(--studio-well);
+  --aitu-ui-border: var(--studio-border);
+  --color-surface-lowest: var(--studio-panel);
+  --color-surface-low: var(--studio-well);
+  --color-surface-mid: var(--studio-well);
+  --color-surface-high: var(--studio-border);
+  --aitu-ui-surface-subtle: var(--studio-well);
+  --aitu-ui-surface-elevated: var(--studio-panel);
+  --aitu-ui-surface-muted: var(--studio-well);
+  --aitu-ui-border-subtle: var(--studio-border);
+  --aitu-ui-text-primary: var(--studio-text);
+  --aitu-ui-text-tertiary: var(--studio-muted);
+  --aitu-ui-text-secondary: var(--studio-muted);
+}
+@container creative-workspace (max-width: 760px) {
+  .creative-root .creative-projects {
+    padding: 26px 20px;
+  }
+  .creative-root .creative-project-list-header {
+    margin-bottom: 24px;
+  }
+  .creative-root .creative-project-list-actions {
+    width: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+  .creative-root .creative-project-list-actions label {
+    flex: 1;
+  }
+  .creative-root .creative-project-list-actions input {
+    width: 100%;
+    min-width: 70px;
+  }
+  .creative-root .creative-project-list-header h2 {
+    font-size: 22px;
+  }
+}

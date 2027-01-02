@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render as renderUI, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactElement } from "react";
+import { ThemeProvider } from "@/components/theme-provider";
 import { CreativeWorkspace } from "@/features/creative/CreativeWorkspace";
 
 vi.mock("@tuzi/creative-workspace", () => ({
@@ -7,8 +9,20 @@ vi.mock("@tuzi/creative-workspace", () => ({
 }));
 vi.mock("@tuzi/creative-workspace/style.css", () => ({}));
 
+const render = (ui: ReactElement) => renderUI(ui, { wrapper: ThemeProvider });
+
 describe("creative host navigation", () => {
-  beforeEach(() => sessionStorage.removeItem("tuzi-creative-page"));
+  beforeEach(() => {
+    sessionStorage.removeItem("tuzi-creative-page");
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+  });
   it("opens the ID photo tab after ecommerce and restores it", async () => {
     sessionStorage.setItem("tuzi-creative-page", "id-photo");
     render(<CreativeWorkspace />);
@@ -18,7 +32,7 @@ describe("creative host navigation", () => {
       Array.from(tabs.querySelectorAll("button")).map((button) =>
         button.getAttribute("aria-label"),
       ),
-    ).toEqual(["我的项目", "自由画布", "电商创作", "证件照"]);
+    ).toEqual(["我的项目", "电商创作", "自由画布", "证件照"]);
     fireEvent.click(screen.getByRole("button", { name: "自由画布" }));
     fireEvent.click(screen.getByRole("button", { name: "证件照" }));
     expect(sessionStorage.getItem("tuzi-creative-page")).toBe("id-photo");

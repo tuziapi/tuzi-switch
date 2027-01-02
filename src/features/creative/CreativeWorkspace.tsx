@@ -13,7 +13,7 @@ import type { CreativePage } from "@tuzi/creative-workspace";
 import { disconnectedAccount, type AccountState } from "@/lib/api/account";
 import { createCreativeAccountBridge } from "./accountBridge";
 import { useModelUpgradeSync } from "./useModelUpgradeSync";
-import { CreativeTopBar } from "./CreativeTopBar";
+import { CreativeNavigation, CreativeTopBar } from "./CreativeTopBar";
 
 import { registerUpdateGuard } from "@/lib/updateSafety";
 
@@ -117,40 +117,44 @@ export function CreativeWorkspace({
       hidden={!active}
       style={active ? undefined : { display: "none" }}
       aria-label="opentu 创作工作区"
-      className="tuzi-creative-arrival flex min-h-0 flex-1 flex-col overflow-hidden"
+      className="tuzi-creative-arrival creative-studio flex min-h-0 flex-1 flex-col overflow-hidden"
     >
       <CreativeTopBar
-        page={page}
-        onPageChange={setPage}
-        onOpenSettings={() => setSettingsOpen(true)}
         navigation={navigation}
         modeSwitch={modeSwitch}
         reserveMacControls={reserveMacControls}
         reserveWindowControls={reserveWindowControls}
       />
-      <div className="relative min-h-0 flex-1">
-        {active && page === "canvas" && updateNotice}
-        <CreativeErrorBoundary>
-          <Suspense
-            fallback={
-              <div
-                role="status"
-                className="flex h-full items-center justify-center text-sm text-muted-foreground"
-              >
-                正在加载 opentu 创作…
-              </div>
-            }
-          >
-            <Workspace
-              active={active}
-              page={page}
-              onPageChange={setPage}
-              settingsOpen={settingsOpen}
-              onSettingsOpenChange={setSettingsOpen}
-              accountBridge={accountBridge}
-            />
-          </Suspense>
-        </CreativeErrorBoundary>
+      <div className="creative-studio-body">
+        <CreativeNavigation
+          page={page}
+          onPageChange={setPage}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
+        <div className="creative-studio-content">
+          {active && page === "canvas" && updateNotice}
+          <CreativeErrorBoundary>
+            <Suspense
+              fallback={
+                <div
+                  role="status"
+                  className="flex h-full items-center justify-center text-sm text-muted-foreground"
+                >
+                  正在加载 opentu 创作…
+                </div>
+              }
+            >
+              <Workspace
+                active={active}
+                page={page}
+                onPageChange={setPage}
+                settingsOpen={settingsOpen}
+                onSettingsOpenChange={setSettingsOpen}
+                accountBridge={accountBridge}
+              />
+            </Suspense>
+          </CreativeErrorBoundary>
+        </div>
       </div>
     </section>
   );

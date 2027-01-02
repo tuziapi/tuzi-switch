@@ -16,6 +16,7 @@ import { workspaceService } from '../upstream/packages/drawnix/src/services/work
 import type { BoardMetadata } from '../upstream/packages/drawnix/src/types/workspace.types';
 import type { CreativeWorkspaceProps } from './index.d';
 import './workspace.css';
+import './studio.css';
 import { useTaskStorage } from '../upstream/packages/drawnix/src/hooks/useTaskStorage';
 import { useTaskExecutor } from '../upstream/packages/drawnix/src/hooks/useTaskExecutor';
 import { setCreativeRuntimeReady, registerEditorUpdateGuard } from './updateGuard';
@@ -237,7 +238,7 @@ export function CreativeWorkspace({ active = true, page, onPageChange, settingsO
       {needsBoards && !ready && !error && <div className="creative-loading" role="status">正在读取本地项目…</div>}
       {ready && page === 'projects' && <section className="creative-projects">
         <div className="creative-project-list-header">
-          <h2>我的项目 <small>{boards.length}</small></h2>
+          <div><p className="creative-project-eyebrow">创作空间</p><h2>我的项目 <small>{boards.length}</small></h2><p className="creative-project-intro">继续打磨你的作品，或开启一张新的画布。</p></div>
           <div className="creative-project-list-actions">
             <label><Search size={15} /><input aria-label="搜索项目" placeholder="搜索项目" value={search} onChange={e => {setSearch(e.target.value); setLimit(60)}} /></label>
             <button className="creative-connect-button" onClick={() => void openPairing()} title="配置 Codex 或其他 MCP 客户端调用 OpenTu"><Plug size={15} />连接 Codex / MCP</button>
@@ -245,7 +246,8 @@ export function CreativeWorkspace({ active = true, page, onPageChange, settingsO
           </div>
         </div>
         {pairingError && !pairing && <div role="alert" className="creative-error">{pairingError}</div>}
-        {boards.length === 0 ? <div className="creative-empty"><LayoutGrid size={30} /><h3>从第一个项目开始</h3><p>你的作品保存在当前设备。创建一个空白画布，开始编辑。</p><button onClick={createBoard} disabled={busy}>创建项目 <ArrowUpRight size={15} /></button></div> : <div className="creative-project-grid">{filtered.slice(0, limit).map(board => <article className="creative-project-card" key={board.id}><button disabled={busy} onClick={() => openBoard(board.id)} className="creative-project-open"><span className="creative-project-thumbnail"><LayoutGrid size={28}/></span><strong>{board.name}</strong><span>{new Date(board.updatedAt).toLocaleString('zh-CN', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' })}</span></button><button aria-label={`重命名 ${board.name}`} onClick={() => setRenaming({ id: board.id, name: board.name })} className="creative-rename"><Pencil size={14}/></button></article>)}</div>}
+        {boards.length === 0 ? <div className="creative-empty"><LayoutGrid size={30} /><h3>从第一个项目开始</h3><p>你的作品保存在当前设备。创建一个空白画布，开始编辑。</p><button onClick={createBoard} disabled={busy}>创建项目 <ArrowUpRight size={15} /></button></div> : <div className="creative-project-grid">{filtered.slice(0, limit).map(board => <article className="creative-project-card" key={board.id}><button disabled={busy} onClick={() => openBoard(board.id)} aria-label={board.name} className="creative-project-open"><span className="creative-project-thumbnail"><span className="creative-project-sheet"><LayoutGrid size={24}/></span><small>画布项目</small></span><strong>{board.name}</strong><span>{new Date(board.updatedAt).toLocaleString('zh-CN', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' })}</span></button><button aria-label={`重命名 ${board.name}`} onClick={() => setRenaming({ id: board.id, name: board.name })} className="creative-rename"><Pencil size={14}/></button></article>)}</div>}
+        {boards.length > 0 && filtered.length === 0 && <div className="creative-empty"><Search size={28}/><h3>没有找到匹配的项目</h3><p>试试其他名称，或清除搜索查看全部项目。</p><button type="button" onClick={() => setSearch('')}>清除搜索</button></div>}
         {filtered.length > limit && <button type="button" className="creative-connect-button" onClick={() => setLimit(n => n + 60)}>加载更多项目（剩余 {filtered.length - limit}）</button>}
       </section>}
       {page === 'ecommerce'  && <Suspense fallback={<div className="creative-loading" role="status">正在打开电商生图…</div>}><EcommerceWorkbench accountBridge={accountBridge} onOpenCanvas={() => onPageChange('canvas')} /></Suspense>}

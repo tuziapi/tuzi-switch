@@ -9,8 +9,14 @@ import {
 import { afterEach, expect, it, vi } from "vitest";
 import { useEcommerceSidebar } from "../src/useEcommerceSidebar";
 
-function Sidebar({ reserved = 0 }: { reserved?: number }) {
-  const sidebar = useEcommerceSidebar();
+function Sidebar({
+  reserved = 0,
+  side = "left",
+}: {
+  reserved?: number;
+  side?: "left" | "right";
+}) {
+  const sidebar = useEcommerceSidebar(side);
   return React.createElement(
     "section",
     {
@@ -53,7 +59,10 @@ it("supports continuous dragging, collapse, reopening, cancel and reset without 
     });
     Object.defineProperty(event, "pointerId", { value: 1 });
     fireEvent(handle, event);
-    if (type === "pointermove") act(() => { vi.advanceTimersByTime(20); });
+    if (type === "pointermove")
+      act(() => {
+        vi.advanceTimersByTime(20);
+      });
   };
   pointer("pointerdown", 352);
   pointer("pointermove", 510);
@@ -113,4 +122,41 @@ it("reserves export-panel space and remeasures when the photo layout changes", (
   rerender(React.createElement(Sidebar, { reserved: 360 }));
   act(() => window.dispatchEvent(new Event("resize")));
   expect(handle.getAttribute("aria-valuenow")).toBe("540");
+});
+
+it("resizes the right inspector toward the artwork and preserves drafts on collapse and cancel", () => {
+  vi.useFakeTimers();
+  render(React.createElement(Sidebar, { side: "right" }));
+  const handle = screen.getByRole("separator");
+  const draft = screen.getByLabelText("草稿") as HTMLInputElement;
+  fireEvent.change(draft, { target: { value: "未提交的商品信息" } });
+  fireEvent.keyDown(handle, { key: "ArrowLeft", shiftKey: true });
+  expect(handle.getAttribute("aria-valuenow")).toBe("416");
+  fireEvent.keyDown(handle, { key: "ArrowRight" });
+  expect(handle.getAttribute("aria-valuenow")).toBe("392");
+  fireEvent.keyDown(handle, { key: "Home" });
+  expect(handle.getAttribute("aria-valuenow")).toBe("64");
+  expect(handle.getAttribute("aria-valuetext")).toContain("向左");
+  fireEvent.keyDown(handle, { key: "ArrowLeft" });
+  expect(handle.getAttribute("aria-valuenow")).toBe("352");
+  Object.assign(handle, {
+    setPointerCapture: vi.fn(),
+    hasPointerCapture: () => true,
+    releasePointerCapture: vi.fn(),
+  });
+  const pointer = (type: string, clientX: number) => {
+    const event = new MouseEvent(type, { bubbles: true, clientX, button: 0 });
+    Object.defineProperty(event, "pointerId", { value: 1 });
+    fireEvent(handle, event);
+    if (type === "pointermove")
+      act(() => {
+        vi.advanceTimersByTime(20);
+      });
+  };
+  pointer("pointerdown", 600);
+  pointer("pointermove", 500);
+  expect(handle.getAttribute("aria-valuenow")).toBe("452");
+  pointer("pointercancel", 500);
+  expect(handle.getAttribute("aria-valuenow")).toBe("352");
+  expect(draft.value).toBe("未提交的商品信息");
 });

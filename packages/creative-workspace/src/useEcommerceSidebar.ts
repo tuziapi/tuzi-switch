@@ -11,7 +11,10 @@ const MIN_WIDTH = 280;
 const COLLAPSE_THRESHOLD = 160;
 
 // Layout state only: resizing never remounts the form or changes a generation task.
-export function useEcommerceSidebar<T extends HTMLElement = HTMLElement>() {
+export function useEcommerceSidebar<T extends HTMLElement = HTMLElement>(
+  side: "left" | "right" = "left",
+) {
+  const direction = side === "right" ? -1 : 1;
   const rootRef = useRef<T>(null);
   const [requestedWidth, setRequestedWidth] = useState<number | null>(null);
   const [bounds, setBounds] = useState({ max: 640, initial: 352 });
@@ -25,16 +28,20 @@ export function useEcommerceSidebar<T extends HTMLElement = HTMLElement>() {
   const pendingWidth = useRef<number | null>(null);
   const frame = useRef<number | null>(null);
 
-  useEffect(() => () => {
-    if (frame.current !== null) cancelAnimationFrame(frame.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+    },
+    [],
+  );
 
   const scheduleWidth = (next: number) => {
     pendingWidth.current = clamp(next);
     if (frame.current !== null) return;
     frame.current = requestAnimationFrame(() => {
       frame.current = null;
-      if (pendingWidth.current !== null) setRequestedWidth(pendingWidth.current);
+      if (pendingWidth.current !== null)
+        setRequestedWidth(pendingWidth.current);
       pendingWidth.current = null;
     });
   };
@@ -89,7 +96,10 @@ export function useEcommerceSidebar<T extends HTMLElement = HTMLElement>() {
     pendingWidth.current = null;
     return next;
   };
-  const restore = () => { stopFrame(); setRequestedWidth(null); };
+  const restore = () => {
+    stopFrame();
+    setRequestedWidth(null);
+  };
   const finish = (event: PointerEvent<HTMLDivElement>, cancel = false) => {
     const active = drag.current;
     if (!active || active.pointerId !== event.pointerId) return;
@@ -116,7 +126,15 @@ export function useEcommerceSidebar<T extends HTMLElement = HTMLElement>() {
     }
     if (drag.current) return;
     const step = event.shiftKey ? 64 : 24;
-    switch (event.key) {
+    const key =
+      side === "right"
+        ? event.key === "ArrowLeft"
+          ? "ArrowRight"
+          : event.key === "ArrowRight"
+            ? "ArrowLeft"
+            : event.key
+        : event.key;
+    switch (key) {
       case "ArrowLeft":
         setRequestedWidth(
           width <= MIN_WIDTH ? COLLAPSED_WIDTH : clamp(width - step),
@@ -160,10 +178,9 @@ export function useEcommerceSidebar<T extends HTMLElement = HTMLElement>() {
       "aria-valuemax": bounds.max,
       "aria-valuenow": width,
       "aria-valuetext": collapsed
-        ? "侧栏已收起，向右拖动展开"
+        ? `侧栏已收起，向${side === "right" ? "左" : "右"}拖动展开`
         : `侧栏宽度 ${Math.round(width)} 像素`,
-      title:
-        "左右拖动调整宽度，向左拖到底收起；双击恢复默认。也可用左右方向键调整。",
+      title: `左右拖动调整宽度，向${side === "right" ? "右" : "左"}拖到底收起；双击恢复默认。也可用左右方向键调整。`,
       onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
         if (event.button !== 0 || drag.current) return;
         event.preventDefault();
@@ -180,7 +197,9 @@ export function useEcommerceSidebar<T extends HTMLElement = HTMLElement>() {
       onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
         const active = drag.current;
         if (active?.pointerId === event.pointerId)
-          scheduleWidth(active.startWidth + event.clientX - active.startX);
+          scheduleWidth(
+            active.startWidth + direction * (event.clientX - active.startX),
+          );
       },
       onPointerUp: (event: PointerEvent<HTMLDivElement>) => finish(event),
       onPointerCancel: (event: PointerEvent<HTMLDivElement>) =>

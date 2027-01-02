@@ -136,7 +136,9 @@ export function EcommerceImagePreview({
     (image) =>
       currentGroup === "all" || imageDirection(image.label) === currentGroup,
   );
-  const showingOriginal = currentGroup === "original";
+  const showingOriginal =
+    currentGroup === "original" ||
+    (currentGroup === "all" && images.length === 0 && originals.length > 0);
   const gallery = showingOriginal ? originalImages : filtered;
   const galleryIndex = showingOriginal
     ? Math.min(sourceIndex, Math.max(0, originals.length - 1))
@@ -203,46 +205,56 @@ export function EcommerceImagePreview({
         ))}
       </div>
       <div className="ecommerce-preview">
-        <div className="ecommerce-preview__strip">
-          {originalUrls.map((url, index) => (
-            <div className="ecommerce-preview__source" key={index}>
+        {(originals.length > 0 ||
+          (images.length > 0 && currentGroup !== "original")) && (
+          <div className="ecommerce-preview__strip" aria-label="商品素材">
+            {originalUrls.map((url, index) => (
+              <div className="ecommerce-preview__source" key={index}>
+                <button
+                  type="button"
+                  className="ecommerce-preview__source-open"
+                  aria-label={`放大商品原图 ${index + 1}`}
+                  onClick={() => openViewer(originalImages, index)}
+                >
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={url}
+                    alt={`上传素材 ${index + 1}`}
+                  />
+                </button>
+                <button
+                  type="button"
+                  aria-label="移除素材"
+                  onClick={() => onRemove(index)}
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            ))}
+            {originals.length < maxOriginals && (
               <button
                 type="button"
-                className="ecommerce-preview__source-open"
-                aria-label={`放大商品原图 ${index + 1}`}
-                onClick={() => openViewer(originalImages, index)}
+                className={`ecommerce-preview__empty${originals.length ? " ecommerce-preview__empty--add" : ""}`}
+                {...imageInputEvents((files) => onAddFiles?.(files))}
+                onClick={onUpload}
+                aria-label={
+                  originals.length ? "继续添加商品原图" : "从预览区上传商品原图"
+                }
               >
-                <img loading="lazy" decoding="async" src={url} alt={`上传素材 ${index + 1}`} />
+                <ImagePlus size={24} />
+                <span>
+                  {originals.length ? "添加商品原图" : "上传商品原图"}
+                </span>
+                <small>
+                  {originals.length
+                    ? `${originals.length}/${maxOriginals} 张`
+                    : `商品原图 · 最多 ${maxOriginals} 张`}
+                </small>
               </button>
-              <button
-                type="button"
-                aria-label="移除素材"
-                onClick={() => onRemove(index)}
-              >
-                <X size={13} />
-              </button>
-            </div>
-          ))}
-          {originals.length < maxOriginals && (
-            <button
-              type="button"
-              className={`ecommerce-preview__empty${originals.length ? " ecommerce-preview__empty--add" : ""}`}
-              {...imageInputEvents((files) => onAddFiles?.(files))}
-              onClick={onUpload}
-              aria-label={
-                originals.length ? "继续添加商品原图" : "从预览区上传商品原图"
-              }
-            >
-              <ImagePlus size={24} />
-              <span>{originals.length ? "添加商品原图" : "上传商品原图"}</span>
-              <small>
-                {originals.length
-                  ? `${originals.length}/${maxOriginals} 张`
-                  : `商品原图 · 最多 ${maxOriginals} 张`}
-              </small>
-            </button>
-          )}
-        </div>
+            )}
+          </div>
+        )}
         <div className="ecommerce-preview__canvas">
           {current ? (
             <>
@@ -257,6 +269,7 @@ export function EcommerceImagePreview({
                 onClick={() => openViewer(gallery, galleryIndex)}
               >
                 <img
+                  decoding="async"
                   src={current.url}
                   alt={showingOriginal ? "商品原图预览" : "生成结果"}
                 />
@@ -325,7 +338,7 @@ export function EcommerceImagePreview({
                 {showingOriginal
                   ? "还没有商品原图"
                   : currentGroup === "all"
-                    ? "生成成果将在这里展示"
+                    ? "从一张商品图开始创作"
                     : `「${currentGroup}」暂无成图`}
               </strong>
               <span>
@@ -337,19 +350,41 @@ export function EcommerceImagePreview({
                       ? busy
                         ? status
                         : "此分类尚未生成完成，可在下方任务列表继续。"
-                      : "在左侧确认素材和生成计划，再点击生成；切换分类不会自动生成或计费。"}
+                      : "上传商品，补充商品信息与画面要求，让作品从这里开始。"}
               </span>
               {!showingOriginal && currentGroup !== "all" && (
                 <small>{ecommerceImageBrief(currentGroup).summary}</small>
               )}
-              {showingOriginal && (
-                <button type="button" onClick={onUpload}>
-                  选择商品原图
+              {(showingOriginal ||
+                (currentGroup === "all" && !originals.length)) && (
+                <button
+                  type="button"
+                  onClick={onUpload}
+                  {...imageInputEvents((files) => onAddFiles?.(files))}
+                  aria-label="从预览区上传商品原图"
+                >
+                  上传商品原图
                 </button>
               )}
             </div>
           )}
         </div>
+        {gallery.length > 1 && (
+          <nav className="ec-result-thumbnails" aria-label="作品缩略图">
+            {gallery.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={`选择预览：${item.label}`}
+                aria-pressed={galleryIndex === index}
+                onClick={() => selectGallery(index)}
+              >
+                <img src={item.url} alt="" loading="lazy" decoding="async" />
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </nav>
+        )}
       </div>
       {viewer && (
         <PreviewBoundary onClose={closeViewer}>

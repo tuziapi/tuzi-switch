@@ -176,13 +176,8 @@ createRoot(document.getElementById("root")!).render(
           <output className="sr-only" />
         </main>
       ) : params.get("canvas") === "1" ? (
-        <main className="bg-background text-foreground h-screen flex flex-col">
-          <CreativeTopBar
-            page="canvas"
-            onPageChange={() => {}}
-            onOpenSettings={() => {}}
-            reserveMacControls
-          />
+        <main className="creative-studio bg-background text-foreground h-screen flex flex-col">
+          <CreativeTopBar reserveMacControls />
           <div className="relative flex-1" style={{ background: "#faf9f6" }}>
             <div
               style={{
