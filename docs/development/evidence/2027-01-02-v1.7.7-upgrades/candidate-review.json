@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "scope": "candidate bytes and provenance only; installed upgrades separate",
+  "candidateCommit": "8fa43a1ec6d9df5108f2973acc12768ca18abc62",
+  "candidateRunId": "53262352066",
+  "artifactId": "18454840449",
+  "artifactDigest": "sha256:f3b9ae12aa40c6433eaa42119d8370dcb86cac863cbc18f05e9f666cfacf2e8c",
+  "zipMembers": 24,
+  "sourceArchiveMembers": 5290,
+  "sourceArchiveMatchesFixedGitArchive": true,
+  "manifestArchitecturesAndExactFileSets": 4,
+  "publicationFiles": 23,
+  "updaterSignatures": 7,
+  "updaterMappings": 9
+}

@@ -1,0 +1,635 @@
+{
+  "status": "selected-path-bytes-assertions-and-visuals-passed",
+  "scope": "four explicitly selected real installed Mac upgrades from equivalent fixed harnesses",
+  "candidateCommit": "8fa43a1ec6d9df5108f2973acc12768ca18abc62",
+  "candidateRunId": "53262352066",
+  "records": [
+    {
+      "artifact": "signed-installed-macos-macos-x64-from-1.6.0",
+      "artifactId": "18455310928",
+      "artifactDigest": "sha256:b2111bd6b74e1dfbc61923035183a7e6b33b7c1086c953bca571ae1a92295e15",
+      "jobId": "164970291403",
+      "runAttempt": 1,
+      "runAttemptConclusion": "failure",
+      "copiedSuccessJobIds": [
+        164976135583,
+        164981331649
+      ],
+      "rawResultSha256": "0d3dd8c0c5048ab1f40800c26035b383d88a6fe52010ca32fcd2549bd6875f7f",
+      "centralScreenshotSha256": "5042f272f30d46b19a93f68a261f85189366a07c7a68519f44b69ff7df1dce18",
+      "exactInstalledCandidateFiles": 20,
+      "installedExecutableSha256": "7d382b8c8ea6a9dcde47b79be95b5ac646f6827baecc584be337534c01785af2",
+      "nativeTitlebarGap": 22.0,
+      "runId": "53270640764",
+      "harnessCommit": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+    },
+    {
+      "artifact": "signed-installed-macos-macos-x64-from-1.6.1",
+      "artifactId": "18454079264",
+      "artifactDigest": "sha256:be1fcb54882e76665850c375a7d060c43ceba20ee41102eee9fbec22ff3efd20",
+      "jobId": "164970291453",
+      "runAttempt": 1,
+      "runAttemptConclusion": "failure",
+      "copiedSuccessJobIds": [
+        164976176160,
+        164981302726
+      ],
+      "rawResultSha256": "195535078cc2698a5a1a127a4132fbccdb058f3b72a7a66eb0a009959850838d",
+      "centralScreenshotSha256": "c29b7e488b88fc0358d80c636dbe7cfd45241c14082bbc3c465e2ee63123e8e4",
+      "exactInstalledCandidateFiles": 20,
+      "installedExecutableSha256": "7d382b8c8ea6a9dcde47b79be95b5ac646f6827baecc584be337534c01785af2",
+      "nativeTitlebarGap": 22.0,
+      "runId": "53270640764",
+      "harnessCommit": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+    },
+    {
+      "artifact": "signed-installed-macos-macos-arm64-from-1.6.0",
+      "artifactId": "18453664957",
+      "artifactDigest": "sha256:92220e72360b723135ed2b013c42b5a7d48992e5ff19f4305cba2e319d3b21a8",
+      "jobId": "164970291437",
+      "runAttempt": 1,
+      "runAttemptConclusion": "failure",
+      "copiedSuccessJobIds": [
+        164976180709,
+        164981302255
+      ],
+      "rawResultSha256": "39b567972f62c83107af8f17eab142124c820d0e2a5cb1499ff44149ecbb7524",
+      "centralScreenshotSha256": "4493a1ca879f245a9b60d0e7baf70527a5c4560561a6b182a8b99f19a6f1706f",
+      "exactInstalledCandidateFiles": 20,
+      "installedExecutableSha256": "32829fe9b78d6d56c39ad76c2e73471fb901cd6cd2a1e40503966b7ece353a8c",
+      "nativeTitlebarGap": 22.0,
+      "runId": "53270640764",
+      "harnessCommit": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+    },
+    {
+      "artifact": "signed-installed-macos-macos-arm64-from-1.6.1",
+      "artifactId": "18459087642",
+      "artifactDigest": "sha256:d4ebb8d41e94e7ae6dbcd37770d46cb6d54a47d935a95ce8d847f7ab100f903a",
+      "jobId": "165007162788",
+      "runAttempt": 4,
+      "runAttemptConclusion": "success",
+      "copiedSuccessJobIds": [],
+      "rawResultSha256": "128c23aebd507f8f00063f30da70fda823a1a3ed68861ad6b78d50f1814bf73f",
+      "centralScreenshotSha256": "ba7db78d2727d1389fb90a9427df8bccbf71e92e14d42be59946689a5d0cd2fa",
+      "exactInstalledCandidateFiles": 20,
+      "installedExecutableSha256": "32829fe9b78d6d56c39ad76c2e73471fb901cd6cd2a1e40503966b7ece353a8c",
+      "nativeTitlebarGap": 22.0,
+      "runId": "53276762311",
+      "harnessCommit": "adf77e08129c8b3037e67fd98563dfee4f30a0a4"
+    }
+  ],
+  "runAudit": [
+    {
+      "runId": "53270640764",
+      "harnessCommit": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1",
+      "runAttempt": 3,
+      "runConclusion": "failure",
+      "excludedUnexecutedJobs": [
+        {
+          "jobId": 164970291430,
+          "runAttempt": 1,
+          "conclusion": "cancelled",
+          "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+          "inheritedFromJobId": null,
+          "annotations": [
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/442c9a4c5f0f4a38cd4b7882655fe0473950cae1/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "failure",
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+              "raw_details": ""
+            },
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/442c9a4c5f0f4a38cd4b7882655fe0473950cae1/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "notice",
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+              "raw_details": ""
+            }
+          ]
+        },
+        {
+          "jobId": 164976134343,
+          "runAttempt": 2,
+          "conclusion": "cancelled",
+          "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+          "inheritedFromJobId": null,
+          "annotations": [
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/442c9a4c5f0f4a38cd4b7882655fe0473950cae1/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "failure",
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+              "raw_details": ""
+            },
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/442c9a4c5f0f4a38cd4b7882655fe0473950cae1/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "notice",
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+              "raw_details": ""
+            }
+          ]
+        },
+        {
+          "jobId": 164981301187,
+          "runAttempt": 3,
+          "conclusion": "cancelled",
+          "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+          "inheritedFromJobId": null,
+          "annotations": [
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/442c9a4c5f0f4a38cd4b7882655fe0473950cae1/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "failure",
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+              "raw_details": ""
+            },
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/442c9a4c5f0f4a38cd4b7882655fe0473950cae1/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "notice",
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+              "raw_details": ""
+            }
+          ]
+        }
+      ],
+      "artifactProvenance": [
+        {
+          "artifactId": 18455310928,
+          "jobId": 164970291403,
+          "method": "strict-upload-step-time-window"
+        },
+        {
+          "artifactId": 18454079264,
+          "jobId": 164970291453,
+          "method": "strict-upload-step-time-window"
+        },
+        {
+          "artifactId": 18453664957,
+          "jobId": 164970291437,
+          "method": "strict-upload-step-time-window"
+        }
+      ]
+    },
+    {
+      "runId": "53275273798",
+      "harnessCommit": "adf77e08129c8b3037e67fd98563dfee4f30a0a4",
+      "runAttempt": 4,
+      "runConclusion": "failure",
+      "excludedUnexecutedJobs": [
+        {
+          "jobId": 164986179751,
+          "runAttempt": 1,
+          "conclusion": "cancelled",
+          "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+          "inheritedFromJobId": null,
+          "annotations": [
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "failure",
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+              "raw_details": ""
+            },
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "notice",
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+              "raw_details": ""
+            }
+          ]
+        },
+        {
+          "jobId": 164986179764,
+          "runAttempt": 1,
+          "conclusion": "cancelled",
+          "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+          "inheritedFromJobId": null,
+          "annotations": [
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "failure",
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+              "raw_details": ""
+            },
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "notice",
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+              "raw_details": ""
+            }
+          ]
+        },
+        {
+          "jobId": 164997007432,
+          "runAttempt": 2,
+          "conclusion": "cancelled",
+          "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+          "inheritedFromJobId": null,
+          "annotations": [
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "failure",
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+              "raw_details": ""
+            },
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "notice",
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+              "raw_details": ""
+            }
+          ]
+        },
+        {
+          "jobId": 164997008532,
+          "runAttempt": 2,
+          "conclusion": "cancelled",
+          "reason": "Inherited original capacity cancellation; no new execution",
+          "inheritedFromJobId": 164986179764,
+          "annotations": [
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "failure",
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+              "raw_details": ""
+            },
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "notice",
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+              "raw_details": ""
+            }
+          ]
+        },
+        {
+          "jobId": 165002229594,
+          "runAttempt": 3,
+          "conclusion": "cancelled",
+          "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+          "inheritedFromJobId": null,
+          "annotations": [
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "failure",
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+              "raw_details": ""
+            },
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "notice",
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+              "raw_details": ""
+            }
+          ]
+        },
+        {
+          "jobId": 165002230673,
+          "runAttempt": 3,
+          "conclusion": "cancelled",
+          "reason": "Inherited original capacity cancellation; no new execution",
+          "inheritedFromJobId": 164986179764,
+          "annotations": [
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "failure",
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+              "raw_details": ""
+            },
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "notice",
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+              "raw_details": ""
+            }
+          ]
+        },
+        {
+          "jobId": 165007175812,
+          "runAttempt": 4,
+          "conclusion": "cancelled",
+          "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+          "inheritedFromJobId": null,
+          "annotations": [
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "failure",
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+              "raw_details": ""
+            },
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "notice",
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+              "raw_details": ""
+            }
+          ]
+        },
+        {
+          "jobId": 165007176643,
+          "runAttempt": 4,
+          "conclusion": "cancelled",
+          "reason": "Inherited original capacity cancellation; no new execution",
+          "inheritedFromJobId": 164986179764,
+          "annotations": [
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "failure",
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+              "raw_details": ""
+            },
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "notice",
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+              "raw_details": ""
+            }
+          ]
+        }
+      ],
+      "artifactProvenance": [
+        {
+          "artifactId": 18457580073,
+          "jobId": 164986179782,
+          "method": "strict-upload-step-time-window"
+        },
+        {
+          "artifactId": 18457430805,
+          "jobId": 164986179792,
+          "method": "strict-upload-step-time-window"
+        }
+      ]
+    },
+    {
+      "runId": "53276762311",
+      "harnessCommit": "adf77e08129c8b3037e67fd98563dfee4f30a0a4",
+      "runAttempt": 4,
+      "runConclusion": "success",
+      "excludedUnexecutedJobs": [
+        {
+          "jobId": 164990000523,
+          "runAttempt": 1,
+          "conclusion": "cancelled",
+          "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+          "inheritedFromJobId": null,
+          "annotations": [
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "failure",
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+              "raw_details": ""
+            },
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "notice",
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+              "raw_details": ""
+            }
+          ]
+        },
+        {
+          "jobId": 164996999340,
+          "runAttempt": 2,
+          "conclusion": "cancelled",
+          "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+          "inheritedFromJobId": null,
+          "annotations": [
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "failure",
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+              "raw_details": ""
+            },
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "notice",
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+              "raw_details": ""
+            }
+          ]
+        },
+        {
+          "jobId": 165002224571,
+          "runAttempt": 3,
+          "conclusion": "cancelled",
+          "reason": "GitHub-hosted ARM capacity; no runner and no steps",
+          "inheritedFromJobId": null,
+          "annotations": [
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "failure",
+              "title": "",
+              "message": "The job was not acquired by Runner of type hosted even after multiple attempts",
+              "raw_details": ""
+            },
+            {
+              "path": ".github",
+              "blob_href": "https://github.com/AiW520/tuzi-switch/blob/adf77e08129c8b3037e67fd98563dfee4f30a0a4/.github",
+              "start_line": 1,
+              "start_column": null,
+              "end_line": 1,
+              "end_column": null,
+              "annotation_level": "notice",
+              "title": "",
+              "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+              "raw_details": ""
+            }
+          ]
+        }
+      ],
+      "artifactProvenance": [
+        {
+          "artifactId": 18459087642,
+          "jobId": 165007162788,
+          "method": "strict-upload-step-time-window"
+        }
+      ]
+    },
+    {
+      "runId": "53281034847",
+      "harnessCommit": "b8d322dc6b47a8f21c5fb31f81ad6f3c183e1284",
+      "runAttempt": 1,
+      "runConclusion": "success",
+      "excludedUnexecutedJobs": [],
+      "artifactProvenance": [
+        {
+          "artifactId": 18458573574,
+          "jobId": 165003666956,
+          "method": "independently-pinned-exact-original-job-upload-log",
+          "jobLogSource": "https://api.github.com/repos/AiW520/tuzi-switch/actions/jobs/165003666956/logs",
+          "jobLogSha256": "73297c4aa16699754436495b471b9bfb21be07b71b6a24fc281b9450ca248cfe",
+          "artifactCreatedAt": "2027-01-02T10:00:44Z",
+          "uploadStepCompletedAt": "2027-01-02T10:00:43Z",
+          "rawLogFinalizeAt": "2027-01-02T10:00:43.7660250Z",
+          "metadataLagSeconds": 1,
+          "strictUploadWindowStatus": "rejected; exact log binding used; no general time-window widening",
+          "visualStatus": "inconclusive; not an eligible selected visual source"
+        }
+      ]
+    }
+  ],
+  "visualReview": "Original three and new macOS15 fourth path visually reviewed; exact artifacts/report and central screenshot hashes bound to independent review records",
+  "limitations": [
+    "Synthetic providers only",
+    "Staging permission failure only; no privileged final replacement failure claim",
+    "Raw officialAcceptance=false and remaining arrays retained",
+    "Paths retain their actual runner labels; no claim every path ran on every OS version",
+    "Unselected xcode27 run preserved as visual-inconclusive: blank old/base/candidate screenshots, cause unresolved; macOS27 visual acceptance not complete"
+  ]
+}

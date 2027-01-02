@@ -1,0 +1,125 @@
+{
+  "total_count": 6,
+  "artifacts": [
+    {
+      "id": 18454840449,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NDg0MDQ0OQ==",
+      "name": "verified-release",
+      "size_in_bytes": 961143909,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454840449",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454840449/zip",
+      "expired": false,
+      "digest": "sha256:f3b9ae12aa40c6433eaa42119d8370dcb86cac863cbc18f05e9f666cfacf2e8c",
+      "created_at": "2027-01-02T08:05:45Z",
+      "updated_at": "2027-01-02T08:05:45Z",
+      "expires_at": "2027-02-01T08:05:19Z",
+      "workflow_run": {
+        "id": 53262352066,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "8fa43a1ec6d9df5108f2973acc12768ca18abc62"
+      }
+    },
+    {
+      "id": 18453711302,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1MzcxMTMwMg==",
+      "name": "release-windows-x64",
+      "size_in_bytes": 158866999,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18453711302",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18453711302/zip",
+      "expired": false,
+      "digest": "sha256:77671af741646543127dae79c3bfb7fe1c92444b616ca725703e82425d05a606",
+      "created_at": "2027-01-02T07:40:57Z",
+      "updated_at": "2027-01-02T07:40:57Z",
+      "expires_at": "2027-02-01T07:40:51Z",
+      "workflow_run": {
+        "id": 53262352066,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "8fa43a1ec6d9df5108f2973acc12768ca18abc62"
+      }
+    },
+    {
+      "id": 18453509009,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1MzUwOTAwOQ==",
+      "name": "release-macos-x64",
+      "size_in_bytes": 191668045,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18453509009",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18453509009/zip",
+      "expired": false,
+      "digest": "sha256:a89c93b5ec5fabe26c8eae324b948868dc126e25ccd25da76d61d872a40f27d7",
+      "created_at": "2027-01-02T08:04:39Z",
+      "updated_at": "2027-01-02T08:04:39Z",
+      "expires_at": "2027-02-01T08:04:25Z",
+      "workflow_run": {
+        "id": 53262352066,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "8fa43a1ec6d9df5108f2973acc12768ca18abc62"
+      }
+    },
+    {
+      "id": 18453435150,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1MzQzNTE1MA==",
+      "name": "release-linux-x64",
+      "size_in_bytes": 384831006,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18453435150",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18453435150/zip",
+      "expired": false,
+      "digest": "sha256:f206ca27c748687b6a636aaa4da08d6bc2a11e07fd68010a0ffed8a269bf0a72",
+      "created_at": "2027-01-02T07:28:50Z",
+      "updated_at": "2027-01-02T07:28:50Z",
+      "expires_at": "2027-02-01T07:28:39Z",
+      "workflow_run": {
+        "id": 53262352066,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "8fa43a1ec6d9df5108f2973acc12768ca18abc62"
+      }
+    },
+    {
+      "id": 18452949456,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1Mjk0OTQ1Ng==",
+      "name": "release-macos-arm64",
+      "size_in_bytes": 185634697,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18452949456",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18452949456/zip",
+      "expired": false,
+      "digest": "sha256:cde4b002ff0d1687aaf2190bbb62fa99ebcce0bd7d01fb87dfbc09e0484ff0b5",
+      "created_at": "2027-01-02T07:40:46Z",
+      "updated_at": "2027-01-02T07:40:46Z",
+      "expires_at": "2027-02-01T07:40:37Z",
+      "workflow_run": {
+        "id": 53262352066,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "8fa43a1ec6d9df5108f2973acc12768ca18abc62"
+      }
+    },
+    {
+      "id": 18451746040,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1MTc0NjA0MA==",
+      "name": "download-page-template",
+      "size_in_bytes": 404949,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18451746040",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18451746040/zip",
+      "expired": false,
+      "digest": "sha256:f90cbc50ad717df54f793c582a0a98e8cd0428c43145a163804428228a22faf4",
+      "created_at": "2027-01-02T06:51:09Z",
+      "updated_at": "2027-01-02T06:51:09Z",
+      "expires_at": "2027-02-01T06:51:08Z",
+      "workflow_run": {
+        "id": 53262352066,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "8fa43a1ec6d9df5108f2973acc12768ca18abc62"
+      }
+    }
+  ]
+}

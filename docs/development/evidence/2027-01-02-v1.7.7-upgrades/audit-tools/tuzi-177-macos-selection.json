@@ -1,0 +1,35 @@
+{
+  "status": "reviewed-complete",
+  "sources": [
+    {
+      "runId": "53270640764",
+      "harnessCommit": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1",
+      "root": "/tmp/tuzi-177-upgrades/macos-runs/53270640764",
+      "selected": {
+        "signed-installed-macos-macos-x64-from-1.6.0": {
+          "jobId": 164970291403,
+          "artifactId": 18455310928
+        },
+        "signed-installed-macos-macos-x64-from-1.6.1": {
+          "jobId": 164970291453,
+          "artifactId": 18454079264
+        },
+        "signed-installed-macos-macos-arm64-from-1.6.0": {
+          "jobId": 164970291437,
+          "artifactId": 18453664957
+        }
+      }
+    },
+    {
+      "runId": "53276762311",
+      "harnessCommit": "adf77e08129c8b3037e67fd98563dfee4f30a0a4",
+      "root": "/tmp/tuzi-177-upgrades/macos-runs/53276762311",
+      "selected": {
+        "signed-installed-macos-macos-arm64-from-1.6.1": {
+          "jobId": 165007162788,
+          "artifactId": 18459087642
+        }
+      }
+    }
+  ]
+}

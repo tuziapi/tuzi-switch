@@ -1,0 +1,145 @@
+{
+  "status": "passed-eligible-selected-path",
+  "candidateCommit": "8fa43a1ec6d9df5108f2973acc12768ca18abc62",
+  "runId": "53276762311",
+  "harnessCommit": "adf77e08129c8b3037e67fd98563dfee4f30a0a4",
+  "record": {
+    "artifact": "signed-installed-macos-macos-arm64-from-1.6.1",
+    "artifactId": "18459087642",
+    "artifactDigest": "sha256:d4ebb8d41e94e7ae6dbcd37770d46cb6d54a47d935a95ce8d847f7ab100f903a",
+    "jobId": "165007162788",
+    "runAttempt": 4,
+    "runAttemptConclusion": "success",
+    "copiedSuccessJobIds": [],
+    "rawResultSha256": "128c23aebd507f8f00063f30da70fda823a1a3ed68861ad6b78d50f1814bf73f",
+    "centralScreenshotSha256": "ba7db78d2727d1389fb90a9427df8bccbf71e92e14d42be59946689a5d0cd2fa",
+    "exactInstalledCandidateFiles": 20,
+    "installedExecutableSha256": "32829fe9b78d6d56c39ad76c2e73471fb901cd6cd2a1e40503966b7ece353a8c",
+    "nativeTitlebarGap": 22.0
+  },
+  "screenshots": [
+    {
+      "name": "00-legacy-creative-image.png",
+      "contentCenterDistinctColors": 1121,
+      "dominantFraction": 0.49624
+    },
+    {
+      "name": "00-published-old-version.png",
+      "contentCenterDistinctColors": 1879,
+      "dominantFraction": 0.5596525
+    },
+    {
+      "name": "01-update-dialog.png",
+      "contentCenterDistinctColors": 1347,
+      "dominantFraction": 0.2633125
+    },
+    {
+      "name": "02-corrupt.png",
+      "contentCenterDistinctColors": 1606,
+      "dominantFraction": 0.23745
+    },
+    {
+      "name": "02-interrupted.png",
+      "contentCenterDistinctColors": 1603,
+      "dominantFraction": 0.23745
+    },
+    {
+      "name": "02-missing.png",
+      "contentCenterDistinctColors": 1605,
+      "dominantFraction": 0.23745
+    },
+    {
+      "name": "03-signature-verified.png",
+      "contentCenterDistinctColors": 1584,
+      "dominantFraction": 0.2045175
+    },
+    {
+      "name": "03-staging-permission-denied.png",
+      "contentCenterDistinctColors": 1466,
+      "dominantFraction": 0.223125
+    },
+    {
+      "name": "04-automatically-restarted.png",
+      "contentCenterDistinctColors": 642,
+      "dominantFraction": 0.89068
+    },
+    {
+      "name": "06-creative-preserved-manual-transition.png",
+      "contentCenterDistinctColors": 825,
+      "dominantFraction": 0.74514
+    },
+    {
+      "name": "06-creative-preserved-signed-upgrade.png",
+      "contentCenterDistinctColors": 714,
+      "dominantFraction": 0.747
+    },
+    {
+      "name": "07-synthetic-provider-configured.png",
+      "contentCenterDistinctColors": 1991,
+      "dominantFraction": 0.68142
+    },
+    {
+      "name": "08-before-native-generation-1.7.6.png",
+      "contentCenterDistinctColors": 800,
+      "dominantFraction": 0.703535
+    },
+    {
+      "name": "08-before-native-generation-1.7.7.png",
+      "contentCenterDistinctColors": 742,
+      "dominantFraction": 0.6759
+    },
+    {
+      "name": "09-native-attribution-1.7.6.png",
+      "contentCenterDistinctColors": 2140,
+      "dominantFraction": 0.46007
+    },
+    {
+      "name": "09-native-attribution-1.7.7.png",
+      "contentCenterDistinctColors": 2414,
+      "dominantFraction": 0.469705
+    },
+    {
+      "name": "10-central-feed-up-to-date-api-blocked.png",
+      "contentCenterDistinctColors": 1720,
+      "dominantFraction": 0.5201525
+    }
+  ],
+  "checks": {
+    "publishedLegacyManualTransition": "passed",
+    "legacyCreativeImageProjectPreservation": "passed",
+    "corrupt": "passed",
+    "interrupted": "passed",
+    "missing": "passed",
+    "validSignedPackageStagingPermissionDenied": "passed",
+    "nativeTitlebarClearance": "passed",
+    "creativeImageProjectPreservation": "passed",
+    "nativeBusinessAttribution": "passed",
+    "download": "passed",
+    "nativeSignature": "passed",
+    "install": "passed",
+    "automaticRestart": "passed",
+    "exactSignedTargetBytes": "passed",
+    "welcomePreferencePreserved": "passed",
+    "sameInstallationRetry": "passed",
+    "centralFeedAfterUpgradeWithApiBlocked": "passed"
+  },
+  "limitations": [
+    "Final all-run audit waits for macOS26 terminal attempt",
+    "Synthetic providers only; no real quality or billing acceptance",
+    "xcode27 visual-inconclusive remains preserved and unselected"
+  ],
+  "matchedZipFiles": 37,
+  "visualReview": {
+    "status": "passed",
+    "method": "Viewed all 17 screenshots in contact sheet, full-resolution central update center, staging permission error, automatic restart and preserved project screenshots",
+    "observations": [
+      "Old version, update dialog, damaged download errors and staging failure contain rendered application UI",
+      "After automatic restart the project list and preserved synthetic image render visibly",
+      "Central update center visibly shows Version v1.7.7, Stable, Up to Date and successful check at 10:08:44",
+      "Native titlebar controls and application navigation are separated; measured clearance 22 pixels"
+    ],
+    "limitations": [
+      "Native generation screenshots show loading UI; synthetic request attribution is verified by raw records, not evidence of paid generation quality"
+    ]
+  }
+}
