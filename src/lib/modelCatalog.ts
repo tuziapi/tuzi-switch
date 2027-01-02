@@ -16,10 +16,14 @@ export function modelVersion(id: string) {
   const name = id.toLowerCase().split("/").pop()!;
   let match = name.match(/^(gpt|gemini)-(\d+(?:\.\d+)*)(.*)$/);
   if (match) {
-    const variant =
-      match[3].match(/^-(astra|codex|pro|flash|mini|nano)(?:-|$)/)?.[1] ?? "";
+    // Keep the full specification (flash-lite, codex-mini, custom suffixes).
+    // Only known release labels/dates are interchangeable within that spec.
+    const variant = match[3].replace(
+      /-(?:(?:preview|experimental|exp|alpha|beta)(?:-\d{2}-\d{2}|-\d{4}-\d{2}-\d{2}|-\d{8})?|latest|\d{4}-\d{2}-\d{2}|\d{8})$/,
+      "",
+    );
     return {
-      family: `${match[1]}-${variant}`,
+      family: `${match[1]}${variant}`,
       version: match[2].split(".").map(Number),
     };
   }

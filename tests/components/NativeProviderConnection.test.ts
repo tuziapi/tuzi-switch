@@ -53,4 +53,32 @@ describe("native provider connection editing", () => {
     expect(JSON.parse(next).opaque).toEqual({ keep: true });
     expect(patchNativeConnection("pi", "{invalid", "model", "new")).toBeNull();
   });
+  it("preserves every MiniMax model through clearing and retyping its first ID", () => {
+    const source = {
+      options: { apiKey: "synthetic", custom: { keep: true } },
+      models: {
+        old: { context: 100, output: 25, extra: { keep: true } },
+        other: { context: 200 },
+      },
+    };
+    let raw = JSON.stringify(source);
+    for (const id of ["", "n", "ne", "new"]) {
+      raw = patchNativeConnection("mcode", raw, "model", id)!;
+      expect(JSON.parse(raw)).toEqual({
+        ...source,
+        models: { [id]: source.models.old, other: source.models.other },
+      });
+      expect(readNativeConnection("mcode", raw)?.model).toBe(id);
+      expect(patchNativeConnection("mcode", raw, "model", "other")).toBeNull();
+    }
+  });
+  it("can create the first MiniMax model in an empty catalog", () => {
+    const next = patchNativeConnection(
+      "mcode",
+      '{"models":{}}',
+      "model",
+      "new",
+    )!;
+    expect(JSON.parse(next)).toEqual({ models: { new: {} } });
+  });
 });

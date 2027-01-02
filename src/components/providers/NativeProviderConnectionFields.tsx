@@ -81,7 +81,8 @@ export function patchNativeConnection(
     )
       return null;
     config.models = Object.fromEntries(
-      state.model
+      // An empty ID is still an existing entry while the user clears/retypes it.
+      Object.keys(models).length > 0
         ? Object.entries(models).map(([id, data]) => [
             id === state.model ? value : id,
             data,

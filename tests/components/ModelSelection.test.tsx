@@ -90,6 +90,67 @@ describe("provider model catalog (synthetic IDs only)", () => {
       recommendedModel([model("gpt-6.3"), model("gemini-3-pro")], ""),
     ).toBeUndefined();
   });
+  it.each([
+    ["gemini-2.5-flash-lite", "gemini-3-flash", "gemini-3-flash-lite"],
+    ["gpt-6-codex-mini", "gpt-7-codex", "gpt-7-codex-mini"],
+    ["gpt-6-mini", "gpt-7", "gpt-7-mini"],
+    ["gpt-6-custom", "gpt-7", "gpt-7-custom"],
+  ])(
+    "keeps the full specification of %s when recommending",
+    (current, other, upgrade) => {
+      expect(
+        recommendedModel([model(other), model(current)], current)?.id,
+      ).toBe(current);
+      expect(recommendedModel([model(other)], current)).toBeUndefined();
+      expect(
+        recommendedModel(
+          [model(other), model(upgrade), model(current)],
+          current,
+        )?.id,
+      ).toBe(upgrade);
+    },
+  );
+  it("recognizes dated same-spec releases and excludes their previews", () => {
+    const models = [
+      model("gemini-4-flash-lite-preview-01-02"),
+      model("gemini-3-flash-lite-2027-01-01"),
+      model("gemini-3-flash-lite-2026-12-01"),
+      model("gemini-5-flash"),
+    ];
+    expect(recommendedModel(models, "gemini-2.5-flash-lite")?.id).toBe(
+      "gemini-3-flash-lite-2027-01-01",
+    );
+    expect(
+      recommendedModel([model("gpt-7-codex-mini-20270101")], "gpt-6-codex-mini")
+        ?.id,
+    ).toBe("gpt-7-codex-mini-20270101");
+  });
+  it("does not auto-select a different spec in a new untouched form", () => {
+    const change = vi.fn();
+    const props = {
+      id: "new-lite",
+      value: "gemini-2.5-flash-lite",
+      onChange: change,
+      isLoading: false,
+      autoSelectLatest: true,
+    };
+    const view = render(<ModelInputWithFetch {...props} fetchedModels={[]} />);
+    view.rerender(
+      <ModelInputWithFetch
+        {...props}
+        fetchedModels={[model("gemini-3-flash")]}
+      />,
+    );
+    expect(change).not.toHaveBeenCalled();
+    view.rerender(
+      <ModelInputWithFetch
+        {...props}
+        fetchedModels={[model("gemini-3-flash"), model("gemini-3-flash-lite")]}
+      />,
+    );
+    expect(change).toHaveBeenCalledTimes(1);
+    expect(change).toHaveBeenCalledWith("gemini-3-flash-lite");
+  });
   it("uses timestamps as tie breakers; unknown names remain searchable", () => {
     expect(
       ids(
