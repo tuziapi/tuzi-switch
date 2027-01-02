@@ -1,0 +1,84 @@
+{
+  "status": "passed",
+  "source": "exact matching block in /tmp/tuzi-177-assemble-evidence.py",
+  "records": [
+    {
+      "artifact": "signed-installed-windows-msi-from-1.6.1",
+      "jobId": 164973296404,
+      "runAttempt": 1,
+      "copiedMatches": 0
+    },
+    {
+      "artifact": "signed-installed-windows-nsis-from-1.6.1",
+      "jobId": 164973296444,
+      "runAttempt": 1,
+      "copiedMatches": 0
+    },
+    {
+      "artifact": "signed-installed-windows-msi-from-1.6.0",
+      "jobId": 164973296335,
+      "runAttempt": 1,
+      "copiedMatches": 0
+    },
+    {
+      "artifact": "signed-installed-windows-nsis-from-1.6.0",
+      "jobId": 164973296394,
+      "runAttempt": 1,
+      "copiedMatches": 0
+    },
+    {
+      "artifact": "signed-installed-linux-appimage-1.6.0",
+      "jobId": 164970227834,
+      "runAttempt": 1,
+      "copiedMatches": 0
+    },
+    {
+      "artifact": "signed-installed-linux-deb-1.6.0",
+      "jobId": 164970227921,
+      "runAttempt": 1,
+      "copiedMatches": 0
+    },
+    {
+      "artifact": "signed-installed-linux-rpm-1.6.1",
+      "jobId": 164970227935,
+      "runAttempt": 1,
+      "copiedMatches": 0
+    },
+    {
+      "artifact": "signed-installed-linux-deb-1.6.1",
+      "jobId": 164970227895,
+      "runAttempt": 1,
+      "copiedMatches": 0
+    },
+    {
+      "artifact": "signed-installed-linux-appimage-1.6.1",
+      "jobId": 164970227899,
+      "runAttempt": 1,
+      "copiedMatches": 0
+    },
+    {
+      "artifact": "signed-installed-linux-rpm-1.6.0",
+      "jobId": 164970227898,
+      "runAttempt": 1,
+      "copiedMatches": 0
+    },
+    {
+      "artifact": "signed-installed-macos-macos-x64-from-1.6.0",
+      "jobId": 164970291403,
+      "runAttempt": 1,
+      "copiedMatches": 1
+    },
+    {
+      "artifact": "signed-installed-macos-macos-x64-from-1.6.1",
+      "jobId": 164970291453,
+      "runAttempt": 1,
+      "copiedMatches": 1
+    },
+    {
+      "artifact": "signed-installed-macos-macos-arm64-from-1.6.0",
+      "jobId": 164970291437,
+      "runAttempt": 1,
+      "copiedMatches": 1
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 //! Explicit model-to-provider dispatch. Unknown reserved IDs fail closed.
 use crate::{
-    app_config::AppType, database::Database, native_tools::private_write, provider::Provider,
+    app_config::AppType, database::Database, proxy::client_auth::write_private as private_write, provider::Provider,
     store::AppState,
 };
 use serde::{Deserialize, Serialize};
@@ -234,6 +234,8 @@ fn overlay_files(
             serde_json::to_vec_pretty(&value).map_err(|_| "Cannot encode settings")?,
         );
     } else {
+        let text = crate::codex_config::remote_catalog::remove_urls(&text)
+            .map_err(|_| "Invalid Codex catalog configuration")?;
         let mut doc = text
             .parse::<toml_edit::DocumentMut>()
             .map_err(|_| "Invalid Codex TOML")?;
@@ -601,12 +603,15 @@ mod tests {
         drop(probe);
         config.listen_port = port;
         config.listen_address = "127.0.0.1".into();
+        let auth = Arc::new(crate::proxy::client_auth::ClientAuth::default());
+        let claude_token = auth.token("claude").unwrap();
+        let codex_token = auth.token("codex").unwrap();
         let server = crate::proxy::server::ProxyServer::new(
             config,
             db,
             None,
             Arc::from("SYNTHETIC_IMAGE_TOKEN"),
-        );
+        ).with_client_auth(auth);
         server.start().await.unwrap();
         let root = home.dir.path().to_owned();
         let output = tokio::task::spawn_blocking(move || {
@@ -626,12 +631,12 @@ mod tests {
             common(&mut c);
             c.env("CLAUDE_CONFIG_DIR", root.join("claude-cli")).env("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1")
                 .env("ANTHROPIC_BASE_URL", format!("http://127.0.0.1:{port}"))
-                .env("ANTHROPIC_API_KEY", "SYNTHETIC_CLIENT")
+                .env("ANTHROPIC_API_KEY", &claude_token)
                 .args(["--bare", "--tools", "", "--model", "ccs-claude-62--vendor/synthetic-b", "--print", "synthetic test"]);
             let first = c.output().unwrap();
             let mut c = Command::new(codex);
             common(&mut c);
-            c.env("CODEX_HOME", codex_home).env("SYNTHETIC_API_KEY", "SYNTHETIC_CLIENT")
+            c.env("CODEX_HOME", codex_home).env("SYNTHETIC_API_KEY", &codex_token)
                 .args(["exec", "--skip-git-repo-check", "--sandbox", "read-only", "--model", "ccs-62/vendor/synthetic-b", "synthetic test"]);
             (first, c.output().unwrap())
         }).await.unwrap();
@@ -687,14 +692,18 @@ mod tests {
         let port = probe.local_addr().unwrap().port();
         drop(probe);
         config.listen_port = port;
+        let auth = Arc::new(crate::proxy::client_auth::ClientAuth::default());
+        let token = auth.token("claude").unwrap();
         let server = crate::proxy::server::ProxyServer::new(
             config,
             db.clone(),
             None,
             Arc::from("SYNTHETIC_IMAGE_TOKEN"),
-        );
+        ).with_client_auth(auth);
         server.start().await.unwrap();
-        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let mut headers = axum::http::HeaderMap::new();
+        headers.insert("authorization", format!("Bearer {token}").parse().unwrap());
+        let client = reqwest::Client::builder().no_proxy().default_headers(headers).build().unwrap();
         let id = model_id("claude", &state.plan.models[1], "a");
         let response=client.post(format!("http://127.0.0.1:{port}/v1/messages")).json(&json!({"model":id,"max_tokens":5,"messages":[{"role":"user","content":"Synthetic"}],"stream":false})).send().await.unwrap();
         assert!(

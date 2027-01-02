@@ -44,9 +44,6 @@ struct ModelEntry {
 
 const FETCH_TIMEOUT_SECS: u64 = 15;
 
-/// 404/405 响应体截断长度：避免把几十 KB HTML 404 页整页保留到错误串里。
-const ERROR_BODY_MAX_CHARS: usize = 512;
-
 /// 已知的「Anthropic 协议兼容子路径」后缀；按长度降序，最长前缀优先匹配。
 /// baseURL 命中这些后缀时，候选列表会追加「剥离后缀再拼 /v1/models / /models」的版本。
 const KNOWN_COMPAT_SUFFIXES: &[&str] = &[
@@ -70,16 +67,17 @@ pub async fn fetch_models(
     is_full_url: bool,
     models_url_override: Option<&str>,
 ) -> Result<Vec<FetchedModel>, String> {
-    if api_key.is_empty() {
+    if api_key.trim().is_empty() {
         return Err("API Key is required to fetch models".to_string());
     }
 
     let candidates = build_models_url_candidates(base_url, is_full_url, models_url_override)?;
-    let client = crate::proxy::http_client::get();
+    let client = crate::proxy::http_client::without_redirects()
+        .map_err(|_| "Model list client unavailable")?;
     let mut last_err: Option<String> = None;
 
     for url in &candidates {
-        log::debug!("[ModelFetch] Trying endpoint: {url}");
+        let url = validate_models_endpoint(url)?;
         let response = match client
             .get(url)
             .header("Authorization", format!("Bearer {api_key}"))
@@ -89,7 +87,12 @@ pub async fn fetch_models(
         {
             Ok(r) => r,
             Err(e) => {
-                return Err(format!("Request failed: {e}"));
+                return Err(if e.is_timeout() {
+                    "Model list request timed out"
+                } else {
+                    "Model list request failed"
+                }
+                .into());
             }
         };
 
@@ -100,13 +103,12 @@ pub async fn fetch_models(
         }
 
         if status == StatusCode::NOT_FOUND || status == StatusCode::METHOD_NOT_ALLOWED {
-            let body = truncate_body(response.text().await.unwrap_or_default());
-            last_err = Some(format!("HTTP {status}: {body}"));
+            // Error bodies may echo credentials; never read or return them.
+            last_err = Some(format!("HTTP {}", status.as_u16()));
             continue;
         }
 
-        let body = truncate_body(response.text().await.unwrap_or_default());
-        return Err(format!("HTTP {status}: {body}"));
+        return Err(format!("HTTP {}", status.as_u16()));
     }
 
     Err(format!(
@@ -147,7 +149,8 @@ fn decode_models(bytes: &[u8]) -> Result<Vec<FetchedModel>, String> {
         .map(|m| FetchedModel {
             id: m.id,
             owned_by: m.owned_by,
-            created_at: model_timestamp(m.created_at.as_ref()).or_else(|| model_timestamp(m.created.as_ref())),
+            created_at: model_timestamp(m.created_at.as_ref())
+                .or_else(|| model_timestamp(m.created.as_ref())),
             supported_endpoint_types: m.supported_endpoint_types.unwrap_or_default(),
             endpoints: m.endpoints,
         })
@@ -157,24 +160,40 @@ fn decode_models(bytes: &[u8]) -> Result<Vec<FetchedModel>, String> {
     Ok(models)
 }
 
-
 fn model_timestamp(value: Option<&serde_json::Value>) -> Option<i64> {
     let value = value?;
-    value.as_i64().or_else(|| value.as_str().and_then(|text| {
-        chrono::DateTime::parse_from_rfc3339(text).ok().map(|date| date.timestamp())
-    })).filter(|seconds| *seconds > 0)
+    value
+        .as_i64()
+        .or_else(|| {
+            value.as_str().and_then(|text| {
+                chrono::DateTime::parse_from_rfc3339(text)
+                    .ok()
+                    .map(|date| date.timestamp())
+            })
+        })
+        .filter(|seconds| *seconds > 0)
 }
 
 /// Complete catalog for Desktop. Never follow redirects or a server-provided URL with a Key.
 /// Pagination is bounded and fails explicitly instead of returning a truncated catalog.
-pub async fn fetch_desktop_models(base_url: &str, api_key: &str) -> Result<Vec<FetchedModel>, String> {
-    if api_key.trim().is_empty() { return Err("API Key is required to fetch models".into()); }
+pub async fn fetch_desktop_models(
+    base_url: &str,
+    api_key: &str,
+) -> Result<Vec<FetchedModel>, String> {
+    if api_key.trim().is_empty() {
+        return Err("API Key is required to fetch models".into());
+    }
     let deadline = std::time::Instant::now() + Duration::from_secs(60);
     let candidates = build_models_url_candidates(base_url, false, None)?;
     let client = crate::proxy::http_client::without_redirects()?;
     for candidate in candidates {
         let mut url = url::Url::parse(&candidate).map_err(|_| "Invalid models endpoint")?;
-        if !matches!(url.scheme(), "http" | "https") || !url.username().is_empty() || url.password().is_some() || url.query().is_some() || url.fragment().is_some() {
+        if !matches!(url.scheme(), "http" | "https")
+            || !url.username().is_empty()
+            || url.password().is_some()
+            || url.query().is_some()
+            || url.fragment().is_some()
+        {
             return Err("Invalid models endpoint".into());
         }
         let endpoint = url.clone();
@@ -182,41 +201,77 @@ pub async fn fetch_desktop_models(base_url: &str, api_key: &str) -> Result<Vec<F
         let mut cursors = std::collections::HashSet::new();
         for page in 0..100 {
             let remaining = deadline.saturating_duration_since(std::time::Instant::now());
-            if remaining.is_zero() { return Err("Model list request timed out".into()); }
-            let response = client.get(url.clone())
+            if remaining.is_zero() {
+                return Err("Model list request timed out".into());
+            }
+            let response = client
+                .get(url.clone())
                 .header("Authorization", format!("Bearer {api_key}"))
                 .header("x-api-key", api_key)
                 .header("anthropic-version", "2023-06-01")
                 .timeout(remaining.min(Duration::from_secs(FETCH_TIMEOUT_SECS)))
-                .send().await.map_err(|error| if error.is_timeout() { "Model list request timed out" } else { "Model list request failed" })?;
+                .send()
+                .await
+                .map_err(|error| {
+                    if error.is_timeout() {
+                        "Model list request timed out"
+                    } else {
+                        "Model list request failed"
+                    }
+                })?;
             let status = response.status();
-            if page == 0 && matches!(status, StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED) { break; }
-            if !status.is_success() { return Err(format!("HTTP {}", status.as_u16())); }
+            if page == 0
+                && matches!(
+                    status,
+                    StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED
+                )
+            {
+                break;
+            }
+            if !status.is_success() {
+                return Err(format!("HTTP {}", status.as_u16()));
+            }
             let bytes = read_bounded_models(response).await?;
-            let envelope: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| "Failed to parse model list")?;
+            let envelope: serde_json::Value =
+                serde_json::from_slice(&bytes).map_err(|_| "Failed to parse model list")?;
             models.extend(decode_models(&bytes)?);
-            if models.len() > 20000 { return Err("Model list too large".into()); }
+            if models.len() > 20000 {
+                return Err("Model list too large".into());
+            }
             if envelope.get("has_more").and_then(|v| v.as_bool()) != Some(true) {
-                models.sort_by(|a,b| a.id.cmp(&b.id));
-                models.dedup_by(|a,b| a.id == b.id);
+                models.sort_by(|a, b| a.id.cmp(&b.id));
+                models.dedup_by(|a, b| a.id == b.id);
                 return Ok(models);
             }
-            let cursor = envelope.get("last_id").and_then(|v| v.as_str())
-                .filter(|id| !id.trim().is_empty()).ok_or("Missing model list cursor")?;
-            if !cursors.insert(cursor.to_string()) { return Err("Repeated model list cursor".into()); }
+            let cursor = envelope
+                .get("last_id")
+                .and_then(|v| v.as_str())
+                .filter(|id| !id.trim().is_empty())
+                .ok_or("Missing model list cursor")?;
+            if !cursors.insert(cursor.to_string()) {
+                return Err("Repeated model list cursor".into());
+            }
             url = endpoint.clone();
             url.query_pairs_mut().append_pair("after_id", cursor);
         }
         // A successful paginated response that exceeds the bound is not an empty endpoint.
-        if !models.is_empty() || !cursors.is_empty() { return Err("Model list pagination limit exceeded".into()); }
+        if !models.is_empty() || !cursors.is_empty() {
+            return Err("Model list pagination limit exceeded".into());
+        }
     }
     Err("All candidates failed".into())
 }
 
 async fn read_bounded_models(mut response: reqwest::Response) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|_| "Model list read failed")? {
-        if bytes.len() + chunk.len() > 8 * 1024 * 1024 { return Err("Model list too large".into()); }
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|_| "Model list read failed")?
+    {
+        if bytes.len() + chunk.len() > 8 * 1024 * 1024 {
+            return Err("Model list too large".into());
+        }
         bytes.extend_from_slice(&chunk);
     }
     Ok(bytes)
@@ -239,6 +294,7 @@ pub fn build_models_url_candidates(
     if let Some(raw) = models_url_override {
         let trimmed = raw.trim();
         if !trimmed.is_empty() {
+            validate_models_endpoint(trimmed)?;
             return Ok(vec![trimmed.to_string()]);
         }
     }
@@ -248,6 +304,7 @@ pub fn build_models_url_candidates(
         return Err("Base URL is empty".to_string());
     }
 
+    validate_models_endpoint(trimmed)?;
     let mut candidates: Vec<String> = Vec::new();
 
     if is_full_url {
@@ -291,15 +348,20 @@ pub fn build_models_url_candidates(
     Ok(unique)
 }
 
-/// 截断响应体到 [`ERROR_BODY_MAX_CHARS`] 字符，避免 HTML 404 页占用错误串。
-fn truncate_body(body: String) -> String {
-    if body.chars().count() <= ERROR_BODY_MAX_CHARS {
-        body
-    } else {
-        let mut s: String = body.chars().take(ERROR_BODY_MAX_CHARS).collect();
-        s.push('…');
-        s
+/// User-configured local endpoints remain supported. Reject embedded credentials,
+/// query secrets and ambiguous URLs before attaching the provider credential.
+pub(crate) fn validate_models_endpoint(raw: &str) -> Result<url::Url, String> {
+    let url = url::Url::parse(raw).map_err(|_| "Invalid models endpoint")?;
+    if !matches!(url.scheme(), "http" | "https")
+        || url.host_str().is_none()
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return Err("Invalid models endpoint".into());
     }
+    Ok(url)
 }
 
 /// 若 baseURL 以任一已知兼容子路径结尾，返回剥离后的剩余部分；否则 `None`。
@@ -544,17 +606,124 @@ mod tests {
 #[cfg(test)]
 mod desktop_catalog_tests {
     use super::*;
-    use axum::{extract::Query, http::HeaderMap, response::{IntoResponse, Response}, routing::get, Json, Router};
+    use axum::{
+        extract::Query,
+        http::HeaderMap,
+        response::{IntoResponse, Response},
+        routing::get,
+        Json, Router,
+    };
     use serde_json::json;
     use std::collections::HashMap;
 
     async fn serve(router: Router) -> (String, tokio::task::JoinHandle<()>) {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
-        let task = tokio::spawn(async move { axum::serve(listener, router).await.unwrap(); });
+        let task = tokio::spawn(async move {
+            axum::serve(listener, router).await.unwrap();
+        });
         (base, task)
     }
-    async fn catalog(Query(query): Query<HashMap<String,String>>, headers: HeaderMap) -> Response {
+    #[tokio::test]
+    async fn ordinary_catalog_errors_never_expose_credentials_or_follow_redirects() {
+        use std::sync::{
+            atomic::{AtomicUsize, Ordering},
+            Arc,
+        };
+        let hits = Arc::new(AtomicUsize::new(0));
+        let observed = hits.clone();
+        let (sink, sink_task) = serve(Router::new().route(
+            "/stolen",
+            get(move || {
+                observed.fetch_add(1, Ordering::SeqCst);
+                async { "unexpected" }
+            }),
+        ))
+        .await;
+        for status in [
+            StatusCode::FOUND,
+            StatusCode::UNAUTHORIZED,
+            StatusCode::INTERNAL_SERVER_ERROR,
+            StatusCode::NOT_FOUND,
+            StatusCode::METHOD_NOT_ALLOWED,
+        ] {
+            let destination = format!("{sink}/stolen");
+            let (base, task) = serve(Router::new().route(
+                "/v1/models",
+                get(move |headers: HeaderMap| {
+                    assert_eq!(headers["authorization"], "Bearer synthetic-audit-only");
+                    let destination = destination.clone();
+                    async move {
+                        (
+                            status,
+                            [("location", destination)],
+                            "authorization: Bearer synthetic-audit-only",
+                        )
+                    }
+                }),
+            ))
+            .await;
+            let error = fetch_models(&base, "synthetic-audit-only", false, None)
+                .await
+                .unwrap_err();
+            assert!(!error.contains("synthetic-audit-only"));
+            assert!(error.contains(&format!("HTTP {}", status.as_u16())));
+            task.abort();
+        }
+        assert_eq!(hits.load(Ordering::SeqCst), 0);
+        sink_task.abort();
+    }
+
+    #[tokio::test]
+    async fn ordinary_catalog_bounds_success_and_preserves_fallback() {
+        let (base, task) = serve(
+            Router::new()
+                .route(
+                    "/anthropic/v1/models",
+                    get(|| async { (StatusCode::NOT_FOUND, "synthetic-secret") }),
+                )
+                .route(
+                    "/v1/models",
+                    get(|| async { Json(json!({"data":[{"id":"synthetic-model"}]})) }),
+                ),
+        )
+        .await;
+        assert_eq!(
+            fetch_models(&format!("{base}/anthropic"), "synthetic-key", false, None)
+                .await
+                .unwrap()[0]
+                .id,
+            "synthetic-model"
+        );
+        task.abort();
+        let (base, task) = serve(Router::new().route(
+            "/v1/models",
+            get(|| async { "x".repeat(8 * 1024 * 1024 + 1) }),
+        ))
+        .await;
+        assert_eq!(
+            fetch_models(&base, "synthetic-key", false, None)
+                .await
+                .unwrap_err(),
+            "Model list too large"
+        );
+        task.abort();
+    }
+
+    #[test]
+    fn model_endpoints_reject_embedded_secrets_before_deriving_candidates() {
+        for url in [
+            "file:///tmp/models",
+            "https://user:synthetic@example.test/v1",
+            "https://example.test/v1?key=synthetic",
+            "https://example.test/v1#synthetic",
+        ] {
+            assert!(build_models_url_candidates(url, false, None).is_err());
+            assert!(build_models_url_candidates("https://example.test", false, Some(url)).is_err());
+        }
+        assert!(build_models_url_candidates("http://127.0.0.1:1234/v1", false, None).is_ok());
+    }
+    async fn catalog(Query(query): Query<HashMap<String, String>>, headers: HeaderMap) -> Response {
         assert_eq!(headers["authorization"], "Bearer synthetic-key");
         assert_eq!(headers["x-api-key"], "synthetic-key");
         if query.get("after_id").map(String::as_str) == Some("cursor-1") {
@@ -574,15 +743,36 @@ mod desktop_catalog_tests {
     }
     #[tokio::test]
     async fn desktop_catalog_rejects_cursor_loops_and_never_returns_partial_results() {
-        let (base, task) = serve(Router::new().route("/v1/models", get(|| async {Json(json!({"data":[{"id":"claude-a"}],"has_more":true,"last_id":"same"}))}))).await;
-        assert!(fetch_desktop_models(&base, "synthetic-key").await.unwrap_err().contains("Repeated"));
+        let (base, task) = serve(Router::new().route(
+            "/v1/models",
+            get(|| async {
+                Json(json!({"data":[{"id":"claude-a"}],"has_more":true,"last_id":"same"}))
+            }),
+        ))
+        .await;
+        assert!(fetch_desktop_models(&base, "synthetic-key")
+            .await
+            .unwrap_err()
+            .contains("Repeated"));
         task.abort();
     }
     #[tokio::test]
     async fn desktop_catalog_does_not_follow_redirects_or_echo_error_bodies() {
         for status in [StatusCode::FOUND, StatusCode::UNAUTHORIZED] {
-            let (base, task) = serve(Router::new().route("/v1/models", get(move || async move { (status, [("location", "http://127.0.0.1:1/stolen")], "synthetic-key") }))).await;
-            let error = fetch_desktop_models(&base, "synthetic-key").await.unwrap_err();
+            let (base, task) = serve(Router::new().route(
+                "/v1/models",
+                get(move || async move {
+                    (
+                        status,
+                        [("location", "http://127.0.0.1:1/stolen")],
+                        "synthetic-key",
+                    )
+                }),
+            ))
+            .await;
+            let error = fetch_desktop_models(&base, "synthetic-key")
+                .await
+                .unwrap_err();
             assert_eq!(error, format!("HTTP {}", status.as_u16()));
             assert!(!error.contains("synthetic-key"));
             task.abort();
@@ -594,7 +784,10 @@ mod desktop_catalog_tests {
         assert!(old.claude_desktop_model_catalog.is_empty());
         let value = json!({"claudeDesktopModelCatalog":[{"id":"claude-a","createdAt":100}]});
         let meta: crate::provider::ProviderMeta = serde_json::from_value(value).unwrap();
-        assert_eq!(serde_json::to_value(meta).unwrap()["claudeDesktopModelCatalog"][0]["createdAt"], 100);
+        assert_eq!(
+            serde_json::to_value(meta).unwrap()["claudeDesktopModelCatalog"][0]["createdAt"],
+            100
+        );
         assert_eq!(model_timestamp(Some(&json!(0))), None);
         assert_eq!(model_timestamp(Some(&json!("unknown"))), None);
     }

@@ -27,6 +27,7 @@ pub mod streaming;
 pub mod streaming_codex_chat;
 pub mod streaming_gemini;
 pub mod streaming_responses;
+mod tool_call_identity;
 pub mod transform;
 pub mod transform_codex_chat;
 pub mod transform_gemini;

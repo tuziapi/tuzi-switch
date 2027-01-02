@@ -1,3 +1,13 @@
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type { AppId } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import {
   BarChart3,
   Check,
@@ -6,6 +16,7 @@ import {
   Eraser,
   Loader2,
   Minus,
+  MoreHorizontal,
   Play,
   Plus,
   ShieldAlert,
@@ -15,9 +26,6 @@ import {
   Zap,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import type { AppId } from "@/lib/api";
 
 interface ProviderActionsProps {
   appId?: AppId;
@@ -80,13 +88,13 @@ export function ProviderActions({
   onSetAsDefault,
 }: ProviderActionsProps) {
   const { t } = useTranslation();
-  const iconButtonClass = "h-8 w-8 p-1";
 
   // 累加模式应用（OpenCode 非 OMO / OpenClaw / Hermes）
   const isAdditiveMode =
     (appId === "opencode" && !isOmo) ||
     appId === "openclaw" ||
-    appId === "hermes" || workBuddyCustom;
+    appId === "hermes" ||
+    workBuddyCustom;
 
   // 故障转移模式下的按钮逻辑（累加模式和 OMO 应用不支持故障转移）
   const isFailoverMode =
@@ -236,7 +244,7 @@ export function ProviderActions({
         });
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
       {(appId === "openclaw" || appId === "hermes") &&
         isInConfig &&
         onSetAsDefault &&
@@ -274,7 +282,7 @@ export function ProviderActions({
         onClick={handleMainButtonClick}
         disabled={mainButtonDisabled}
         aria-busy={isSwitching}
-        className={cn("w-[4.5rem] px-2.5", buttonState.className)}
+        className={cn("min-w-[5rem] rounded-xl px-3", buttonState.className)}
       >
         {isSwitching ? (
           <Loader2 className="h-4 w-4 animate-spin" />
@@ -284,112 +292,74 @@ export function ProviderActions({
         {buttonState.text}
       </Button>
 
-      <div className="flex items-center gap-1">
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={isReadOnly ? undefined : onEdit}
-          disabled={isReadOnly}
-          title={isReadOnly ? readOnlyHint : t("common.edit")}
-          className={cn(
-            iconButtonClass,
-            isReadOnly && "opacity-40 cursor-not-allowed text-muted-foreground",
-          )}
-        >
-          <Edit className="h-4 w-4" />
-        </Button>
-
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={onDuplicate}
-          title={t("provider.duplicate")}
-          className={iconButtonClass}
-        >
-          <Copy className="h-4 w-4" />
-        </Button>
-
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={onTest || undefined}
-          disabled={isTesting}
-          title={t("modelTest.testProvider", "测试模型")}
-          className={cn(
-            iconButtonClass,
-            !onTest && "opacity-40 cursor-not-allowed text-muted-foreground",
-          )}
-        >
-          {isTesting ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <TestTube2 className="h-4 w-4" />
-          )}
-        </Button>
-
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={onConfigureUsage || undefined}
-          title={t("provider.configureUsage")}
-          className={cn(
-            iconButtonClass,
-            !onConfigureUsage &&
-              "opacity-40 cursor-not-allowed text-muted-foreground",
-          )}
-        >
-          <BarChart3 className="h-4 w-4" />
-        </Button>
-
-        {onOpenTerminal && (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={onEdit}
+        disabled={isReadOnly}
+        title={isReadOnly ? readOnlyHint : t("common.edit")}
+        className="rounded-xl gap-1.5"
+      >
+        <Edit className="h-3.5 w-3.5" />
+        {t("common.edit")}
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
           <Button
+            type="button"
             size="icon"
             variant="ghost"
-            onClick={onOpenTerminal}
-            title={t("provider.openTerminal", "打开终端")}
-            className={cn(
-              iconButtonClass,
-              "hover:text-emerald-600 dark:hover:text-emerald-400",
-            )}
+            className="h-9 w-9 rounded-xl"
+            aria-label={t("providerWorkspace.moreActions")}
           >
-            <Terminal className="h-4 w-4" />
+            <MoreHorizontal className="h-4 w-4" />
           </Button>
-        )}
-
-        {onClearConfig && (
-          <Button
-            size="icon"
-            variant="ghost"
-            onClick={canClearConfig ? onClearConfig : undefined}
-            aria-disabled={!canClearConfig}
-            title={clearConfigTitle}
-            className={cn(
-              iconButtonClass,
-              canClearConfig &&
-                "hover:text-orange-500 dark:hover:text-orange-400",
-              !canClearConfig &&
-                "opacity-40 cursor-not-allowed text-muted-foreground",
-            )}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-48 rounded-2xl p-1.5">
+          <DropdownMenuItem onSelect={onDuplicate}>
+            <Copy className="mr-2 h-4 w-4" />
+            {t("provider.duplicate")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={onTest} disabled={!onTest || isTesting}>
+            <TestTube2 className="mr-2 h-4 w-4" />
+            {t("modelTest.testProvider", "测试模型")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={onConfigureUsage}
+            disabled={!onConfigureUsage}
           >
-            <Eraser className="h-4 w-4" />
-          </Button>
-        )}
-
-        <Button
-          size="icon"
-          variant="ghost"
-          onClick={canDelete ? onDelete : undefined}
-          aria-disabled={!canDelete}
-          title={deleteTitle}
-          className={cn(
-            iconButtonClass,
-            canDelete && "hover:text-red-500 dark:hover:text-red-400",
-            !canDelete && "opacity-40 cursor-not-allowed text-muted-foreground",
+            <BarChart3 className="mr-2 h-4 w-4" />
+            {t("provider.configureUsage")}
+          </DropdownMenuItem>
+          {onOpenTerminal && (
+            <DropdownMenuItem onSelect={onOpenTerminal}>
+              <Terminal className="mr-2 h-4 w-4" />
+              {t("provider.openTerminal", "打开终端")}
+            </DropdownMenuItem>
           )}
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
-      </div>
+          <DropdownMenuSeparator />
+          {onClearConfig && (
+            <DropdownMenuItem
+              onSelect={onClearConfig}
+              disabled={!canClearConfig}
+              title={clearConfigTitle}
+            >
+              <Eraser className="mr-2 h-4 w-4" />
+              {t("provider.clearConfig")}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            onSelect={onDelete}
+            disabled={!canDelete}
+            title={deleteTitle}
+            className="text-destructive focus:text-destructive"
+          >
+            <Trash2 className="mr-2 h-4 w-4" />
+            {t("common.delete")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

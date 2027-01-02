@@ -1,0 +1,47 @@
+{
+  "status": "passed",
+  "liveGuardNegativeCases": [
+    "53270640764:id",
+    "53270640764:run_attempt",
+    "53270640764:head_sha",
+    "53270640764:status",
+    "53270640764:conclusion",
+    "53270640764:updated_at",
+    "53270640764:running",
+    "53275273798:id",
+    "53275273798:run_attempt",
+    "53275273798:head_sha",
+    "53275273798:status",
+    "53275273798:conclusion",
+    "53275273798:updated_at",
+    "53275273798:running",
+    "53276762311:id",
+    "53276762311:run_attempt",
+    "53276762311:head_sha",
+    "53276762311:status",
+    "53276762311:conclusion",
+    "53276762311:updated_at",
+    "53276762311:running",
+    "53281034847:id",
+    "53281034847:run_attempt",
+    "53281034847:head_sha",
+    "53281034847:status",
+    "53281034847:conclusion",
+    "53281034847:updated_at",
+    "53281034847:running"
+  ],
+  "liveGuardNegativeCaseCount": 28,
+  "liveGuardPositive": "All four exact synthetic completed metadata snapshots accepted",
+  "mutationOrder": "Live completed/current metadata and pure audit precede every output write",
+  "helperIntegration": "Parent calls independent resolver for all successful artifacts, preserves original and copied job IDs, asserts complete success coverage, records exact xcode log binding and visual-inconclusive status",
+  "partialIntegrationRuns": [
+    "53270640764",
+    "53276762311",
+    "53281034847"
+  ],
+  "limitations": [
+    "Partial integration test intentionally excludes currently queued macOS26 and is not final acceptance",
+    "Four-run full audit and independent selection remain required after terminal refresh",
+    "Any subsequent rerun requires refreshing and rerunning the final audit"
+  ]
+}

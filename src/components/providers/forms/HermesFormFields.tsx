@@ -1,49 +1,29 @@
-import { useTranslation } from "react-i18next";
-import {
-  useState,
-  useRef,
-  useCallback,
-  useMemo,
-  useEffect,
-  type ReactNode,
-} from "react";
-import { FormLabel } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { ImeSafeInput } from "@/components/ui/ime-safe-input";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { toast } from "sonner";
-import {
-  Download,
-  Plus,
-  Trash2,
-  ChevronDown,
-  ChevronRight,
-  Loader2,
-} from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { ApiKeySection } from "./shared";
-import {
-  fetchModelsForConfig,
-  showFetchModelsError,
-  type FetchedModel,
-} from "@/lib/api/model-fetch";
+import { FormLabel } from "@/components/ui/form";
+import { ImeSafeInput } from "@/components/ui/ime-safe-input";
+import { Input } from "@/components/ui/input";
 import {
   type HermesApiMode,
   type HermesModel,
 } from "@/config/hermesProviderPresets";
 import type { ProviderCategory } from "@/types";
+import {
+  ChevronDown,
+  ChevronRight,
+  Download,
+  Loader2,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { useFetchedModels } from "./hooks/useFetchedModels";
+import { ApiKeySection, ModelDropdown } from "./shared";
 
 interface HermesFormFieldsProps {
   baseUrl: string;
@@ -132,6 +112,7 @@ function AdvancedSection({
 }
 
 export function HermesFormFields({
+  apiMode,
   baseUrl,
   onBaseUrlChange,
   apiKey,
@@ -149,8 +130,8 @@ export function HermesFormFields({
   const [expandedModels, setExpandedModels] = useState<Record<number, boolean>>(
     {},
   );
-  const [fetchedModels, setFetchedModels] = useState<FetchedModel[]>([]);
-  const [isFetchingModels, setIsFetchingModels] = useState(false);
+  const { fetchedModels, isFetchingModels, handleFetchModels } =
+    useFetchedModels(baseUrl, apiKey, false, undefined, apiMode);
   const [baseUrlTouched, setBaseUrlTouched] = useState(false);
   const [providerAdvancedOpen, setProviderAdvancedOpen] = useState(
     rateLimitDelay !== undefined,
@@ -181,24 +162,6 @@ export function HermesFormFields({
   }
   const modelKeys = modelKeysRef.current;
 
-  // Group fetched models by vendor once — Radix DropdownMenuContent doesn't
-  // lazy-mount, so computing this in JSX would re-run per model row per render.
-  const groupedFetchedModels = useMemo(
-    () =>
-      Object.entries(
-        fetchedModels.reduce(
-          (acc, m) => {
-            const v = m.ownedBy || "Other";
-            if (!acc[v]) acc[v] = [];
-            acc[v].push(m);
-            return acc;
-          },
-          {} as Record<string, FetchedModel[]>,
-        ),
-      ).sort(([a], [b]) => a.localeCompare(b)),
-    [fetchedModels],
-  );
-
   const toggleModelAdvanced = (index: number) => {
     setExpandedModels((prev) => ({ ...prev, [index]: !prev[index] }));
   };
@@ -210,33 +173,6 @@ export function HermesFormFields({
       { id: "", name: "", context_length: undefined },
     ]);
   };
-
-  const handleFetchModels = useCallback(() => {
-    if (!baseUrl || !apiKey) {
-      showFetchModelsError(null, t, {
-        hasApiKey: !!apiKey,
-        hasBaseUrl: !!baseUrl,
-      });
-      return;
-    }
-    setIsFetchingModels(true);
-    fetchModelsForConfig(baseUrl, apiKey)
-      .then((fetched) => {
-        setFetchedModels(fetched);
-        if (fetched.length === 0) {
-          toast.info(t("providerForm.fetchModelsEmpty"));
-        } else {
-          toast.success(
-            t("providerForm.fetchModelsSuccess", { count: fetched.length }),
-          );
-        }
-      })
-      .catch((err) => {
-        console.warn("[ModelFetch] Failed:", err);
-        showFetchModelsError(err, t);
-      })
-      .finally(() => setIsFetchingModels(false));
-  }, [baseUrl, apiKey, t]);
 
   const handleRemoveModel = (index: number) => {
     modelKeysRef.current.splice(index, 1);
@@ -399,42 +335,22 @@ export function HermesFormFields({
                             className="flex-1"
                           />
                           {fetchedModels.length > 0 && (
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  variant="outline"
-                                  size="icon"
-                                  className="shrink-0"
-                                >
-                                  <ChevronDown className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent
-                                align="end"
-                                className="max-h-64 overflow-y-auto z-[200]"
-                              >
-                                {groupedFetchedModels.map(
-                                  ([vendor, vModels], vi) => (
-                                    <div key={vendor}>
-                                      {vi > 0 && <DropdownMenuSeparator />}
-                                      <DropdownMenuLabel>
-                                        {vendor}
-                                      </DropdownMenuLabel>
-                                      {vModels.map((m) => (
-                                        <DropdownMenuItem
-                                          key={m.id}
-                                          onSelect={() =>
-                                            handleModelChange(index, "id", m.id)
-                                          }
-                                        >
-                                          {m.id}
-                                        </DropdownMenuItem>
-                                      ))}
-                                    </div>
-                                  ),
-                                )}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                            <ModelDropdown
+                              models={fetchedModels}
+                              value={model.id}
+                              protocol={
+                                apiMode === "anthropic_messages"
+                                  ? "anthropic"
+                                  : apiMode === "codex_responses"
+                                    ? "responses"
+                                    : apiMode === "bedrock_converse"
+                                      ? undefined
+                                      : "chat"
+                              }
+                              onSelect={(id) =>
+                                handleModelChange(index, "id", id)
+                              }
+                            />
                           )}
                         </div>
                       </div>

@@ -1,4 +1,49 @@
 {
+  "providerWorkspace": {
+    "catalogLimit": "每次展示前 150 项，搜索可定位完整目录。",
+    "indirectCredential": "凭证由工具环境或文件提供；此处保留引用，请手动填写模型。",
+    "modelCollision": "该模型名称已存在，请使用其他名称。",
+    "endpointImmediate": "端点候选的新增和移除立即保存；取消表单不会撤销。",
+    "otherModels": "其他模型",
+    "chooseModel": "选择模型",
+    "searchModels": "搜索模型名称或供应商…",
+    "latestFirst": "同系列新版本优先 · 能力以供应商声明为准",
+    "noModels": "没有匹配的模型，可直接输入模型 ID",
+    "currentModel": "当前模型",
+    "loadingModels": "正在获取模型",
+    "useRecommended": "使用推荐型号：{{model}}",
+    "moreActions": "更多操作",
+    "needsSetup": "待配置",
+    "inConfig": "已加入配置",
+    "credentialConfigured": "凭证已配置",
+    "queryFailed": "查询窗口无法打开，请检查地址后重试",
+    "filterStatus": "筛选供应商状态",
+    "filter": {
+      "all": "全部",
+      "active": "使用中 / 已配置",
+      "setup": "待配置"
+    },
+    "providerCount": "{{count}} 个供应商",
+    "editorSections": "编辑区域",
+    "basics": "基本信息与默认模型",
+    "basicsHint": "名称用于识别线路；已有模型选择会保留。",
+    "connection": "连接与模型",
+    "connectionHint": "管理凭据、请求地址及此工具使用的模型。",
+    "advanced": "高级设置",
+    "advancedHint": "按需调整协议与原始配置，未修改的选项保持原样。",
+    "primaryEndpoint": "当前端点",
+    "backupEndpoint": "备用端点",
+    "removeEndpoint": "移除端点",
+    "collapseEndpoints": "收起备用端点",
+    "expandEndpoints": "管理全部 {{count}} 个端点",
+    "latencyHint": "测速仅反映端点响应耗时，不代表模型调用已验证。",
+    "manualModel": "获取或输入模型 ID",
+    "compatibility": {
+      "supported": "协议匹配",
+      "unknown": "能力未验证",
+      "unsupported": "不兼容"
+    }
+  },
   "opentuConnection": {
     "tab": "OpenTu 接入",
     "title": "连接 Codex / MCP 客户端",
@@ -1380,6 +1425,17 @@
     "pricingModelSourceHint": "选择按请求模型还是返回模型进行定价匹配"
   },
   "codexConfig": {
+    "remoteCatalogLabel": "直连时自动更新模型目录",
+    "remoteCatalogHint": "由 Codex 从当前供应商获取模型。开启前检查兼容性；修改地址、密钥或配置后需重新开启。代理与聚合仍使用卡片模型列表。",
+    "remoteCatalogStatus": {
+      "checking": "正在检查目录兼容性…",
+      "supported": "该供应商提供 Codex 模型目录。",
+      "unsupported": "未检测到兼容的 Codex 目录，可继续使用手动模型配置。",
+      "authFailed": "目录认证失败，请检查该供应商的 API Key。",
+      "unreachable": "暂时无法获取目录，请稍后重新开启以重试。",
+      "manual": "已配置自定义模型目录，请在编辑器中确认并移除冲突项，再开启自动目录。",
+      "needConfig": "填写供应商地址并载入 API Key 后可检查。"
+    },
     "authJson": "auth.json (JSON) *",
     "authJsonPlaceholder": "{\n  \"OPENAI_API_KEY\": \"sk-your-api-key-here\"\n}",
     "authJsonHint": "Codex auth.json 配置内容",
@@ -2527,7 +2583,7 @@
         "listenAddress": {
           "label": "监听地址",
           "placeholder": "127.0.0.1",
-          "description": "路由服务器监听的 IP 地址（推荐 127.0.0.1）"
+          "description": "仅限本机回环地址，所有调用均需本地代理凭据"
         },
         "listenPort": {
           "label": "监听端口",
@@ -2581,7 +2637,7 @@
         "saveFailed": "保存失败: {{error}}"
       },
       "invalidPort": "端口无效，请输入 1024-65535 之间的数字",
-      "invalidAddress": "地址无效，请输入有效的 IP 地址（如 127.0.0.1）或 localhost",
+      "invalidAddress": "为保护供应商凭据，仅允许回环地址（127.0.0.1 或 ::1）",
       "configSaved": "路由配置已保存",
       "configSaveFailed": "保存配置失败",
       "restartRequired": "修改地址或端口后需要重启路由服务才能生效"

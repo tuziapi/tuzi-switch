@@ -1,4 +1,49 @@
 {
+  "providerWorkspace": {
+    "catalogLimit": "最大150件を表示します。検索で全カタログを絞り込めます。",
+    "indirectCredential": "認証情報はツールの環境またはファイルから取得します。参照を保持するため、モデルを手入力してください。",
+    "modelCollision": "このモデル名は既に存在します。別の名前を指定してください。",
+    "endpointImmediate": "接続先の追加・削除は即時保存され、フォームのキャンセルでは元に戻りません。",
+    "otherModels": "その他のモデル",
+    "chooseModel": "モデルを選択",
+    "searchModels": "モデル名・プロバイダーを検索…",
+    "latestFirst": "同系列の新しいバージョンを優先 · 機能は提供元の申告に基づきます",
+    "noModels": "該当するモデルがありません。ID を直接入力できます。",
+    "currentModel": "現在のモデル",
+    "loadingModels": "モデルを取得中",
+    "useRecommended": "推奨モデルを使用：{{model}}",
+    "moreActions": "その他の操作",
+    "needsSetup": "要設定",
+    "inConfig": "設定済み",
+    "credentialConfigured": "認証情報設定済み",
+    "queryFailed": "照会画面を開けません。アドレスを確認して再試行してください。",
+    "filterStatus": "状態で絞り込み",
+    "filter": {
+      "all": "すべて",
+      "active": "使用中 / 設定済み",
+      "setup": "要設定"
+    },
+    "providerCount": "{{count}} 件のプロバイダー",
+    "editorSections": "編集項目",
+    "basics": "基本情報と既定モデル",
+    "basicsHint": "接続を識別する名前を指定します。既存のモデル選択は保持されます。",
+    "connection": "接続とモデル",
+    "connectionHint": "認証情報、エンドポイント、モデルを管理します。",
+    "advanced": "詳細設定",
+    "advancedHint": "必要に応じてプロトコルと元の設定を調整します。その他の設定は保持されます。",
+    "primaryEndpoint": "現在の接続先",
+    "backupEndpoint": "代替接続先",
+    "removeEndpoint": "接続先を削除",
+    "collapseEndpoints": "代替接続先を閉じる",
+    "expandEndpoints": "全 {{count}} 件の接続先を管理",
+    "latencyHint": "計測値は接続先の応答時間です。モデルの推論動作の検証ではありません。",
+    "manualModel": "モデル ID を取得または入力",
+    "compatibility": {
+      "supported": "プロトコル一致",
+      "unknown": "機能未検証",
+      "unsupported": "非対応"
+    }
+  },
   "opentuConnection": {
     "tab": "OpenTu 接続",
     "title": "Codex / MCP クライアントを接続",
@@ -1375,6 +1420,17 @@
     "pricingModelSourceHint": "リクエストモデルまたはレスポンスモデルで価格を照合するかを選択"
   },
   "codexConfig": {
+    "remoteCatalogLabel": "直接接続時にモデル一覧を自動更新",
+    "remoteCatalogHint": "Codex がこのプロバイダーからモデルを取得します。有効にする前に互換性を確認します。URL・キー・設定の変更後は再度有効にしてください。ルーティングと集約ではカードのモデル一覧を使用します。",
+    "remoteCatalogStatus": {
+      "checking": "カタログの互換性を確認中…",
+      "supported": "このプロバイダーは Codex カタログに対応しています。",
+      "unsupported": "互換性のある Codex カタログが見つかりません。手動のモデル設定を利用できます。",
+      "authFailed": "カタログの認証に失敗しました。API キーを確認してください。",
+      "unreachable": "カタログに接続できません。後でもう一度有効にして再試行してください。",
+      "manual": "カスタムカタログが設定されています。エディターで競合する設定を確認・削除してから有効にしてください。",
+      "needConfig": "プロバイダーの URL と API キーを設定してください。"
+    },
     "authJson": "auth.json (JSON) *",
     "authJsonPlaceholder": "{\n  \"OPENAI_API_KEY\": \"sk-your-api-key-here\"\n}",
     "authJsonHint": "Codex の auth.json 設定内容",
@@ -2522,7 +2578,7 @@
         "listenAddress": {
           "label": "リッスンアドレス",
           "placeholder": "127.0.0.1",
-          "description": "ルーティングサーバーがリッスンするIPアドレス（推奨: 127.0.0.1）"
+          "description": "ループバックのみ。すべてのリクエストにローカルプロキシ認証が必要です。"
         },
         "listenPort": {
           "label": "リッスンポート",
@@ -2576,7 +2632,7 @@
         "saveFailed": "保存に失敗しました: {{error}}"
       },
       "invalidPort": "無効なポートです。1024〜65535 の数値を入力してください",
-      "invalidAddress": "無効なアドレスです。有効な IP アドレス（例: 127.0.0.1）または localhost を入力してください",
+      "invalidAddress": "認証情報を保護するため、ループバックアドレス（127.0.0.1 または ::1）のみ使用できます。",
       "configSaved": "ルーティング設定を保存しました",
       "configSaveFailed": "設定の保存に失敗しました",
       "restartRequired": "アドレスまたはポートの変更を反映するにはルーティングサービスの再起動が必要です"

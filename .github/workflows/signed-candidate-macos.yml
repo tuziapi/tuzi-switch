@@ -3,9 +3,13 @@ on:
   workflow_call:
     inputs:
       arm_legacy_fallback:
-        description: Only retry the missing ARM 1.6.1 path on the alternative hosted macOS 15 pool
+        description: Only retry the missing ARM 1.6.1 path on an alternative hosted pool
         type: boolean
         default: false
+      arm_legacy_runner:
+        description: Standard hosted fallback pool (macos-15 or xcode-27)
+        type: string
+        default: macos-15
 permissions:
   contents: read
   actions: read
@@ -31,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.arm_legacy_fallback && '[{"os":"macos-15","platform":"macos-arm64","legacy":"1.6.1"}]' || '[{"os":"macos-15","platform":"macos-arm64","legacy":"1.6.0"},{"os":"macos-15-intel","platform":"macos-x64","legacy":"1.6.0"},{"os":"macos-15","platform":"macos-arm64","legacy":"1.6.1"},{"os":"macos-15-intel","platform":"macos-x64","legacy":"1.6.1"}]') }}
+        include: ${{ fromJSON(inputs.arm_legacy_fallback && (inputs.arm_legacy_runner == 'xcode-27' && '[{"os":"xcode-27","platform":"macos-arm64","legacy":"1.6.1"}]' || '[{"os":"macos-15","platform":"macos-arm64","legacy":"1.6.1"}]') || '[{"os":"macos-26","platform":"macos-arm64","legacy":"1.6.0"},{"os":"macos-15-intel","platform":"macos-x64","legacy":"1.6.0"},{"os":"macos-26","platform":"macos-arm64","legacy":"1.6.1"},{"os":"macos-15-intel","platform":"macos-x64","legacy":"1.6.1"}]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:

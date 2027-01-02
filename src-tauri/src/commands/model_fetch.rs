@@ -4,6 +4,14 @@
 
 use crate::services::model_fetch::{self, FetchedModel};
 
+#[tauri::command(rename_all = "camelCase")]
+pub async fn probe_codex_remote_model_catalog(
+    base_url: String,
+    api_key: String,
+) -> crate::services::codex_catalog::CatalogProbe {
+    crate::services::codex_catalog::probe(&base_url, &api_key).await
+}
+
 /// 获取供应商的可用模型列表
 ///
 /// 使用 OpenAI 兼容的 GET /v1/models 端点。优先使用 `models_url` 精确覆写；

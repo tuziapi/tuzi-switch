@@ -119,22 +119,17 @@ export function ProxyPanel({
   const handleSaveBasicConfig = async () => {
     if (!globalConfig) return;
 
-    // 校验地址格式（简单的 IP 地址或 localhost 校验）
+    // Only loopback binds are supported by the authenticated local gateway.
     const addressTrimmed = listenAddress.trim();
-    const ipv4Regex = /^(\d{1,3}\.){3}\d{1,3}$/;
     const isValidAddress =
-      addressTrimmed === "localhost" ||
-      addressTrimmed === "0.0.0.0" ||
-      (ipv4Regex.test(addressTrimmed) &&
-        addressTrimmed.split(".").every((n) => {
-          const num = parseInt(n);
-          return num >= 0 && num <= 255;
-        }));
+      addressTrimmed === "::1" ||
+      addressTrimmed === "[::1]" ||
+      (/^127\.(\d{1,3}\.){2}\d{1,3}$/.test(addressTrimmed) &&
+        addressTrimmed.split(".").every((part) => Number(part) <= 255));
     if (!isValidAddress) {
       toast.error(
         t("proxy.settings.invalidAddress", {
-          defaultValue:
-            "地址无效，请输入有效的 IP 地址（如 127.0.0.1）或 localhost",
+          defaultValue: "为保护供应商凭据，仅允许回环地址（127.0.0.1 或 ::1）",
         }),
       );
       return;

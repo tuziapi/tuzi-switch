@@ -1,0 +1,6 @@
+{
+  "status": "passed",
+  "matrixCases": 8,
+  "jobConditionAssertions": 256,
+  "scope": "Exact workflow expressions; default/full matrix preserved; fallback only ARM64 from1.6.1; unchanged steps; separate concurrency; no build/signing/publish branch with fallback true"
+}

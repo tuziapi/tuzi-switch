@@ -1,0 +1,35 @@
+{
+  "status": "passed",
+  "fileSha256": {
+    ".github/workflows/unified-release.yml": "72eed6cf8dbf56a200e8dcea05e9206e65c6c5c712be9601559e280faf0e2d2d",
+    ".github/workflows/macos-render-probe.yml": "6018fce2728878dac54276cf1742f97613d139ae5da010757301bd988d5a2f55"
+  },
+  "disabledRootJobs": [
+    "local-macos-preflight",
+    "windows-msi-packaging-probe",
+    "signed-candidate-macos",
+    "signed-candidate-linux",
+    "signed-candidate-windows",
+    "native-upgrade-lab",
+    "signing-preflight",
+    "verify"
+  ],
+  "downstreamBlockedByNeeds": [
+    "installers",
+    "assemble"
+  ],
+  "checks": [
+    "all original root predicates preserved behind !probe guard",
+    "product steps and permissions unchanged",
+    "separate render-probe concurrency with cancel-in-progress false",
+    "read-only repository token; no checkout or signing secrets",
+    "local synthetic Safari HTML, screenshot, AX and Safari/WebKit/WindowServer/IOSurface logs only",
+    "artifact upload scoped to temporary diagnostic directory",
+    "embedded Python syntax valid"
+  ],
+  "limitations": [
+    "Different run cannot prove cause of original xcode27 blank screenshots",
+    "Diagnostic success does not imply visible page content; screenshots need inspection",
+    "No release acceptance or selected source eligibility is granted"
+  ]
+}

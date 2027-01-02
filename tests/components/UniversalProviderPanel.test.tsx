@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import {
   fireEvent,
   render,
@@ -233,7 +234,10 @@ describe("universal provider creation and recovery", () => {
       new Error("synthetic copy sync failure"),
     );
     render(<UniversalProviderPanel />);
-    fireEvent.click(await screen.findByTitle("复制"));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "更多操作" }),
+    );
+    await userEvent.click(screen.getByRole("menuitem", { name: "复制" }));
     await waitFor(() =>
       expect(screen.getByLabelText("名称")).toHaveValue(
         "Synthetic Gateway copy",

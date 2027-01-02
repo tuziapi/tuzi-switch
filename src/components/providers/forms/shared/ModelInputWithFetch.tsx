@@ -1,16 +1,11 @@
-import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { ChevronDown, Download, Loader2 } from "lucide-react";
 import type { FetchedModel } from "@/lib/api/model-fetch";
+import { recommendedModel, type ModelProtocol } from "@/lib/modelCatalog";
+import { Download, Loader2, Sparkles } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { ModelDropdown } from "./ModelDropdown";
 
 interface ModelInputWithFetchProps {
   id: string;
@@ -19,8 +14,9 @@ interface ModelInputWithFetchProps {
   placeholder?: string;
   fetchedModels: FetchedModel[];
   isLoading: boolean;
-  /** 传入时显示获取按钮；不传时只在有数据后显示下拉 */
   onFetch?: () => void;
+  autoSelectLatest?: boolean;
+  protocol?: ModelProtocol;
 }
 
 export function ModelInputWithFetch({
@@ -31,116 +27,88 @@ export function ModelInputWithFetch({
   fetchedModels,
   isLoading,
   onFetch,
+  autoSelectLatest = false,
+  protocol,
 }: ModelInputWithFetchProps) {
   const { t } = useTranslation();
-
-  // 有模型数据: Input + DropdownMenu
-  if (fetchedModels.length > 0) {
-    const grouped: Record<string, FetchedModel[]> = {};
-    for (const model of fetchedModels) {
-      const vendor = model.ownedBy || "Other";
-      if (!grouped[vendor]) grouped[vendor] = [];
-      grouped[vendor].push(model);
+  const manuallyEdited = useRef(false);
+  const initialValue = useRef(value);
+  const applied = useRef(false);
+  const recommendation = recommendedModel(fetchedModels, value, protocol);
+  useEffect(() => {
+    if (value !== initialValue.current && !applied.current)
+      manuallyEdited.current = true;
+    if (
+      autoSelectLatest &&
+      !manuallyEdited.current &&
+      !applied.current &&
+      recommendation &&
+      !isLoading
+    ) {
+      applied.current = true;
+      onChange(recommendation.id);
     }
-    const vendors = Object.keys(grouped).sort();
-
-    return (
-      <div className="flex gap-1">
-        <Input
-          id={id}
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          autoComplete="off"
-          className="flex-1"
-        />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="icon" className="shrink-0">
-              <ChevronDown className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="end"
-            className="max-h-64 overflow-y-auto z-[200]"
-          >
-            {vendors.map((vendor, vi) => (
-              <div key={vendor}>
-                {vi > 0 && <DropdownMenuSeparator />}
-                <DropdownMenuLabel>{vendor}</DropdownMenuLabel>
-                {grouped[vendor].map((model) => (
-                  <DropdownMenuItem
-                    key={model.id}
-                    onSelect={() => onChange(model.id)}
-                  >
-                    {model.id}
-                  </DropdownMenuItem>
-                ))}
-              </div>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    );
-  }
-
-  // 加载中: Input + Spinner
-  if (isLoading) {
-    return (
-      <div className="flex gap-1">
-        <Input
-          id={id}
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          autoComplete="off"
-          className="flex-1"
-        />
-        <Button variant="outline" size="icon" className="shrink-0" disabled>
-          <Loader2 className="h-4 w-4 animate-spin" />
-        </Button>
-      </div>
-    );
-  }
-
-  // 有 onFetch: Input + 获取按钮
-  if (onFetch) {
-    return (
-      <div className="flex gap-1">
-        <Input
-          id={id}
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          autoComplete="off"
-          className="flex-1"
-        />
-        <Button
-          variant="outline"
-          size="icon"
-          className="shrink-0"
-          type="button"
-          onClick={onFetch}
-          title={t("providerForm.fetchModels")}
-        >
-          <Download className="h-4 w-4" />
-        </Button>
-      </div>
-    );
-  }
-
-  // 无 onFetch: 纯 Input
+  }, [autoSelectLatest, recommendation?.id, isLoading, value, onChange]);
+  const select = (id: string) => {
+    manuallyEdited.current = true;
+    onChange(id);
+  };
   return (
-    <Input
-      id={id}
-      type="text"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      autoComplete="off"
-    />
+    <div className="space-y-2 min-w-0">
+      <div className="flex min-w-0 gap-2">
+        <Input
+          id={id}
+          value={value}
+          onChange={(event) => select(event.target.value)}
+          placeholder={placeholder}
+          autoComplete="off"
+          className="min-w-0 flex-1"
+        />
+        {isLoading ? (
+          <span
+            role="status"
+            className="flex items-center px-3"
+            aria-label={t("providerWorkspace.loadingModels")}
+          >
+            <Loader2 className="h-4 w-4 animate-spin" />
+          </span>
+        ) : (
+          fetchedModels.length > 0 && (
+            <ModelDropdown
+              models={fetchedModels}
+              onSelect={select}
+              value={value}
+              protocol={protocol}
+            />
+          )
+        )}
+        {onFetch && (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            disabled={isLoading}
+            onClick={onFetch}
+            aria-label={t("providerForm.fetchModels")}
+          >
+            <Download className="h-4 w-4" />
+          </Button>
+        )}
+      </div>
+      {recommendation && recommendation.id !== value && !isLoading && (
+        <button
+          type="button"
+          onClick={() => select(recommendation.id)}
+          className="flex max-w-full items-center gap-1.5 text-xs text-primary hover:underline text-left"
+        >
+          <Sparkles className="h-3.5 w-3.5 shrink-0" />
+          <span className="break-all">
+            {t("providerWorkspace.useRecommended", {
+              model: recommendation.id,
+            })}
+          </span>
+        </button>
+      )}
+    </div>
   );
 }

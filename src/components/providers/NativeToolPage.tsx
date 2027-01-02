@@ -1,25 +1,27 @@
-import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
+import { NativeProviderConnectionFields } from "./NativeProviderConnectionFields";
+import { WorkspaceQueryError } from "@/components/common/WorkspaceQueryError";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Button } from "@/components/ui/button";
 import {
-  nativeToolsApi,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import {
   nativeToolNames,
+  nativeToolsApi,
   nativeToolTemplate,
   type NativeTool,
   type NativeToolChange,
 } from "@/lib/api/nativeTools";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { WorkspaceQueryError } from "@/components/common/WorkspaceQueryError";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import "./provider-workspace.css";
 
 function nativeProviderName(config: unknown): string | undefined {
   if (!config || typeof config !== "object") return;
@@ -59,6 +61,7 @@ export function NativeToolPage({
     id?: string;
     revision: string;
   } | null>(null);
+  const [search, setSearch] = useState("");
   const [error, setError] = useState<string>();
   const [located, setLocated] = useState<string>();
   const focusId = focusRequest?.providerId;
@@ -162,6 +165,15 @@ export function NativeToolPage({
           </Button>
         </div>
       </div>
+      <div className="provider-workspace-toolbar">
+        <Input
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder={t("provider.searchPlaceholder")}
+          aria-label={t("provider.searchAriaLabel")}
+          className="max-w-md rounded-xl"
+        />
+      </div>
       <p className="text-xs text-muted-foreground">
         {t(
           tool === "grokbuild"
@@ -188,82 +200,90 @@ export function NativeToolPage({
           {t("nativeTools.empty")}
         </p>
       ) : (
-        Object.entries(query.data!.providers).map(([id, config]) => (
-          <div
-            key={id}
-            id={`native-provider-${tool}-${id}`}
-            data-account-located={located === id || undefined}
-            className={cn(
-              "rounded-xl border bg-card p-3 flex flex-wrap items-center gap-3",
-              query.data!.current === id
-                ? "border-blue-500 bg-blue-50/50 dark:bg-blue-950/30"
-                : "border-border",
-              located === id &&
-                "ring-1 ring-blue-400/50 bg-blue-50/40 dark:bg-blue-950/20",
-            )}
-          >
-            <div className="min-w-0 flex-1">
-              <h3 className="text-sm font-medium break-words">
-                {nativeProviderName(config) ?? id}
-              </h3>
-              {nativeProviderName(config) && (
-                <p className="text-xs text-muted-foreground break-all">{id}</p>
+        Object.entries(query.data!.providers)
+          .filter(([id, config]) =>
+            `${id} ${nativeProviderName(config) ?? ""}`
+              .toLowerCase()
+              .includes(search.toLowerCase()),
+          )
+          .map(([id, config]) => (
+            <div
+              key={id}
+              id={`native-provider-${tool}-${id}`}
+              data-account-located={located === id || undefined}
+              className={cn(
+                "provider-row rounded-[20px] border bg-card p-5 flex flex-wrap items-center gap-3",
+                query.data!.current === id
+                  ? "provider-row-active"
+                  : "border-border",
+                located === id &&
+                  "ring-1 ring-blue-400/50 bg-blue-50/40 dark:bg-blue-950/20",
               )}
-              <p className="text-xs text-muted-foreground">
-                {query.data!.current === id
-                  ? t("provider.inUse")
-                  : t("nativeTools.configured")}
-              </p>
-            </div>
-            {tool === "grokbuild" && (
+            >
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-medium break-words">
+                  {nativeProviderName(config) ?? id}
+                </h3>
+                {nativeProviderName(config) && (
+                  <p className="text-xs text-muted-foreground break-all">
+                    {id}
+                  </p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {query.data!.current === id
+                    ? t("provider.inUse")
+                    : t("nativeTools.configured")}
+                </p>
+              </div>
+              {tool === "grokbuild" && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={mutation.isPending || query.data!.current === id}
+                  onClick={() =>
+                    mutation.mutate({
+                      revision: query.data!.revision,
+                      id,
+                      config,
+                      select: true,
+                    })
+                  }
+                >
+                  {t("provider.enable")}
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="outline"
-                disabled={mutation.isPending || query.data!.current === id}
-                onClick={() =>
-                  mutation.mutate({
-                    revision: query.data!.revision,
+                disabled={mutation.isPending}
+                onClick={() => {
+                  setError(undefined);
+                  setEditor({
                     id,
-                    config,
-                    select: true,
+                    config: JSON.stringify(config, null, 2),
+                    existing: true,
+                    revision: query.data!.revision,
+                  });
+                }}
+              >
+                {t("common.edit")}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={mutation.isPending}
+                onClick={() =>
+                  setConfirm({
+                    kind: "delete",
+                    id,
+                    revision: query.data!.revision,
                   })
                 }
               >
-                {t("provider.enable")}
+                {t("common.delete")}
               </Button>
-            )}
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={mutation.isPending}
-              onClick={() => {
-                setError(undefined);
-                setEditor({
-                  id,
-                  config: JSON.stringify(config, null, 2),
-                  existing: true,
-                  revision: query.data!.revision,
-                });
-              }}
-            >
-              {t("common.edit")}
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={mutation.isPending}
-              onClick={() =>
-                setConfirm({
-                  kind: "delete",
-                  id,
-                  revision: query.data!.revision,
-                })
-              }
-            >
-              {t("common.delete")}
-            </Button>
-          </div>
-        ))
+            </div>
+          ))
       )}
       <Dialog
         open={!!editor}
@@ -274,7 +294,7 @@ export function NativeToolPage({
           }
         }}
       >
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-3xl rounded-3xl">
           <DialogHeader>
             <DialogTitle>
               {t("nativeTools.editTitle", { name: nativeToolNames[tool] })}
@@ -282,6 +302,16 @@ export function NativeToolPage({
             <DialogDescription>{t("nativeTools.editorHint")}</DialogDescription>
           </DialogHeader>
           <div className="p-5 flex flex-col gap-3 min-h-0 overflow-y-auto">
+            {editor && (
+              <NativeProviderConnectionFields
+                tool={tool}
+                value={editor.config}
+                disabled={mutation.isPending}
+                onChange={(config) =>
+                  setEditor((current) => current && { ...current, config })
+                }
+              />
+            )}
             <label className="text-sm">
               {t("nativeTools.id")}
               <Input

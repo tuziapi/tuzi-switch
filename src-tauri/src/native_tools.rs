@@ -192,6 +192,28 @@ fn providers(tool: NativeTool, value: &Value) -> Result<BTreeMap<String, Value>,
         _ => Err("Native providers must be an object".into()),
     }
 }
+// Match MiniMax's multi-key preference; retain legacy single-key configs.
+fn effective_mcode_key(options: Option<&Value>) -> Option<&Value> {
+    let options = options?.as_object()?;
+    let entries: Vec<_> = options
+        .get("apiKeys")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|entry| {
+            entry
+                .get("key")
+                .and_then(Value::as_str)
+                .is_some_and(|key| !key.trim().is_empty())
+        })
+        .collect();
+    entries
+        .iter()
+        .find(|entry| entry.get("enabled") != Some(&Value::Bool(false)))
+        .or_else(|| entries.first())
+        .and_then(|entry| entry.get("key"))
+        .or_else(|| options.get("apiKey"))
+}
 fn validate(id: &str, tool: NativeTool, value: &Value) -> Result<(), String> {
     if id.is_empty()
         || id.len() > 100
@@ -213,7 +235,7 @@ fn validate(id: &str, tool: NativeTool, value: &Value) -> Result<(), String> {
         NativeTool::Pi => (value.get("baseUrl"), value.get("apiKey"), value.get("api")),
         NativeTool::Mcode => (
             value.pointer("/options/baseURL"),
-            value.pointer("/options/apiKey"),
+            effective_mcode_key(value.get("options")),
             value.get("api"),
         ),
     };
@@ -589,7 +611,8 @@ pub(crate) fn file_lock(path: &Path) -> Result<FileLock, String> {
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
-    let file = options.open(&lock)
+    let file = options
+        .open(&lock)
         .map_err(|_| format!("无法打开配置锁：{}", lock.display()))?;
     file.try_lock()
         .map_err(|_| "Tool configuration is busy; retry after the other writer finishes")?;
@@ -812,6 +835,46 @@ fn restore(
 #[cfg(test)]
 mod tests {
     #[test]
+    fn mcode_validation_accepts_multi_keys_and_legacy_single_keys() {
+        use serde_json::json;
+        for (options, expected) in [
+            (
+                json!({"apiKey":"synthetic-legacy"}),
+                Some("synthetic-legacy"),
+            ),
+            (
+                json!({"apiKeys":[{"key":"synthetic-active"}]}),
+                Some("synthetic-active"),
+            ),
+            (
+                json!({"apiKey":"synthetic-stale","apiKeys":[{"key":"synthetic-disabled","enabled":false},{"key":"synthetic-active"}]}),
+                Some("synthetic-active"),
+            ),
+            (
+                json!({"apiKeys":[{"key":"synthetic-disabled","enabled":false}]}),
+                Some("synthetic-disabled"),
+            ),
+            (
+                json!({"apiKeys":[{"key":""},null],"apiKey":"synthetic-legacy"}),
+                Some("synthetic-legacy"),
+            ),
+            (json!({"apiKeys":[],"apiKey":" "}), None),
+        ] {
+            let mut config =
+                json!({"options":options,"api":"openai-completions","models":{"synthetic":{}}});
+            config["options"]["baseURL"] = json!("https://synthetic.invalid/v1");
+            let effective = super::effective_mcode_key(config.get("options"))
+                .and_then(serde_json::Value::as_str)
+                .filter(|key| !key.trim().is_empty());
+            assert_eq!(effective, expected);
+            assert_eq!(
+                super::validate("synthetic", super::NativeTool::Mcode, &config).is_ok(),
+                expected.is_some()
+            );
+        }
+    }
+
+    #[test]
     fn file_lock_recovers_after_process_exit() {
         const CHILD_PATH: &str = "TUZI_FILE_LOCK_TEST_PATH";
         if let Some(path) = std::env::var_os(CHILD_PATH) {
@@ -828,10 +891,15 @@ mod tests {
         let path = dir.path().join("config.json");
         let child = |mode: &str| {
             std::process::Command::new(std::env::current_exe().unwrap())
-                .args(["--exact", "native_tools::tests::file_lock_recovers_after_process_exit", "--test-threads=1"])
+                .args([
+                    "--exact",
+                    "native_tools::tests::file_lock_recovers_after_process_exit",
+                    "--test-threads=1",
+                ])
                 .env(CHILD_PATH, &path)
                 .env("TUZI_FILE_LOCK_TEST_MODE", mode)
-                .status().expect("run lock child")
+                .status()
+                .expect("run lock child")
         };
         let first = super::file_lock(&path).unwrap();
         assert!(super::file_lock(&path).is_err());
@@ -848,7 +916,10 @@ mod tests {
         std::fs::write(&path, b"synthetic-original").unwrap();
         let lock = dir.path().join("config.json.lock");
         std::fs::create_dir(&lock).unwrap();
-        assert!(super::file_lock(&path).err().unwrap().contains("旧版配置锁"));
+        assert!(super::file_lock(&path)
+            .err()
+            .unwrap()
+            .contains("旧版配置锁"));
         assert!(lock.is_dir());
         assert_eq!(std::fs::read(&path).unwrap(), b"synthetic-original");
         std::fs::remove_dir(&lock).unwrap();

@@ -16,6 +16,8 @@ use std::fs;
 use std::process::Command;
 use toml_edit::DocumentMut;
 
+pub(crate) mod remote_catalog;
+
 pub const CC_SWITCH_CODEX_MODEL_PROVIDER_ID: &str = "tuziswitch";
 pub const DEFAULT_CODEX_MODEL_PROVIDER_ID: &str = "custom";
 pub const TUZI_SWITCH_CODEX_MODEL_CATALOG_FILENAME: &str = "tuzi-switch-model-catalog.json";
@@ -1786,13 +1788,19 @@ pub fn write_codex_live_atomic(
     }
 
     // 第一步：写 auth.json
-    write_json_file(&auth_path, auth)?;
+    crate::proxy::client_auth::write_private(
+        &auth_path,
+        &serde_json::to_vec_pretty(auth).map_err(|e| AppError::Config(e.to_string()))?,
+    )
+    .map_err(AppError::Config)?;
 
     // 第二步：写 config.toml（失败则回滚 auth.json）
-    if let Err(e) = write_text_file(&config_path, &cfg_text) {
+    if let Err(e) = crate::proxy::client_auth::write_private(&config_path, cfg_text.as_bytes())
+        .map_err(AppError::Config)
+    {
         // 回滚 auth.json
         if let Some(bytes) = old_auth {
-            let _ = atomic_write(&auth_path, &bytes);
+            let _ = crate::proxy::client_auth::write_private(&auth_path, &bytes);
         } else {
             let _ = delete_file(&auth_path);
         }
@@ -3257,6 +3265,7 @@ pub fn restore_codex_settings_for_backfill(
     if restore_provider_token {
         restore_codex_provider_token_for_backfill(settings, template_settings)?;
     }
+    remote_catalog::restore_for_backfill(settings, template_settings)?;
     Ok(())
 }
 
@@ -3597,6 +3606,11 @@ pub fn prepare_codex_config_text_with_model_catalog(
     settings: &Value,
     config_text: &str,
 ) -> Result<String, AppError> {
+    let config_text = remote_catalog::prepare(settings, config_text)?;
+    if remote_catalog::uses_remote_catalog(settings) {
+        return set_codex_model_catalog_json_field(&config_text, None);
+    }
+    let config_text = config_text.as_str();
     let catalog_path = get_codex_model_catalog_path();
 
     if let Some(catalog) = codex_model_catalog_from_settings(settings, config_text)? {
@@ -3802,6 +3816,26 @@ pub fn update_codex_toml_field(toml_str: &str, field: &str, value: &str) -> Resu
         _ => return Err(format!("unsupported field: {field}")),
     }
 
+    Ok(doc.to_string())
+}
+
+/// Pin proxy authentication ahead of env/OAuth/provider credential sources.
+pub(crate) fn set_codex_local_proxy_auth(config: &str, token: &str) -> Result<String, AppError> {
+    let config = remote_catalog::remove_urls(config)?;
+    let mut doc = config.parse::<DocumentMut>().map_err(|_| AppError::Config("Invalid Codex config".into()))?;
+    let id = active_codex_model_provider_id(&doc).ok_or_else(|| AppError::Config("Missing active Codex provider".into()))?;
+    let table = doc.get_mut("model_providers").and_then(|v| v.as_table_mut())
+        .and_then(|v| v.get_mut(&id)).and_then(|v| v.as_table_mut())
+        .ok_or_else(|| AppError::Config("Missing active Codex provider table".into()))?;
+    table.remove("env_key");
+    table["requires_openai_auth"] = toml_edit::value(false);
+    table["experimental_bearer_token"] = toml_edit::value(token);
+    for name in ["http_headers", "env_http_headers"] {
+        if let Some(headers) = table.get_mut(name).and_then(|v| v.as_table_like_mut()) {
+            let auth_names: Vec<String> = headers.iter().filter(|(key,_)| matches!(key.to_ascii_lowercase().as_str(), "authorization" | "x-api-key" | "x-goog-api-key")).map(|(key,_)| key.to_string()).collect();
+            for key in auth_names { headers.remove(&key); }
+        }
+    }
     Ok(doc.to_string())
 }
 
@@ -4498,7 +4532,8 @@ wire_api = "responses"
     fn copy_managed_env_key_only_fills_an_empty_destination() {
         #[cfg(windows)]
         let _environment = crate::services::tuzi_provider::TestEnvironmentGuard::new(&[
-            "CODING_CODEX_API_KEY", "CODING01_CODEX_API_KEY",
+            "CODING_CODEX_API_KEY",
+            "CODING01_CODEX_API_KEY",
         ]);
         #[cfg(windows)]
         std::env::set_var("CODING_CODEX_API_KEY", "legacy-key");
@@ -4542,7 +4577,8 @@ wire_api = "responses"
     #[serial]
     fn ensure_provider_env_ready_mirrors_shell_key_and_rejects_missing_key() {
         #[cfg(windows)]
-        let _environment = crate::services::tuzi_provider::TestEnvironmentGuard::new(&["READY_CODEX_API_KEY"]);
+        let _environment =
+            crate::services::tuzi_provider::TestEnvironmentGuard::new(&["READY_CODEX_API_KEY"]);
         #[cfg(windows)]
         std::env::set_var("READY_CODEX_API_KEY", "ready-key");
         let _guard = TEST_ENV_LOCK.lock().expect("lock test env");

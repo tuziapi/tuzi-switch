@@ -6,6 +6,10 @@ on:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
+      macos_render_probe_only:
+        description: Diagnose standard hosted WebKit rendering with a synthetic Safari page; never build or publish
+        type: boolean
+        default: false
       local_macos:
         description: Use the temporary standard-user Apple Silicon runner for Mac ARM only
         type: boolean
@@ -55,9 +59,14 @@ on:
         type: boolean
         default: false
       macos_arm_legacy_fallback:
-        description: Only retry ARM 1.6.1 signed upgrade on the hosted macOS 15 pool; never build or publish
+        description: Only retry ARM 1.6.1 signed upgrade on an alternative hosted pool; never build or publish
         type: boolean
         default: false
+      macos_arm_legacy_runner:
+        description: Standard hosted ARM pool for the isolated legacy fallback
+        type: choice
+        options: [macos-15, xcode-27]
+        default: macos-15
       signed_candidate_linux_probe_only:
         description: Test signed Linux candidate UI and package upgrades in offline disposable users; never publish
         type: boolean
@@ -71,7 +80,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: unified-release-${{ inputs.windows_msi_packaging_probe_only && 'windows-msi-probe' || (inputs.signed_candidate_macos_probe_only || inputs.macos_arm_legacy_fallback) && (inputs.macos_arm_legacy_fallback && 'signed-macos-arm-fallback' || 'signed-macos-probe') || inputs.signed_candidate_linux_probe_only && 'signed-linux-probe' || inputs.signed_candidate_windows_only && 'signed-windows' || inputs.native_upgrade_lab_only && (inputs.native_upgrade_packages_only && 'native-packages' || 'native-lab') || inputs.signing_preflight_only && 'signing-preflight' || 'candidate' }}
+  group: unified-release-${{ inputs.macos_render_probe_only && 'macos-render-probe' || inputs.windows_msi_packaging_probe_only && 'windows-msi-probe' || (inputs.signed_candidate_macos_probe_only || inputs.macos_arm_legacy_fallback) && (inputs.macos_arm_legacy_fallback && format('signed-macos-arm-fallback-{0}', inputs.macos_arm_legacy_runner || 'macos-15') || 'signed-macos-probe') || inputs.signed_candidate_linux_probe_only && 'signed-linux-probe' || inputs.signed_candidate_windows_only && 'signed-windows' || inputs.native_upgrade_lab_only && (inputs.native_upgrade_packages_only && 'native-packages' || 'native-lab') || inputs.signing_preflight_only && 'signing-preflight' || 'candidate' }}
   cancel-in-progress: false
 
 env:
@@ -83,8 +92,14 @@ env:
   TUZI_OFFICIAL_TEST_CANDIDATE: ${{ inputs.official_candidate && '1' || '0' }}
 
 jobs:
+  macos-render-probe:
+    if: inputs.macos_render_probe_only && github.repository == 'AiW520/tuzi-switch'
+    uses: ./.github/workflows/macos-render-probe.yml
+    permissions:
+      contents: read
+
   local-macos-preflight:
-    if: inputs.local_macos_preflight_only && !inputs.macos_arm_legacy_fallback && github.repository == 'AiW520/tuzi-switch' && github.ref == 'refs/heads/codex/verified-desktop-updates' && github.event_name == 'workflow_dispatch'
+    if: ${{ !inputs.macos_render_probe_only && (inputs.local_macos_preflight_only && !inputs.macos_arm_legacy_fallback && github.repository == 'AiW520/tuzi-switch' && github.ref == 'refs/heads/codex/verified-desktop-updates' && github.event_name == 'workflow_dispatch') }}
     runs-on: [self-hosted, macOS, ARM64, tuzi-local-arm64-1202]
     timeout-minutes: 5
     steps:
@@ -103,7 +118,7 @@ jobs:
           df -h "$HOME"
 
   windows-msi-packaging-probe:
-    if: inputs.windows_msi_packaging_probe_only && !inputs.macos_arm_legacy_fallback && github.repository == 'AiW520/tuzi-switch'
+    if: ${{ !inputs.macos_render_probe_only && (inputs.windows_msi_packaging_probe_only && !inputs.macos_arm_legacy_fallback && github.repository == 'AiW520/tuzi-switch') }}
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -129,23 +144,24 @@ jobs:
           if-no-files-found: warn
 
   signed-candidate-macos:
-    if: (inputs.signed_candidate_macos_probe_only || inputs.macos_arm_legacy_fallback) && github.repository == 'AiW520/tuzi-switch'
+    if: ${{ !inputs.macos_render_probe_only && ((inputs.signed_candidate_macos_probe_only || inputs.macos_arm_legacy_fallback) && github.repository == 'AiW520/tuzi-switch') }}
     uses: ./.github/workflows/signed-candidate-macos.yml
     with:
       arm_legacy_fallback: ${{ inputs.macos_arm_legacy_fallback || false }}
+      arm_legacy_runner: ${{ inputs.macos_arm_legacy_runner || 'macos-15' }}
     permissions:
       contents: read
       actions: read
 
   signed-candidate-linux:
-    if: inputs.signed_candidate_linux_probe_only && !inputs.signed_candidate_macos_probe_only && !inputs.macos_arm_legacy_fallback && github.repository == 'AiW520/tuzi-switch'
+    if: ${{ !inputs.macos_render_probe_only && (inputs.signed_candidate_linux_probe_only && !inputs.signed_candidate_macos_probe_only && !inputs.macos_arm_legacy_fallback && github.repository == 'AiW520/tuzi-switch') }}
     uses: ./.github/workflows/signed-candidate-linux.yml
     permissions:
       contents: read
       actions: read
 
   signed-candidate-windows:
-    if: inputs.signed_candidate_windows_only && !inputs.signed_candidate_linux_probe_only && !inputs.signed_candidate_macos_probe_only && !inputs.macos_arm_legacy_fallback && github.repository == 'AiW520/tuzi-switch'
+    if: ${{ !inputs.macos_render_probe_only && (inputs.signed_candidate_windows_only && !inputs.signed_candidate_linux_probe_only && !inputs.signed_candidate_macos_probe_only && !inputs.macos_arm_legacy_fallback && github.repository == 'AiW520/tuzi-switch') }}
     uses: ./.github/workflows/signed-candidate-windows.yml
     with:
       manual_transition: ${{ inputs.signed_candidate_windows_manual_transition || false }}
@@ -154,7 +170,7 @@ jobs:
       actions: read
 
   native-upgrade-lab:
-    if: inputs.native_upgrade_lab_only && !inputs.signed_candidate_windows_only && !inputs.signed_candidate_linux_probe_only && !inputs.signed_candidate_macos_probe_only && !inputs.macos_arm_legacy_fallback && github.repository == 'AiW520/tuzi-switch'
+    if: ${{ !inputs.macos_render_probe_only && (inputs.native_upgrade_lab_only && !inputs.signed_candidate_windows_only && !inputs.signed_candidate_linux_probe_only && !inputs.signed_candidate_macos_probe_only && !inputs.macos_arm_legacy_fallback && github.repository == 'AiW520/tuzi-switch') }}
     uses: ./.github/workflows/native-upgrade-lab.yml
     with:
       windows_only: ${{ inputs.native_upgrade_windows_only || false }}
@@ -163,14 +179,14 @@ jobs:
       rpm_only: ${{ inputs.native_upgrade_rpm_only || false }}
 
   signing-preflight:
-    if: inputs.signing_preflight_only && !inputs.native_upgrade_lab_only && !inputs.signed_candidate_windows_only && !inputs.signed_candidate_linux_probe_only && !inputs.signed_candidate_macos_probe_only && !inputs.macos_arm_legacy_fallback && (github.repository == 'tuziapi/tuzi-switch' || github.repository == 'AiW520/tuzi-switch')
+    if: ${{ !inputs.macos_render_probe_only && (inputs.signing_preflight_only && !inputs.native_upgrade_lab_only && !inputs.signed_candidate_windows_only && !inputs.signed_candidate_linux_probe_only && !inputs.signed_candidate_macos_probe_only && !inputs.macos_arm_legacy_fallback && (github.repository == 'tuziapi/tuzi-switch' || github.repository == 'AiW520/tuzi-switch')) }}
     uses: ./.github/workflows/channel-updater-preflight.yml
     secrets:
       UPDATER_KEY: ${{ github.repository == 'tuziapi/tuzi-switch' && secrets.TAURI_SIGNING_PRIVATE_KEY || secrets.TUZI_UPDATER_PRIVATE_KEY }}
       UPDATER_PASSWORD: ${{ inputs.official_candidate && secrets.OFFICIAL_UPDATER_PRIVATE_KEY_PASSWORD || (github.repository == 'tuziapi/tuzi-switch' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '') }}
 
   verify:
-    if: ${{ !inputs.local_macos_preflight_only && !inputs.windows_msi_packaging_probe_only && !inputs.signing_preflight_only && !inputs.native_upgrade_lab_only && !inputs.signed_candidate_windows_only && !inputs.signed_candidate_linux_probe_only && !inputs.signed_candidate_macos_probe_only && !inputs.macos_arm_legacy_fallback && (github.repository == 'tuziapi/tuzi-switch' || github.repository == 'AiW520/tuzi-switch') }}
+    if: ${{ !inputs.macos_render_probe_only && !inputs.local_macos_preflight_only && !inputs.windows_msi_packaging_probe_only && !inputs.signing_preflight_only && !inputs.native_upgrade_lab_only && !inputs.signed_candidate_windows_only && !inputs.signed_candidate_linux_probe_only && !inputs.signed_candidate_macos_probe_only && !inputs.macos_arm_legacy_fallback && (github.repository == 'tuziapi/tuzi-switch' || github.repository == 'AiW520/tuzi-switch') }}
     runs-on: ubuntu-22.04
     outputs:
       tag: ${{ steps.identity.outputs.tag }}

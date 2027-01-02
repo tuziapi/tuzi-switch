@@ -1,4 +1,49 @@
 {
+  "providerWorkspace": {
+    "catalogLimit": "Showing up to 150 results. Search the full catalog to narrow the list.",
+    "indirectCredential": "Credentials are supplied by the tool environment or a file. The reference is preserved; enter a model manually.",
+    "modelCollision": "This model name already exists. Choose a different name.",
+    "endpointImmediate": "Endpoint additions and removals are saved immediately, even if you cancel the form.",
+    "otherModels": "Other models",
+    "chooseModel": "Choose model",
+    "searchModels": "Search models or providers…",
+    "latestFirst": "Newer versions first within each family · Provider-reported capabilities",
+    "noModels": "No matching models. You can enter a model ID manually.",
+    "currentModel": "Current model",
+    "loadingModels": "Fetching models",
+    "useRecommended": "Use suggested model: {{model}}",
+    "moreActions": "More actions",
+    "needsSetup": "Needs setup",
+    "inConfig": "In configuration",
+    "credentialConfigured": "Credential configured",
+    "queryFailed": "Could not open the query window. Check the destination and retry.",
+    "filterStatus": "Filter provider status",
+    "filter": {
+      "all": "All",
+      "active": "Active / configured",
+      "setup": "Needs setup"
+    },
+    "providerCount": "{{count}} providers",
+    "editorSections": "Editor sections",
+    "basics": "Identity & default model",
+    "basicsHint": "Name your connection. Existing model selections are preserved.",
+    "connection": "Connection & models",
+    "connectionHint": "Manage credentials, endpoints and models for this tool.",
+    "advanced": "Advanced settings",
+    "advancedHint": "Adjust protocols and raw configuration when needed. Other options are preserved.",
+    "primaryEndpoint": "Current endpoint",
+    "backupEndpoint": "Alternative endpoint",
+    "removeEndpoint": "Remove endpoint",
+    "collapseEndpoints": "Hide alternative endpoints",
+    "expandEndpoints": "Manage all {{count}} endpoints",
+    "latencyHint": "Latency measures endpoint response time, not verified model inference.",
+    "manualModel": "Fetch or enter a model ID",
+    "compatibility": {
+      "supported": "Protocol matches",
+      "unknown": "Unverified capability",
+      "unsupported": "Incompatible"
+    }
+  },
   "opentuConnection": {
     "tab": "OpenTu connection",
     "title": "Connect Codex / MCP clients",
@@ -1380,6 +1425,17 @@
     "pricingModelSourceHint": "Choose whether to match pricing by request model or response model"
   },
   "codexConfig": {
+    "remoteCatalogLabel": "Update model catalog in direct mode",
+    "remoteCatalogHint": "Let Codex fetch models from this provider. Compatibility is checked before enabling. Enable again after changing the endpoint, key or configuration. Routing and aggregation keep using the card's model list.",
+    "remoteCatalogStatus": {
+      "checking": "Checking catalog compatibility…",
+      "supported": "This provider offers a Codex model catalog.",
+      "unsupported": "No compatible Codex catalog found. Manual model configuration remains available.",
+      "authFailed": "Catalog authentication failed. Check this provider's API key.",
+      "unreachable": "The catalog is temporarily unavailable. Toggle on again to retry.",
+      "manual": "A custom catalog is configured. Review and remove the conflicting setting in the editor before enabling automatic discovery.",
+      "needConfig": "Enter the provider endpoint and load its API key to check compatibility."
+    },
     "authJson": "auth.json (JSON) *",
     "authJsonPlaceholder": "{\n  \"OPENAI_API_KEY\": \"sk-your-api-key-here\"\n}",
     "authJsonHint": "Codex auth.json configuration content",
@@ -2527,7 +2583,7 @@
         "listenAddress": {
           "label": "Listen Address",
           "placeholder": "127.0.0.1",
-          "description": "IP address the routing server listens on (recommended: 127.0.0.1)"
+          "description": "Loopback only. Every request requires a local proxy credential."
         },
         "listenPort": {
           "label": "Listen Port",
@@ -2581,7 +2637,7 @@
         "saveFailed": "Save failed: {{error}}"
       },
       "invalidPort": "Invalid port, please enter a number between 1024-65535",
-      "invalidAddress": "Invalid address, please enter a valid IP address (e.g. 127.0.0.1) or localhost",
+      "invalidAddress": "Only loopback addresses (127.0.0.1 or ::1) are allowed to protect provider credentials.",
       "configSaved": "Routing configuration saved",
       "configSaveFailed": "Failed to save configuration",
       "restartRequired": "Restart routing service for address or port changes to take effect"

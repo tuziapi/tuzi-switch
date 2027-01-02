@@ -1,0 +1,57 @@
+{
+  "fixture": "/tmp/tuzi-177-evidence-independent/mixed-audit-regression-iktj_77b",
+  "results": [
+    {
+      "case": "real old 42 jobs / 3 artifacts / all attempts",
+      "result": "accepted"
+    },
+    {
+      "case": "missing job but original total_count",
+      "result": "rejected"
+    },
+    {
+      "case": "duplicate job id",
+      "result": "rejected"
+    },
+    {
+      "case": "missing artifact but original total_count",
+      "result": "rejected"
+    },
+    {
+      "case": "missing report for successful actual execution",
+      "result": "rejected"
+    },
+    {
+      "case": "nonterminal workflow",
+      "result": "rejected"
+    },
+    {
+      "case": "cancelled job acquired runner",
+      "result": "rejected"
+    },
+    {
+      "case": "cancelled job executed a step",
+      "result": "rejected"
+    },
+    {
+      "case": "actual test failure",
+      "result": "rejected"
+    },
+    {
+      "case": "wrong check-run binding",
+      "result": "rejected"
+    },
+    {
+      "case": "missing capacity annotations",
+      "result": "rejected"
+    },
+    {
+      "case": "wrong annotation harness",
+      "result": "rejected"
+    },
+    {
+      "case": "unapproved selected harness",
+      "result": "rejected"
+    }
+  ]
+}

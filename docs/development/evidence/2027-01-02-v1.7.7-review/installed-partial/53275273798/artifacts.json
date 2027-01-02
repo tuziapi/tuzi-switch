@@ -1,0 +1,45 @@
+{
+  "total_count": 2,
+  "artifacts": [
+    {
+      "id": 18457580073,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NzU4MDA3Mw==",
+      "name": "signed-installed-macos-macos-x64-from-1.6.1",
+      "size_in_bytes": 4298241,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18457580073",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18457580073/zip",
+      "expired": false,
+      "digest": "sha256:1156422a18506fab23b2caaa2c6ce8199ba14f19fb0a68b83d315d52e833d82f",
+      "created_at": "2027-01-02T09:08:40Z",
+      "updated_at": "2027-01-02T09:08:40Z",
+      "expires_at": "2027-04-02T08:58:06Z",
+      "workflow_run": {
+        "id": 53275273798,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "adf77e08129c8b3037e67fd98563dfee4f30a0a4"
+      }
+    },
+    {
+      "id": 18457430805,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NzQzMDgwNQ==",
+      "name": "signed-installed-macos-macos-x64-from-1.6.0",
+      "size_in_bytes": 4171673,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18457430805",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18457430805/zip",
+      "expired": false,
+      "digest": "sha256:4167acc3bdf9fd51cfe94a2df9376b84d28fe068f9a877743906687fe82a2609",
+      "created_at": "2027-01-02T09:10:13Z",
+      "updated_at": "2027-01-02T09:10:13Z",
+      "expires_at": "2027-04-02T08:58:06Z",
+      "workflow_run": {
+        "id": 53275273798,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "adf77e08129c8b3037e67fd98563dfee4f30a0a4"
+      }
+    }
+  ]
+}

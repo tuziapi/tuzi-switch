@@ -838,6 +838,7 @@ mod tests {
 
     fn build_state(db: Arc<Database>) -> ProxyState {
         ProxyState {
+            client_auth: Arc::default(),
             #[cfg(feature = "claude-desktop-local")]
             local_session: Arc::default(),
             db: db.clone(),

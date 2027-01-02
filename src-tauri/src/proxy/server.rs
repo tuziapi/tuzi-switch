@@ -28,6 +28,7 @@ use tokio::task::JoinHandle;
 /// 代理服务器状态（共享）
 #[derive(Clone)]
 pub struct ProxyState {
+    pub client_auth: Arc<super::client_auth::ClientAuth>,
     #[cfg(feature = "claude-desktop-local")]
     pub local_session: Arc<super::local_session::LocalSession>,
     pub db: Arc<Database>,
@@ -70,6 +71,7 @@ impl ProxyServer {
         let failover_manager = Arc::new(FailoverSwitchManager::new(db.clone()));
 
         let state = ProxyState {
+            client_auth: Arc::default(),
             #[cfg(feature = "claude-desktop-local")]
             local_session: Arc::default(),
             db,
@@ -101,32 +103,50 @@ impl ProxyServer {
         self
     }
 
+    pub(crate) fn with_client_auth(mut self, auth: Arc<super::client_auth::ClientAuth>) -> Self {
+        self.state.client_auth = auth;
+        self
+    }
+
     pub async fn start(&self) -> Result<ProxyServerInfo, ProxyError> {
+        let listener = self.bind_listener().await?;
+        self.start_with_listener(listener).await
+    }
+
+    /// Reserve the endpoint before any capability is published to tool files.
+    pub(crate) async fn bind_listener(&self) -> Result<tokio::net::TcpListener, ProxyError> {
         // 检查是否已在运行
         if self.shutdown_tx.read().await.is_some() {
             return Err(ProxyError::AlreadyRunning);
         }
 
-        let addr: SocketAddr =
-            format!("{}:{}", self.config.listen_address, self.config.listen_port)
-                .parse()
-                .map_err(|e| ProxyError::BindFailed(format!("无效的地址: {e}")))?;
+        let ip = super::client_auth::loopback_address(&self.config.listen_address)
+            .map_err(ProxyError::BindFailed)?;
+        let addr = SocketAddr::new(ip, self.config.listen_port);
 
-        // 创建关闭通道
+        tokio::net::TcpListener::bind(&addr)
+            .await
+            .map_err(|e| ProxyError::BindFailed(e.to_string()))
+    }
+
+    /// Begin accepting only after the caller has rotated and projected credentials.
+    pub(crate) async fn start_with_listener(
+        &self,
+        listener: tokio::net::TcpListener,
+    ) -> Result<ProxyServerInfo, ProxyError> {
+        if self.shutdown_tx.read().await.is_some() {
+            return Err(ProxyError::AlreadyRunning);
+        }
+        let bound_addr = listener
+            .local_addr()
+            .map_err(|e| ProxyError::BindFailed(e.to_string()))?;
         let (shutdown_tx, shutdown_rx) = oneshot::channel();
-
-        // 构建路由
         let app = self.build_router();
 
-        // 绑定监听器
-        let listener = tokio::net::TcpListener::bind(&addr)
-            .await
-            .map_err(|e| ProxyError::BindFailed(e.to_string()))?;
-
-        log::info!("[{}] 代理服务器启动于 {addr}", log_srv::STARTED);
+        log::info!("[{}] 代理服务器启动于 {bound_addr}", log_srv::STARTED);
 
         // 更新全局代理端口，用于系统代理检测
-        crate::proxy::http_client::set_proxy_port(self.config.listen_port);
+        crate::proxy::http_client::set_proxy_port(bound_addr.port());
 
         // 保存关闭句柄
         *self.shutdown_tx.write().await = Some(shutdown_tx);
@@ -135,7 +155,7 @@ impl ProxyServer {
         let mut status = self.state.status.write().await;
         status.running = true;
         status.address = self.config.listen_address.clone();
-        status.port = self.config.listen_port;
+        status.port = bound_addr.port();
         drop(status);
 
         // 记录启动时间
@@ -226,7 +246,7 @@ impl ProxyServer {
 
         Ok(ProxyServerInfo {
             address: self.config.listen_address.clone(),
-            port: self.config.listen_port,
+            port: bound_addr.port(),
             started_at: chrono::Utc::now().to_rfc3339(),
         })
     }
@@ -297,7 +317,7 @@ impl ProxyServer {
         );
     }
 
-    fn build_router(&self) -> Router {
+    pub(crate) fn build_router(&self) -> Router {
         let router = Router::new();
         #[cfg(feature = "claude-desktop-local")]
         let router = router
@@ -388,6 +408,10 @@ impl ProxyServer {
             .route("/gemini/v1beta/*path", post(handlers::handle_gemini))
             // 提高默认请求体大小限制（避免 413 Payload Too Large）
             .layer(DefaultBodyLimit::max(200 * 1024 * 1024))
+            .route_layer(axum::middleware::from_fn_with_state(
+                self.state.clone(),
+                super::client_auth::guard,
+            ))
             .with_state(self.state.clone())
     }
 
@@ -412,5 +436,200 @@ impl ProxyServer {
             .provider_router
             .reset_provider_breaker(provider_id, app_type)
             .await;
+    }
+}
+
+#[cfg(test)]
+mod client_auth_tests {
+    use super::*;
+    use axum::{
+        body::Body,
+        http::{Request, StatusCode},
+    };
+    use tower::Service;
+
+    fn fixture() -> (tempfile::TempDir, ProxyServer) {
+        let dir = tempfile::tempdir().unwrap();
+        let auth = Arc::new(super::super::client_auth::ClientAuth::isolated(
+            dir.path().join("auth/credentials.json"),
+        ));
+        auth.load().unwrap();
+        let server = ProxyServer::new(
+            ProxyConfig::default(),
+            Arc::new(Database::memory().unwrap()),
+            None,
+            Arc::from("SYNTHETIC_IMAGE_TOKEN"),
+        )
+        .with_client_auth(auth);
+        (dir, server)
+    }
+
+    const POSTS: &[&str] = &[
+        "/v1/messages",
+        "/claude/v1/messages",
+        "/chat/completions",
+        "/v1/chat/completions",
+        "/v1/v1/chat/completions",
+        "/codex/v1/chat/completions",
+        "/responses",
+        "/v1/responses",
+        "/v1/v1/responses",
+        "/codex/v1/responses",
+        "/responses/compact",
+        "/v1/responses/compact",
+        "/v1/v1/responses/compact",
+        "/codex/v1/responses/compact",
+        "/v1beta/models/synthetic:generateContent",
+        "/gemini/v1beta/models/synthetic:streamGenerateContent",
+        "/images/generations",
+        "/v1/images/generations",
+        "/v1/v1/images/generations",
+        "/codex/v1/images/generations",
+        "/images/edits",
+        "/v1/images/edits",
+        "/v1/v1/images/edits",
+        "/codex/v1/images/edits",
+        "/claude-desktop/v1/messages",
+    ];
+
+    #[tokio::test]
+    async fn every_alias_rejects_missing_forged_and_legacy_credentials_before_body_or_routing() {
+        let (_dir, server) = fixture();
+        for (method, path) in POSTS.iter().map(|p| ("POST", *p)).chain([
+            ("GET", "/status"),
+            ("GET", "/health"),
+            ("GET", "/v1/models"),
+            ("GET", "/claude-desktop/v1/models"),
+        ]) {
+            for credential in [
+                None,
+                Some("Bearer PROXY_MANAGED"),
+                Some("Bearer SYNTHETIC_FORGED"),
+            ] {
+                let mut builder = Request::builder()
+                    .method(method)
+                    .uri(path)
+                    .extension("127.0.0.1:54321".parse::<SocketAddr>().unwrap());
+                if let Some(value) = credential {
+                    builder = builder.header("authorization", value);
+                }
+                // Malformed JSON must not reach body parsing or provider selection.
+                let request = builder.body(Body::from("invalid-json")).unwrap();
+                let response = server.build_router().call(request).await.unwrap();
+                assert_eq!(
+                    response.status(),
+                    StatusCode::UNAUTHORIZED,
+                    "{method} {path}"
+                );
+            }
+        }
+        assert_eq!(server.state.status.read().await.total_requests, 0);
+        assert!(server.state.current_providers.read().await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn peer_browser_duplicate_and_wrong_scope_are_rejected_and_status_requires_auth() {
+        let (_dir, server) = fixture();
+        let token = server.state.client_auth.token("claude").unwrap();
+        for (peer, header) in [
+            (None, None),
+            (Some("192.0.2.1:54321"), None),
+            (Some("127.0.0.1:54321"), Some("origin")),
+            (Some("127.0.0.1:54321"), Some("sec-fetch-site")),
+        ] {
+            let mut request = Request::builder()
+                .uri("/status")
+                .header("authorization", format!("Bearer {token}"));
+            if let Some(peer) = peer {
+                request = request.extension(peer.parse::<SocketAddr>().unwrap());
+            }
+            if let Some(header) = header {
+                request = request.header(header, "synthetic");
+            }
+            assert_eq!(
+                server
+                    .build_router()
+                    .call(request.body(Body::empty()).unwrap())
+                    .await
+                    .unwrap()
+                    .status(),
+                StatusCode::FORBIDDEN
+            );
+        }
+        let request = Request::builder()
+            .method("POST")
+            .uri("/v1/responses")
+            .extension("127.0.0.1:54321".parse::<SocketAddr>().unwrap())
+            .header("authorization", format!("Bearer {token}"))
+            .body(Body::from("{}"))
+            .unwrap();
+        assert_eq!(
+            server.build_router().call(request).await.unwrap().status(),
+            StatusCode::UNAUTHORIZED
+        );
+        for peer in ["127.0.0.1:54321", "[::1]:54321"] {
+            let request = Request::builder()
+                .uri("/status")
+                .extension(peer.parse::<SocketAddr>().unwrap())
+                .header("authorization", format!("Bearer {token}"))
+                .body(Body::empty())
+                .unwrap();
+            assert_eq!(
+                server.build_router().call(request).await.unwrap().status(),
+                StatusCode::OK
+            );
+        }
+        for query in [
+            "?key=synthetic",
+            "?api_key=synthetic",
+            "?access_token=synthetic",
+            "?%6bey=synthetic",
+        ] {
+            let request = Request::builder()
+                .uri(format!("/status{query}"))
+                .extension("127.0.0.1:54321".parse::<SocketAddr>().unwrap())
+                .header("authorization", format!("Bearer {token}"))
+                .body(Body::empty())
+                .unwrap();
+            assert_eq!(
+                server.build_router().call(request).await.unwrap().status(),
+                StatusCode::UNAUTHORIZED
+            );
+        }
+        let request = Request::builder()
+            .uri("/status")
+            .extension("127.0.0.1:54321".parse::<SocketAddr>().unwrap())
+            .header("authorization", format!("Bearer {token}"))
+            .header("authorization", format!("Bearer {token}"))
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(
+            server.build_router().call(request).await.unwrap().status(),
+            StatusCode::UNAUTHORIZED
+        );
+        server.state.client_auth.revoke(Some("claude")).unwrap();
+        let request = Request::builder()
+            .uri("/status")
+            .extension("127.0.0.1:54321".parse::<SocketAddr>().unwrap())
+            .header("authorization", format!("Bearer {token}"))
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(
+            server.build_router().call(request).await.unwrap().status(),
+            StatusCode::UNAUTHORIZED
+        );
+    }
+
+    #[tokio::test]
+    async fn rejects_lan_bind_before_listening() {
+        let (_dir, mut server) = fixture();
+        for address in ["0.0.0.0", "::", "192.0.2.1"] {
+            server.config.listen_address = address.into();
+            server.config.listen_port = 0;
+            assert!(matches!(
+                server.start().await,
+                Err(ProxyError::BindFailed(_))
+            ));
+        }
     }
 }

@@ -10,6 +10,7 @@ use std::{
 pub(crate) const IMAGE_API_KEY_ENV: &str = "TUZI_CODEX_IMAGE_API_KEY";
 const PROCESS_ENV_KEY_ALLOWLIST: &[&str] = &["CODING_CODEX_API_KEY"];
 const MAX_API_KEY_BYTES: usize = 64 * 1024;
+#[cfg(test)]
 const PROXY_MANAGED_PLACEHOLDER: &str = "PROXY_MANAGED";
 const MAX_AGENTS_BYTES: u64 = 2 * 1024 * 1024;
 const AGENTS_FILE: &str = "AGENTS.md";
@@ -74,7 +75,7 @@ fn derive_image_api_key(settings_config: Option<&Value>) -> Result<Option<String
     let auth_token = settings_config
         .get("auth")
         .and_then(codex_config::extract_codex_auth_api_key)
-        .filter(|token| token != PROXY_MANAGED_PLACEHOLDER);
+        .filter(|token| !crate::proxy::client_auth::is_local_credential(token));
     let codex_env_token = if auth_token.is_none() {
         read_eligible_tuzi_codex_env_api_key(settings_config)?
     } else {
@@ -262,7 +263,7 @@ fn managed_numbered_coding_env_key(env_key: &str) -> bool {
 fn validate_api_key(value: &str) -> Result<&str, AppError> {
     let value = value.trim();
     if value.is_empty()
-        || value == PROXY_MANAGED_PLACEHOLDER
+        || crate::proxy::client_auth::is_local_credential(value)
         || value.len() > MAX_API_KEY_BYTES
         || value.bytes().any(|byte| byte.is_ascii_control())
         || http::HeaderValue::from_str(value).is_err()

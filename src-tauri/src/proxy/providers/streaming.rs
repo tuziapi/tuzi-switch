@@ -2,6 +2,7 @@
 //!
 //! 实现 OpenAI SSE → Anthropic SSE 格式转换
 
+use super::tool_call_identity::ToolCallIdentity;
 use crate::proxy::sse::{strip_sse_field, take_sse_block};
 use bytes::Bytes;
 use futures::stream::{Stream, StreamExt};
@@ -42,7 +43,8 @@ struct Delta {
 
 #[derive(Debug, Deserialize, Serialize)]
 struct DeltaToolCall {
-    index: usize,
+    #[serde(default)]
+    index: Option<usize>,
     #[serde(default)]
     id: Option<String>,
     #[serde(rename = "type", default)]
@@ -159,6 +161,7 @@ pub fn create_anthropic_sse_stream<E: std::error::Error + Send + 'static>(
         let mut current_non_tool_block_type: Option<&'static str> = None;
         let mut current_non_tool_block_index: Option<u32> = None;
         let mut tool_blocks_by_index: HashMap<usize, ToolBlockState> = HashMap::new();
+        let mut tool_identity = ToolCallIdentity::default();
         let mut open_tool_block_indices: HashSet<u32> = HashSet::new();
 
         tokio::pin!(stream);
@@ -361,8 +364,15 @@ pub fn create_anthropic_sse_stream<E: std::error::Error + Send + 'static>(
                                                     pending_after_start,
                                                     immediate_delta,
                                                 ) = {
+                                                    let key = tool_identity.resolve(
+                                                        tool_call.index,
+                                                        tool_call.id.as_deref(),
+                                                        tool_call.function.as_ref()
+                                                            .and_then(|f| f.name.as_deref())
+                                                            .is_some_and(|name| !name.is_empty()),
+                                                    );
                                                     let state = tool_blocks_by_index
-                                                        .entry(tool_call.index)
+                                                        .entry(key)
                                                         .or_insert_with(|| {
                                                             let index = next_content_index;
                                                             next_content_index += 1;
@@ -382,11 +392,16 @@ pub fn create_anthropic_sse_stream<E: std::error::Error + Send + 'static>(
                                                         continue;
                                                     }
 
-                                                    if let Some(id) = &tool_call.id {
-                                                        state.id = id.clone();
+                                                    if state.id.is_empty() {
+                                                        if let Some(id) = &tool_call.id {
+                                                            state.id = id.clone();
+                                                        }
                                                     }
-                                                    if let Some(function) = &tool_call.function {
-                                                        if let Some(name) = &function.name {
+                                                    if !state.started {
+                                                        if let Some(name) = tool_call.function.as_ref()
+                                                            .and_then(|f| f.name.as_ref())
+                                                            .filter(|name| !name.is_empty())
+                                                        {
                                                             state.name = name.clone();
                                                         }
                                                     }
@@ -684,6 +699,29 @@ fn map_stop_reason(finish_reason: Option<&str>) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+
+    #[tokio::test]
+    async fn reviewer_reused_index_claude_keeps_calls_separate() {
+        let mut input = String::new();
+        for (id, args) in [("synthetic_a", r#"{"x":1}"#), ("synthetic_b", r#"{"x":2}"#)] {
+            let chunk = json!({"id":"synthetic","model":"synthetic","choices":[{"delta":{"tool_calls":[{"index":0,"id":id,"type":"function","function":{"name":"synthetic_tool","arguments":args}}]}}]});
+            input.push_str(&format!("data: {chunk}\n\n"));
+        }
+        input.push_str("data: {\"id\":\"synthetic\",\"choices\":[{\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n\n");
+        let events = collect_anthropic_events(&input).await;
+        let starts: Vec<_> = events
+            .iter()
+            .filter(|event| {
+                event_type(event) == Some("content_block_start")
+                    && event["content_block"]["type"] == "tool_use"
+            })
+            .collect();
+        let deltas: Vec<_> = events
+            .iter()
+            .filter(|event| event_type(event) == Some("content_block_delta"))
+            .collect();
+        assert_eq!(starts.len(),2,"two distinct IDs sharing index 0 must stay separate; starts={starts:?}, deltas={deltas:?}");
+    }
     use super::*;
     use futures::stream;
     use futures::StreamExt;

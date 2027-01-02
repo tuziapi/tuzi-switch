@@ -1,0 +1,75 @@
+{
+  "status": "partial-reviewed",
+  "scope": "three downloaded Mac paths; fourth required before gate completion",
+  "candidateCommit": "8fa43a1ec6d9df5108f2973acc12768ca18abc62",
+  "candidateRunId": "53262352066",
+  "runId": "53270640764",
+  "harnessCommit": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1",
+  "reviewedPaths": 3,
+  "requiredPaths": 4,
+  "records": [
+    {
+      "artifact": "signed-installed-macos-macos-x64-from-1.6.0",
+      "artifactId": "18455310928",
+      "artifactDigest": "sha256:b2111bd6b74e1dfbc61923035183a7e6b33b7c1086c953bca571ae1a92295e15",
+      "jobId": "164970291403",
+      "runAttempt": 1,
+      "runAttemptConclusion": "failure",
+      "copiedSuccessJobIds": [
+        164976135583
+      ],
+      "rawResultSha256": "0d3dd8c0c5048ab1f40800c26035b383d88a6fe52010ca32fcd2549bd6875f7f",
+      "centralScreenshotSha256": "5042f272f30d46b19a93f68a261f85189366a07c7a68519f44b69ff7df1dce18",
+      "exactInstalledCandidateFiles": 20,
+      "installedExecutableSha256": "7d382b8c8ea6a9dcde47b79be95b5ac646f6827baecc584be337534c01785af2",
+      "nativeTitlebarGap": 22.0
+    },
+    {
+      "artifact": "signed-installed-macos-macos-x64-from-1.6.1",
+      "artifactId": "18454079264",
+      "artifactDigest": "sha256:be1fcb54882e76665850c375a7d060c43ceba20ee41102eee9fbec22ff3efd20",
+      "jobId": "164970291453",
+      "runAttempt": 1,
+      "runAttemptConclusion": "failure",
+      "copiedSuccessJobIds": [
+        164976176160
+      ],
+      "rawResultSha256": "195535078cc2698a5a1a127a4132fbccdb058f3b72a7a66eb0a009959850838d",
+      "centralScreenshotSha256": "c29b7e488b88fc0358d80c636dbe7cfd45241c14082bbc3c465e2ee63123e8e4",
+      "exactInstalledCandidateFiles": 20,
+      "installedExecutableSha256": "7d382b8c8ea6a9dcde47b79be95b5ac646f6827baecc584be337534c01785af2",
+      "nativeTitlebarGap": 22.0
+    },
+    {
+      "artifact": "signed-installed-macos-macos-arm64-from-1.6.0",
+      "artifactId": "18453664957",
+      "artifactDigest": "sha256:92220e72360b723135ed2b013c42b5a7d48992e5ff19f4305cba2e319d3b21a8",
+      "jobId": "164970291437",
+      "runAttempt": 1,
+      "runAttemptConclusion": "failure",
+      "copiedSuccessJobIds": [
+        164976180709
+      ],
+      "rawResultSha256": "39b567972f62c83107af8f17eab142124c820d0e2a5cb1499ff44149ecbb7524",
+      "centralScreenshotSha256": "4493a1ca879f245a9b60d0e7baf70527a5c4560561a6b182a8b99f19a6f1706f",
+      "exactInstalledCandidateFiles": 20,
+      "installedExecutableSha256": "32829fe9b78d6d56c39ad76c2e73471fb901cd6cd2a1e40503966b7ece353a8c",
+      "nativeTitlebarGap": 22.0
+    }
+  ],
+  "reviewedAssertions": [
+    "All ZIP members match extracted files and artifact digests",
+    "Installed app complete file maps independently match fixed signed candidate archives",
+    "Legacy image record and welcome preference persist through manual and signed upgrades",
+    "Damaged/interrupted/missing payload rejected; actual staging permission denial, retry and native restart",
+    "Native synthetic request attributed to ch=3; titlebar controls clear navigation",
+    "Ephemeral CA trusted positive control, revoked negative control and unrelated trust preservation",
+    "Central feed used after native restart without official releases/latest API"
+  ],
+  "limitations": [
+    "Synthetic providers only; no real model quality or production billing claim",
+    "Installer failure covers staging, not privileged final replacement",
+    "Original reports preserve officialAcceptance=false and business-provider-acceptance remaining item",
+    "Original attempt1 workflow failed; three successful executed jobs are attributed to attempt1, copied success IDs retained as metadata"
+  ]
+}

@@ -1,40 +1,36 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { FormLabel } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { toast } from "sonner";
-import {
-  ChevronDown,
-  ChevronRight,
-  Download,
-  AlertCircle,
-  Loader2,
-  Plus,
-  RefreshCw,
-  Trash2,
-} from "lucide-react";
-import EndpointSpeedTest from "./EndpointSpeedTest";
-import { ApiKeySection, EndpointField, ModelDropdown } from "./shared";
-import {
-  fetchModelsForConfig,
-  showFetchModelsError,
-  type FetchedModel,
-} from "@/lib/api/model-fetch";
+import { FormLabel } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import type {
   CodexApiFormat,
   CodexCatalogModel,
   CodexChatReasoning,
   ProviderCategory,
 } from "@/types";
+import {
+  AlertCircle,
+  ChevronDown,
+  ChevronRight,
+  Download,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { CodexSubagentProviderField } from "./CodexSubagentProviderField";
+import { CodexRemoteCatalogField } from "./CodexRemoteCatalogField";
+import EndpointSpeedTest from "./EndpointSpeedTest";
 import type { CodexCredentialStatus } from "./hooks/useCodexConfigState";
+import { useFetchedModels } from "./hooks/useFetchedModels";
+import { ApiKeySection, EndpointField, ModelDropdown } from "./shared";
 
 interface EndpointCandidate {
   url: string;
@@ -78,6 +74,9 @@ interface CodexFormFieldsProps {
   // Model Catalog
   catalogModels?: CodexCatalogModel[];
   onCatalogModelsChange?: (models: CodexCatalogModel[]) => void;
+  configText?: string;
+  useRemoteCatalogUrl?: boolean;
+  onUseRemoteCatalogUrlChange?: (value: boolean) => void;
 
   // Speed Test Endpoints
   speedTestEndpoints: EndpointCandidate[];
@@ -138,11 +137,20 @@ export function CodexFormFields({
   onSubagentThreadsChange,
   catalogModels = [],
   onCatalogModelsChange,
+  configText = "",
+  useRemoteCatalogUrl = false,
+  onUseRemoteCatalogUrlChange,
   speedTestEndpoints,
 }: CodexFormFieldsProps) {
   const { t } = useTranslation();
-  const [fetchedModels, setFetchedModels] = useState<FetchedModel[]>([]);
-  const [isFetchingModels, setIsFetchingModels] = useState(false);
+  const { fetchedModels, isFetchingModels, handleFetchModels } =
+    useFetchedModels(
+      codexBaseUrl,
+      codexApiKey,
+      isFullUrl,
+      undefined,
+      `${providerId ?? ""}:${apiFormat}`,
+    );
   const [reasoningExpanded, setReasoningExpanded] = useState(false);
   const needsLocalRouting = apiFormat === "openai_chat";
   const canEditCatalog = Boolean(onCatalogModelsChange);
@@ -208,33 +216,6 @@ export function CodexFormFields({
     },
     [codexChatReasoning, onCodexChatReasoningChange],
   );
-
-  const handleFetchModels = useCallback(() => {
-    if (!codexBaseUrl || !codexApiKey) {
-      showFetchModelsError(null, t, {
-        hasApiKey: !!codexApiKey,
-        hasBaseUrl: !!codexBaseUrl,
-      });
-      return;
-    }
-    setIsFetchingModels(true);
-    fetchModelsForConfig(codexBaseUrl, codexApiKey, isFullUrl)
-      .then((models) => {
-        setFetchedModels(models);
-        if (models.length === 0) {
-          toast.info(t("providerForm.fetchModelsEmpty"));
-        } else {
-          toast.success(
-            t("providerForm.fetchModelsSuccess", { count: models.length }),
-          );
-        }
-      })
-      .catch((err) => {
-        console.warn("[ModelFetch] Failed:", err);
-        showFetchModelsError(err, t);
-      })
-      .finally(() => setIsFetchingModels(false));
-  }, [codexBaseUrl, codexApiKey, isFullUrl, t]);
 
   const handleAddCatalogRow = useCallback(() => {
     if (!onCatalogModelsChange) return;
@@ -463,6 +444,12 @@ export function CodexFormFields({
             </div>
           </CollapsibleContent>
         </Collapsible>
+      )}
+
+      {category !== "official" && !needsLocalRouting && !isFullUrl && onUseRemoteCatalogUrlChange && (
+        <CodexRemoteCatalogField baseUrl={codexBaseUrl} apiKey={codexApiKey} config={configText}
+          identity={`${providerId ?? ""}:${apiFormat}:${category ?? ""}`} ready={credentialStatus === "loaded"}
+          enabled={useRemoteCatalogUrl} onChange={onUseRemoteCatalogUrlChange} />
       )}
 
       {needsLocalRouting && canEditCatalog && (

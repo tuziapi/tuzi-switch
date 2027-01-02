@@ -1,0 +1,389 @@
+﻿2027-01-02T09:54:48.6237620Z Current runner version: '2.338.2'
+2027-01-02T09:54:48.6254460Z ##[group]Runner Image Provisioner
+2027-01-02T09:54:48.6255040Z Hosted Compute Agent
+2027-01-02T09:54:48.6255410Z Version: 20261207.648
+2027-01-02T09:54:48.6255820Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2027-01-02T09:54:48.6256300Z Build Date: 2026-12-07T12:11:09Z
+2027-01-02T09:54:48.6256730Z Worker ID: {2f133862-507b-4cd5-a5ca-870d5f5761e0}
+2027-01-02T09:54:48.6257170Z Region: westus
+2027-01-02T09:54:48.6257580Z Cloud: MacCloud
+2027-01-02T09:54:48.6257960Z ##[endgroup]
+2027-01-02T09:54:48.6258920Z ##[group]Operating System
+2027-01-02T09:54:48.6259310Z macOS
+2027-01-02T09:54:48.6259630Z 27.0.1
+2027-01-02T09:54:48.6259970Z 26A434
+2027-01-02T09:54:48.6260300Z ##[endgroup]
+2027-01-02T09:54:48.6260650Z ##[group]Runner Image
+2027-01-02T09:54:48.6261020Z Image: xcode-27-arm64
+2027-01-02T09:54:48.6261450Z Version: 20261216.0451.1
+2027-01-02T09:54:48.6262410Z Included Software: https://github.com/actions/runner-images/blob/xcode-27-arm64/20261216.0451/images/macos/xcode-27-arm64-Readme.md
+2027-01-02T09:54:48.6263470Z Image Release: https://github.com/actions/runner-images/releases/tag/xcode-27-arm64%2F20261216.0451
+2027-01-02T09:54:48.6264340Z ##[endgroup]
+2027-01-02T09:54:48.6265170Z ##[group]GITHUB_TOKEN Permissions
+2027-01-02T09:54:48.6266610Z Actions: read
+2027-01-02T09:54:48.6266980Z Contents: read
+2027-01-02T09:54:48.6267350Z Metadata: read
+2027-01-02T09:54:48.6267720Z ##[endgroup]
+2027-01-02T09:54:48.6269270Z Secret source: Actions
+2027-01-02T09:54:48.6269850Z Cache mode: write
+2027-01-02T09:54:48.6270320Z Prepare workflow directory
+2027-01-02T09:54:48.6712950Z Prepare all required actions
+2027-01-02T09:54:48.6972160Z Getting action download info
+2027-01-02T09:54:49.2385030Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2027-01-02T09:54:49.5180730Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2027-01-02T09:54:49.6685040Z Download action repository 'actions/download-artifact@v4' (SHA:d3f86a106a0bac45b974a628896c90dbdf5c8093)
+2027-01-02T09:54:50.2797720Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2027-01-02T09:54:50.5658800Z Uses: AiW520/tuzi-switch/.github/workflows/signed-candidate-macos.yml@refs/heads/codex/verified-desktop-updates (b8d322dc6b47a8f21c5fb31f81ad6f3c183e1284)
+2027-01-02T09:54:50.5662760Z ##[group] Inputs
+2027-01-02T09:54:50.5663370Z   arm_legacy_fallback: true
+2027-01-02T09:54:50.5663780Z   arm_legacy_runner: xcode-27
+2027-01-02T09:54:50.5664150Z   local_macos: false
+2027-01-02T09:54:50.5664520Z   local_macos_preflight_only: false
+2027-01-02T09:54:50.5664940Z   windows_msi_packaging_probe_only: false
+2027-01-02T09:54:50.5665390Z   official_candidate: false
+2027-01-02T09:54:50.5665790Z   native_upgrade_lab_only: false
+2027-01-02T09:54:50.5666190Z   native_upgrade_windows_only: false
+2027-01-02T09:54:50.5666900Z   windows_environment_probe_only: false
+2027-01-02T09:54:50.5667350Z   native_upgrade_packages_only: false
+2027-01-02T09:54:50.5667770Z   signing_preflight_only: false
+2027-01-02T09:54:50.5668170Z   native_upgrade_rpm_only: false
+2027-01-02T09:54:50.5668640Z   signed_candidate_windows_manual_transition: false
+2027-01-02T09:54:50.5669110Z   signed_candidate_macos_probe_only: false
+2027-01-02T09:54:50.5669540Z   macos_arm_legacy_fallback: true
+2027-01-02T09:54:50.5669940Z   macos_arm_legacy_runner: xcode-27
+2027-01-02T09:54:50.5670360Z   signed_candidate_linux_probe_only: false
+2027-01-02T09:54:50.5670790Z   signed_candidate_windows_only: false
+2027-01-02T09:54:50.5671220Z ##[endgroup]
+2027-01-02T09:54:50.5671780Z Complete job name: signed-candidate-macos / installed-control (xcode-27, macos-arm64, 1.6.1)
+2027-01-02T09:54:50.6630360Z ##[group]Run actions/checkout@v4
+2027-01-02T09:54:50.6631180Z with:
+2027-01-02T09:54:50.6631530Z   repository: AiW520/tuzi-switch
+2027-01-02T09:54:50.6634230Z   token: ***
+2027-01-02T09:54:50.6634540Z   ssh-strict: true
+2027-01-02T09:54:50.6635530Z   ssh-user: git
+2027-01-02T09:54:50.6635850Z   persist-credentials: true
+2027-01-02T09:54:50.6636210Z   clean: true
+2027-01-02T09:54:50.6636530Z   sparse-checkout-cone-mode: true
+2027-01-02T09:54:50.6636910Z   fetch-depth: 1
+2027-01-02T09:54:50.6637230Z   fetch-tags: false
+2027-01-02T09:54:50.6637770Z   show-progress: true
+2027-01-02T09:54:50.6638130Z   lfs: false
+2027-01-02T09:54:50.6638430Z   submodules: false
+2027-01-02T09:54:50.6638770Z   set-safe-directory: true
+2027-01-02T09:54:50.6639140Z   allow-unsafe-pr-checkout: false
+2027-01-02T09:54:50.6639730Z ##[endgroup]
+2027-01-02T09:54:51.2697850Z Syncing repository: AiW520/tuzi-switch
+2027-01-02T09:54:51.2699790Z ##[group]Getting Git version info
+2027-01-02T09:54:51.2700530Z Working directory is '/Users/runner/work/tuzi-switch/tuzi-switch'
+2027-01-02T09:54:51.2729580Z [command]/opt/homebrew/bin/git version
+2027-01-02T09:54:51.3608450Z git version 2.56.1
+2027-01-02T09:54:51.3621540Z ##[endgroup]
+2027-01-02T09:54:51.3630040Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/86560d81-bc06-4fc6-990e-31bb921e56ae/.gitconfig'
+2027-01-02T09:54:51.3636700Z Temporarily overriding HOME='/Users/runner/work/_temp/86560d81-bc06-4fc6-990e-31bb921e56ae' before making global git config changes
+2027-01-02T09:54:51.3637890Z Adding repository directory to the temporary git global config as a safe directory
+2027-01-02T09:54:51.3640600Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/tuzi-switch/tuzi-switch
+2027-01-02T09:54:51.3842070Z Deleting the contents of '/Users/runner/work/tuzi-switch/tuzi-switch'
+2027-01-02T09:54:51.3848100Z ##[group]Initializing the repository
+2027-01-02T09:54:51.3870450Z [command]/opt/homebrew/bin/git init /Users/runner/work/tuzi-switch/tuzi-switch
+2027-01-02T09:54:51.4451450Z hint: Using 'master' as the name for the initial branch. This default branch name
+2027-01-02T09:54:51.4452810Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2027-01-02T09:54:51.4455000Z hint: to use in all of your new repositories, which will suppress this warning,
+2027-01-02T09:54:51.4457260Z hint: call:
+2027-01-02T09:54:51.4458260Z hint:
+2027-01-02T09:54:51.4464760Z hint: 	git config --global init.defaultBranch <name>
+2027-01-02T09:54:51.4468380Z hint:
+2027-01-02T09:54:51.4470240Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2027-01-02T09:54:51.4472830Z hint: 'development'. The just-created branch can be renamed via this command:
+2027-01-02T09:54:51.4474730Z hint:
+2027-01-02T09:54:51.4475870Z hint: 	git branch -m <name>
+2027-01-02T09:54:51.4477040Z hint:
+2027-01-02T09:54:51.4479160Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2027-01-02T09:54:51.4533850Z Initialized empty Git repository in /Users/runner/work/tuzi-switch/tuzi-switch/.git/
+2027-01-02T09:54:51.4536120Z [command]/opt/homebrew/bin/git remote add origin https://github.com/AiW520/tuzi-switch
+2027-01-02T09:54:51.4770600Z ##[endgroup]
+2027-01-02T09:54:51.4771270Z ##[group]Disabling automatic garbage collection
+2027-01-02T09:54:51.4773510Z [command]/opt/homebrew/bin/git config --local gc.auto 0
+2027-01-02T09:54:51.4873030Z ##[endgroup]
+2027-01-02T09:54:51.4874670Z ##[group]Setting up auth
+2027-01-02T09:54:51.4876430Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2027-01-02T09:54:51.4969130Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2027-01-02T09:54:51.7342380Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2027-01-02T09:54:51.7402510Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2027-01-02T09:54:51.8983100Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2027-01-02T09:54:51.9082860Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2027-01-02T09:54:52.1115570Z [command]/opt/homebrew/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2027-01-02T09:54:52.1426680Z ##[endgroup]
+2027-01-02T09:54:52.1499720Z ##[group]Fetching the repository
+2027-01-02T09:54:52.1503100Z [command]/opt/homebrew/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +b8d322dc6b47a8f21c5fb31f81ad6f3c183e1284:refs/remotes/origin/codex/verified-desktop-updates
+2027-01-02T09:54:54.6490220Z From https://github.com/AiW520/tuzi-switch
+2027-01-02T09:54:54.6586680Z  * [new ref]         b8d322dc6b47a8f21c5fb31f81ad6f3c183e1284 -> origin/codex/verified-desktop-updates
+2027-01-02T09:54:54.6887810Z ##[endgroup]
+2027-01-02T09:54:54.6992950Z ##[group]Determining the checkout info
+2027-01-02T09:54:54.7097700Z ##[endgroup]
+2027-01-02T09:54:54.7252460Z [command]/opt/homebrew/bin/git sparse-checkout disable
+2027-01-02T09:54:54.7569880Z [command]/opt/homebrew/bin/git config --local --unset-all extensions.worktreeConfig
+2027-01-02T09:54:54.7898170Z ##[group]Checking out the ref
+2027-01-02T09:54:54.8008300Z [command]/opt/homebrew/bin/git checkout --progress --force -B codex/verified-desktop-updates refs/remotes/origin/codex/verified-desktop-updates
+2027-01-02T09:54:55.8326030Z Updating files:  69% (3302/4784)
+2027-01-02T09:54:55.8400090Z Updating files:  70% (3349/4784)
+2027-01-02T09:54:55.8628030Z Updating files:  71% (3397/4784)
+2027-01-02T09:54:55.9074970Z Updating files:  72% (3445/4784)
+2027-01-02T09:54:55.9351410Z Updating files:  73% (3493/4784)
+2027-01-02T09:54:55.9579280Z Updating files:  74% (3541/4784)
+2027-01-02T09:54:55.9929130Z Updating files:  75% (3588/4784)
+2027-01-02T09:54:56.0297300Z Updating files:  76% (3636/4784)
+2027-01-02T09:54:56.0877330Z Updating files:  77% (3684/4784)
+2027-01-02T09:54:56.0973810Z Updating files:  78% (3732/4784)
+2027-01-02T09:54:56.1305990Z Updating files:  79% (3780/4784)
+2027-01-02T09:54:56.1439520Z Updating files:  80% (3828/4784)
+2027-01-02T09:54:56.2184750Z Updating files:  81% (3876/4784)
+2027-01-02T09:54:56.2312870Z Updating files:  82% (3923/4784)
+2027-01-02T09:54:56.2414430Z Updating files:  83% (3971/4784)
+2027-01-02T09:54:56.2716440Z Updating files:  84% (4019/4784)
+2027-01-02T09:54:56.2894710Z Updating files:  85% (4067/4784)
+2027-01-02T09:54:56.2959810Z Updating files:  86% (4115/4784)
+2027-01-02T09:54:56.3040070Z Updating files:  87% (4163/4784)
+2027-01-02T09:54:56.3111360Z Updating files:  88% (4210/4784)
+2027-01-02T09:54:56.3207480Z Updating files:  89% (4258/4784)
+2027-01-02T09:54:56.3752260Z Updating files:  90% (4306/4784)
+2027-01-02T09:54:56.3943110Z Updating files:  91% (4354/4784)
+2027-01-02T09:54:56.4014710Z Updating files:  92% (4402/4784)
+2027-01-02T09:54:56.4211310Z Updating files:  93% (4450/4784)
+2027-01-02T09:54:56.4280920Z Updating files:  94% (4497/4784)
+2027-01-02T09:54:56.4329890Z Updating files:  95% (4545/4784)
+2027-01-02T09:54:56.4408340Z Updating files:  96% (4593/4784)
+2027-01-02T09:54:56.4494950Z Updating files:  97% (4641/4784)
+2027-01-02T09:54:56.4606770Z Updating files:  98% (4689/4784)
+2027-01-02T09:54:56.4730340Z Updating files:  99% (4737/4784)
+2027-01-02T09:54:56.4731090Z Updating files: 100% (4784/4784)
+2027-01-02T09:54:56.4731520Z Updating files: 100% (4784/4784), done.
+2027-01-02T09:54:56.4909880Z Switched to a new branch 'codex/verified-desktop-updates'
+2027-01-02T09:54:56.4964730Z branch 'codex/verified-desktop-updates' set up to track 'origin/codex/verified-desktop-updates'.
+2027-01-02T09:54:56.4974950Z ##[endgroup]
+2027-01-02T09:54:56.5218200Z [command]/opt/homebrew/bin/git log -1 --format=%H
+2027-01-02T09:54:56.5340310Z b8d322dc6b47a8f21c5fb31f81ad6f3c183e1284
+2027-01-02T09:54:56.5875040Z ##[group]Run actions/setup-node@v4
+2027-01-02T09:54:56.5875450Z with:
+2027-01-02T09:54:56.5876340Z   node-version: 22
+2027-01-02T09:54:56.5879130Z   always-auth: false
+2027-01-02T09:54:56.5879560Z   check-latest: false
+2027-01-02T09:54:56.5882880Z   token: ***
+2027-01-02T09:54:56.5883220Z ##[endgroup]
+2027-01-02T09:54:56.9615870Z Found in cache @ /Users/runner/hostedtoolcache/node/22.24.0/arm64
+2027-01-02T09:54:56.9628980Z (node:1247) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2027-01-02T09:54:56.9630620Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2027-01-02T09:54:56.9632130Z ##[group]Environment details
+2027-01-02T09:54:58.2356420Z node: v22.24.0
+2027-01-02T09:54:58.2405090Z npm: 10.9.9
+2027-01-02T09:54:58.2405920Z yarn: 1.22.22
+2027-01-02T09:54:58.2409270Z ##[endgroup]
+2027-01-02T09:54:58.2835850Z ##[group]Run actions/download-artifact@v4
+2027-01-02T09:54:58.2836170Z with:
+2027-01-02T09:54:58.2836370Z   name: verified-release
+2027-01-02T09:54:58.2836620Z   path: /Users/runner/work/_temp/signed-base
+2027-01-02T09:54:58.2836980Z   repository: AiW520/tuzi-switch
+2027-01-02T09:54:58.2837200Z   run-id: 52314778564
+2027-01-02T09:54:58.2839340Z   github-token: ***
+2027-01-02T09:54:58.2839520Z   merge-multiple: false
+2027-01-02T09:54:58.2839690Z ##[endgroup]
+2027-01-02T09:54:58.6896960Z Downloading single artifact
+2027-01-02T09:54:58.6961480Z (node:1264) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2027-01-02T09:54:58.6962420Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2027-01-02T09:54:58.7809860Z (node:1264) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2027-01-02T09:54:59.1370400Z Preparing to download the following artifacts:
+2027-01-02T09:54:59.1439070Z - verified-release (ID: 18067655819, Size: 957020340, Expected Digest: sha256:1d19340c631c3513f64f355dd738b4634c3ad9ab11b2bfa0623c4eb8bc77a908)
+2027-01-02T09:54:59.1452180Z Downloading artifact '18067655819' from 'AiW520/tuzi-switch'
+2027-01-02T09:54:59.4196750Z Redirecting to blob download url: https://productionresultssa6.blob.core.windows.net/actions-results/4bf92def-100b-8a52-ad05-1ecd1d4821f7/workflow-job-run-5f0d1691-b466-5ac0-9ffd-ee49af497cae/artifacts/249e10b4bed7a53633fb7ee51f4fdda4a2f036296bbd64fe93f0a061cb06b5e4.zip
+2027-01-02T09:54:59.4299970Z Starting download of artifact to: /Users/runner/work/_temp/signed-base
+2027-01-02T09:54:59.6682330Z (node:1264) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2027-01-02T09:55:36.5395720Z SHA256 digest of downloaded artifact is 1d19340c631c3513f64f355dd738b4634c3ad9ab11b2bfa0623c4eb8bc77a908
+2027-01-02T09:55:36.5402000Z Artifact download completed successfully.
+2027-01-02T09:55:36.5402880Z Total of 1 artifact(s) downloaded
+2027-01-02T09:55:36.5476290Z Download artifact has finished successfully
+2027-01-02T09:55:36.6202760Z ##[group]Run actions/download-artifact@v4
+2027-01-02T09:55:36.6203990Z with:
+2027-01-02T09:55:36.6204700Z   name: verified-release
+2027-01-02T09:55:36.6205250Z   path: /Users/runner/work/_temp/signed-target
+2027-01-02T09:55:36.6207560Z   repository: AiW520/tuzi-switch
+2027-01-02T09:55:36.6207840Z   run-id: 53262352066
+2027-01-02T09:55:36.6210180Z   github-token: ***
+2027-01-02T09:55:36.6210360Z   merge-multiple: false
+2027-01-02T09:55:36.6210530Z ##[endgroup]
+2027-01-02T09:55:37.0755350Z (node:1652) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2027-01-02T09:55:37.0758860Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2027-01-02T09:55:37.0761140Z Downloading single artifact
+2027-01-02T09:55:37.1287030Z (node:1652) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2027-01-02T09:55:37.4208310Z Preparing to download the following artifacts:
+2027-01-02T09:55:37.4209920Z - verified-release (ID: 18454840449, Size: 961143909, Expected Digest: sha256:f3b9ae12aa40c6433eaa42119d8370dcb86cac863cbc18f05e9f666cfacf2e8c)
+2027-01-02T09:55:37.4246130Z Downloading artifact '18454840449' from 'AiW520/tuzi-switch'
+2027-01-02T09:55:37.7681740Z Redirecting to blob download url: https://productionresultssa19.blob.core.windows.net/actions-results/f0193d33-d66c-4939-a0b0-e8a174cb81f3/workflow-job-run-0f37e069-53ab-5eb6-81bb-269e061a4a5f/artifacts/249e10b4bed7a53633fb7ee51f4fdda4a2f036296bbd64fe93f0a061cb06b5e4.zip
+2027-01-02T09:55:37.7690270Z Starting download of artifact to: /Users/runner/work/_temp/signed-target
+2027-01-02T09:55:37.9834860Z (node:1652) [DEP0005] DeprecationWarning: Buffer() is deprecated due to security and usability issues. Please use the Buffer.alloc(), Buffer.allocUnsafe(), or Buffer.from() methods instead.
+2027-01-02T09:56:14.3165160Z SHA256 digest of downloaded artifact is f3b9ae12aa40c6433eaa42119d8370dcb86cac863cbc18f05e9f666cfacf2e8c
+2027-01-02T09:56:14.3170650Z Artifact download completed successfully.
+2027-01-02T09:56:14.3197290Z Total of 1 artifact(s) downloaded
+2027-01-02T09:56:14.3198360Z Download artifact has finished successfully
+2027-01-02T09:56:14.3689080Z ##[group]Run gh api "repos/AiW520/tuzi-switch/actions/runs/$BASE_RUN_ID" > "$RUNNER_TEMP/base-run.json"
+2027-01-02T09:56:14.3690510Z [36;1mgh api "repos/AiW520/tuzi-switch/actions/runs/$BASE_RUN_ID" > "$RUNNER_TEMP/base-run.json"[0m
+2027-01-02T09:56:14.3691930Z [36;1mgh api "repos/AiW520/tuzi-switch/actions/runs/$TARGET_RUN_ID" > "$RUNNER_TEMP/target-run.json"[0m
+2027-01-02T09:56:14.3694020Z [36;1mnode scripts/verify-signed-linux-pair.mjs "$RUNNER_TEMP" macos[0m
+2027-01-02T09:56:14.3820740Z shell: /bin/bash -e {0}
+2027-01-02T09:56:14.3821430Z env:
+2027-01-02T09:56:14.3827270Z   GH_TOKEN: ***
+2027-01-02T09:56:14.3827830Z   BASE_RUN_ID: 52314778564
+2027-01-02T09:56:14.3828850Z   TARGET_RUN_ID: 53262352066
+2027-01-02T09:56:14.3829440Z ##[endgroup]
+2027-01-02T09:56:21.0633920Z Both signed desktop candidates match their approved runs, source, all bytes and signatures
+2027-01-02T09:56:21.1178080Z ##[group]Run gh release download "v$LEGACY_VERSION" -R tuziapi/tuzi-switch --dir "$RUNNER_TEMP/signed-legacy" \
+2027-01-02T09:56:21.1180250Z [36;1mgh release download "v$LEGACY_VERSION" -R tuziapi/tuzi-switch --dir "$RUNNER_TEMP/signed-legacy" \[0m
+2027-01-02T09:56:21.1182280Z [36;1m  --pattern "tuzi-assistant-$CANDIDATE_PLATFORM.dmg" --pattern "manifest-$CANDIDATE_PLATFORM.json"[0m
+2027-01-02T09:56:21.1405660Z shell: /bin/bash -e {0}
+2027-01-02T09:56:21.1406310Z env:
+2027-01-02T09:56:21.1408910Z   GH_TOKEN: ***
+2027-01-02T09:56:21.1409240Z   LEGACY_VERSION: 1.6.1
+2027-01-02T09:56:21.1409540Z   CANDIDATE_PLATFORM: macos-arm64
+2027-01-02T09:56:21.1410460Z ##[endgroup]
+2027-01-02T09:56:22.3447170Z ##[group]Run export TUZI_TEST_OPENSSL="$(brew --prefix openssl@3)/bin/openssl"
+2027-01-02T09:56:22.3448000Z [36;1mexport TUZI_TEST_OPENSSL="$(brew --prefix openssl@3)/bin/openssl"[0m
+2027-01-02T09:56:22.3448810Z [36;1mpython3 scripts/signed-macos-upgrade.py "$RUNNER_TEMP/signed-base" "$RUNNER_TEMP/signed-target" "$RUNNER_TEMP/signed-macos/evidence" "$CANDIDATE_PLATFORM"[0m
+2027-01-02T09:56:22.3516450Z shell: /bin/bash -e {0}
+2027-01-02T09:56:22.3516850Z env:
+2027-01-02T09:56:22.3517140Z   CANDIDATE_PLATFORM: macos-arm64
+2027-01-02T09:56:22.3517470Z   LEGACY_VERSION: 1.6.1
+2027-01-02T09:56:22.3517760Z   LEGACY_INSTALLER_DIR: /Users/runner/work/_temp/signed-legacy
+2027-01-02T09:56:22.3518270Z   TUZI_TEST_RUNNER_LABEL: xcode-27
+2027-01-02T09:56:22.3518510Z ##[endgroup]
+2027-01-02T09:56:23.1182330Z MAC-STAGE: existing Accessibility permission
+2027-01-02T09:56:25.0350220Z MAC-STAGE: verify and install original DMG
+2027-01-02T09:56:30.4095360Z hdiutil: WARNING: 'hdiutil attach -readonly -nobrowse ...' is deprecated. Please use 'diskutil image attach --readOnly --mountOptions nobrowse ...' instead.
+2027-01-02T09:56:30.4544030Z MAC-COMMAND: ditto /Volumes/兔子助手/兔子助手.app /Users/runner/work/_temp/signed-macos/兔子助手.app
+2027-01-02T09:56:34.9220820Z MAC-COMMAND: hdiutil detach /Volumes/兔子助手
+2027-01-02T09:56:34.9586690Z hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead.
+2027-01-02T09:56:49.1688420Z MAC-COMMAND: codesign --verify --deep
+2027-01-02T09:56:49.3463500Z MAC-STAGE: create temporary TLS certificates
+2027-01-02T09:56:49.3474400Z MAC-COMMAND: /opt/homebrew/opt/openssl@3/bin/openssl req -x509
+2027-01-02T09:56:49.4407230Z MAC-COMMAND: /opt/homebrew/opt/openssl@3/bin/openssl req -newkey
+2027-01-02T09:56:49.5603390Z MAC-COMMAND: /opt/homebrew/opt/openssl@3/bin/openssl x509 -req
+2027-01-02T09:56:49.5942560Z MAC-STAGE: trust temporary local CA
+2027-01-02T09:56:49.5944650Z MAC-COMMAND: sudo security add-trusted-cert
+2027-01-02T09:56:49.8862140Z MAC-COMMAND: sudo security trust-settings-export
+2027-01-02T09:56:49.9739370Z MAC-STAGE: prepare loopback discovery
+2027-01-02T09:56:49.9828520Z MAC-COMMAND: sudo tee /etc/hosts
+2027-01-02T09:56:50.0368480Z MAC-COMMAND: sudo dscacheutil -flushcache
+2027-01-02T09:56:50.6306000Z MAC-STAGE: published old-version manual transition
+2027-01-02T09:56:54.1989720Z hdiutil: WARNING: 'hdiutil attach -readonly -nobrowse ...' is deprecated. Please use 'diskutil image attach --readOnly --mountOptions nobrowse ...' instead.
+2027-01-02T09:56:54.2152350Z MAC-COMMAND: ditto /Volumes/兔子助手/兔子助手.app /Users/runner/work/_temp/signed-macos/兔子助手.app
+2027-01-02T09:56:54.4299790Z MAC-COMMAND: hdiutil detach /Volumes/兔子助手
+2027-01-02T09:56:54.4623490Z hdiutil: WARNING: 'hdiutil detach ...' is deprecated. Please use 'diskutil eject ...' instead.
+2027-01-02T09:56:54.6327900Z MAC-COMMAND: codesign --verify --deep
+2027-01-02T09:56:54.7406460Z MAC-STAGE: press ['Got it', '我知道了']
+2027-01-02T09:57:02.6815360Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/00-published-old-version.png
+2027-01-02T09:57:05.0793030Z MAC-STAGE: press ['我的项目']
+2027-01-02T09:57:05.7523310Z MAC-STAGE: press ['新建项目']
+2027-01-02T09:57:06.7129940Z MAC-STAGE: press ['我的项目']
+2027-01-02T09:57:08.3626050Z MAC-STAGE: press ['重命名 未命名项目']
+2027-01-02T09:57:14.0215570Z MAC-STAGE: press ['展开工具栏']
+2027-01-02T09:57:26.5793960Z MAC-STAGE: press ['Open', '打开']
+2027-01-02T09:58:01.2872350Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/00-legacy-creative-image.png
+2027-01-02T09:58:02.3728370Z MAC-STAGE: press ['Codex']
+2027-01-02T09:58:12.3556200Z MAC-COMMAND: codesign --verify --deep
+2027-01-02T09:58:12.5971650Z MAC-STAGE: launch original installed application
+2027-01-02T09:58:24.0046750Z MAC-STAGE: press ['我的项目']
+2027-01-02T09:58:27.2814140Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/06-creative-preserved-manual-transition.png
+2027-01-02T09:58:28.0134340Z MAC-STAGE: press ['Codex']
+2027-01-02T09:58:32.5025660Z MAC-STAGE: native synthetic generation attribution 1.7.6
+2027-01-02T09:58:34.5104880Z MAC-STAGE: press ['创作配置']
+2027-01-02T09:58:43.4220500Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/07-synthetic-provider-configured.png
+2027-01-02T09:58:43.6522600Z MAC-STAGE: press ['保存']
+2027-01-02T09:58:58.4284980Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/08-before-native-generation-1.7.6.png
+2027-01-02T09:58:58.7828950Z MAC-STAGE: press ['发送生成请求', 'Send generation request']
+2027-01-02T09:59:02.4975330Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/09-native-attribution-1.7.6.png
+2027-01-02T09:59:03.2634790Z MAC-STAGE: press ['Codex']
+2027-01-02T09:59:14.2270050Z MAC-STAGE: press ['New version available: 1.7.7', '检测到新版本：1.7.7']
+2027-01-02T09:59:19.4881380Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/01-update-dialog.png
+2027-01-02T09:59:19.9419060Z MAC-STAGE: press ['下载更新', 'Download update', '重新下载', 'Retry download']
+2027-01-02T09:59:25.6507930Z MAC-COMMAND: codesign --verify --deep
+2027-01-02T09:59:27.3061070Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/02-corrupt.png
+2027-01-02T09:59:27.5985990Z MAC-STAGE: press ['下载更新', 'Download update', '重新下载', 'Retry download']
+2027-01-02T09:59:30.0819940Z MAC-COMMAND: codesign --verify --deep
+2027-01-02T09:59:31.5842530Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/02-interrupted.png
+2027-01-02T09:59:31.7830450Z MAC-STAGE: press ['下载更新', 'Download update', '重新下载', 'Retry download']
+2027-01-02T09:59:34.0631120Z MAC-COMMAND: codesign --verify --deep
+2027-01-02T09:59:35.4295120Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/02-missing.png
+2027-01-02T09:59:35.6219140Z MAC-STAGE: press ['重新下载', 'Retry download']
+2027-01-02T09:59:39.9822770Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/03-signature-verified.png
+2027-01-02T09:59:40.1797390Z MAC-STAGE: valid signed package staging permission failure
+2027-01-02T09:59:40.1819940Z MAC-STAGE: press ['重启并更新', 'Restart and update']
+2027-01-02T09:59:42.5225030Z MAC-COMMAND: codesign --verify --deep
+2027-01-02T09:59:43.4783160Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/03-staging-permission-denied.png
+2027-01-02T09:59:43.6877780Z MAC-STAGE: press ['重新下载', 'Retry download']
+2027-01-02T09:59:47.9168290Z MAC-STAGE: press ['重启并更新', 'Restart and update']
+2027-01-02T09:59:52.3370480Z MAC-COMMAND: codesign --verify --deep
+2027-01-02T10:00:03.6729370Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/04-automatically-restarted.png
+2027-01-02T10:00:07.7907990Z MAC-STAGE: press ['我的项目']
+2027-01-02T10:00:10.9811970Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/06-creative-preserved-signed-upgrade.png
+2027-01-02T10:00:11.6044610Z MAC-STAGE: press ['Codex']
+2027-01-02T10:00:15.1280360Z MAC-STAGE: native synthetic generation attribution 1.7.7
+2027-01-02T10:00:19.2589310Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/08-before-native-generation-1.7.7.png
+2027-01-02T10:00:19.4316830Z MAC-STAGE: press ['发送生成请求', 'Send generation request']
+2027-01-02T10:00:23.1329780Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/09-native-attribution-1.7.7.png
+2027-01-02T10:00:23.8287250Z MAC-STAGE: press ['Codex']
+2027-01-02T10:00:28.6695430Z MAC-STAGE: press ['Settings', '设置']
+2027-01-02T10:00:31.7822190Z MAC-STAGE: press ['About & updates', '关于与更新']
+2027-01-02T10:00:35.7685500Z MAC-STAGE: press ['Check for Updates', '检查更新']
+2027-01-02T10:00:40.3466220Z MAC-COMMAND: screencapture -x /Users/runner/work/_temp/signed-macos/evidence/10-central-feed-up-to-date-api-blocked.png
+2027-01-02T10:00:40.5189640Z MAC-STAGE: completed signed upgrade subset
+2027-01-02T10:00:41.0502820Z MAC-COMMAND: sudo security add-trusted-cert
+2027-01-02T10:00:41.1847610Z MAC-COMMAND: sudo security trust-settings-export
+2027-01-02T10:00:41.3832630Z MAC-COMMAND: sudo security delete-certificate
+2027-01-02T10:00:41.5225480Z MAC-COMMAND: sudo tee /etc/hosts
+2027-01-02T10:00:41.5822980Z MAC-COMMAND: sudo dscacheutil -flushcache
+2027-01-02T10:00:41.7788690Z ##[group]Run actions/upload-artifact@v4
+2027-01-02T10:00:41.7789320Z with:
+2027-01-02T10:00:41.7789700Z   name: signed-installed-macos-macos-arm64-from-1.6.1
+2027-01-02T10:00:41.7791100Z   path: /Users/runner/work/_temp/signed-macos/evidence/results.json
+/Users/runner/work/_temp/signed-macos/evidence/application.log
+/Users/runner/work/_temp/signed-macos/evidence/*.png
+/Users/runner/work/_temp/signed-macos/evidence/*.ax.txt
+/Users/runner/work/_temp/signed-macos/evidence/server.log
+
+2027-01-02T10:00:41.7792630Z   if-no-files-found: warn
+2027-01-02T10:00:41.7793060Z   compression-level: 6
+2027-01-02T10:00:41.7793490Z   overwrite: false
+2027-01-02T10:00:41.7793780Z   include-hidden-files: false
+2027-01-02T10:00:41.7794820Z ##[endgroup]
+2027-01-02T10:00:42.5117150Z (node:9546) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2027-01-02T10:00:42.5127000Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2027-01-02T10:00:42.5369590Z With the provided path, there will be 37 files uploaded
+2027-01-02T10:00:42.5371960Z Artifact name is valid!
+2027-01-02T10:00:42.5373270Z Root directory input is valid!
+2027-01-02T10:00:42.8799520Z Beginning upload of artifact content to blob storage
+2027-01-02T10:00:43.0603680Z (node:9546) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2027-01-02T10:00:43.3913040Z Uploaded bytes 1182976
+2027-01-02T10:00:43.4339510Z Finished uploading artifact content to blob storage!
+2027-01-02T10:00:43.4357380Z SHA256 digest of uploaded artifact zip is 0a472095a7f7f8c4a66418283a7c60e8b4728c2fac15ec725f4e3716fd6965aa
+2027-01-02T10:00:43.4364640Z Finalizing artifact upload
+2027-01-02T10:00:43.7660250Z Artifact signed-installed-macos-macos-arm64-from-1.6.1.zip successfully finalized. Artifact ID 18458573574
+2027-01-02T10:00:43.7661670Z Artifact signed-installed-macos-macos-arm64-from-1.6.1 has been successfully uploaded! Final size is 1182976 bytes. Artifact ID is 18458573574
+2027-01-02T10:00:43.7691350Z Artifact download URL: https://github.com/AiW520/tuzi-switch/actions/runs/53281034847/artifacts/18458573574
+2027-01-02T10:00:43.8000380Z Post job cleanup.
+2027-01-02T10:00:44.0531830Z (node:9747) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2027-01-02T10:00:44.0547020Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2027-01-02T10:00:44.0776470Z Post job cleanup.
+2027-01-02T10:00:44.2227100Z [command]/opt/homebrew/bin/git version
+2027-01-02T10:00:44.2855180Z git version 2.56.1
+2027-01-02T10:00:44.2884390Z Copying '/Users/runner/.gitconfig' to '/Users/runner/work/_temp/43ac2c60-0068-46b0-b969-39aa058db65b/.gitconfig'
+2027-01-02T10:00:44.2894830Z Temporarily overriding HOME='/Users/runner/work/_temp/43ac2c60-0068-46b0-b969-39aa058db65b' before making global git config changes
+2027-01-02T10:00:44.2914890Z Adding repository directory to the temporary git global config as a safe directory
+2027-01-02T10:00:44.2925090Z [command]/opt/homebrew/bin/git config --global --add safe.directory /Users/runner/work/tuzi-switch/tuzi-switch
+2027-01-02T10:00:44.3078610Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp core\.sshCommand
+2027-01-02T10:00:44.3158330Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2027-01-02T10:00:44.5025290Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2027-01-02T10:00:44.5166510Z http.https://github.com/.extraheader
+2027-01-02T10:00:44.5237890Z [command]/opt/homebrew/bin/git config --local --unset-all http.https://github.com/.extraheader
+2027-01-02T10:00:44.5304290Z [command]/opt/homebrew/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2027-01-02T10:00:44.7132200Z [command]/opt/homebrew/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2027-01-02T10:00:44.7207790Z [command]/opt/homebrew/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2027-01-02T10:00:44.8532330Z Cleaning up orphan processes
+2027-01-02T10:00:47.1467110Z Terminate orphan process: pid (2370) (System Events)
+2027-01-02T10:00:48.3279830Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/download-artifact@v4, actions/setup-node@v4, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

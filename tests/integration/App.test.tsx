@@ -251,13 +251,20 @@ vi.mock("@/components/sessions/SessionManagerPage", () => ({
 vi.mock("@/components/settings/AuthCenterPanel", () => ({
   AuthCenterPanel: () => <div data-testid="tool-auth-center" />,
 }));
+vi.mock("@/components/settings/SettingsPage", () => ({
+  SettingsPage: ({
+    onImportSuccess,
+  }: {
+    onImportSuccess: () => Promise<void>;
+  }) => <button onClick={onImportSuccess}>synthetic-import-completed</button>,
+}));
 vi.mock("@/components/usage/UsageDashboard", () => ({
   UsageDashboard: () => <div data-testid="local-usage-dashboard" />,
 }));
 
 const renderApp = (AppComponent: ComponentType) => {
   const client = new QueryClient();
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <Suspense fallback={<div data-testid="loading">loading</div>}>
         <UpdateProvider>
@@ -266,6 +273,7 @@ const renderApp = (AppComponent: ComponentType) => {
       </Suspense>
     </QueryClientProvider>,
   );
+  return { ...view, client };
 };
 
 // Keep real account pages for existing tests; this fixture isolates App's
@@ -359,6 +367,59 @@ describe("App integration with MSW", () => {
     resetProviderState();
     toastSuccessMock.mockReset();
     toastErrorMock.mockReset();
+  });
+
+  it("cancels pre-restore inactive Skills requests before refreshing caches", async () => {
+    const { default: App } = await import("@/App");
+    const { client } = renderApp(App);
+    await openNavigation(true);
+    fireEvent.click(screen.getByTitle("common.settings"));
+    const complete = await screen.findByText("synthetic-import-completed");
+    const key = ["skills", "installed"];
+    let finishOld!: (value: string[]) => void;
+    const oldRequest = client
+      .fetchQuery({
+        queryKey: key,
+        queryFn: () =>
+          new Promise<string[]>((resolve) => {
+            finishOld = resolve;
+          }),
+        staleTime: Infinity,
+      })
+      .catch(() => undefined); // SQL restore intentionally cancels the old request.
+    fireEvent.click(complete);
+    await waitFor(() =>
+      expect(client.getQueryState(key)?.isInvalidated).toBe(true),
+    );
+    finishOld(["synthetic-before-restore"]);
+    await oldRequest;
+    const readRestored = vi.fn(async () => ["synthetic-after-restore"]);
+    const shown = await client.fetchQuery({
+      queryKey: key,
+      queryFn: readRestored,
+      staleTime: Infinity,
+    });
+    expect(shown).toEqual(["synthetic-after-restore"]);
+    expect(readRestored).toHaveBeenCalledOnce();
+  });
+
+  it("invalidates inactive Skills and prompt caches after SQL restore", async () => {
+    const { default: App } = await import("@/App");
+    const { client } = renderApp(App);
+    await openNavigation(true);
+    fireEvent.click(screen.getByTitle("common.settings"));
+    const complete = await screen.findByText("synthetic-import-completed");
+    const keys = [
+      ["skills", "installed"],
+      ["skills", "backups"],
+      ["prompts", "claude"],
+    ];
+    for (const key of keys) client.setQueryData(key, ["synthetic-old"]);
+    fireEvent.click(complete);
+    await waitFor(() => {
+      for (const key of keys)
+        expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+    });
   });
 
   it.each(["creative", "direct", "shop"])("keeps %s account visits full width but resets on launch", async (source) => {

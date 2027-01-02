@@ -112,6 +112,7 @@ pub async fn update_global_proxy_config(
     state: tauri::State<'_, AppState>,
     config: GlobalProxyConfig,
 ) -> Result<(), String> {
+    crate::proxy::client_auth::loopback_address(&config.listen_address)?;
     let db = &state.db;
     db.update_global_proxy_config(config)
         .await

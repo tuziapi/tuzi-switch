@@ -1,0 +1,65 @@
+{
+  "runId": "53270602177",
+  "candidateRun": "53262352066",
+  "candidateCommit": "8fa43a1ec6d9df5108f2973acc12768ca18abc62",
+  "status": "failed",
+  "error": "AssertionError [ERR_ASSERTION]: All synthetic request bodies must be inspected",
+  "checks": {
+    "manualTransition": "passed",
+    "baseSeedream55LayersSynthetic": "passed",
+    "completedGenerationPlaceholderRemoved": "passed",
+    "legacyCreativeImageAndTaskPreservation": "passed",
+    "corrupt": "passed",
+    "interrupted": "passed",
+    "missing": "passed",
+    "validSignedPackageStagingPermissionDenied": "passed",
+    "download": "passed",
+    "nativeSignature": "passed",
+    "install": "passed",
+    "automaticRestart": "passed",
+    "version": "passed",
+    "sqliteProviderAndWebviewPreference": "passed",
+    "sameInstallationRetry": "passed",
+    "creativeImageLayerOcrTaskPreservation": "passed",
+    "nativeSeedream55Synthetic": "passed",
+    "targetNativeBusinessAttribution": "passed",
+    "installedDesktopAttributionSynthetic": "passed",
+    "installedProxyCredentialsAndRecovery": "passed"
+  },
+  "creativeServerErrors": [
+    "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'Bearer sk-SYNTHETIC-GENERATION'\n"
+  ],
+  "requests": [
+    {
+      "host": "api.tu-zi.com",
+      "path": "/reseller/",
+      "mode": "central-only",
+      "syntheticBalanceKeyPresent": false
+    },
+    {
+      "host": "api.tu-zi.com",
+      "path": "/favicon.ico",
+      "mode": "central-only",
+      "syntheticBalanceKeyPresent": false
+    },
+    {
+      "host": "api.github.com",
+      "path": "/SYNTHETIC-BALANCE-NAVIGATION",
+      "mode": "central-only",
+      "syntheticBalanceKeyPresent": false
+    },
+    {
+      "host": "api.tu-zi.com",
+      "path": "/reseller/",
+      "mode": "central-only",
+      "syntheticBalanceKeyPresent": false
+    },
+    {
+      "host": "api.tu-zi.com",
+      "path": "/SYNTHETIC-BALANCE-NAVIGATION",
+      "mode": "central-only",
+      "syntheticBalanceKeyPresent": false
+    }
+  ],
+  "scope": "One original nsis 1.6.0 report; all four Windows jobs failed this run. Retained as rejected acceptance, not reused as passing evidence."
+}

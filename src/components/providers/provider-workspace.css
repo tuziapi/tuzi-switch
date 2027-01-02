@@ -1,0 +1,107 @@
+.provider-workspace {
+  --provider-surface: hsl(var(--muted) / 0.3);
+}
+.provider-workspace-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: hsl(var(--muted) / 0.35);
+  border-radius: 20px;
+}
+.provider-workspace-search {
+  position: relative;
+  flex: 1 1 220px;
+  max-width: 440px;
+}
+.provider-workspace-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.provider-workspace-filters button {
+  padding: 7px 13px;
+  border-radius: 12px;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+}
+.provider-workspace-filters button[aria-pressed="true"] {
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  box-shadow: 0 1px 4px #0000000a;
+}
+.provider-row {
+  border-color: hsl(var(--border) / 0.7);
+  box-shadow: 0 2px 6px #00000003;
+}
+.provider-row:hover {
+  border-color: hsl(var(--border));
+  box-shadow: 0 4px 14px #00000005;
+}
+.provider-row-active {
+  background: hsl(var(--primary) / 0.035);
+  border-color: hsl(var(--primary) / 0.35);
+}
+.provider-row .provider-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.provider-row .provider-row-content {
+  column-gap: 20px;
+  row-gap: 16px;
+}
+.provider-row .provider-row-tools {
+  gap: 10px;
+}
+.provider-state-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+  font-size: 10px;
+  line-height: 1.3;
+  font-weight: 500;
+}
+.provider-state-badge.is-active {
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.08);
+}
+.provider-state-badge.is-pending {
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--muted));
+}
+.provider-connection-bar {
+  padding: 12px 0;
+  gap: 12px;
+}
+.provider-mode-options {
+  padding: 4px;
+  border-radius: 14px;
+  background: hsl(var(--muted) / 0.6);
+}
+.provider-mode-button {
+  border-radius: 10px;
+  min-height: 34px;
+}
+@media (max-width: 700px) {
+  .provider-row .provider-row-tools {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .provider-workspace-toolbar {
+    padding: 12px;
+  }
+  .provider-workspace-search {
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .provider-row {
+    transition: none;
+  }
+}

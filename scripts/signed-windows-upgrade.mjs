@@ -8,6 +8,8 @@ import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pair, verifyCandidateIdentity } from './signed-candidate-pair.mjs';
+import { verifyInstalledProxy } from './proxy-security-windows.mjs';
+import { balanceFixtureHtml, balanceRejectedHtml, balanceNavigationMarker, balanceSyntheticKey, verifyBalanceWebview } from './balance-webview-check.mjs';
 import { verifySignature } from './updater-assets.mjs';
 import { model45, model55, syntheticModelResponse, createImageProject, verifyCreativePreserved, exerciseSeedreamLayers, leaveCreative } from './signed-creative-checks.mjs';
 
@@ -166,13 +168,44 @@ foreach ($program in $programs) {
 `);
   server = https.createServer({ pfx: fs.readFileSync(path.join(root, 'synthetic-tls.pfx')), passphrase: 'SYNTHETIC-LAB-ONLY' }, async (req, res) => {
     const url = new URL(req.url, `https://${req.headers.host}`);
-    report.requests.push({ host: url.hostname, path: url.pathname, mode });
+    const requestRecord = { host: url.hostname, path: url.pathname, mode,
+      syntheticBalanceKeyPresent: req.url.includes(balanceSyntheticKey) || JSON.stringify(req.headers).includes(balanceSyntheticKey) };
+    report.requests.push(requestRecord);
+    let requestBody;
+    try {
+      const chunks = [];
+      let length = 0;
+      for await (const chunk of req) {
+        length += chunk.length;
+        assert.ok(length < 1024 * 1024, 'Synthetic request body exceeds fixture limit');
+        chunks.push(chunk);
+      }
+      requestBody = Buffer.concat(chunks).toString();
+      requestRecord.syntheticBalanceKeyPresent ||= requestBody.includes(balanceSyntheticKey);
+    } catch {
+      report.creativeServerErrors ??= [];
+      report.creativeServerErrors.push('Synthetic request body could not be inspected');
+      res.writeHead(413);res.end();return;
+    }
+    if (url.pathname.includes(balanceNavigationMarker) ||
+      (url.hostname === 'api.tu-zi.com' && url.pathname === '/reseller/' && url.search)) {
+      res.setHeader('Content-Type','text/html');res.end(balanceRejectedHtml);return;
+    }
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Headers', 'Accept,Content-Type,Cache-Control');
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+    if (url.hostname === 'api.tu-zi.com' && url.pathname === '/reseller/' && !url.search) {
+      res.setHeader('Content-Type','text/html');res.end(balanceFixtureHtml);return;
+    }
     if (url.hostname === 'api.tu-zi.com') {
       try {
         res.setHeader('Content-Type', 'application/json');
+        // WebView2 may request the balance page icon without model credentials.
+        // Its body has already passed through the credential-leak recorder.
+        if (req.method === 'GET' && url.pathname === '/favicon.ico' && !url.search) {
+          assert.equal(req.headers.authorization, undefined);
+          res.writeHead(204); res.end(); return;
+        }
         // The account's public connectivity probe is unrelated to model auth.
         if (req.method === 'GET' && url.pathname === '/api/status') {
           assert.equal(req.headers.authorization, undefined);
@@ -187,9 +220,7 @@ foreach ($program in $programs) {
         }
         assert.equal(req.method, 'POST');
         assert.ok(['/v1/images/generations', '/api/v3/images/generations'].includes(url.pathname));
-        let chunks = [], length = 0;
-        for await (const chunk of req) { length += chunk.length; assert.ok(length < 1024 * 1024); chunks.push(chunk); }
-        const body = JSON.parse(Buffer.concat(chunks).toString());
+        const body = JSON.parse(requestBody);
         assert.equal(url.pathname, body.model === model55 ? '/api/v3/images/generations' : '/v1/images/generations');
         const response = syntheticModelResponse(body);
         const channels = url.searchParams.getAll('ch');
@@ -436,6 +467,10 @@ $probe=Join-Path $directory 'restored-write-probe'
   assert.ok(!report.creativeServerErrors?.length, 'All native synthetic provider requests must match the contract');
   report.checks.installedDesktopAttributionSynthetic = 'passed';
   report.creativeScope = 'Actual installed UI/native HTTP and persistence; synthetic provider only. No production consumption records, real model quality or complete project-format migration acceptance.';
+  report.proxySecurity = await verifyInstalledProxy(page);
+  report.checks.installedProxyCredentialsAndRecovery = 'passed';
+  report.balanceWebview = await verifyBalanceWebview(page,browser,report);
+  report.checks.nativeBalanceWebviewBoundaries = 'passed';
   await leaveCreative(page);
   await page.getByRole('button', {name: /^(Settings|设置)$/}).first().click();
   await page.getByRole('tab', {name: /^(About & updates|关于与更新)$/}).click();

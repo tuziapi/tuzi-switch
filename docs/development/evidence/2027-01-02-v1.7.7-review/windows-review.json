@@ -1,0 +1,70 @@
+{
+  "status": "passed",
+  "scope": "four Windows real-installed-app upgrade paths, synthetic providers only",
+  "candidateCommit": "8fa43a1ec6d9df5108f2973acc12768ca18abc62",
+  "candidateRunId": "53262352066",
+  "runId": "53271585364",
+  "harnessCommit": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+  "records": [
+    {
+      "artifact": "signed-installed-windows-nsis-from-1.6.0",
+      "artifactId": "18454313511",
+      "artifactDigest": "sha256:47ca7958a892984ce765843f156e179d4159b6e9e87786dd149913ed4991aa07",
+      "jobId": "164973296394",
+      "rawResultSha256": "d0f4f4f777ae12d7c44688d3cfaf295fc5d40119780c3eb4c0b6edc345e68584",
+      "centralScreenshotSha256": "0ddb7a4a8c70a555c06c32d179974669004fe682bdacc110df414cfa1ee2b94c",
+      "installedExecutableSha256": "2f56a22138db713c072fe1031f2a477a75cb96ab102505d43b0b86ca97c732dd",
+      "balanceSpeculativeNavigationRequests": 2,
+      "proxyTakeoverCycles": 3
+    },
+    {
+      "artifact": "signed-installed-windows-nsis-from-1.6.1",
+      "artifactId": "18454714335",
+      "artifactDigest": "sha256:bed5ba7f90b4a1d81da3d2441efdbcfc949719e6b01bc8e1e5506763b8aac23c",
+      "jobId": "164973296444",
+      "rawResultSha256": "1308331b345c629e0393dbfcba1de16c8bcbf669bc64a70b364aaeafba299484",
+      "centralScreenshotSha256": "951f2ddd06b701687547521c3fcff990735a753707aa1469ed2a9b1737a2d9ed",
+      "installedExecutableSha256": "2f56a22138db713c072fe1031f2a477a75cb96ab102505d43b0b86ca97c732dd",
+      "balanceSpeculativeNavigationRequests": 2,
+      "proxyTakeoverCycles": 3
+    },
+    {
+      "artifact": "signed-installed-windows-msi-from-1.6.0",
+      "artifactId": "18454458901",
+      "artifactDigest": "sha256:c01dd6eff3a27192e6561cd3f4d1b3fa1afef2094316f0e7131b03ed45b05b22",
+      "jobId": "164973296335",
+      "rawResultSha256": "22d82ffff10f1ddea829456717f23d223bf415ffc28ed806d56916ade0301f0c",
+      "centralScreenshotSha256": "24fc0fee3ede1026be625ddb616cf1c128e5b4597d2b523d2a90d9d38e5d1c30",
+      "installedExecutableSha256": "ed261f161c7c8a18ff1336bd24dded9768833e3f52bf05738824e64a72bc94b9",
+      "balanceSpeculativeNavigationRequests": 2,
+      "proxyTakeoverCycles": 3
+    },
+    {
+      "artifact": "signed-installed-windows-msi-from-1.6.1",
+      "artifactId": "18455088037",
+      "artifactDigest": "sha256:45d2b34f15d4c6d8677bd68e231bc613167ff14f6067b8ca7d1b50ea2fccb49d",
+      "jobId": "164973296404",
+      "rawResultSha256": "ff11ede8e4a9dafb46335d916d542c915ce3715c2629904545550a479adb38a7",
+      "centralScreenshotSha256": "8cc592215d19ec2f9fb8bce9a956f787586403a6329a373b552678cdbb1e4c89",
+      "installedExecutableSha256": "ed261f161c7c8a18ff1336bd24dded9768833e3f52bf05738824e64a72bc94b9",
+      "balanceSpeculativeNavigationRequests": 2,
+      "proxyTakeoverCycles": 3
+    }
+  ],
+  "visualReview": "All four central-update screenshots independently inspected; each shows Version v1.7.7, Stable, Up to Date and successful check time.",
+  "reviewedAssertions": [
+    "Existing channel signature, actual signed payload failure/retry/native restart, fixed native identity and data preservation",
+    "Three native proxy takeover/recovery cycles reject missing, placeholder, wrong-tool, previous token and Origin requests before synthetic upstream; three allowed calls substitute provider key",
+    "Named balance field fills without submit or child-frame fill; original nonce, URL and field value survive all three disallowed navigations",
+    "Rejected document script beacon absent; URL/header/body recorder finds no synthetic balance Key; no body inspection or creative fixture error",
+    "Favicon exact GET/no-query/no-auth exception retains pre-route body inspection, independently tested earlier with 19 checks",
+    "Central feed and native manifest served, official releases/latest API not consumed after upgrade",
+    "Original staging-directory ACL owner/group/rules restored and write probe passes"
+  ],
+  "limitations": [
+    "Windows installed proxy scope is elevated runner account; separate standard-user Rust regression is not relabeled installed evidence",
+    "Two speculative navigation GETs occurred per path; navigation blocking is document/credential isolation, not network firewall enforcement",
+    "Final executable digest is consistent for both legacy paths per installer; MSI and NSIS are distinct packages and digests are preserved independently",
+    "Raw remaining arrays retained; no claim of all project formats, external-installer failure modes, real model quality or production billing"
+  ]
+}

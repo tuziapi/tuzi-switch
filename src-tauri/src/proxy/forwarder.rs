@@ -30,8 +30,6 @@ use std::sync::Arc;
 use tauri::Manager;
 use tokio::sync::RwLock;
 
-pub(crate) const PROXY_AUTH_PLACEHOLDER: &str = "PROXY_MANAGED";
-
 /// Tracks a proxy connection until the response body has been fully consumed.
 pub(crate) struct ActiveConnectionGuard {
     status: Arc<RwLock<ProxyStatus>>,
@@ -1114,6 +1112,11 @@ impl RequestForwarder {
             adapter.extract_auth(provider)
         };
         let mut auth_headers = if let Some(mut auth) = resolved_auth {
+            if super::client_auth::is_local_credential(&auth.api_key) {
+                return Err(ProxyError::AuthError(
+                    "Local proxy credentials cannot be used upstream".into(),
+                ));
+            }
             // GitHub Copilot 特殊处理：从 CopilotAuthManager 获取真实 token
             if auth.strategy == AuthStrategy::GitHubCopilot {
                 if let Some(app_handle) = &self.app_handle {

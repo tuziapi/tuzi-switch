@@ -1,0 +1,129 @@
+{
+  "status": "blocked-visual-evidence",
+  "candidateCommit": "8fa43a1ec6d9df5108f2973acc12768ca18abc62",
+  "candidateRunId": "53262352066",
+  "runId": "53281034847",
+  "harnessCommit": "b8d322dc6b47a8f21c5fb31f81ad6f3c183e1284",
+  "record": {
+    "artifact": "signed-installed-macos-macos-arm64-from-1.6.1",
+    "artifactId": "18458573574",
+    "artifactDigest": "sha256:0a472095a7f7f8c4a66418283a7c60e8b4728c2fac15ec725f4e3716fd6965aa",
+    "jobId": "165003666956",
+    "runAttempt": 1,
+    "runAttemptConclusion": "success",
+    "copiedSuccessJobIds": [],
+    "rawResultSha256": "f97218e83b1da86b03a6b3d6d6bac2004e4b891862d292e1f55e3dc0ad985325",
+    "centralScreenshotSha256": "e73d90f74f3cebff5b215cdf87ec73244c47795f8aa5695f0372f70991944f3b",
+    "exactInstalledCandidateFiles": 20,
+    "installedExecutableSha256": "32829fe9b78d6d56c39ad76c2e73471fb901cd6cd2a1e40503966b7ece353a8c",
+    "nativeTitlebarGap": 22.0
+  },
+  "byteAndFunctionalAssertions": "passed: all37 ZIP files match, all20 installed app files independently match signed fixed candidate, source identity, all raw functional and cleanup checks verified",
+  "provenance": {
+    "method": "exact artifact name/id/size/zipSHA256/run URL in independently downloaded original job upload log",
+    "jobLogSha256": "73297c4aa16699754436495b471b9bfb21be07b71b6a24fc281b9450ca248cfe",
+    "artifactCreatedAt": "2027-01-02T10:00:44Z",
+    "uploadStepCompletedAt": "2027-01-02T10:00:43Z",
+    "rawLogFinalizeAt": "2027-01-02T10:00:43.7660250Z",
+    "strictUploadWindowStatus": "rejected; artifact metadata timestamp falls 1 second after step end; not silently widened"
+  },
+  "visualReview": {
+    "status": "blocked",
+    "screenshots": [
+      {
+        "name": "00-legacy-creative-image.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "00-published-old-version.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "01-update-dialog.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "02-corrupt.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "02-interrupted.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "02-missing.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "03-signature-verified.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "03-staging-permission-denied.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "04-automatically-restarted.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "06-creative-preserved-manual-transition.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "06-creative-preserved-signed-upgrade.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "07-synthetic-provider-configured.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "08-before-native-generation-1.7.6.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "08-before-native-generation-1.7.7.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "09-native-attribution-1.7.6.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "09-native-attribution-1.7.7.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      },
+      {
+        "name": "10-central-feed-up-to-date-api-blocked.png",
+        "contentCenterDistinctColors": 1,
+        "dominantFraction": 1.0
+      }
+    ],
+    "AX": "Full target update-center tree reports v1.7.7 Stable / Up to Date / successful check at10:00:39",
+    "observation": "All17 screenshots show blank white or gray application content across1.6.1,1.7.6,1.7.7; OS menu,dock,native controls remain visible",
+    "cause": "Unresolved: artifacts cannot distinguish screenshot capture/compositor failure from actual rendering failure",
+    "required": "Obtain visible application content with independently verified capture, retaining original blank evidence; AX-only pass does not satisfy visual gate"
+  },
+  "limitations": [
+    "Not eligible for complete installed acceptance until visual issue resolved",
+    "Other retry runs must be refreshed to final state before full gate",
+    "Synthetic providers only; no model quality or production billing claim"
+  ]
+}

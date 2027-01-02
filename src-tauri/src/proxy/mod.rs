@@ -5,6 +5,8 @@
 pub mod body_filter;
 pub mod cache_injector;
 pub mod circuit_breaker;
+pub(crate) mod client_auth;
+mod private_access;
 pub(crate) mod codex_images;
 pub(crate) mod content_encoding;
 pub mod copilot_optimizer;

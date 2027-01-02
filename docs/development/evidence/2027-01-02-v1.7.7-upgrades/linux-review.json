@@ -1,0 +1,94 @@
+{
+  "status": "passed",
+  "scope": "six Linux real-installed-app upgrade paths, synthetic providers only",
+  "candidateCommit": "8fa43a1ec6d9df5108f2973acc12768ca18abc62",
+  "candidateRunId": "53262352066",
+  "runId": "53270623202",
+  "harnessCommit": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1",
+  "records": [
+    {
+      "artifact": "signed-installed-linux-appimage-1.6.0",
+      "artifactId": "18455280804",
+      "artifactDigest": "sha256:1ff3f162e3268fcdc0b3f9bf785f734362a7ddc1297533d484b15b091156bc03",
+      "jobId": "164970227834",
+      "rawResultSha256": "0091f14db7354c2271e7fd39a82978d87fbd0ae4ab8015203e398fc17eb140ee",
+      "centralScreenshotSha256": "43821e123c34585c96ce95c57cb6148eeca5a7ddd394d0dfc89cf1aabba9b5b3",
+      "finalExecutableSha256": "3e33bb9eac6237699b0796b8aa5ef343d6760b6b20c49f67e9ab8e1f66c1231c",
+      "proxyUnauthenticatedRoutes": 27,
+      "authorizedUpstreamCalls": 2
+    },
+    {
+      "artifact": "signed-installed-linux-appimage-1.6.1",
+      "artifactId": "18454638638",
+      "artifactDigest": "sha256:abe9095f7969603ae8bf9ea5bc62a6ba09ea0ade1ab9836ddcbee0675d740a86",
+      "jobId": "164970227899",
+      "rawResultSha256": "b8545c7cb8a51858eb63171cc048f692f2b3cdab96cfbbd58c21677ccf6eae16",
+      "centralScreenshotSha256": "d370af1c3adf93642d1de1e6aa2353f35e1d8e74effc1822bee01ad57ea9a65a",
+      "finalExecutableSha256": "3e33bb9eac6237699b0796b8aa5ef343d6760b6b20c49f67e9ab8e1f66c1231c",
+      "proxyUnauthenticatedRoutes": 27,
+      "authorizedUpstreamCalls": 2
+    },
+    {
+      "artifact": "signed-installed-linux-deb-1.6.0",
+      "artifactId": "18455106660",
+      "artifactDigest": "sha256:18bf1340fddef7fd298f8acf5fd355164ffa8ee7061f24d148b3045ef9f6989c",
+      "jobId": "164970227921",
+      "rawResultSha256": "9836bef5c0a11d857195855c60fa1fa4da65aa9e8e029fdaf5befbae82be0523",
+      "centralScreenshotSha256": "23f9fc63b8f138ee208869b368a10aaf121608e8680bf2088a5b961d1911d9ec",
+      "finalExecutableSha256": "5ec18ff062986b8f257776d9cf3a8f6cbfb6778aaccacd145dfebea9e1ccb064",
+      "proxyUnauthenticatedRoutes": 27,
+      "authorizedUpstreamCalls": 2
+    },
+    {
+      "artifact": "signed-installed-linux-deb-1.6.1",
+      "artifactId": "18454926189",
+      "artifactDigest": "sha256:adafa8a4348b19dd0f7ebb102e9e159792b9dd7f33097e42f3c1301a6234929a",
+      "jobId": "164970227895",
+      "rawResultSha256": "80d3dc8d372eef7a4dfe82d6bc98debf296708dcf052c8629126ff1dde62af37",
+      "centralScreenshotSha256": "444378eefce2a5e3f566e1841fb75e4898678bbb8573e2925be6ab023499463c",
+      "finalExecutableSha256": "5ec18ff062986b8f257776d9cf3a8f6cbfb6778aaccacd145dfebea9e1ccb064",
+      "proxyUnauthenticatedRoutes": 27,
+      "authorizedUpstreamCalls": 2
+    },
+    {
+      "artifact": "signed-installed-linux-rpm-1.6.0",
+      "artifactId": "18454088768",
+      "artifactDigest": "sha256:92e8166e93cbdc11be591acc68fd3710c604f0de351aeef334499f2eee040231",
+      "jobId": "164970227898",
+      "rawResultSha256": "9f888b457bd468d42e0c9b7f6999bc925909222f80177460f1138b195e2ac36e",
+      "centralScreenshotSha256": "07d9956efa8c1a8268e73b0fbece21d703967479a3897a23f6e6ec7da60b974d",
+      "finalExecutableSha256": "cc920b183e4cb114cf598fca6c823b340b5dbf237ed4e5db2d97efc200527e17",
+      "proxyUnauthenticatedRoutes": 27,
+      "authorizedUpstreamCalls": 2
+    },
+    {
+      "artifact": "signed-installed-linux-rpm-1.6.1",
+      "artifactId": "18455016322",
+      "artifactDigest": "sha256:bdf025a0f86ad335398f50fb49e07759fe609f6c813bd72792bd8e0a10bf8241",
+      "jobId": "164970227935",
+      "rawResultSha256": "42232532874d1e54bd4d409ae6651deb6f65b3a2c4e3c0ff034d0e2bfdf924cc",
+      "centralScreenshotSha256": "2cbbba8ef7d146a629ed4b78b2332c6f1cab10e0c8d0946283aa49addc8aa57f",
+      "finalExecutableSha256": "cc920b183e4cb114cf598fca6c823b340b5dbf237ed4e5db2d97efc200527e17",
+      "proxyUnauthenticatedRoutes": 27,
+      "authorizedUpstreamCalls": 2
+    }
+  ],
+  "visualReview": "All six central-feed screenshots independently inspected; each shows Version v1.7.7, Stable and Up to Date toast.",
+  "reviewedAssertions": [
+    "Distinct ordinary Unix UID, 27 unauthenticated routes and invalid credentials rejected before upstream",
+    "0700 proxy directory, 0600 credential and live tool files unreadable by second UID",
+    "Authorized native forwarding replaces local token with synthetic upstream key",
+    "Browser Origin/Sec-Fetch and wrong-tool tokens rejected",
+    "Token rotation rejects revoked token, repeated takeover and stop restores original Claude configuration",
+    "Fresh Codex config without auth.json, remote-catalog projection removed during takeover then restored",
+    "Real package/installation permission failure, retry and automatic restart; installed executable hash matches candidate package",
+    "Provider settings, preference and legacy/project/layers/OCR/task persistence checks; synthetic generation attribution",
+    "Central update feed and native manifest consumed with official GitHub releases/latest API unused"
+  ],
+  "limitations": [
+    "All report remaining arrays retained; not a claim of arbitrary historical project-format coverage",
+    "Two reports contain benign /proc disappearance diagnostics while processes exit; confirmed restarted target identity and exact final executable bytes",
+    "Same-user processes able to read private files are outside Unix cross-user isolation boundary",
+    "No real provider, model quality or production billing acceptance"
+  ]
+}

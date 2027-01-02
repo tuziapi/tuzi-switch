@@ -5,6 +5,7 @@ use super::{
         extract_reasoning_field_text, response_function_call_item, split_leading_think_block,
         strip_leading_think_open_tag,
     },
+    tool_call_identity::ToolCallIdentity,
     transform_codex_chat::{
         chat_usage_to_responses_usage, response_id_from_chat_id, response_status_from_finish_reason,
     },
@@ -63,6 +64,7 @@ struct ChatToResponsesState {
     reasoning: ItemState,
     inline_think: InlineThinkState,
     tools: BTreeMap<usize, ToolCallState>,
+    tool_identity: ToolCallIdentity,
     output_items: Vec<(u32, Value)>,
     latest_usage: Option<Value>,
     finish_reason: Option<String>,
@@ -81,6 +83,7 @@ impl Default for ChatToResponsesState {
             reasoning: ItemState::default(),
             inline_think: InlineThinkState::default(),
             tools: BTreeMap::new(),
+            tool_identity: ToolCallIdentity::default(),
             output_items: Vec::new(),
             latest_usage: None,
             finish_reason: None,
@@ -340,10 +343,6 @@ impl ChatToResponsesState {
     }
 
     fn push_tool_call_delta(&mut self, tool_call: &Value, reasoning: Option<&str>) -> Vec<Bytes> {
-        let chat_index = tool_call
-            .get("index")
-            .and_then(|value| value.as_u64())
-            .unwrap_or(0) as usize;
         let id_delta = tool_call
             .get("id")
             .and_then(|value| value.as_str())
@@ -353,6 +352,14 @@ impl ChatToResponsesState {
             .get("name")
             .and_then(|value| value.as_str())
             .map(ToString::to_string);
+        let chat_index = self.tool_identity.resolve(
+            tool_call
+                .get("index")
+                .and_then(Value::as_u64)
+                .and_then(|index| usize::try_from(index).ok()),
+            id_delta.as_deref(),
+            name_delta.as_deref().is_some_and(|name| !name.is_empty()),
+        );
         let args_delta = function
             .get("arguments")
             .and_then(|value| value.as_str())
@@ -366,11 +373,15 @@ impl ChatToResponsesState {
 
         {
             let state = self.tools.entry(chat_index).or_default();
-            if let Some(id) = id_delta {
-                state.call_id = id;
+            if state.call_id.is_empty() {
+                if let Some(id) = id_delta {
+                    state.call_id = id;
+                }
             }
-            if let Some(name) = name_delta {
-                state.name = name;
+            if !state.added {
+                if let Some(name) = name_delta.filter(|name| !name.is_empty()) {
+                    state.name = name;
+                }
             }
             if !args_delta.is_empty() {
                 state.arguments.push_str(&args_delta);
@@ -381,7 +392,7 @@ impl ChatToResponsesState {
                     state.reasoning_content = reasoning.to_string();
                 }
             }
-            if !state.added && (!state.call_id.is_empty() || !state.name.is_empty()) {
+            if !state.added && !state.call_id.is_empty() && !state.name.is_empty() {
                 should_add = true;
                 pending_arguments = state.arguments.clone();
             } else if state.added {
@@ -782,6 +793,34 @@ fn sse_event(event: &str, data: Value) -> Bytes {
 
 #[cfg(test)]
 mod tests {
+
+    #[tokio::test]
+    async fn reviewer_reused_index_codex_keeps_calls_separate() {
+        let mut input = String::new();
+        for (id, args) in [("synthetic_a", r#"{"x":1}"#), ("synthetic_b", r#"{"x":2}"#)] {
+            let chunk = json!({"id":"synthetic","model":"synthetic","choices":[{"delta":{"tool_calls":[{"index":0,"id":id,"type":"function","function":{"name":"synthetic_tool","arguments":args}}]}}]});
+            input.push_str(&format!("data: {chunk}\n\n"));
+        }
+        input.push_str("data: {\"id\":\"synthetic\",\"choices\":[{\"delta\":{},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n\n");
+        let output = collect(vec![input.as_str()]).await;
+        let completed: Value = output
+            .lines()
+            .filter_map(|line| line.strip_prefix("data: "))
+            .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+            .find(|event| event["type"] == "response.completed")
+            .unwrap();
+        let calls: Vec<_> = completed["response"]["output"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|item| item["type"] == "function_call")
+            .collect();
+        assert_eq!(
+            calls.len(),
+            2,
+            "two distinct IDs sharing index 0 must stay separate; calls={calls:?}"
+        );
+    }
     use super::*;
     use futures::{stream, StreamExt};
 

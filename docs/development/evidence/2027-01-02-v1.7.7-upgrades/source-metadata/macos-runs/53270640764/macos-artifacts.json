@@ -1,0 +1,65 @@
+{
+  "total_count": 3,
+  "artifacts": [
+    {
+      "id": 18455310928,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NTMxMDkyOA==",
+      "name": "signed-installed-macos-macos-x64-from-1.6.0",
+      "size_in_bytes": 4168679,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18455310928",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18455310928/zip",
+      "expired": false,
+      "digest": "sha256:b2111bd6b74e1dfbc61923035183a7e6b33b7c1086c953bca571ae1a92295e15",
+      "created_at": "2027-01-02T08:20:15Z",
+      "updated_at": "2027-01-02T08:20:15Z",
+      "expires_at": "2027-04-02T08:12:19Z",
+      "workflow_run": {
+        "id": 53270640764,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+      }
+    },
+    {
+      "id": 18454079264,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NDA3OTI2NA==",
+      "name": "signed-installed-macos-macos-x64-from-1.6.1",
+      "size_in_bytes": 4134489,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454079264",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454079264/zip",
+      "expired": false,
+      "digest": "sha256:be1fcb54882e76665850c375a7d060c43ceba20ee41102eee9fbec22ff3efd20",
+      "created_at": "2027-01-02T08:21:39Z",
+      "updated_at": "2027-01-02T08:21:39Z",
+      "expires_at": "2027-04-02T08:12:19Z",
+      "workflow_run": {
+        "id": 53270640764,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+      }
+    },
+    {
+      "id": 18453664957,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1MzY2NDk1Nw==",
+      "name": "signed-installed-macos-macos-arm64-from-1.6.0",
+      "size_in_bytes": 2906305,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18453664957",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18453664957/zip",
+      "expired": false,
+      "digest": "sha256:92220e72360b723135ed2b013c42b5a7d48992e5ff19f4305cba2e319d3b21a8",
+      "created_at": "2027-01-02T08:26:39Z",
+      "updated_at": "2027-01-02T08:26:39Z",
+      "expires_at": "2027-04-02T08:12:19Z",
+      "workflow_run": {
+        "id": 53270640764,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1"
+      }
+    }
+  ]
+}

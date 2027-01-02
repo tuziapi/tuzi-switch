@@ -7,6 +7,7 @@ package manager are real. This is a subset, never a release acceptance record.
 import hashlib
 from signed_candidate_identity import verify_candidate, BASE_VERSION, TARGET_VERSION
 from signed_creative_webdriver import CreativeChecks, MODEL45, MODEL55, model_response
+from proxy_security_linux import verify_installed_proxy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -542,6 +543,8 @@ if(e)e.click();return Boolean(e);'''
     report['checks']['creativeImageLayerOcrTaskPreservation'] = 'passed'
     report['checks']['installedDesktopAttributionSynthetic'] = 'passed'
     report['creativeScope'] = 'Installed UI, native HTTP, persisted images/layers/OCR/tasks and exact pixels; synthetic provider. No production billing claim.'
+    report['proxySecurity'] = verify_installed_proxy(execute, username, report)
+    report['checks']['installedProxyUserIsolationAndRecovery'] = 'passed'
     creative.leave()
     creative.action('button[title="Settings"],button[title="设置"]')
     # Radix Tabs changes selection on pointer-down/focus. HTMLElement.click()

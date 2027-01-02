@@ -1,12 +1,5 @@
-import { validateCodexConfigDocument } from "@/utils/codexConfigValidation";
-import { useEffect, useMemo, useState, useCallback } from "react";
-import { flushSync } from "react-dom";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
-import { invoke } from "@tauri-apps/api/core";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import JsonEditor from "@/components/JsonEditor";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -16,20 +9,16 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { ImeSafeInput } from "@/components/ui/ime-safe-input";
-import { providerSchema, type ProviderFormData } from "@/lib/schemas/provider";
-import { providersApi, settingsApi, type AppId } from "@/lib/api";
-import type {
-  ProviderCategory,
-  ProviderMeta,
-  ProviderTestConfig,
-  ClaudeApiFormat,
-  CodexApiFormat,
-  CodexCatalogModel,
-  CodexChatReasoning,
-  ClaudeApiKeyField,
-} from "@/types";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   providerPresets,
   type ProviderPreset,
@@ -39,36 +28,51 @@ import {
   generateThirdPartyConfig,
   type CodexProviderPreset,
 } from "@/config/codexProviderPresets";
+import { getCodexCustomTemplate } from "@/config/codexTemplates";
 import {
   geminiProviderPresets,
   type GeminiProviderPreset,
 } from "@/config/geminiProviderPresets";
 import {
-  opencodeProviderPresets,
-  type OpenCodeProviderPreset,
-} from "@/config/opencodeProviderPresets";
+  hermesApiModes,
+  hermesProviderPresets,
+  type HermesProviderPreset,
+} from "@/config/hermesProviderPresets";
 import {
-  openclawProviderPresets,
   openclawApiProtocols,
+  openclawProviderPresets,
   type OpenClawProviderPreset,
   type OpenClawSuggestedDefaults,
 } from "@/config/openclawProviderPresets";
 import {
-  hermesProviderPresets,
-  hermesApiModes,
-  type HermesProviderPreset,
-} from "@/config/hermesProviderPresets";
-import { OpenCodeFormFields } from "./OpenCodeFormFields";
-import { OpenClawFormFields } from "./OpenClawFormFields";
-import { HermesFormFields } from "./HermesFormFields";
-import { ModelInputWithFetch } from "./shared";
-import { Download, Loader2 } from "lucide-react";
-import {
-  fetchModelsForConfig,
-  showFetchModelsError,
-  type FetchedModel,
-} from "@/lib/api/model-fetch";
+  opencodeProviderPresets,
+  type OpenCodeProviderPreset,
+} from "@/config/opencodeProviderPresets";
 import type { UniversalProviderPreset } from "@/config/universalProviderPresets";
+import { useHermesLiveProviderIds } from "@/hooks/useHermes";
+import { useOpenClawLiveProviderIds } from "@/hooks/useOpenClaw";
+import { providersApi, settingsApi, type AppId } from "@/lib/api";
+import { resolveManagedAccountId } from "@/lib/authBinding";
+import { useSettingsQuery } from "@/lib/query";
+import { providerSchema, type ProviderFormData } from "@/lib/schemas/provider";
+import { cn } from "@/lib/utils";
+import type {
+  ClaudeApiFormat,
+  ClaudeApiKeyField,
+  CodexApiFormat,
+  CodexCatalogModel,
+  CodexChatReasoning,
+  ProviderCategory,
+  ProviderMeta,
+  ProviderTestConfig,
+} from "@/types";
+import { parseOmoOtherFieldsObject } from "@/types/omo";
+import { validateCodexConfigDocument } from "@/utils/codexConfigValidation";
+import { buildCodexModelCatalog } from "@/utils/codexModelCatalog";
+import {
+  CODEX_ENV_KEY_PATTERN,
+  resolveCodexFormEnvKey,
+} from "@/utils/codexFormEnvKey";
 import {
   applyTemplateValues,
   extractCodexWireApi,
@@ -80,76 +84,75 @@ import {
   setCodexModelName as setCodexModelNameInConfig,
   setCodexWireApi,
 } from "@/utils/providerConfigUtils";
-import {
-  CODEX_ENV_KEY_PATTERN,
-  resolveCodexFormEnvKey,
-} from "@/utils/codexFormEnvKey";
 import { mergeProviderMeta } from "@/utils/providerMetaUtils";
-import { getCodexCustomTemplate } from "@/config/codexTemplates";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { invoke } from "@tauri-apps/api/core";
+import {
+  ChevronDown,
+  ChevronRight,
+  Download,
+  FileJson,
+  FileText,
+  Loader2,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
+import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { BasicFormFields } from "./BasicFormFields";
+import { ClaudeDesktopProviderForm } from "./ClaudeDesktopProviderForm";
+import { ClaudeFormFields } from "./ClaudeFormFields";
 import CodexConfigEditor from "./CodexConfigEditor";
+import { CodexFormFields } from "./CodexFormFields";
 import { CommonConfigEditor } from "./CommonConfigEditor";
 import GeminiConfigEditor from "./GeminiConfigEditor";
-import JsonEditor from "@/components/JsonEditor";
-import { ChevronDown, ChevronRight, FileJson, FileText } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { ProviderPresetSelector } from "./ProviderPresetSelector";
-import { BasicFormFields } from "./BasicFormFields";
-import { ClaudeFormFields } from "./ClaudeFormFields";
-import { ClaudeDesktopProviderForm } from "./ClaudeDesktopProviderForm";
-import { WorkBuddyProviderForm } from "./WorkBuddyProviderForm";
-import { CodexFormFields } from "./CodexFormFields";
 import { GeminiFormFields } from "./GeminiFormFields";
+import { HermesFormFields } from "./HermesFormFields";
 import { OmoFormFields } from "./OmoFormFields";
-import { parseOmoOtherFieldsObject } from "@/types/omo";
+import { OpenClawFormFields } from "./OpenClawFormFields";
+import { OpenCodeFormFields } from "./OpenCodeFormFields";
 import {
   ProviderAdvancedConfig,
   type PricingModelSourceOption,
 } from "./ProviderAdvancedConfig";
-import {
-  useProviderCategory,
-  useApiKeyState,
-  useBaseUrlState,
-  useModelState,
-  useCodexConfigState,
-  useApiKeyLink,
-  useTemplateValues,
-  useCommonConfigSnippet,
-  useCodexCommonConfig,
-  useSpeedTestEndpoints,
-  useCodexTomlValidation,
-  useGeminiConfigState,
-  useGeminiCommonConfig,
-  useOmoModelSource,
-  useOpencodeFormState,
-  useOmoDraftState,
-  useOpenclawFormState,
-  useHermesFormState,
-  useCopilotAuth,
-  useCodexOauth,
-} from "./hooks";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { useSettingsQuery } from "@/lib/query";
+import { ProviderPresetSelector } from "./ProviderPresetSelector";
+import { WorkBuddyProviderForm } from "./WorkBuddyProviderForm";
 import {
   CLAUDE_DEFAULT_CONFIG,
   CODEX_DEFAULT_CONFIG,
   GEMINI_DEFAULT_CONFIG,
-  OPENCODE_DEFAULT_CONFIG,
   OPENCLAW_DEFAULT_CONFIG,
+  OPENCODE_DEFAULT_CONFIG,
   normalizePricingSource,
 } from "./helpers/opencodeFormUtils";
+import {
+  useApiKeyLink,
+  useApiKeyState,
+  useBaseUrlState,
+  useCodexCommonConfig,
+  useCodexConfigState,
+  useCodexOauth,
+  useCodexTomlValidation,
+  useCommonConfigSnippet,
+  useCopilotAuth,
+  useGeminiCommonConfig,
+  useGeminiConfigState,
+  useHermesFormState,
+  useModelState,
+  useOmoDraftState,
+  useOmoModelSource,
+  useOpenclawFormState,
+  useOpencodeFormState,
+  useProviderCategory,
+  useSpeedTestEndpoints,
+  useTemplateValues,
+} from "./hooks";
+import { useFetchedModels } from "./hooks/useFetchedModels";
 import { HERMES_DEFAULT_CONFIG } from "./hooks/useHermesFormState";
-import { resolveManagedAccountId } from "@/lib/authBinding";
-import { useOpenClawLiveProviderIds } from "@/hooks/useOpenClaw";
-import { useHermesLiveProviderIds } from "@/hooks/useHermes";
 import "./provider-form.css";
+import { ModelInputWithFetch } from "./shared";
 
 type PresetEntry = {
   id: string;
@@ -757,6 +760,8 @@ function ProviderFormFull({
     codexBaseUrl,
     codexModelName,
     codexCatalogModels,
+    codexUseRemoteCatalogUrl,
+    setCodexUseRemoteCatalogUrl,
     codexAuthError,
     codexCredentialStatus,
     codexCredentialError,
@@ -797,8 +802,14 @@ function ProviderFormFull({
         ) ?? "openai_responses"
       );
     });
-  const [fetchedModels, setFetchedModels] = useState<FetchedModel[]>([]);
-  const [isFetchingModels, setIsFetchingModels] = useState(false);
+  const { fetchedModels, isFetchingModels, handleFetchModels } =
+    useFetchedModels(
+      codexBaseUrl,
+      codexApiKey,
+      localIsFullUrl,
+      undefined,
+      `${providerId ?? ""}:${localCodexApiFormat}`,
+    );
 
   const { configError: codexConfigError, debouncedValidate } =
     useCodexTomlValidation();
@@ -813,6 +824,7 @@ function ProviderFormFull({
 
   const handleCodexApiFormatChange = useCallback(
     (format: CodexApiFormat) => {
+      setCodexUseRemoteCatalogUrl(false);
       setLocalCodexApiFormat(format);
       setCodexConfig((prev) => {
         const updated = setCodexWireApi(prev, "responses");
@@ -822,33 +834,6 @@ function ProviderFormFull({
     },
     [setCodexConfig, debouncedValidate],
   );
-
-  const handleFetchModels = useCallback(() => {
-    if (!codexBaseUrl || !codexApiKey) {
-      showFetchModelsError(null, t, {
-        hasApiKey: !!codexApiKey,
-        hasBaseUrl: !!codexBaseUrl,
-      });
-      return;
-    }
-    setIsFetchingModels(true);
-    fetchModelsForConfig(codexBaseUrl, codexApiKey, localIsFullUrl)
-      .then((models) => {
-        setFetchedModels(models);
-        if (models.length === 0) {
-          toast.info(t("providerForm.fetchModelsEmpty"));
-        } else {
-          toast.success(
-            t("providerForm.fetchModelsSuccess", { count: models.length }),
-          );
-        }
-      })
-      .catch((err) => {
-        console.warn("[ModelFetch] Failed:", err);
-        showFetchModelsError(err, t);
-      })
-      .finally(() => setIsFetchingModels(false));
-  }, [codexBaseUrl, codexApiKey, localIsFullUrl, t]);
 
   useEffect(() => {
     if (appId === "codex" && !initialData && selectedPresetId === "custom") {
@@ -998,10 +983,17 @@ function ProviderFormFull({
   } = useGeminiConfigState({
     initialData: appId === "gemini" ? initialData : undefined,
   });
-  const [geminiFetchedModels, setGeminiFetchedModels] = useState<
-    FetchedModel[]
-  >([]);
-  const [isFetchingGeminiModels, setIsFetchingGeminiModels] = useState(false);
+  const {
+    fetchedModels: geminiFetchedModels,
+    isFetchingModels: isFetchingGeminiModels,
+    handleFetchModels: handleFetchGeminiModels,
+  } = useFetchedModels(
+    geminiBaseUrl,
+    geminiApiKey,
+    false,
+    undefined,
+    providerId,
+  );
 
   const updateGeminiEnvField = useCallback(
     (
@@ -1048,33 +1040,6 @@ function ProviderFormFull({
     },
     [originalHandleGeminiModelChange, updateGeminiEnvField],
   );
-
-  const handleFetchGeminiModels = useCallback(() => {
-    if (!geminiBaseUrl || !geminiApiKey) {
-      showFetchModelsError(null, t, {
-        hasApiKey: !!geminiApiKey,
-        hasBaseUrl: !!geminiBaseUrl,
-      });
-      return;
-    }
-    setIsFetchingGeminiModels(true);
-    fetchModelsForConfig(geminiBaseUrl, geminiApiKey)
-      .then((models) => {
-        setGeminiFetchedModels(models);
-        if (models.length === 0) {
-          toast.info(t("providerForm.fetchModelsEmpty"));
-        } else {
-          toast.success(
-            t("providerForm.fetchModelsSuccess", { count: models.length }),
-          );
-        }
-      })
-      .catch((err) => {
-        console.warn("[ModelFetch] Failed:", err);
-        showFetchModelsError(err, t);
-      })
-      .finally(() => setIsFetchingGeminiModels(false));
-  }, [geminiBaseUrl, geminiApiKey, t]);
 
   const {
     useCommonConfig: useGeminiCommonConfigFlag,
@@ -1630,13 +1595,14 @@ function ProviderFormFull({
           );
         }
         const normalizedCatalogModels =
-          category !== "official" && localCodexApiFormat === "openai_chat"
+          category !== "official"
             ? normalizeCodexCatalogModelsForSave(codexCatalogModels)
             : [];
+        const firstRoutingModel = localCodexApiFormat === "openai_chat" ? normalizedCatalogModels[0]?.model : undefined;
 
         normalizedCodexConfig = setCodexModelNameInConfig(
           normalizedCodexConfig,
-          normalizedCatalogModels[0]?.model || codexModelName,
+          firstRoutingModel || codexModelName,
         );
 
         const validation = validateCodexConfigDocument(
@@ -1660,7 +1626,7 @@ function ProviderFormFull({
               envKey: resolvedCodexEnvKey,
               apiKey: codexApiKey || "",
               model:
-                normalizedCatalogModels[0]?.model ||
+                firstRoutingModel ||
                 codexModelName ||
                 "gpt-6-astra",
               modelReasoningEffort: "high",
@@ -1679,7 +1645,7 @@ function ProviderFormFull({
           auth: Record<string, unknown>;
           config: string;
           env: { envKey: string };
-          modelCatalog?: { models: CodexCatalogModel[] };
+          modelCatalog?: Record<string, unknown>;
         } = {
           auth:
             creationPrefill || (resolvedCodexEnvKey && codexApiKey)
@@ -1690,9 +1656,11 @@ function ProviderFormFull({
           config: normalizedCodexConfig,
           env: { envKey: resolvedCodexEnvKey },
         };
-        if (normalizedCatalogModels.length > 0) {
-          configObj.modelCatalog = { models: normalizedCatalogModels };
-        }
+        configObj.modelCatalog = buildCodexModelCatalog(
+          initialData?.settingsConfig?.modelCatalog,
+          normalizedCatalogModels,
+          category !== "official" && localCodexApiFormat === "openai_responses" && !localIsFullUrl && codexUseRemoteCatalogUrl,
+        );
         settingsConfig = JSON.stringify(configObj);
       } catch (error) {
         const detail =
@@ -2346,729 +2314,780 @@ function ProviderFormFull({
             />
           )}
 
-          <BasicFormFields
-            form={form}
-            hideNameAndNotes={appId === "openclaw" || appId === "hermes"}
-            beforeNameSlot={
-              appId === "opencode" && !isAnyOmoCategory ? (
-                <div className="space-y-2">
-                  <Label htmlFor="opencode-key">
-                    {t("opencode.providerKey")}
-                    <span className="text-destructive ml-1">*</span>
-                  </Label>
-                  <ImeSafeInput
-                    id="opencode-key"
-                    value={opencodeForm.opencodeProviderKey}
-                    onValueChange={opencodeForm.setOpencodeProviderKey}
-                    normalize={normalizeProviderKey}
-                    placeholder={t("opencode.providerKeyPlaceholder")}
-                    disabled={
-                      isProviderKeyLocked || isProviderKeyLockStateLoading
-                    }
-                    className={
-                      (additiveExistingProviderKeys.includes(
-                        opencodeForm.opencodeProviderKey,
-                      ) &&
-                        !isProviderKeyLocked) ||
-                      (opencodeForm.opencodeProviderKey.trim() !== "" &&
-                        !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(
+          <nav
+            className="provider-editor-nav"
+            aria-label={t("providerWorkspace.editorSections")}
+          >
+            <a href="#provider-basics">01 · {t("providerWorkspace.basics")}</a>
+            <a href="#provider-connection">
+              02 · {t("providerWorkspace.connection")}
+            </a>
+            <a href="#provider-advanced">
+              03 · {t("providerWorkspace.advanced")}
+            </a>
+          </nav>
+          <section
+            id="provider-basics"
+            className="provider-form-section space-y-5"
+          >
+            <BasicFormFields
+              form={form}
+              hideNameAndNotes={appId === "openclaw" || appId === "hermes"}
+              beforeNameSlot={
+                appId === "opencode" && !isAnyOmoCategory ? (
+                  <div className="space-y-2">
+                    <Label htmlFor="opencode-key">
+                      {t("opencode.providerKey")}
+                      <span className="text-destructive ml-1">*</span>
+                    </Label>
+                    <ImeSafeInput
+                      id="opencode-key"
+                      value={opencodeForm.opencodeProviderKey}
+                      onValueChange={opencodeForm.setOpencodeProviderKey}
+                      normalize={normalizeProviderKey}
+                      placeholder={t("opencode.providerKeyPlaceholder")}
+                      disabled={
+                        isProviderKeyLocked || isProviderKeyLockStateLoading
+                      }
+                      className={
+                        (additiveExistingProviderKeys.includes(
                           opencodeForm.opencodeProviderKey,
-                        ))
-                        ? "border-destructive"
-                        : ""
-                    }
-                  />
-                  {additiveExistingProviderKeys.includes(
-                    opencodeForm.opencodeProviderKey,
-                  ) &&
-                    !isProviderKeyLocked && (
-                      <p className="text-xs text-destructive">
-                        {t("opencode.providerKeyDuplicate")}
-                      </p>
-                    )}
-                  {opencodeForm.opencodeProviderKey.trim() !== "" &&
-                    !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(
+                        ) &&
+                          !isProviderKeyLocked) ||
+                        (opencodeForm.opencodeProviderKey.trim() !== "" &&
+                          !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(
+                            opencodeForm.opencodeProviderKey,
+                          ))
+                          ? "border-destructive"
+                          : ""
+                      }
+                    />
+                    {additiveExistingProviderKeys.includes(
                       opencodeForm.opencodeProviderKey,
-                    ) && (
-                      <p className="text-xs text-destructive">
-                        {t("opencode.providerKeyInvalid")}
-                      </p>
-                    )}
-                  {!(
-                    additiveExistingProviderKeys.includes(
-                      opencodeForm.opencodeProviderKey,
-                    ) && !isProviderKeyLocked
-                  ) &&
-                    (opencodeForm.opencodeProviderKey.trim() === "" ||
-                      /^[a-z0-9]+(-[a-z0-9]+)*$/.test(
+                    ) &&
+                      !isProviderKeyLocked && (
+                        <p className="text-xs text-destructive">
+                          {t("opencode.providerKeyDuplicate")}
+                        </p>
+                      )}
+                    {opencodeForm.opencodeProviderKey.trim() !== "" &&
+                      !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(
                         opencodeForm.opencodeProviderKey,
-                      )) && (
-                      <p className="text-xs text-muted-foreground">
-                        {isProviderKeyLocked
-                          ? t("opencode.providerKeyLockedHint", {
-                              defaultValue:
-                                "该供应商已添加到应用配置中，供应商标识不可修改",
-                            })
-                          : t("opencode.providerKeyHint")}
-                      </p>
-                    )}
-                </div>
-              ) : appId === "openclaw" ? (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-3">
-                    <div className="flex-1 space-y-1">
-                      <Label htmlFor="openclaw-key">
-                        {t("openclaw.providerKey")}
-                        <span className="text-destructive ml-1">*</span>
-                      </Label>
-                      <ImeSafeInput
-                        id="openclaw-key"
-                        value={openclawForm.openclawProviderKey}
-                        onValueChange={openclawForm.setOpenclawProviderKey}
-                        normalize={normalizeProviderKey}
-                        placeholder={t("openclaw.providerKeyPlaceholder")}
-                        disabled={
-                          isProviderKeyLocked || isProviderKeyLockStateLoading
-                        }
-                        className={
-                          (additiveExistingProviderKeys.includes(
-                            openclawForm.openclawProviderKey,
-                          ) &&
-                            !isProviderKeyLocked) ||
-                          (openclawForm.openclawProviderKey.trim() !== "" &&
-                            !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(
+                      ) && (
+                        <p className="text-xs text-destructive">
+                          {t("opencode.providerKeyInvalid")}
+                        </p>
+                      )}
+                    {!(
+                      additiveExistingProviderKeys.includes(
+                        opencodeForm.opencodeProviderKey,
+                      ) && !isProviderKeyLocked
+                    ) &&
+                      (opencodeForm.opencodeProviderKey.trim() === "" ||
+                        /^[a-z0-9]+(-[a-z0-9]+)*$/.test(
+                          opencodeForm.opencodeProviderKey,
+                        )) && (
+                        <p className="text-xs text-muted-foreground">
+                          {isProviderKeyLocked
+                            ? t("opencode.providerKeyLockedHint", {
+                                defaultValue:
+                                  "该供应商已添加到应用配置中，供应商标识不可修改",
+                              })
+                            : t("opencode.providerKeyHint")}
+                        </p>
+                      )}
+                  </div>
+                ) : appId === "openclaw" ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 space-y-1">
+                        <Label htmlFor="openclaw-key">
+                          {t("openclaw.providerKey")}
+                          <span className="text-destructive ml-1">*</span>
+                        </Label>
+                        <ImeSafeInput
+                          id="openclaw-key"
+                          value={openclawForm.openclawProviderKey}
+                          onValueChange={openclawForm.setOpenclawProviderKey}
+                          normalize={normalizeProviderKey}
+                          placeholder={t("openclaw.providerKeyPlaceholder")}
+                          disabled={
+                            isProviderKeyLocked || isProviderKeyLockStateLoading
+                          }
+                          className={
+                            (additiveExistingProviderKeys.includes(
                               openclawForm.openclawProviderKey,
-                            ))
-                            ? "border-destructive"
-                            : ""
-                        }
-                      />
+                            ) &&
+                              !isProviderKeyLocked) ||
+                            (openclawForm.openclawProviderKey.trim() !== "" &&
+                              !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(
+                                openclawForm.openclawProviderKey,
+                              ))
+                              ? "border-destructive"
+                              : ""
+                          }
+                        />
+                      </div>
+                      <div className="w-[180px] space-y-1">
+                        <Label htmlFor="openclaw-api-inline">
+                          {t("openclaw.apiProtocol", {
+                            defaultValue: "API 协议",
+                          })}
+                        </Label>
+                        <Select
+                          value={openclawForm.openclawApi}
+                          onValueChange={openclawForm.handleOpenclawApiChange}
+                        >
+                          <SelectTrigger id="openclaw-api-inline">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {openclawApiProtocols.map((protocol) => (
+                              <SelectItem
+                                key={protocol.value}
+                                value={protocol.value}
+                              >
+                                {protocol.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
-                    <div className="w-[180px] space-y-1">
-                      <Label htmlFor="openclaw-api-inline">
-                        {t("openclaw.apiProtocol", {
-                          defaultValue: "API 协议",
-                        })}
-                      </Label>
-                      <Select
-                        value={openclawForm.openclawApi}
-                        onValueChange={openclawForm.handleOpenclawApiChange}
-                      >
-                        <SelectTrigger id="openclaw-api-inline">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {openclawApiProtocols.map((protocol) => (
-                            <SelectItem
-                              key={protocol.value}
-                              value={protocol.value}
-                            >
-                              {protocol.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  {additiveExistingProviderKeys.includes(
-                    openclawForm.openclawProviderKey,
-                  ) &&
-                    !isProviderKeyLocked && (
-                      <p className="text-xs text-destructive">
-                        {t("openclaw.providerKeyDuplicate")}
-                      </p>
-                    )}
-                  {openclawForm.openclawProviderKey.trim() !== "" &&
-                    !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(
+                    {additiveExistingProviderKeys.includes(
                       openclawForm.openclawProviderKey,
-                    ) && (
-                      <p className="text-xs text-destructive">
-                        {t("openclaw.providerKeyInvalid")}
-                      </p>
-                    )}
-                  {!(
-                    additiveExistingProviderKeys.includes(
-                      openclawForm.openclawProviderKey,
-                    ) && !isProviderKeyLocked
-                  ) &&
-                    (openclawForm.openclawProviderKey.trim() === "" ||
-                      /^[a-z0-9]+(-[a-z0-9]+)*$/.test(
+                    ) &&
+                      !isProviderKeyLocked && (
+                        <p className="text-xs text-destructive">
+                          {t("openclaw.providerKeyDuplicate")}
+                        </p>
+                      )}
+                    {openclawForm.openclawProviderKey.trim() !== "" &&
+                      !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(
                         openclawForm.openclawProviderKey,
-                      )) && (
-                      <p className="text-xs text-muted-foreground">
-                        {isProviderKeyLocked
-                          ? t("openclaw.providerKeyLockedHint", {
-                              defaultValue:
-                                "该供应商已添加到应用配置中，供应商标识不可修改",
-                            })
-                          : t("openclaw.providerKeyHint")}
-                      </p>
-                    )}
-                </div>
-              ) : appId === "hermes" ? (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-3">
-                    <div className="flex-1 space-y-1">
-                      <Label htmlFor="hermes-key">
-                        {t("hermes.form.providerKey", {
-                          defaultValue: "Provider Key",
-                        })}
-                        <span className="text-destructive ml-1">*</span>
-                      </Label>
-                      <ImeSafeInput
-                        id="hermes-key"
-                        value={hermesForm.hermesProviderKey}
-                        onValueChange={hermesForm.setHermesProviderKey}
-                        normalize={normalizeProviderKey}
-                        placeholder={t("hermes.form.providerKeyPlaceholder", {
-                          defaultValue: "my-provider",
-                        })}
-                        disabled={
-                          isProviderKeyLocked || isProviderKeyLockStateLoading
-                        }
-                        className={
-                          (additiveExistingProviderKeys.includes(
-                            hermesForm.hermesProviderKey,
-                          ) &&
-                            !isProviderKeyLocked) ||
-                          (hermesForm.hermesProviderKey.trim() !== "" &&
-                            !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(
+                      ) && (
+                        <p className="text-xs text-destructive">
+                          {t("openclaw.providerKeyInvalid")}
+                        </p>
+                      )}
+                    {!(
+                      additiveExistingProviderKeys.includes(
+                        openclawForm.openclawProviderKey,
+                      ) && !isProviderKeyLocked
+                    ) &&
+                      (openclawForm.openclawProviderKey.trim() === "" ||
+                        /^[a-z0-9]+(-[a-z0-9]+)*$/.test(
+                          openclawForm.openclawProviderKey,
+                        )) && (
+                        <p className="text-xs text-muted-foreground">
+                          {isProviderKeyLocked
+                            ? t("openclaw.providerKeyLockedHint", {
+                                defaultValue:
+                                  "该供应商已添加到应用配置中，供应商标识不可修改",
+                              })
+                            : t("openclaw.providerKeyHint")}
+                        </p>
+                      )}
+                  </div>
+                ) : appId === "hermes" ? (
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-3">
+                      <div className="flex-1 space-y-1">
+                        <Label htmlFor="hermes-key">
+                          {t("hermes.form.providerKey", {
+                            defaultValue: "Provider Key",
+                          })}
+                          <span className="text-destructive ml-1">*</span>
+                        </Label>
+                        <ImeSafeInput
+                          id="hermes-key"
+                          value={hermesForm.hermesProviderKey}
+                          onValueChange={hermesForm.setHermesProviderKey}
+                          normalize={normalizeProviderKey}
+                          placeholder={t("hermes.form.providerKeyPlaceholder", {
+                            defaultValue: "my-provider",
+                          })}
+                          disabled={
+                            isProviderKeyLocked || isProviderKeyLockStateLoading
+                          }
+                          className={
+                            (additiveExistingProviderKeys.includes(
                               hermesForm.hermesProviderKey,
-                            ))
-                            ? "border-destructive"
-                            : ""
-                        }
-                      />
+                            ) &&
+                              !isProviderKeyLocked) ||
+                            (hermesForm.hermesProviderKey.trim() !== "" &&
+                              !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(
+                                hermesForm.hermesProviderKey,
+                              ))
+                              ? "border-destructive"
+                              : ""
+                          }
+                        />
+                      </div>
+                      <div className="w-[180px] space-y-1">
+                        <Label htmlFor="hermes-api-mode-inline">
+                          {t("hermes.form.apiMode", {
+                            defaultValue: "API 模式",
+                          })}
+                        </Label>
+                        <Select
+                          value={hermesForm.hermesApiMode}
+                          onValueChange={hermesForm.handleHermesApiModeChange}
+                        >
+                          <SelectTrigger id="hermes-api-mode-inline">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {hermesApiModes.map((mode) => (
+                              <SelectItem key={mode.value} value={mode.value}>
+                                {t(mode.labelKey)}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
-                    <div className="w-[180px] space-y-1">
-                      <Label htmlFor="hermes-api-mode-inline">
-                        {t("hermes.form.apiMode", { defaultValue: "API 模式" })}
-                      </Label>
-                      <Select
-                        value={hermesForm.hermesApiMode}
-                        onValueChange={hermesForm.handleHermesApiModeChange}
-                      >
-                        <SelectTrigger id="hermes-api-mode-inline">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {hermesApiModes.map((mode) => (
-                            <SelectItem key={mode.value} value={mode.value}>
-                              {t(mode.labelKey)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  {additiveExistingProviderKeys.includes(
-                    hermesForm.hermesProviderKey,
-                  ) &&
-                    !isProviderKeyLocked && (
-                      <p className="text-xs text-destructive">
-                        {t("hermes.form.providerKeyDuplicate")}
-                      </p>
-                    )}
-                  {hermesForm.hermesProviderKey.trim() !== "" &&
-                    !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(
+                    {additiveExistingProviderKeys.includes(
                       hermesForm.hermesProviderKey,
-                    ) && (
-                      <p className="text-xs text-destructive">
-                        {t("hermes.form.providerKeyInvalid")}
-                      </p>
-                    )}
-                  {!(
-                    additiveExistingProviderKeys.includes(
-                      hermesForm.hermesProviderKey,
-                    ) && !isProviderKeyLocked
-                  ) &&
-                    (hermesForm.hermesProviderKey.trim() === "" ||
-                      /^[a-z0-9]+(-[a-z0-9]+)*$/.test(
+                    ) &&
+                      !isProviderKeyLocked && (
+                        <p className="text-xs text-destructive">
+                          {t("hermes.form.providerKeyDuplicate")}
+                        </p>
+                      )}
+                    {hermesForm.hermesProviderKey.trim() !== "" &&
+                      !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(
                         hermesForm.hermesProviderKey,
-                      )) && (
-                      <p className="text-xs text-muted-foreground">
-                        {isProviderKeyLocked
-                          ? t("hermes.form.providerKeyLockedHint", {
-                              defaultValue:
-                                "This provider is in Hermes config; key is locked.",
-                            })
-                          : t("hermes.form.providerKeyHint", {
-                              defaultValue:
-                                "Lowercase letters, numbers, and hyphens only. Used as the provider name in config.yaml.",
-                            })}
-                      </p>
-                    )}
-                </div>
-              ) : undefined
-            }
-            afterNameSlot={
-              appId === "gemini" ? (
-                <div className="-mt-2 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="gemini-model">
-                      {t("provider.form.gemini.model", {
-                        defaultValue: "模型",
-                      })}
-                    </Label>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handleFetchGeminiModels}
-                      disabled={isFetchingGeminiModels}
-                      className="h-7 gap-1"
-                    >
-                      {isFetchingGeminiModels ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Download className="h-3.5 w-3.5" />
+                      ) && (
+                        <p className="text-xs text-destructive">
+                          {t("hermes.form.providerKeyInvalid")}
+                        </p>
                       )}
-                      {t("providerForm.fetchModels")}
-                    </Button>
-                  </div>
-                  <ModelInputWithFetch
-                    id="gemini-model"
-                    value={geminiModel}
-                    onChange={handleGeminiModelChange}
-                    placeholder="gemini-3.1-pro"
-                    fetchedModels={geminiFetchedModels}
-                    isLoading={isFetchingGeminiModels}
-                  />
-                </div>
-              ) : appId === "codex" ? (
-                <div className="-mt-1 space-y-2">
-                  <div className="relative min-h-6 pr-28">
-                    <Label htmlFor="codexModelName" className="leading-6">
-                      {t("codexConfig.modelName", {
-                        defaultValue: "模型名称",
-                      })}
-                    </Label>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handleFetchModels}
-                      disabled={isFetchingModels}
-                      className="absolute right-0 top-0 h-7 gap-1"
-                    >
-                      {isFetchingModels ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Download className="h-3.5 w-3.5" />
+                    {!(
+                      additiveExistingProviderKeys.includes(
+                        hermesForm.hermesProviderKey,
+                      ) && !isProviderKeyLocked
+                    ) &&
+                      (hermesForm.hermesProviderKey.trim() === "" ||
+                        /^[a-z0-9]+(-[a-z0-9]+)*$/.test(
+                          hermesForm.hermesProviderKey,
+                        )) && (
+                        <p className="text-xs text-muted-foreground">
+                          {isProviderKeyLocked
+                            ? t("hermes.form.providerKeyLockedHint", {
+                                defaultValue:
+                                  "This provider is in Hermes config; key is locked.",
+                              })
+                            : t("hermes.form.providerKeyHint", {
+                                defaultValue:
+                                  "Lowercase letters, numbers, and hyphens only. Used as the provider name in config.yaml.",
+                              })}
+                        </p>
                       )}
-                      {t("providerForm.fetchModels")}
-                    </Button>
                   </div>
-                  <ModelInputWithFetch
-                    id="codexModelName"
-                    value={codexModelName}
-                    onChange={(v) => handleCodexModelNameChange(v)}
-                    placeholder={t("codexConfig.modelNamePlaceholder", {
-                      defaultValue: "例如: gpt-6-astra",
-                    })}
-                    fetchedModels={fetchedModels}
-                    isLoading={isFetchingModels}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {codexModelName.trim()
-                      ? t("codexConfig.modelNameHint", {
-                          defaultValue:
-                            "指定使用的模型，将自动更新到 config.toml 中",
-                        })
-                      : t("providerForm.modelHint", {
-                          defaultValue: "💡 留空将使用供应商的默认模型",
+                ) : undefined
+              }
+              afterNameSlot={
+                appId === "gemini" ? (
+                  <div className="-mt-2 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="gemini-model">
+                        {t("provider.form.gemini.model", {
+                          defaultValue: "模型",
                         })}
-                  </p>
-                </div>
-              ) : undefined
-            }
-            hideNotes={appId === "codex" || appId === "gemini"}
-          />
-
-          {appId === "claude" && (
-            <ClaudeFormFields
-              providerId={providerId}
-              shouldShowApiKey={
-                (category !== "cloud_provider" ||
-                  hasApiKeyField(watchedSettingsConfig, "claude")) &&
-                shouldShowApiKey(watchedSettingsConfig, isEditMode)
+                      </Label>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleFetchGeminiModels}
+                        disabled={isFetchingGeminiModels}
+                        className="h-7 gap-1"
+                      >
+                        {isFetchingGeminiModels ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Download className="h-3.5 w-3.5" />
+                        )}
+                        {t("providerForm.fetchModels")}
+                      </Button>
+                    </div>
+                    <ModelInputWithFetch
+                      id="gemini-model"
+                      autoSelectLatest={!initialData && !creationPrefill}
+                      protocol="gemini"
+                      value={geminiModel}
+                      onChange={handleGeminiModelChange}
+                      placeholder="gemini-3.1-pro"
+                      fetchedModels={geminiFetchedModels}
+                      isLoading={isFetchingGeminiModels}
+                    />
+                  </div>
+                ) : appId === "codex" ? (
+                  <div className="-mt-1 space-y-2">
+                    <div className="relative min-h-6 pr-28">
+                      <Label htmlFor="codexModelName" className="leading-6">
+                        {t("codexConfig.modelName", {
+                          defaultValue: "模型名称",
+                        })}
+                      </Label>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleFetchModels}
+                        disabled={isFetchingModels}
+                        className="absolute right-0 top-0 h-7 gap-1"
+                      >
+                        {isFetchingModels ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Download className="h-3.5 w-3.5" />
+                        )}
+                        {t("providerForm.fetchModels")}
+                      </Button>
+                    </div>
+                    <ModelInputWithFetch
+                      id="codexModelName"
+                      autoSelectLatest={!initialData && !creationPrefill}
+                      protocol={
+                        localCodexApiFormat === "openai_chat"
+                          ? "chat"
+                          : "responses"
+                      }
+                      value={codexModelName}
+                      onChange={(v) => handleCodexModelNameChange(v)}
+                      placeholder={t("providerWorkspace.manualModel")}
+                      fetchedModels={fetchedModels}
+                      isLoading={isFetchingModels}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {codexModelName.trim()
+                        ? t("codexConfig.modelNameHint", {
+                            defaultValue:
+                              "指定使用的模型，将自动更新到 config.toml 中",
+                          })
+                        : t("providerForm.modelHint", {
+                            defaultValue: "💡 留空将使用供应商的默认模型",
+                          })}
+                    </p>
+                  </div>
+                ) : undefined
               }
-              apiKey={apiKey}
-              onApiKeyChange={handleApiKeyChange}
-              category={category}
-              shouldShowApiKeyLink={shouldShowClaudeApiKeyLink}
-              websiteUrl={claudeApiKeyUrl}
-              isCopilotPreset={
-                templatePreset?.providerType === "github_copilot" ||
-                initialData?.meta?.providerType === "github_copilot" ||
-                baseUrl.includes("githubcopilot.com")
-              }
-              isCodexOauthPreset={
-                templatePreset?.providerType === "codex_oauth" ||
-                initialData?.meta?.providerType === "codex_oauth"
-              }
-              usesOAuth={
-                templatePreset?.requiresOAuth === true ||
-                templatePreset?.providerType === "github_copilot" ||
-                initialData?.meta?.providerType === "github_copilot" ||
-                baseUrl.includes("githubcopilot.com") ||
-                templatePreset?.providerType === "codex_oauth" ||
-                initialData?.meta?.providerType === "codex_oauth"
-              }
-              isCopilotAuthenticated={isCopilotAuthenticated}
-              selectedGitHubAccountId={selectedGitHubAccountId}
-              onGitHubAccountSelect={setSelectedGitHubAccountId}
-              isCodexOauthAuthenticated={isCodexOauthAuthenticated}
-              selectedCodexAccountId={selectedCodexAccountId}
-              onCodexAccountSelect={setSelectedCodexAccountId}
-              codexFastMode={codexFastMode}
-              onCodexFastModeChange={setCodexFastMode}
-              templateValueEntries={templateValueEntries}
-              templateValues={templateValues}
-              templatePresetName={templatePreset?.name || ""}
-              onTemplateValueChange={handleTemplateValueChange}
-              shouldShowSpeedTest={shouldShowSpeedTest}
-              baseUrl={baseUrl}
-              onBaseUrlChange={handleClaudeBaseUrlChange}
-              isEndpointModalOpen={isEndpointModalOpen}
-              onEndpointModalToggle={setIsEndpointModalOpen}
-              onCustomEndpointsChange={
-                isEditMode ? undefined : setDraftCustomEndpoints
-              }
-              autoSelect={endpointAutoSelect}
-              onAutoSelectChange={setEndpointAutoSelect}
-              showEndpointTools
-              shouldShowModelSelector={category !== "official"}
-              claudeModel={claudeModel}
-              defaultHaikuModel={defaultHaikuModel}
-              defaultSonnetModel={defaultSonnetModel}
-              defaultOpusModel={defaultOpusModel}
-              onModelChange={handleModelChange}
-              speedTestEndpoints={speedTestEndpoints}
-              apiFormat={localApiFormat}
-              onApiFormatChange={handleApiFormatChange}
-              apiKeyField={localApiKeyField}
-              onApiKeyFieldChange={handleApiKeyFieldChange}
-              isFullUrl={localIsFullUrl}
-              onFullUrlChange={setLocalIsFullUrl}
+              hideNotes={appId === "codex" || appId === "gemini"}
             />
-          )}
-
-          {appId === "codex" && (
-            <CodexFormFields
-              providerId={providerId}
-              codexApiKey={codexApiKey}
-              onApiKeyChange={handleCodexApiKeyChange}
-              credentialStatus={codexCredentialStatus}
-              credentialError={codexCredentialError}
-              onRetryCredentialLoad={retryCodexCredentialLoad}
-              category={category}
-              shouldShowApiKeyLink={shouldShowCodexApiKeyLink}
-              websiteUrl={form.watch("websiteUrl") || ""}
-              apiKeyUrl={codexApiKeyUrl}
-              shouldShowSpeedTest={shouldShowSpeedTest}
-              codexBaseUrl={codexBaseUrl}
-              onBaseUrlChange={handleCodexBaseUrlChange}
-              isFullUrl={localIsFullUrl}
-              onFullUrlChange={setLocalIsFullUrl}
-              isEndpointModalOpen={isCodexEndpointModalOpen}
-              onEndpointModalToggle={setIsCodexEndpointModalOpen}
-              onCustomEndpointsChange={
-                isEditMode ? undefined : setDraftCustomEndpoints
-              }
-              autoSelect={endpointAutoSelect}
-              onAutoSelectChange={setEndpointAutoSelect}
-              apiFormat={localCodexApiFormat}
-              onApiFormatChange={handleCodexApiFormatChange}
-              codexChatReasoning={codexChatReasoning}
-              onCodexChatReasoningChange={setCodexChatReasoning}
-              subagentThreads={codexSubagentThreads}
-              onSubagentThreadsChange={setCodexSubagentThreads}
-              catalogModels={codexCatalogModels}
-              onCatalogModelsChange={setCodexCatalogModels}
-              speedTestEndpoints={speedTestEndpoints}
-            />
-          )}
-
-          {appId === "gemini" && (
-            <GeminiFormFields
-              providerId={providerId}
-              shouldShowApiKey={true}
-              apiKey={geminiApiKey}
-              onApiKeyChange={handleGeminiApiKeyChange}
-              category={category}
-              shouldShowApiKeyLink={shouldShowGeminiApiKeyLink}
-              websiteUrl={geminiApiKeyUrl}
-              shouldShowSpeedTest={shouldShowSpeedTest}
-              baseUrl={geminiBaseUrl}
-              onBaseUrlChange={handleGeminiBaseUrlChange}
-              isEndpointModalOpen={isEndpointModalOpen}
-              onEndpointModalToggle={setIsEndpointModalOpen}
-              onCustomEndpointsChange={setDraftCustomEndpoints}
-              autoSelect={endpointAutoSelect}
-              onAutoSelectChange={setEndpointAutoSelect}
-              shouldShowModelField={false}
-              model={geminiModel}
-              onModelChange={handleGeminiModelChange}
-              speedTestEndpoints={speedTestEndpoints}
-            />
-          )}
-
-          {appId === "opencode" && !isAnyOmoCategory && (
-            <OpenCodeFormFields
-              npm={opencodeForm.opencodeNpm}
-              onNpmChange={opencodeForm.handleOpencodeNpmChange}
-              apiKey={opencodeForm.opencodeApiKey}
-              onApiKeyChange={opencodeForm.handleOpencodeApiKeyChange}
-              category={category}
-              shouldShowApiKeyLink={shouldShowOpencodeApiKeyLink}
-              websiteUrl={form.watch("websiteUrl") || ""}
-              baseUrl={opencodeForm.opencodeBaseUrl}
-              onBaseUrlChange={opencodeForm.handleOpencodeBaseUrlChange}
-              models={opencodeForm.opencodeModels}
-              onModelsChange={opencodeForm.handleOpencodeModelsChange}
-              extraOptions={opencodeForm.opencodeExtraOptions}
-              onExtraOptionsChange={
-                opencodeForm.handleOpencodeExtraOptionsChange
-              }
-            />
-          )}
-
-          {appId === "opencode" &&
-            (category === "omo" || category === "omo-slim") && (
-              <OmoFormFields
-                modelOptions={omoModelOptions}
-                modelVariantsMap={omoModelVariantsMap}
-                presetMetaMap={omoPresetMetaMap}
-                agents={omoDraft.omoAgents}
-                onAgentsChange={omoDraft.setOmoAgents}
-                categories={
-                  category === "omo" ? omoDraft.omoCategories : undefined
+          </section>
+          <section
+            id="provider-connection"
+            className="provider-form-section space-y-5"
+          >
+            <div className="provider-section-heading">
+              <h3>{t("providerWorkspace.connection")}</h3>
+              <p>{t("providerWorkspace.connectionHint")}</p>
+            </div>
+            {appId === "claude" && (
+              <ClaudeFormFields
+                providerId={providerId}
+                shouldShowApiKey={
+                  (category !== "cloud_provider" ||
+                    hasApiKeyField(watchedSettingsConfig, "claude")) &&
+                  shouldShowApiKey(watchedSettingsConfig, isEditMode)
                 }
-                onCategoriesChange={
-                  category === "omo" ? omoDraft.setOmoCategories : undefined
+                apiKey={apiKey}
+                onApiKeyChange={handleApiKeyChange}
+                category={category}
+                shouldShowApiKeyLink={shouldShowClaudeApiKeyLink}
+                websiteUrl={claudeApiKeyUrl}
+                isCopilotPreset={
+                  templatePreset?.providerType === "github_copilot" ||
+                  initialData?.meta?.providerType === "github_copilot" ||
+                  baseUrl.includes("githubcopilot.com")
                 }
-                otherFieldsStr={omoDraft.omoOtherFieldsStr}
-                onOtherFieldsStrChange={omoDraft.setOmoOtherFieldsStr}
-                isSlim={category === "omo-slim"}
+                isCodexOauthPreset={
+                  templatePreset?.providerType === "codex_oauth" ||
+                  initialData?.meta?.providerType === "codex_oauth"
+                }
+                usesOAuth={
+                  templatePreset?.requiresOAuth === true ||
+                  templatePreset?.providerType === "github_copilot" ||
+                  initialData?.meta?.providerType === "github_copilot" ||
+                  baseUrl.includes("githubcopilot.com") ||
+                  templatePreset?.providerType === "codex_oauth" ||
+                  initialData?.meta?.providerType === "codex_oauth"
+                }
+                isCopilotAuthenticated={isCopilotAuthenticated}
+                selectedGitHubAccountId={selectedGitHubAccountId}
+                onGitHubAccountSelect={setSelectedGitHubAccountId}
+                isCodexOauthAuthenticated={isCodexOauthAuthenticated}
+                selectedCodexAccountId={selectedCodexAccountId}
+                onCodexAccountSelect={setSelectedCodexAccountId}
+                codexFastMode={codexFastMode}
+                onCodexFastModeChange={setCodexFastMode}
+                templateValueEntries={templateValueEntries}
+                templateValues={templateValues}
+                templatePresetName={templatePreset?.name || ""}
+                onTemplateValueChange={handleTemplateValueChange}
+                shouldShowSpeedTest={shouldShowSpeedTest}
+                baseUrl={baseUrl}
+                onBaseUrlChange={handleClaudeBaseUrlChange}
+                isEndpointModalOpen={isEndpointModalOpen}
+                onEndpointModalToggle={setIsEndpointModalOpen}
+                onCustomEndpointsChange={
+                  isEditMode ? undefined : setDraftCustomEndpoints
+                }
+                autoSelect={endpointAutoSelect}
+                onAutoSelectChange={setEndpointAutoSelect}
+                showEndpointTools
+                shouldShowModelSelector={category !== "official"}
+                claudeModel={claudeModel}
+                defaultHaikuModel={defaultHaikuModel}
+                defaultSonnetModel={defaultSonnetModel}
+                defaultOpusModel={defaultOpusModel}
+                onModelChange={handleModelChange}
+                speedTestEndpoints={speedTestEndpoints}
+                apiFormat={localApiFormat}
+                onApiFormatChange={handleApiFormatChange}
+                apiKeyField={localApiKeyField}
+                onApiKeyFieldChange={handleApiKeyFieldChange}
+                isFullUrl={localIsFullUrl}
+                onFullUrlChange={setLocalIsFullUrl}
               />
             )}
 
-          {/* OpenClaw 专属字段 */}
-          {appId === "openclaw" && (
-            <OpenClawFormFields
-              baseUrl={openclawForm.openclawBaseUrl}
-              onBaseUrlChange={openclawForm.handleOpenclawBaseUrlChange}
-              apiKey={openclawForm.openclawApiKey}
-              onApiKeyChange={openclawForm.handleOpenclawApiKeyChange}
-              category={category}
-              shouldShowApiKeyLink={shouldShowOpenclawApiKeyLink}
-              websiteUrl={openclawApiKeyUrl}
-              models={openclawForm.openclawModels}
-              onModelsChange={openclawForm.handleOpenclawModelsChange}
-              userAgent={openclawForm.openclawUserAgent}
-              onUserAgentChange={openclawForm.handleOpenclawUserAgentChange}
-              advancedExtra={
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t("provider.name")}</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            placeholder={t("provider.namePlaceholder")}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="notes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t("provider.notes")}</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            placeholder={t("provider.notesPlaceholder")}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              }
-            />
-          )}
+            {appId === "codex" && (
+              <CodexFormFields
+                providerId={providerId}
+                codexApiKey={codexApiKey}
+                onApiKeyChange={handleCodexApiKeyChange}
+                credentialStatus={codexCredentialStatus}
+                credentialError={codexCredentialError}
+                onRetryCredentialLoad={retryCodexCredentialLoad}
+                category={category}
+                shouldShowApiKeyLink={shouldShowCodexApiKeyLink}
+                websiteUrl={form.watch("websiteUrl") || ""}
+                apiKeyUrl={codexApiKeyUrl}
+                shouldShowSpeedTest={shouldShowSpeedTest}
+                codexBaseUrl={codexBaseUrl}
+                onBaseUrlChange={handleCodexBaseUrlChange}
+                isFullUrl={localIsFullUrl}
+                onFullUrlChange={(value) => {
+                  setCodexUseRemoteCatalogUrl(false);
+                  setLocalIsFullUrl(value);
+                }}
+                isEndpointModalOpen={isCodexEndpointModalOpen}
+                onEndpointModalToggle={setIsCodexEndpointModalOpen}
+                onCustomEndpointsChange={
+                  isEditMode ? undefined : setDraftCustomEndpoints
+                }
+                autoSelect={endpointAutoSelect}
+                onAutoSelectChange={setEndpointAutoSelect}
+                apiFormat={localCodexApiFormat}
+                onApiFormatChange={handleCodexApiFormatChange}
+                codexChatReasoning={codexChatReasoning}
+                onCodexChatReasoningChange={setCodexChatReasoning}
+                subagentThreads={codexSubagentThreads}
+                onSubagentThreadsChange={setCodexSubagentThreads}
+                catalogModels={codexCatalogModels}
+                configText={codexConfig}
+                useRemoteCatalogUrl={codexUseRemoteCatalogUrl}
+                onUseRemoteCatalogUrlChange={setCodexUseRemoteCatalogUrl}
+                onCatalogModelsChange={setCodexCatalogModels}
+                speedTestEndpoints={speedTestEndpoints}
+              />
+            )}
 
-          {/* Hermes 专属字段 */}
-          {appId === "hermes" && (
-            <HermesFormFields
-              baseUrl={hermesForm.hermesBaseUrl}
-              onBaseUrlChange={hermesForm.handleHermesBaseUrlChange}
-              apiKey={hermesForm.hermesApiKey}
-              onApiKeyChange={hermesForm.handleHermesApiKeyChange}
-              category={category}
-              shouldShowApiKeyLink={shouldShowHermesApiKeyLink}
-              websiteUrl={hermesApiKeyUrl}
-              apiMode={hermesForm.hermesApiMode}
-              onApiModeChange={hermesForm.handleHermesApiModeChange}
-              models={hermesForm.hermesModels}
-              onModelsChange={hermesForm.handleHermesModelsChange}
-              rateLimitDelay={hermesForm.hermesRateLimitDelay}
-              onRateLimitDelayChange={
-                hermesForm.handleHermesRateLimitDelayChange
-              }
-              advancedExtra={
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t("provider.name")}</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            placeholder={t("provider.namePlaceholder")}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="notes"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t("provider.notes")}</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            placeholder={t("provider.notesPlaceholder")}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              }
-            />
-          )}
+            {appId === "gemini" && (
+              <GeminiFormFields
+                providerId={providerId}
+                shouldShowApiKey={true}
+                apiKey={geminiApiKey}
+                onApiKeyChange={handleGeminiApiKeyChange}
+                category={category}
+                shouldShowApiKeyLink={shouldShowGeminiApiKeyLink}
+                websiteUrl={geminiApiKeyUrl}
+                shouldShowSpeedTest={shouldShowSpeedTest}
+                baseUrl={geminiBaseUrl}
+                onBaseUrlChange={handleGeminiBaseUrlChange}
+                isEndpointModalOpen={isEndpointModalOpen}
+                onEndpointModalToggle={setIsEndpointModalOpen}
+                onCustomEndpointsChange={setDraftCustomEndpoints}
+                autoSelect={endpointAutoSelect}
+                onAutoSelectChange={setEndpointAutoSelect}
+                shouldShowModelField={false}
+                model={geminiModel}
+                onModelChange={handleGeminiModelChange}
+                speedTestEndpoints={speedTestEndpoints}
+              />
+            )}
 
-          {/* 配置编辑器：折叠面板 */}
-          <div className="rounded-lg border border-border/50 bg-muted/20">
-            <button
-              type="button"
-              className="flex w-full items-center justify-between p-4 hover:bg-muted/30 transition-colors"
-              onClick={() => setIsConfigEditorOpen(!isConfigEditorOpen)}
-            >
-              <div className="flex items-center gap-3">
-                {appId === "codex" ? (
-                  <FileText className="h-4 w-4 text-muted-foreground" />
-                ) : (
-                  <FileJson className="h-4 w-4 text-muted-foreground" />
-                )}
-                <span className="font-medium">
-                  {appId === "codex"
-                    ? t("codexConfig.configToml", { defaultValue: "TOML 配置" })
-                    : t("provider.configJson", { defaultValue: "JSON 配置" })}
-                </span>
-              </div>
-              {isConfigEditorOpen ? (
-                <ChevronDown className="h-4 w-4 text-muted-foreground" />
-              ) : (
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            {appId === "opencode" && !isAnyOmoCategory && (
+              <OpenCodeFormFields
+                npm={opencodeForm.opencodeNpm}
+                onNpmChange={opencodeForm.handleOpencodeNpmChange}
+                apiKey={opencodeForm.opencodeApiKey}
+                onApiKeyChange={opencodeForm.handleOpencodeApiKeyChange}
+                category={category}
+                shouldShowApiKeyLink={shouldShowOpencodeApiKeyLink}
+                websiteUrl={form.watch("websiteUrl") || ""}
+                baseUrl={opencodeForm.opencodeBaseUrl}
+                onBaseUrlChange={opencodeForm.handleOpencodeBaseUrlChange}
+                models={opencodeForm.opencodeModels}
+                onModelsChange={opencodeForm.handleOpencodeModelsChange}
+                extraOptions={opencodeForm.opencodeExtraOptions}
+                onExtraOptionsChange={
+                  opencodeForm.handleOpencodeExtraOptionsChange
+                }
+              />
+            )}
+
+            {appId === "opencode" &&
+              (category === "omo" || category === "omo-slim") && (
+                <OmoFormFields
+                  modelOptions={omoModelOptions}
+                  modelVariantsMap={omoModelVariantsMap}
+                  presetMetaMap={omoPresetMetaMap}
+                  agents={omoDraft.omoAgents}
+                  onAgentsChange={omoDraft.setOmoAgents}
+                  categories={
+                    category === "omo" ? omoDraft.omoCategories : undefined
+                  }
+                  onCategoriesChange={
+                    category === "omo" ? omoDraft.setOmoCategories : undefined
+                  }
+                  otherFieldsStr={omoDraft.omoOtherFieldsStr}
+                  onOtherFieldsStrChange={omoDraft.setOmoOtherFieldsStr}
+                  isSlim={category === "omo-slim"}
+                />
               )}
-            </button>
-            <div
-              className={cn(
-                "overflow-hidden transition-all duration-200",
-                isConfigEditorOpen
-                  ? "max-h-[2000px] opacity-100"
-                  : "max-h-0 opacity-0",
-              )}
-            >
-              <div className="p-4 pt-0 space-y-4">
-                {appId === "codex" ? (
-                  <>
-                    <CodexConfigEditor
-                      authValue={codexAuth}
-                      configValue={codexConfig}
-                      onAuthChange={setCodexAuth}
-                      onConfigChange={handleCodexConfigChange}
-                      useCommonConfig={useCodexCommonConfigFlag}
-                      onCommonConfigToggle={handleCodexCommonConfigToggle}
-                      commonConfigSnippet={codexCommonConfigSnippet}
-                      onCommonConfigSnippetChange={
-                        handleCodexCommonConfigSnippetChange
-                      }
-                      onCommonConfigErrorClear={clearCodexCommonConfigError}
-                      commonConfigError={codexCommonConfigError}
-                      authError={codexAuthError}
-                      configError={codexConfigError}
-                      onExtract={handleCodexExtract}
-                      isExtracting={isCodexExtracting}
-                      isCommonConfigLoading={isCodexCommonConfigLoading}
+
+            {/* OpenClaw 专属字段 */}
+            {appId === "openclaw" && (
+              <OpenClawFormFields
+                api={openclawForm.openclawApi}
+                baseUrl={openclawForm.openclawBaseUrl}
+                onBaseUrlChange={openclawForm.handleOpenclawBaseUrlChange}
+                apiKey={openclawForm.openclawApiKey}
+                onApiKeyChange={openclawForm.handleOpenclawApiKeyChange}
+                category={category}
+                shouldShowApiKeyLink={shouldShowOpenclawApiKeyLink}
+                websiteUrl={openclawApiKeyUrl}
+                models={openclawForm.openclawModels}
+                onModelsChange={openclawForm.handleOpenclawModelsChange}
+                userAgent={openclawForm.openclawUserAgent}
+                onUserAgentChange={openclawForm.handleOpenclawUserAgentChange}
+                advancedExtra={
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t("provider.name")}</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              placeholder={t("provider.namePlaceholder")}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
-                    {settingsConfigErrorField}
-                  </>
-                ) : appId === "gemini" ? (
-                  <>
-                    <GeminiConfigEditor
-                      envValue={geminiEnv}
-                      configValue={geminiConfig}
-                      onEnvChange={handleGeminiEnvChange}
-                      onConfigChange={handleGeminiConfigChange}
-                      useCommonConfig={useGeminiCommonConfigFlag}
-                      onCommonConfigToggle={handleGeminiCommonConfigToggle}
-                      commonConfigSnippet={geminiCommonConfigSnippet}
-                      onCommonConfigSnippetChange={
-                        handleGeminiCommonConfigSnippetChange
-                      }
-                      onCommonConfigErrorClear={clearGeminiCommonConfigError}
-                      commonConfigError={geminiCommonConfigError}
-                      envError={envError}
-                      configError={geminiConfigError}
-                      onExtract={handleGeminiExtract}
-                      isExtracting={isGeminiExtracting}
-                    />
-                    {settingsConfigErrorField}
-                  </>
-                ) : appId === "opencode" &&
-                  (category === "omo" || category === "omo-slim") ? (
-                  <div className="space-y-2">
-                    <Label>{t("provider.configJson")}</Label>
-                    <JsonEditor
-                      value={omoDraft.mergedOmoJsonPreview}
-                      onChange={() => {}}
-                      rows={14}
-                      showValidation={false}
-                      language="json"
+                    <FormField
+                      control={form.control}
+                      name="notes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t("provider.notes")}</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              placeholder={t("provider.notesPlaceholder")}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
                   </div>
-                ) : appId === "opencode" &&
-                  category !== "omo" &&
-                  category !== "omo-slim" ? (
-                  <>
-                    <div className="space-y-2">
-                      <Label htmlFor="settingsConfig">
-                        {t("provider.configJson")}
-                      </Label>
-                      <JsonEditor
-                        value={form.getValues("settingsConfig")}
-                        onChange={(config) =>
-                          form.setValue("settingsConfig", config)
+                }
+              />
+            )}
+
+            {/* Hermes 专属字段 */}
+            {appId === "hermes" && (
+              <HermesFormFields
+                baseUrl={hermesForm.hermesBaseUrl}
+                onBaseUrlChange={hermesForm.handleHermesBaseUrlChange}
+                apiKey={hermesForm.hermesApiKey}
+                onApiKeyChange={hermesForm.handleHermesApiKeyChange}
+                category={category}
+                shouldShowApiKeyLink={shouldShowHermesApiKeyLink}
+                websiteUrl={hermesApiKeyUrl}
+                apiMode={hermesForm.hermesApiMode}
+                onApiModeChange={hermesForm.handleHermesApiModeChange}
+                models={hermesForm.hermesModels}
+                onModelsChange={hermesForm.handleHermesModelsChange}
+                rateLimitDelay={hermesForm.hermesRateLimitDelay}
+                onRateLimitDelayChange={
+                  hermesForm.handleHermesRateLimitDelayChange
+                }
+                advancedExtra={
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t("provider.name")}</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              placeholder={t("provider.namePlaceholder")}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="notes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t("provider.notes")}</FormLabel>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              placeholder={t("provider.notesPlaceholder")}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                }
+              />
+            )}
+          </section>
+          <section
+            id="provider-advanced"
+            className="provider-form-section space-y-5"
+          >
+            <div className="provider-section-heading">
+              <h3>{t("providerWorkspace.advanced")}</h3>
+              <p>{t("providerWorkspace.advancedHint")}</p>
+            </div>
+            {/* 配置编辑器：折叠面板 */}
+            <div className="rounded-lg border border-border/50 bg-muted/20">
+              <button
+                type="button"
+                className="flex w-full items-center justify-between p-4 hover:bg-muted/30 transition-colors"
+                aria-expanded={isConfigEditorOpen}
+                onClick={() => setIsConfigEditorOpen(!isConfigEditorOpen)}
+              >
+                <div className="flex items-center gap-3">
+                  {appId === "codex" ? (
+                    <FileText className="h-4 w-4 text-muted-foreground" />
+                  ) : (
+                    <FileJson className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  <span className="font-medium">
+                    {appId === "codex"
+                      ? t("codexConfig.configToml", {
+                          defaultValue: "TOML 配置",
+                        })
+                      : t("provider.configJson", { defaultValue: "JSON 配置" })}
+                  </span>
+                </div>
+                {isConfigEditorOpen ? (
+                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                ) : (
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                )}
+              </button>
+              <div
+                hidden={!isConfigEditorOpen}
+                className={cn(
+                  "overflow-hidden transition-all duration-200",
+                  isConfigEditorOpen
+                    ? "max-h-[2000px] opacity-100"
+                    : "max-h-0 opacity-0",
+                )}
+              >
+                <div className="p-4 pt-0 space-y-4">
+                  {appId === "codex" ? (
+                    <>
+                      <CodexConfigEditor
+                        authValue={codexAuth}
+                        configValue={codexConfig}
+                        onAuthChange={setCodexAuth}
+                        onConfigChange={handleCodexConfigChange}
+                        useCommonConfig={useCodexCommonConfigFlag}
+                        onCommonConfigToggle={handleCodexCommonConfigToggle}
+                        commonConfigSnippet={codexCommonConfigSnippet}
+                        onCommonConfigSnippetChange={
+                          handleCodexCommonConfigSnippetChange
                         }
-                        placeholder={`{
+                        onCommonConfigErrorClear={clearCodexCommonConfigError}
+                        commonConfigError={codexCommonConfigError}
+                        authError={codexAuthError}
+                        configError={codexConfigError}
+                        onExtract={handleCodexExtract}
+                        isExtracting={isCodexExtracting}
+                        isCommonConfigLoading={isCodexCommonConfigLoading}
+                      />
+                      {settingsConfigErrorField}
+                    </>
+                  ) : appId === "gemini" ? (
+                    <>
+                      <GeminiConfigEditor
+                        envValue={geminiEnv}
+                        configValue={geminiConfig}
+                        onEnvChange={handleGeminiEnvChange}
+                        onConfigChange={handleGeminiConfigChange}
+                        useCommonConfig={useGeminiCommonConfigFlag}
+                        onCommonConfigToggle={handleGeminiCommonConfigToggle}
+                        commonConfigSnippet={geminiCommonConfigSnippet}
+                        onCommonConfigSnippetChange={
+                          handleGeminiCommonConfigSnippetChange
+                        }
+                        onCommonConfigErrorClear={clearGeminiCommonConfigError}
+                        commonConfigError={geminiCommonConfigError}
+                        envError={envError}
+                        configError={geminiConfigError}
+                        onExtract={handleGeminiExtract}
+                        isExtracting={isGeminiExtracting}
+                      />
+                      {settingsConfigErrorField}
+                    </>
+                  ) : appId === "opencode" &&
+                    (category === "omo" || category === "omo-slim") ? (
+                    <div className="space-y-2">
+                      <Label>{t("provider.configJson")}</Label>
+                      <JsonEditor
+                        value={omoDraft.mergedOmoJsonPreview}
+                        onChange={() => {}}
+                        rows={14}
+                        showValidation={false}
+                        language="json"
+                      />
+                    </div>
+                  ) : appId === "opencode" &&
+                    category !== "omo" &&
+                    category !== "omo-slim" ? (
+                    <>
+                      <div className="space-y-2">
+                        <Label htmlFor="settingsConfig">
+                          {t("provider.configJson")}
+                        </Label>
+                        <JsonEditor
+                          value={form.getValues("settingsConfig")}
+                          onChange={(config) =>
+                            form.setValue("settingsConfig", config)
+                          }
+                          placeholder={`{
   "npm": "@ai-sdk/openai-compatible",
   "options": {
     "baseURL": "https://your-api-endpoint.com",
@@ -3076,101 +3095,98 @@ function ProviderFormFull({
   },
   "models": {}
 }`}
-                        rows={14}
-                        showValidation={true}
-                        language="json"
-                      />
-                    </div>
-                    {settingsConfigErrorField}
-                  </>
-                ) : appId === "openclaw" || appId === "hermes" ? (
-                  <>
-                    <div className="space-y-2">
-                      <Label htmlFor="settingsConfig">
-                        {t("provider.configJson")}
-                      </Label>
-                      <JsonEditor
-                        value={form.getValues("settingsConfig")}
-                        onChange={(config) =>
-                          form.setValue("settingsConfig", config)
-                        }
-                        placeholder={
-                          appId === "hermes"
-                            ? `{
+                          rows={14}
+                          showValidation={true}
+                          language="json"
+                        />
+                      </div>
+                      {settingsConfigErrorField}
+                    </>
+                  ) : appId === "openclaw" || appId === "hermes" ? (
+                    <>
+                      <div className="space-y-2">
+                        <Label htmlFor="settingsConfig">
+                          {t("provider.configJson")}
+                        </Label>
+                        <JsonEditor
+                          value={form.getValues("settingsConfig")}
+                          onChange={(config) =>
+                            form.setValue("settingsConfig", config)
+                          }
+                          placeholder={
+                            appId === "hermes"
+                              ? `{
   "name": "my-provider",
   "base_url": "https://api.example.com/v1",
   "api_key": ""
 }`
-                            : `{
+                              : `{
   "baseUrl": "https://api.example.com/v1",
   "apiKey": "your-api-key-here",
   "api": "openai-completions",
   "models": []
 }`
-                        }
-                        rows={14}
-                        showValidation={true}
-                        language="json"
+                          }
+                          rows={14}
+                          showValidation={true}
+                          language="json"
+                        />
+                      </div>
+                      <FormField
+                        control={form.control}
+                        name="settingsConfig"
+                        render={() => (
+                          <FormItem className="space-y-0">
+                            <FormMessage />
+                          </FormItem>
+                        )}
                       />
-                    </div>
-                    <FormField
-                      control={form.control}
-                      name="settingsConfig"
-                      render={() => (
-                        <FormItem className="space-y-0">
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <CommonConfigEditor
-                      value={form.getValues("settingsConfig")}
-                      onChange={(value) =>
-                        form.setValue("settingsConfig", value)
-                      }
-                      useCommonConfig={useCommonConfig}
-                      onCommonConfigToggle={handleCommonConfigToggle}
-                      commonConfigSnippet={commonConfigSnippet}
-                      onCommonConfigSnippetChange={
-                        handleCommonConfigSnippetChange
-                      }
-                      commonConfigError={commonConfigError}
-                      onEditClick={() => setIsCommonConfigModalOpen(true)}
-                      isModalOpen={isCommonConfigModalOpen}
-                      onModalClose={() => setIsCommonConfigModalOpen(false)}
-                      onExtract={handleClaudeExtract}
-                      isExtracting={isClaudeExtracting}
-                    />
-                    {settingsConfigErrorField}
-                  </>
-                )}
+                    </>
+                  ) : (
+                    <>
+                      <CommonConfigEditor
+                        value={form.getValues("settingsConfig")}
+                        onChange={(value) =>
+                          form.setValue("settingsConfig", value)
+                        }
+                        useCommonConfig={useCommonConfig}
+                        onCommonConfigToggle={handleCommonConfigToggle}
+                        commonConfigSnippet={commonConfigSnippet}
+                        onCommonConfigSnippetChange={
+                          handleCommonConfigSnippetChange
+                        }
+                        commonConfigError={commonConfigError}
+                        onEditClick={() => setIsCommonConfigModalOpen(true)}
+                        isModalOpen={isCommonConfigModalOpen}
+                        onModalClose={() => setIsCommonConfigModalOpen(false)}
+                        onExtract={handleClaudeExtract}
+                        isExtracting={isClaudeExtracting}
+                      />
+                      {settingsConfigErrorField}
+                    </>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
 
-          {!isAnyOmoCategory &&
-            appId !== "opencode" &&
-            appId !== "openclaw" &&
-            appId !== "hermes" && (
-              <ProviderAdvancedConfig
-                testConfig={testConfig}
-                pricingConfig={pricingConfig}
-                onTestConfigChange={setTestConfig}
-                onPricingConfigChange={setPricingConfig}
-              />
-            )}
-
+            {!isAnyOmoCategory &&
+              appId !== "opencode" &&
+              appId !== "openclaw" &&
+              appId !== "hermes" && (
+                <ProviderAdvancedConfig
+                  testConfig={testConfig}
+                  pricingConfig={pricingConfig}
+                  onTestConfigChange={setTestConfig}
+                  onPricingConfigChange={setPricingConfig}
+                />
+              )}
+          </section>
           {showButtons && (
             <div className="flex justify-end gap-2">
               <Button variant="outline" type="button" onClick={onCancel}>
                 {t("common.cancel")}
               </Button>
-              <Button
-                type="submit"
-                disabled={isSubmitBlocked}
-              >
+              <Button type="submit" disabled={isSubmitBlocked}>
                 {submitLabel}
               </Button>
             </div>

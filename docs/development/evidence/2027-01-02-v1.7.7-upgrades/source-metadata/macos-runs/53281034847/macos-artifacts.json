@@ -1,0 +1,25 @@
+{
+  "total_count": 1,
+  "artifacts": [
+    {
+      "id": 18458573574,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1ODU3MzU3NA==",
+      "name": "signed-installed-macos-macos-arm64-from-1.6.1",
+      "size_in_bytes": 1182976,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18458573574",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18458573574/zip",
+      "expired": false,
+      "digest": "sha256:0a472095a7f7f8c4a66418283a7c60e8b4728c2fac15ec725f4e3716fd6965aa",
+      "created_at": "2027-01-02T10:00:44Z",
+      "updated_at": "2027-01-02T10:00:44Z",
+      "expires_at": "2027-04-02T09:53:24Z",
+      "workflow_run": {
+        "id": 53281034847,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "b8d322dc6b47a8f21c5fb31f81ad6f3c183e1284"
+      }
+    }
+  ]
+}

@@ -1,15 +1,10 @@
-import type { Provider, ClaudeDesktopModelRoute } from "@/types";
+import type { ClaudeDesktopModelRoute, Provider } from "@/types";
+import { isKnownNonChatModel, sortModels } from "./modelCatalog";
+export { isKnownNonChatModel } from "./modelCatalog";
 
 export type CatalogModel = { id: string; createdAt?: number };
 export const isClaudeModel = (id: string) =>
   /^(anthropic\/)?claude-/i.test(id.trim());
-
-// A model directory does not certify capabilities. Only exclude recognizable
-// dedicated media/embedding families; unknown vendors remain selectable.
-export const isKnownNonChatModel = (id: string) =>
-  /(?:^|[/_-])(?:image|embedding|embeddings|rerank|reranker|tts|whisper|dall-e|stable-diffusion|flux|sora|veo)(?:$|[/_.-])/i.test(
-    id.trim(),
-  );
 
 export function modelRouteId(model: string, occupied: Iterable<string> = []) {
   const id = model.trim();
@@ -47,7 +42,7 @@ export function routesNeedProxy(routes: { route: string; model: string }[]) {
 
 export function sortCatalog(
   models: CatalogModel[],
-  preferred = "",
+  _preferred = "",
 ): CatalogModel[] {
   const unique = new Map<string, CatalogModel>();
   for (const model of models) {
@@ -60,12 +55,9 @@ export function sortCatalog(
           : {}),
       });
   }
-  return [...unique.values()].sort(
-    (a, b) =>
-      Number(b.id === preferred) - Number(a.id === preferred) ||
-      (b.createdAt ?? 0) - (a.createdAt ?? 0) ||
-      a.id.localeCompare(b.id, "en", { numeric: true }),
-  );
+  return sortModels(
+    [...unique.values()].map((model) => ({ ...model, ownedBy: null })),
+  ).map(({ id, createdAt }) => ({ id, ...(createdAt ? { createdAt } : {}) }));
 }
 
 export function mergeCatalogRoutes(

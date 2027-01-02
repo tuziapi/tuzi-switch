@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ProviderActions } from "@/components/providers/ProviderActions";
@@ -27,10 +28,13 @@ function renderActions(
 }
 
 describe("ProviderActions", () => {
-  it("禁用当前普通供应商的删除按钮并提示先启用其他供应商", () => {
+  it("禁用当前普通供应商的删除按钮并提示先启用其他供应商", async () => {
     const onDelete = vi.fn();
     renderActions({ isCurrent: true, onDelete });
 
+    await userEvent.click(
+      screen.getByRole("button", { name: "providerWorkspace.moreActions" }),
+    );
     const deleteButton = screen.getByTitle(
       "当前使用中的供应商不能删除，请先启用其他供应商。",
     );
@@ -40,20 +44,28 @@ describe("ProviderActions", () => {
     expect(onDelete).not.toHaveBeenCalled();
   });
 
-  it("允许删除非当前普通供应商", () => {
+  it("允许删除非当前普通供应商", async () => {
     const onDelete = vi.fn();
     renderActions({ isCurrent: false, onDelete });
 
-    fireEvent.click(screen.getByTitle("common.delete"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "providerWorkspace.moreActions" }),
+    );
+    await userEvent.click(
+      screen.getByRole("menuitem", { name: "common.delete" }),
+    );
 
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
-  it("显示清除配置按钮并触发回调", () => {
+  it("显示清除配置按钮并触发回调", async () => {
     const onClearConfig = vi.fn();
     renderActions({ onClearConfig });
 
-    fireEvent.click(screen.getByTitle("清除配置"));
+    await userEvent.click(
+      screen.getByRole("button", { name: "providerWorkspace.moreActions" }),
+    );
+    await userEvent.click(screen.getByTitle("清除配置"));
 
     expect(onClearConfig).toHaveBeenCalledTimes(1);
   });

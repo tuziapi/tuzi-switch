@@ -1,0 +1,85 @@
+{
+  "total_count": 4,
+  "artifacts": [
+    {
+      "id": 18455088037,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NTA4ODAzNw==",
+      "name": "signed-installed-windows-msi-from-1.6.1",
+      "size_in_bytes": 778257,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18455088037",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18455088037/zip",
+      "expired": false,
+      "digest": "sha256:45d2b34f15d4c6d8677bd68e231bc613167ff14f6067b8ca7d1b50ea2fccb49d",
+      "created_at": "2027-01-02T08:24:12Z",
+      "updated_at": "2027-01-02T08:24:12Z",
+      "expires_at": "2027-04-02T08:21:28Z",
+      "workflow_run": {
+        "id": 53271585364,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941"
+      }
+    },
+    {
+      "id": 18454714335,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NDcxNDMzNQ==",
+      "name": "signed-installed-windows-nsis-from-1.6.1",
+      "size_in_bytes": 789991,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454714335",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454714335/zip",
+      "expired": false,
+      "digest": "sha256:bed5ba7f90b4a1d81da3d2441efdbcfc949719e6b01bc8e1e5506763b8aac23c",
+      "created_at": "2027-01-02T08:24:48Z",
+      "updated_at": "2027-01-02T08:24:48Z",
+      "expires_at": "2027-04-02T08:21:28Z",
+      "workflow_run": {
+        "id": 53271585364,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941"
+      }
+    },
+    {
+      "id": 18454458901,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NDQ1ODkwMQ==",
+      "name": "signed-installed-windows-msi-from-1.6.0",
+      "size_in_bytes": 789512,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454458901",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454458901/zip",
+      "expired": false,
+      "digest": "sha256:c01dd6eff3a27192e6561cd3f4d1b3fa1afef2094316f0e7131b03ed45b05b22",
+      "created_at": "2027-01-02T08:25:30Z",
+      "updated_at": "2027-01-02T08:25:30Z",
+      "expires_at": "2027-04-02T08:21:28Z",
+      "workflow_run": {
+        "id": 53271585364,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941"
+      }
+    },
+    {
+      "id": 18454313511,
+      "node_id": "MDg6QXJ0aWZhY3QxODQ1NDMxMzUxMQ==",
+      "name": "signed-installed-windows-nsis-from-1.6.0",
+      "size_in_bytes": 785448,
+      "url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454313511",
+      "archive_download_url": "https://api.github.com/repos/AiW520/tuzi-switch/actions/artifacts/18454313511/zip",
+      "expired": false,
+      "digest": "sha256:47ca7958a892984ce765843f156e179d4159b6e9e87786dd149913ed4991aa07",
+      "created_at": "2027-01-02T08:25:28Z",
+      "updated_at": "2027-01-02T08:25:28Z",
+      "expires_at": "2027-04-02T08:21:28Z",
+      "workflow_run": {
+        "id": 53271585364,
+        "repository_id": 1247221151,
+        "head_repository_id": 1247221151,
+        "head_branch": "codex/verified-desktop-updates",
+        "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941"
+      }
+    }
+  ]
+}
