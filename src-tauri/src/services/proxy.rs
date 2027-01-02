@@ -1322,6 +1322,17 @@ impl ProxyService {
         write_live_with_common_config(self.db.as_ref(), app_type, provider)
             .map_err(|e| format!("写入 {app_type:?} Live 配置失败: {e}"))?;
 
+        if matches!(app_type, AppType::Codex) {
+            // Provider writes preserve auth.json. Finish recovery by removing
+            // only the local proxy key, leaving the current login untouched.
+            let mut live = self.read_codex_live()?;
+            if let Some(auth) = live.get_mut("auth") {
+                if Self::remove_codex_local_auth_key(auth) {
+                    self.write_codex_live(&json!({"auth": auth}))?;
+                }
+            }
+        }
+
         Ok(true)
     }
 
@@ -1390,14 +1401,8 @@ impl ProxyService {
     fn cleanup_codex_takeover_placeholders_in_live(&self) -> Result<(), String> {
         let mut config = self.read_codex_live()?;
 
-        if let Some(auth) = config.get_mut("auth").and_then(|v| v.as_object_mut()) {
-            if auth
-                .get("OPENAI_API_KEY")
-                .and_then(|v| v.as_str())
-                .is_some_and(is_local_credential)
-            {
-                auth.remove("OPENAI_API_KEY");
-            }
+        if let Some(auth) = config.get_mut("auth") {
+            Self::remove_codex_local_auth_key(auth);
         }
 
         if let Some(cfg_str) = config.get("config").and_then(|v| v.as_str()) {
@@ -1541,17 +1546,32 @@ impl ProxyService {
                 .is_some_and(|token| is_local_credential(&token))
     }
 
+    fn remove_codex_local_auth_key(auth: &mut Value) -> bool {
+        let has_proxy_key = auth
+            .get("OPENAI_API_KEY")
+            .and_then(Value::as_str)
+            .is_some_and(is_local_credential);
+        if has_proxy_key {
+            if let Some(auth) = auth.as_object_mut() {
+                auth.remove("OPENAI_API_KEY");
+            }
+        }
+        has_proxy_key
+    }
+
     fn preserve_codex_oauth_login_on_restore(&self, target: &mut Value) {
         let Ok(live) = self.read_codex_live() else {
             return;
         };
-        let live_has_login = live.get("auth").is_some_and(|auth| {
-            !Self::is_codex_live_taken_over(&json!({ "auth": auth }))
-                && crate::codex_config::codex_auth_has_credential_login_material(auth)
-        });
-        if !live_has_login {
+        let Some(mut live_auth) = live.get("auth").cloned() else {
+            return;
+        };
+        if !crate::codex_config::codex_auth_has_credential_login_material(&live_auth) {
             return;
         }
+        // Takeover adds a local API key alongside the existing login. Keep the
+        // latest login (it may have refreshed), but never keep the proxy key.
+        let has_proxy_key = Self::remove_codex_local_auth_key(&mut live_auth);
 
         let Some(target_obj) = target.as_object_mut() else {
             return;
@@ -1577,8 +1597,12 @@ impl ProxyService {
                 }
             }
         }
-        target_obj.remove("auth");
-        log::info!("Codex 恢复：保留当前 ChatGPT 登录，仅恢复备份中的 config");
+        if has_proxy_key {
+            target_obj.insert("auth".to_string(), live_auth);
+        } else {
+            target_obj.remove("auth");
+        }
+        log::info!("Codex 恢复：保留当前 ChatGPT 登录并清除接管凭据");
     }
 
     fn is_gemini_live_taken_over(config: &Value) -> bool {
@@ -2239,12 +2263,23 @@ mod tests {
         exercise_remote_catalog_restore("crash").await;
     }
 
+    #[tokio::test]
+    #[serial]
+    async fn remote_catalog_missing_backup_restores_directory_and_cleans_local_auth() {
+        exercise_remote_catalog_restore("ssot").await;
+        exercise_remote_catalog_restore("ssot-no-login").await;
+    }
+
     async fn exercise_remote_catalog_restore(exit_path: &str) {
         let _home = TempHome::new();
         crate::settings::reload_settings().unwrap();
         let db = Arc::new(Database::memory().unwrap());
         let service = ProxyService::new(db.clone());
-        let official_auth = json!({"tokens":{"refresh_token":"SYNTHETIC_OFFICIAL_LOGIN"}});
+        let official_auth = if exit_path == "ssot-no-login" {
+            json!({})
+        } else {
+            json!({"tokens":{"refresh_token":"SYNTHETIC_OFFICIAL_LOGIN"}})
+        };
         crate::codex_config::write_codex_live_atomic(&official_auth, None).unwrap();
         let cache_path = crate::codex_config::get_codex_config_path()
             .parent()
@@ -2334,9 +2369,17 @@ mod tests {
             "stop" => service.stop_with_restore().await.unwrap(),
             "exit" => service.stop_with_restore_keep_state().await.unwrap(),
             "crash" => service.recover_from_crash().await.unwrap(),
+            "ssot" | "ssot-no-login" => {
+                db.delete_all_live_backups().await.unwrap();
+                service
+                    .restore_live_config_for_app_with_fallback(&AppType::Codex)
+                    .await
+                    .unwrap();
+            }
             _ => panic!("unknown test restore path"),
         }
         let restored = service.read_codex_live().unwrap();
+        assert_eq!(restored["auth"], official_auth);
         assert!(restored["config"]
             .as_str()
             .unwrap()
@@ -3714,6 +3757,57 @@ requires_openai_auth = false
             !config.contains("sk-third-party"),
             "provider credentials must not be exposed in config.toml"
         );
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn restore_preserves_refreshed_codex_login_without_retaining_proxy_credentials() {
+        let _home = TempHome::new();
+        crate::settings::reload_settings().unwrap();
+        let db = Arc::new(Database::memory().unwrap());
+        let service = ProxyService::new(db.clone());
+        let latest_auth = json!({
+            "auth_mode": "chatgpt",
+            "tokens": {"refresh_token": "SYNTHETIC_NEW_LOGIN"},
+            "last_refresh": "SYNTHETIC_REFRESH_MARK"
+        });
+        let config = "model_provider = \"synthetic\"\n";
+        for proxy_key in [
+            PROXY_TOKEN_PLACEHOLDER.to_string(),
+            service.client_auth.token("codex").unwrap(),
+        ] {
+            for fallback in [false, true] {
+                db.save_live_backup(
+                    "codex",
+                    &json!({
+                        "auth": {"tokens": {"refresh_token": "SYNTHETIC_OLD_LOGIN"}},
+                        "config": config
+                    })
+                    .to_string(),
+                )
+                .await
+                .unwrap();
+                let mut taken_auth = latest_auth.clone();
+                taken_auth["OPENAI_API_KEY"] = json!(proxy_key);
+                service
+                    .write_codex_live(&json!({"auth": taken_auth, "config": config}))
+                    .unwrap();
+                if fallback {
+                    service
+                        .restore_live_config_for_app_with_fallback(&AppType::Codex)
+                        .await
+                        .unwrap();
+                } else {
+                    service
+                        .restore_live_config_for_app(&AppType::Codex)
+                        .await
+                        .unwrap();
+                }
+                let restored = service.read_codex_live().unwrap();
+                assert_eq!(restored["auth"], latest_auth);
+                assert!(!ProxyService::is_codex_live_taken_over(&restored));
+            }
+        }
     }
 
     #[tokio::test]
