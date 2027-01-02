@@ -877,7 +877,7 @@ pub fn sync_claude_live_api_key(state: State<'_, AppState>) -> Result<(), String
         .and_then(|v| v.as_str())
         .unwrap_or("")
         .to_string();
-    if api_key.is_empty() || api_key == "PROXY_MANAGED" {
+    if api_key.is_empty() || crate::proxy::client_auth::is_local_credential(&api_key) {
         return Ok(());
     }
 

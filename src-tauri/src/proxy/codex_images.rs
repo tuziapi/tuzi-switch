@@ -334,6 +334,10 @@ pub(crate) async fn handle(
         &parts.headers,
         &parts.extensions,
         state.image_auth_token.as_ref(),
+        &state
+            .client_auth
+            .token("codex")
+            .map_err(ProxyError::AuthError)?,
     )?;
     let concurrency_permit = match acquire_image_request_slot() {
         Ok(permit) => permit,
@@ -389,6 +393,7 @@ fn require_local_codex_client(
     headers: &HeaderMap,
     extensions: &Extensions,
     expected_image_token: &str,
+    expected_proxy_token: &str,
 ) -> Result<(), ProxyError> {
     match extensions.get::<SocketAddr>() {
         Some(address) if address.ip().is_loopback() => {}
@@ -419,8 +424,8 @@ fn require_local_codex_client(
             let token = parts.next()?;
             (parts.next().is_none()
                 && scheme.eq_ignore_ascii_case("bearer")
-                && token == super::forwarder::PROXY_AUTH_PLACEHOLDER)
-                .then_some(())
+                && constant_time_eq(token.as_bytes(), expected_proxy_token.as_bytes()))
+            .then_some(())
         })
         .is_some();
     if !authorized {
@@ -1095,7 +1100,7 @@ mod tests {
         let mut headers = HeaderMap::new();
         headers.insert(
             header::AUTHORIZATION,
-            HeaderValue::from_static("Bearer PROXY_MANAGED"),
+            HeaderValue::from_static("Bearer test-proxy-token"),
         );
         headers.insert(
             header::HeaderName::from_static(IMAGE_AUTH_HEADER),
@@ -1147,7 +1152,8 @@ mod tests {
             assert!(require_local_codex_client(
                 &authorized_headers(HeaderValue::from_static("application/json")),
                 &extensions,
-                "test-image-token"
+                "test-image-token",
+                "test-proxy-token"
             )
             .is_ok());
         }
@@ -1158,7 +1164,8 @@ mod tests {
             require_local_codex_client(
                 &authorized_headers(HeaderValue::from_static("application/json")),
                 &remote,
-                "test-image-token"
+                "test-image-token",
+                "test-proxy-token"
             ),
             Err(ProxyError::AuthError(_))
         ));
@@ -1166,7 +1173,8 @@ mod tests {
             require_local_codex_client(
                 &authorized_headers(HeaderValue::from_static("application/json")),
                 &Extensions::new(),
-                "test-image-token"
+                "test-image-token",
+                "test-proxy-token"
             ),
             Err(ProxyError::AuthError(_))
         ));
@@ -1174,7 +1182,8 @@ mod tests {
             require_local_codex_client(
                 &HeaderMap::new(),
                 &loopback_extensions(),
-                "test-image-token"
+                "test-image-token",
+                "test-proxy-token"
             ),
             Err(ProxyError::AuthError(_))
         ));
@@ -1185,7 +1194,12 @@ mod tests {
         let mut missing = authorized_headers(HeaderValue::from_static("application/json"));
         missing.remove(IMAGE_AUTH_HEADER);
         assert!(matches!(
-            require_local_codex_client(&missing, &loopback_extensions(), "test-image-token"),
+            require_local_codex_client(
+                &missing,
+                &loopback_extensions(),
+                "test-image-token",
+                "test-proxy-token"
+            ),
             Err(ProxyError::AuthError(_))
         ));
 
@@ -1195,7 +1209,12 @@ mod tests {
             HeaderValue::from_static("stale-image-token"),
         );
         assert!(matches!(
-            require_local_codex_client(&stale, &loopback_extensions(), "test-image-token"),
+            require_local_codex_client(
+                &stale,
+                &loopback_extensions(),
+                "test-image-token",
+                "test-proxy-token"
+            ),
             Err(ProxyError::AuthError(_))
         ));
     }
@@ -1219,7 +1238,12 @@ mod tests {
             let mut headers = authorized_headers(HeaderValue::from_static("application/json"));
             headers.insert(name, HeaderValue::from_str(value).unwrap());
             assert!(matches!(
-                require_local_codex_client(&headers, &loopback_extensions(), "test-image-token"),
+                require_local_codex_client(
+                    &headers,
+                    &loopback_extensions(),
+                    "test-image-token",
+                    "test-proxy-token"
+                ),
                 Err(ProxyError::AuthError(_))
             ));
         }

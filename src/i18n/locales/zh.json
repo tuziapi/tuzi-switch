@@ -2527,7 +2527,7 @@
         "listenAddress": {
           "label": "监听地址",
           "placeholder": "127.0.0.1",
-          "description": "路由服务器监听的 IP 地址（推荐 127.0.0.1）"
+          "description": "仅限本机回环地址，所有调用均需本地代理凭据"
         },
         "listenPort": {
           "label": "监听端口",
@@ -2581,7 +2581,7 @@
         "saveFailed": "保存失败: {{error}}"
       },
       "invalidPort": "端口无效，请输入 1024-65535 之间的数字",
-      "invalidAddress": "地址无效，请输入有效的 IP 地址（如 127.0.0.1）或 localhost",
+      "invalidAddress": "为保护供应商凭据，仅允许回环地址（127.0.0.1 或 ::1）",
       "configSaved": "路由配置已保存",
       "configSaveFailed": "保存配置失败",
       "restartRequired": "修改地址或端口后需要重启路由服务才能生效"

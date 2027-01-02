@@ -123,9 +123,10 @@ async fn mock_upstream(
             .collect::<String>();
         return axum::response::Response::builder()
             .header("content-type", "text/event-stream")
-            .body(axum::body::Body::from_stream(futures::stream::once(async move {
-                Ok::<_, std::io::Error>(bytes::Bytes::from(body))
-            }))).unwrap();
+            .body(axum::body::Body::from_stream(futures::stream::once(
+                async move { Ok::<_, std::io::Error>(bytes::Bytes::from(body)) },
+            )))
+            .unwrap();
     }
     Json(json!({"id":"synthetic", "type":"message", "role":"assistant", "model":"upstream-test-model",
         "content":[{"type":"tool_use","id":"tool-synthetic","name":"echo","input":{"text":"hello"}}],
@@ -133,7 +134,22 @@ async fn mock_upstream(
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[serial_test::serial]
 async fn local_gateway_http_sse_tools_and_lifecycle() {
+    struct RestoreTestHome(Option<std::ffi::OsString>);
+    impl Drop for RestoreTestHome {
+        fn drop(&mut self) {
+            if let Some(value) = &self.0 {
+                std::env::set_var("CC_SWITCH_TEST_HOME", value);
+            } else {
+                std::env::remove_var("CC_SWITCH_TEST_HOME");
+            }
+        }
+    }
+    let home = tempfile::tempdir().unwrap();
+    let _restore = RestoreTestHome(std::env::var_os("CC_SWITCH_TEST_HOME"));
+    std::env::set_var("CC_SWITCH_TEST_HOME", home.path());
+
     let seen = Arc::new(Mutex::new(Vec::new()));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
@@ -158,6 +174,19 @@ async fn local_gateway_http_sse_tools_and_lifecycle() {
     assert!(service.stop().await.is_err());
     assert!(service.stop_with_restore().await.is_err());
     assert!(service.stop_with_restore_keep_state().await.is_err());
+    // Disconnecting the last CLI must not tear down an active desktop session.
+    let mut cli_config = db.get_proxy_config_for_app("claude").await.unwrap();
+    cli_config.enabled = true;
+    db.update_proxy_config_for_app(cli_config).await.unwrap();
+    db.save_live_backup(
+        "claude",
+        r#"{"env":{"ANTHROPIC_API_KEY":"SYNTHETIC_ORIGINAL"}}"#,
+    )
+    .await
+    .unwrap();
+    service.set_takeover_for_app("claude", false).await.unwrap();
+    assert!(service.is_running().await);
+
     let mut changed = config.clone();
     changed.listen_port += 1;
     assert!(service.update_config(&changed).await.is_err());
@@ -327,5 +356,4 @@ async fn local_gateway_http_sse_tools_and_lifecycle() {
         .is_success());
     service.stop().await.unwrap();
     mock_task.abort();
-
 }

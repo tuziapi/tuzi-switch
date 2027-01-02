@@ -41,7 +41,7 @@ const ENV_KEY_CACHE_NEGATIVE_TTL: Duration = Duration::from_millis(250);
 const ENV_KEY_CACHE_VALUE_TTL: Duration = Duration::from_secs(5);
 const MAX_CACHED_ENV_KEY_BYTES: usize = 64 * 1024;
 const MAX_CODEX_ENV_FILE_BYTES: u64 = 256 * 1024;
-const PROXY_MANAGED_PLACEHOLDER: &str = "PROXY_MANAGED";
+
 const ENV_KEY_BLOCKING_READ_LIMIT: usize = 8;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -343,7 +343,7 @@ fn normalize_provider_api_key(value: &str) -> Option<String> {
     }
     let value = value.trim();
     (!value.is_empty()
-        && value != PROXY_MANAGED_PLACEHOLDER
+        && !crate::proxy::client_auth::is_local_credential(value)
         && value.len() <= MAX_CACHED_ENV_KEY_BYTES)
         .then(|| value.to_string())
 }

@@ -998,13 +998,9 @@ wire_api = "responses"
             updated.settings_config.get("permissions"),
             "provider edits should propagate into Claude live config during takeover"
         );
-        assert_eq!(
-            live.get("env")
-                .and_then(|env| env.get("ANTHROPIC_API_KEY"))
-                .and_then(|v| v.as_str()),
-            Some("PROXY_MANAGED"),
-            "takeover placeholder should stay intact"
-        );
+        assert!(live.pointer("/env/ANTHROPIC_API_KEY").and_then(Value::as_str)
+            .is_some_and(|token| token.starts_with(crate::proxy::client_auth::TOKEN_PREFIX)),
+            "provider edits must retain a local proxy capability");
         assert_eq!(
             live.get("env")
                 .and_then(|env| env.get("ANTHROPIC_BASE_URL"))

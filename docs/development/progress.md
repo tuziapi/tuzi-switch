@@ -1,3 +1,5 @@
+SEC-PROXY-AUTH-01：用户选择 B，本地代理统一认证、每工具随机令牌、旧接管配置迁移、私有写入及回环限制已实现；验证状态与平台限制见 [修复记录](proxy-auth-verification.md) 和 [ADR-032](decisions/0032-local-proxy-client-auth.md)。仅本地，未推送或发布。
+
 2026-12-29 REL-176-PUBLISHED：正式 v1.7.6 已发布并设为 Latest。固定候选 `52314778564` / `20386357` 的 Windows 4/4、Linux 6/6、Mac 4/4 真实签名升级通过；23 个正式附件及 latest.json 匿名公网检查通过，Pages run `52434081529` 成功。正式晋级 workflow `52433614011` 因 GitHub 账单锁定、无步骤启动，依照 v1.7.5 流程晋级原始已验收签名产物。见[发布记录](2026-12-29-v1.7.6-publication.md)。
 
 2026-12-28 CREATIVE-SYNC-PERF-1228：网页最新已提交快照 `6472181a` 的模型与接口增量已本地接入，三创作页面热路径按合成基线定向优化。创作包全量 4,518 通过，1 项并发超时独立复跑 12 项通过；宿主 1,116 项、Native creative 45 项与账户 creative 17 项通过；宿主 TypeScript、两项构建及 OpenSpec 严格验证通过。创作包严格入口检查与起点均为 34 条既有诊断，未增加。没有真实模型调用、push、PR 或发布。见[同步记录](2026-12-28-opentu-web-sync.md)。

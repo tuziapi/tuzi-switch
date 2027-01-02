@@ -1,3 +1,5 @@
+SEC-PROXY-AUTH-01：用户选择 B，本地代理统一认证、每工具随机令牌、旧接管配置迁移、私有写入及回环限制已实现；验证状态与平台限制见 [修复记录](proxy-auth-verification.md) 和 [ADR-032](decisions/0032-local-proxy-client-auth.md)。仅本地，未推送或发布。
+
 2026-12-29 REL-176-PUBLISHED：正式 v1.7.6 已发布并设为 Latest。固定候选 `52314778564` / `20386357` 的 Windows 4/4、Linux 6/6、Mac 4/4 真实签名升级通过；23 个正式附件及 latest.json 匿名公网检查通过，Pages run `52434081529` 成功。正式晋级 workflow `52433614011` 因 GitHub 账单锁定、无步骤启动，依照 v1.7.5 流程晋级原始已验收签名产物。见[发布记录](2026-12-29-v1.7.6-publication.md)。
 
 2026-12-28 CREATIVE-GIST-CONNECTION-FIX：自由画布 GitHub Gist 连接错误分类及首次同步失败恢复本地连接配置已修复；16项合成测试、创作构建和宿主类型检查通过。真实用户失败原因待错误原文，未发布。见[记录](2026-12-28-opentu-web-sync.md)。

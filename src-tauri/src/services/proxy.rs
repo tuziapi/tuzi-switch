@@ -3,9 +3,10 @@
 //! 提供代理服务器的启动、停止和配置管理
 
 use crate::app_config::AppType;
-use crate::config::{get_claude_settings_path, read_json_file, write_json_file};
+use crate::config::{get_claude_settings_path, read_json_file};
 use crate::database::Database;
 use crate::provider::Provider;
+use crate::proxy::client_auth::{self, is_local_credential, ClientAuth};
 use crate::proxy::server::ProxyServer;
 use crate::proxy::switch_lock::SwitchLockManager;
 use crate::proxy::types::*;
@@ -20,6 +21,7 @@ use tauri::Emitter;
 use tokio::sync::RwLock;
 
 /// 用于接管 Live 配置时的占位符（避免客户端提示缺少 key，同时不泄露真实 Token）
+#[cfg(test)]
 const PROXY_TOKEN_PLACEHOLDER: &str = "PROXY_MANAGED";
 
 /// 代理接管模式下需要从 Claude Live 配置中移除的"模型覆盖"字段。
@@ -44,6 +46,7 @@ pub struct ProxyService {
     db: Arc<Database>,
     server: Arc<RwLock<Option<ProxyServer>>>,
     image_auth_token: Arc<str>,
+    client_auth: Arc<ClientAuth>,
     /// AppHandle，用于传递给 ProxyServer 以支持故障转移时的 UI 更新
     app_handle: Arc<RwLock<Option<tauri::AppHandle>>>,
     switch_locks: SwitchLockManager,
@@ -63,6 +66,7 @@ impl ProxyService {
             db,
             server: Arc::new(RwLock::new(None)),
             image_auth_token: Arc::from(uuid::Uuid::new_v4().simple().to_string()),
+            client_auth: Arc::default(),
             app_handle: Arc::new(RwLock::new(None)),
             switch_locks: SwitchLockManager::new(),
         }
@@ -93,7 +97,12 @@ impl ProxyService {
         Ok(())
     }
 
-    fn apply_claude_takeover_fields(config: &mut Value, proxy_url: &str) {
+    fn apply_claude_takeover_fields(
+        &self,
+        config: &mut Value,
+        proxy_url: &str,
+    ) -> Result<(), String> {
+        let token = self.client_auth.token("claude")?;
         if !config.is_object() {
             *config = json!({});
         }
@@ -125,17 +134,15 @@ impl ProxyService {
         let mut replaced_any = false;
         for key in token_keys {
             if env.contains_key(key) {
-                env.insert(key.to_string(), json!(PROXY_TOKEN_PLACEHOLDER));
+                env.insert(key.to_string(), json!(token));
                 replaced_any = true;
             }
         }
 
         if !replaced_any {
-            env.insert(
-                "ANTHROPIC_AUTH_TOKEN".to_string(),
-                json!(PROXY_TOKEN_PLACEHOLDER),
-            );
+            env.insert("ANTHROPIC_AUTH_TOKEN".to_string(), json!(token));
         }
+        Ok(())
     }
 
     pub async fn sync_claude_live_from_provider_while_proxy_active(
@@ -150,7 +157,7 @@ impl ProxyService {
         .map_err(|e| format!("构建 claude 有效配置失败: {e}"))?;
         let (proxy_url, _) = self.build_proxy_urls().await?;
 
-        Self::apply_claude_takeover_fields(&mut effective_settings, &proxy_url);
+        self.apply_claude_takeover_fields(&mut effective_settings, &proxy_url)?;
         self.write_claude_live(&effective_settings)?;
         Ok(())
     }
@@ -183,21 +190,18 @@ impl ProxyService {
     }
 
     async fn start_inner(&self) -> Result<ProxyServerInfo, String> {
-        // 1. 启动时自动设置 proxy_enabled = true
+        let initial = self
+            .db
+            .get_proxy_config()
+            .await
+            .map_err(|e| e.to_string())?;
+        client_auth::loopback_address(&initial.listen_address)?;
+        self.client_auth.load()?;
         let mut global_config = self
             .db
             .get_global_proxy_config()
             .await
-            .map_err(|e| format!("获取全局代理配置失败: {e}"))?;
-
-        if !global_config.proxy_enabled {
-            global_config.proxy_enabled = true;
-            self.db
-                .update_global_proxy_config(global_config.clone())
-                .await
-                .map_err(|e| format!("更新代理总开关失败: {e}"))?;
-        }
-
+            .map_err(|e| e.to_string())?;
         // 2. 获取配置
         let config = self
             .db
@@ -216,6 +220,20 @@ impl ProxyService {
             });
         }
 
+        // Refresh enabled/stale takeover files before binding. Never permit legacy credentials.
+        for app in [AppType::Claude, AppType::Codex, AppType::Gemini] {
+            let enabled = self
+                .db
+                .get_proxy_config_for_app(app.as_str())
+                .await
+                .map_err(|e| e.to_string())?
+                .enabled;
+            if enabled || self.detect_takeover_in_live_config_for_app(&app) {
+                self.backup_live_config_strict(&app).await?;
+                self.takeover_live_config_strict(&app).await?;
+            }
+        }
+
         // 4. 创建并启动服务器
         let app_handle = self.app_handle.read().await.clone();
         let server = ProxyServer::new(
@@ -223,7 +241,8 @@ impl ProxyService {
             self.db.clone(),
             app_handle,
             self.image_auth_token.clone(),
-        );
+        )
+        .with_client_auth(self.client_auth.clone());
         #[cfg(feature = "claude-desktop-local")]
         let server = server.with_local_session(self.local_session.clone());
         let info = server
@@ -231,6 +250,14 @@ impl ProxyService {
             .await
             .map_err(|e| format!("启动代理服务器失败: {e}"))?;
 
+        // Commit the global enabled flag only after migration and bind succeed.
+        if !global_config.proxy_enabled {
+            global_config.proxy_enabled = true;
+            if let Err(error) = self.db.update_global_proxy_config(global_config).await {
+                let _ = server.stop().await;
+                return Err(format!("更新代理总开关失败: {error}"));
+            }
+        }
         // 5. 保存服务器实例
         *self.server.write().await = Some(server);
 
@@ -240,6 +267,8 @@ impl ProxyService {
 
     /// 启动代理服务器（带 Live 配置接管）
     pub async fn start_with_takeover(&self) -> Result<ProxyServerInfo, String> {
+        let _guard = self.lifecycle.lock().await;
+        self.build_proxy_urls().await?;
         // 1. 备份各应用的 Live 配置
         self.backup_live_configs().await?;
 
@@ -278,7 +307,7 @@ impl ProxyService {
         }
 
         // 5. 启动代理服务器
-        match self.start().await {
+        match self.start_inner().await {
             Ok(info) => Ok(info),
             Err(e) => {
                 // 启动失败，恢复原始配置
@@ -336,13 +365,14 @@ impl ProxyService {
     /// - 开启：自动启动代理服务，仅接管当前 app 的 Live 配置
     /// - 关闭：仅恢复当前 app 的 Live 配置；若无其它接管，则自动停止代理服务
     pub async fn set_takeover_for_app(&self, app_type: &str, enabled: bool) -> Result<(), String> {
+        let _guard = self.lifecycle.lock().await;
         let app = AppType::from_str(app_type).map_err(|e| format!("无效的应用类型: {e}"))?;
         let app_type_str = app.as_str();
 
         if enabled {
             // 1) 代理服务未运行则自动启动
             if !self.is_running().await {
-                self.start().await?;
+                self.start_inner().await?;
             }
 
             // 2) 已接管则直接返回（幂等）；但如果缺少备份或占位符残留，需要重建接管
@@ -363,6 +393,7 @@ impl ProxyService {
                 let live_taken_over = self.detect_takeover_in_live_config_for_app(&app);
 
                 if has_backup || live_taken_over {
+                    self.takeover_live_config_strict(&app).await?;
                     return Ok(());
                 }
 
@@ -445,8 +476,10 @@ impl ProxyService {
             return Ok(()); // 未接管，幂等返回
         }
 
+        // Revoke before restoration; failures must not leave the old capability usable.
+        self.client_auth.revoke(Some(app_type_str))?;
         // 1) 恢复 Live 配置
-        self.restore_live_config_for_app(&app).await?;
+        self.restore_live_config_for_app_with_fallback(&app).await?;
 
         // 2) 删除该 app 的备份（避免长期存储敏感 Token）
         self.db
@@ -483,9 +516,9 @@ impl ProxyService {
         if !any_enabled {
             let _ = self.db.set_live_takeover_active(false).await;
 
-            if self.is_running().await {
-                // 此时没有任何 app 处于接管状态，停止服务即可
-                let _ = self.stop().await;
+            if self.is_running().await && self.ensure_local_idle().is_ok() {
+                // Keep the shared gateway alive while a Claude Desktop local session is bound.
+                let _ = self.stop_inner().await;
             }
         }
 
@@ -536,9 +569,7 @@ impl ProxyService {
                                     .and_then(|v| v.as_str())
                                     .map(|s| (key, s.trim()))
                             })
-                            .filter(|(_, token)| {
-                                !token.is_empty() && *token != PROXY_TOKEN_PLACEHOLDER
-                            });
+                            .filter(|(_, token)| !token.is_empty() && !is_local_credential(token));
 
                             if let Some((token_key, token)) = token_pair {
                                 let env_obj = provider
@@ -623,7 +654,7 @@ impl ProxyService {
                             .and_then(|v| v.get("OPENAI_API_KEY"))
                             .and_then(|v| v.as_str())
                             .map(|s| s.trim())
-                            .filter(|s| !s.is_empty() && *s != PROXY_TOKEN_PLACEHOLDER)
+                            .filter(|s| !s.is_empty() && !is_local_credential(s))
                         {
                             if let Some(auth_obj) = provider
                                 .settings_config
@@ -675,7 +706,7 @@ impl ProxyService {
                             .and_then(|v| v.get("GEMINI_API_KEY"))
                             .and_then(|v| v.as_str())
                             .map(|s| s.trim())
-                            .filter(|s| !s.is_empty() && *s != PROXY_TOKEN_PLACEHOLDER)
+                            .filter(|s| !s.is_empty() && !is_local_credential(s))
                         {
                             if let Some(env_obj) = provider
                                 .settings_config
@@ -824,6 +855,7 @@ impl ProxyService {
             log::warn!("停止代理服务器失败（将继续恢复 Live 配置）: {e}");
         }
 
+        self.client_auth.revoke(None)?;
         // 2. 恢复原始 Live 配置
         self.restore_live_configs().await?;
 
@@ -901,57 +933,46 @@ impl ProxyService {
 
     /// 备份各应用的 Live 配置
     async fn backup_live_configs(&self) -> Result<(), String> {
-        // Claude
-        if let Ok(config) = self.read_claude_live() {
-            let json_str = serde_json::to_string(&config)
-                .map_err(|e| format!("序列化 Claude 配置失败: {e}"))?;
-            self.db
-                .save_live_backup("claude", &json_str)
-                .await
-                .map_err(|e| format!("备份 Claude 配置失败: {e}"))?;
+        for app in [AppType::Claude, AppType::Codex, AppType::Gemini] {
+            let exists = match app {
+                AppType::Claude => get_claude_settings_path().exists(),
+                AppType::Codex => crate::codex_config::get_codex_auth_path().exists(),
+                _ => crate::gemini_config::get_gemini_env_path().exists(),
+            };
+            if exists {
+                self.backup_live_config_strict(&app).await?;
+            }
         }
-
-        // Codex
-        if let Ok(config) = self.read_codex_live() {
-            let json_str = serde_json::to_string(&config)
-                .map_err(|e| format!("序列化 Codex 配置失败: {e}"))?;
-            self.db
-                .save_live_backup("codex", &json_str)
-                .await
-                .map_err(|e| format!("备份 Codex 配置失败: {e}"))?;
-        }
-
-        // Gemini
-        if let Ok(config) = self.read_gemini_live() {
-            let json_str = serde_json::to_string(&config)
-                .map_err(|e| format!("序列化 Gemini 配置失败: {e}"))?;
-            self.db
-                .save_live_backup("gemini", &json_str)
-                .await
-                .map_err(|e| format!("备份 Gemini 配置失败: {e}"))?;
-        }
-
-        log::info!("已备份所有应用的 Live 配置");
         Ok(())
     }
 
-    /// 备份指定应用的 Live 配置（严格模式：目标配置不存在则返回错误）
-    async fn backup_live_config_strict(&self, app_type: &AppType) -> Result<(), String> {
-        let (app_type_str, config) = match app_type {
-            AppType::Claude => ("claude", self.read_claude_live()?),
-            AppType::Codex => ("codex", self.read_codex_live()?),
-            AppType::Gemini => ("gemini", self.read_gemini_live()?),
-            _ => return Err("该应用不支持代理功能".to_string()),
+    async fn backup_live_config_strict(&self, app: &AppType) -> Result<(), String> {
+        if self.detect_takeover_in_live_config_for_app(app) {
+            // Do not put a local capability into SQLite/export/WebDAV or overwrite originals.
+            if self
+                .db
+                .get_live_backup(app.as_str())
+                .await
+                .map_err(|e| e.to_string())?
+                .is_some()
+            {
+                return Ok(());
+            }
+            self.restore_live_config_for_app_with_fallback(app).await?;
+        }
+        let config = match app {
+            AppType::Claude => self.read_claude_live()?,
+            AppType::Codex => self.read_codex_live()?,
+            AppType::Gemini => self.read_gemini_live()?,
+            _ => return Err("该应用不支持代理功能".into()),
         };
-
-        let json_str = serde_json::to_string(&config)
-            .map_err(|e| format!("序列化 {app_type_str} 配置失败: {e}"))?;
         self.db
-            .save_live_backup(app_type_str, &json_str)
+            .save_live_backup(
+                app.as_str(),
+                &serde_json::to_string(&config).map_err(|e| e.to_string())?,
+            )
             .await
-            .map_err(|e| format!("备份 {app_type_str} 配置失败: {e}"))?;
-
-        Ok(())
+            .map_err(|e| e.to_string())
     }
 
     /// 构造写入 Live 的代理地址（处理 0.0.0.0 / IPv6 等特殊情况）
@@ -962,17 +983,10 @@ impl ProxyService {
             .await
             .map_err(|e| format!("获取代理配置失败: {e}"))?;
 
-        // listen_address 可能是 0.0.0.0（用于监听所有网卡），但客户端无法用 0.0.0.0 连接；
-        // 因此写回到各应用配置时，优先使用本机回环地址。
-        let connect_host = match config.listen_address.as_str() {
-            "0.0.0.0" => "127.0.0.1".to_string(),
-            "::" => "::1".to_string(),
-            _ => config.listen_address.clone(),
-        };
-        let connect_host_for_url = if connect_host.contains(':') && !connect_host.starts_with('[') {
-            format!("[{connect_host}]")
-        } else {
-            connect_host
+        let ip = client_auth::loopback_address(&config.listen_address)?;
+        let connect_host_for_url = match ip {
+            std::net::IpAddr::V4(ip) => ip.to_string(),
+            std::net::IpAddr::V6(ip) => format!("[{ip}]"),
         };
 
         let proxy_origin = format!("http://{}:{}", connect_host_for_url, config.listen_port);
@@ -991,168 +1005,57 @@ impl ProxyService {
     ///
     /// 因此不需要在 URL 中添加应用前缀。
     async fn takeover_live_configs(&self) -> Result<(), String> {
-        let (proxy_url, proxy_codex_base_url) = self.build_proxy_urls().await?;
-
-        // Claude: 修改 ANTHROPIC_BASE_URL，使用占位符替代真实 Token（代理会注入真实 Token）
-        if let Ok(mut live_config) = self.read_claude_live() {
-            Self::apply_claude_takeover_fields(&mut live_config, &proxy_url);
-            self.write_claude_live(&live_config)?;
-            log::info!("Claude Live 配置已接管，代理地址: {proxy_url}");
+        for app in [AppType::Claude, AppType::Codex, AppType::Gemini] {
+            self.takeover_live_config_best_effort(&app).await?;
         }
-
-        // Codex: 修改 config.toml 的 base_url，auth.json 的 OPENAI_API_KEY（代理会注入真实 Token）
-        if let Ok(mut live_config) = self.read_codex_live() {
-            // 1. 修改 auth.json 中的 OPENAI_API_KEY（使用占位符）
-            if let Some(auth) = live_config.get_mut("auth").and_then(|v| v.as_object_mut()) {
-                auth.insert("OPENAI_API_KEY".to_string(), json!(PROXY_TOKEN_PLACEHOLDER));
-            }
-
-            // 2. 修改 config.toml 中的 base_url
-            let config_str = live_config
-                .get("config")
-                .and_then(|v| v.as_str())
-                .unwrap_or("");
-            let updated_config = Self::update_toml_base_url(config_str, &proxy_codex_base_url);
-            let updated_config = crate::codex_config::set_active_codex_http_header(
-                &updated_config,
-                crate::proxy::codex_images::IMAGE_AUTH_HEADER,
-                self.image_auth_token.as_ref(),
-            )
-            .map_err(|error| format!("写入 Codex 图片路由凭据失败: {error}"))?;
-            live_config["config"] = json!(updated_config);
-
-            self.write_codex_live(&live_config)?;
-            log::info!("Codex Live 配置已接管，代理地址: {proxy_codex_base_url}");
-        }
-
-        // Gemini: 修改 GOOGLE_GEMINI_BASE_URL，使用占位符替代真实 Token（代理会注入真实 Token）
-        if let Ok(mut live_config) = self.read_gemini_live() {
-            if let Some(env) = live_config.get_mut("env").and_then(|v| v.as_object_mut()) {
-                env.insert("GOOGLE_GEMINI_BASE_URL".to_string(), json!(&proxy_url));
-                // 使用占位符，避免显示缺少 key 的警告
-                env.insert("GEMINI_API_KEY".to_string(), json!(PROXY_TOKEN_PLACEHOLDER));
-            } else {
-                live_config["env"] = json!({
-                    "GOOGLE_GEMINI_BASE_URL": &proxy_url,
-                    "GEMINI_API_KEY": PROXY_TOKEN_PLACEHOLDER
-                });
-            }
-            self.write_gemini_live(&live_config)?;
-            log::info!("Gemini Live 配置已接管，代理地址: {proxy_url}");
-        }
-
         Ok(())
     }
 
-    /// 接管指定应用的 Live 配置（严格模式：目标配置不存在则返回错误）
     async fn takeover_live_config_strict(&self, app_type: &AppType) -> Result<(), String> {
-        let (proxy_url, proxy_codex_base_url) = self.build_proxy_urls().await?;
-
+        let (proxy_url, codex_url) = self.build_proxy_urls().await?;
         match app_type {
             AppType::Claude => {
-                let mut live_config = self.read_claude_live()?;
-                Self::apply_claude_takeover_fields(&mut live_config, &proxy_url);
-                self.write_claude_live(&live_config)?;
-                log::info!("Claude Live 配置已接管，代理地址: {proxy_url}");
+                let mut live = self.read_claude_live()?;
+                self.apply_claude_takeover_fields(&mut live, &proxy_url)?;
+                self.write_claude_live(&live)
             }
             AppType::Codex => {
-                let mut live_config = self.read_codex_live()?;
-
-                if let Some(auth) = live_config.get_mut("auth").and_then(|v| v.as_object_mut()) {
-                    auth.insert("OPENAI_API_KEY".to_string(), json!(PROXY_TOKEN_PLACEHOLDER));
-                }
-
-                let config_str = live_config
-                    .get("config")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("");
-                let updated_config = Self::update_toml_base_url(config_str, &proxy_codex_base_url);
-                let updated_config = crate::codex_config::set_active_codex_http_header(
-                    &updated_config,
+                let mut live = self.read_codex_live()?;
+                let token = self.client_auth.token("codex")?;
+                live["auth"]["OPENAI_API_KEY"] = json!(token);
+                let config = live.get("config").and_then(Value::as_str).unwrap_or("");
+                let config = Self::update_toml_base_url(config, &codex_url);
+                let config = crate::codex_config::set_codex_local_proxy_auth(&config, &token)
+                    .map_err(|e| e.to_string())?;
+                let config = crate::codex_config::set_active_codex_http_header(
+                    &config,
                     crate::proxy::codex_images::IMAGE_AUTH_HEADER,
                     self.image_auth_token.as_ref(),
                 )
-                .map_err(|error| format!("写入 Codex 图片路由凭据失败: {error}"))?;
-                live_config["config"] = json!(updated_config);
-
-                self.write_codex_live(&live_config)?;
-                log::info!("Codex Live 配置已接管，代理地址: {proxy_codex_base_url}");
+                .map_err(|e| e.to_string())?;
+                live["config"] = json!(config);
+                self.write_codex_live(&live)
             }
             AppType::Gemini => {
-                let mut live_config = self.read_gemini_live()?;
-
-                if let Some(env) = live_config.get_mut("env").and_then(|v| v.as_object_mut()) {
-                    env.insert("GOOGLE_GEMINI_BASE_URL".to_string(), json!(&proxy_url));
-                    env.insert("GEMINI_API_KEY".to_string(), json!(PROXY_TOKEN_PLACEHOLDER));
-                } else {
-                    live_config["env"] = json!({
-                        "GOOGLE_GEMINI_BASE_URL": &proxy_url,
-                        "GEMINI_API_KEY": PROXY_TOKEN_PLACEHOLDER
-                    });
-                }
-
-                self.write_gemini_live(&live_config)?;
-                log::info!("Gemini Live 配置已接管，代理地址: {proxy_url}");
+                let mut live = self.read_gemini_live()?;
+                live["env"]["GOOGLE_GEMINI_BASE_URL"] = json!(proxy_url);
+                live["env"]["GEMINI_API_KEY"] = json!(self.client_auth.token("gemini")?);
+                self.write_gemini_live(&live)
             }
-            _ => return Err("该应用不支持代理功能".to_string()),
+            _ => Err("该应用不支持代理功能".into()),
         }
-
-        Ok(())
     }
 
-    /// 接管指定应用的 Live 配置（尽力而为：配置不存在/读取失败则跳过）
-    async fn takeover_live_config_best_effort(&self, app_type: &AppType) -> Result<(), String> {
-        let (proxy_url, proxy_codex_base_url) = self.build_proxy_urls().await?;
-
-        match app_type {
-            AppType::Claude => {
-                if let Ok(mut live_config) = self.read_claude_live() {
-                    Self::apply_claude_takeover_fields(&mut live_config, &proxy_url);
-                    let _ = self.write_claude_live(&live_config);
-                }
-            }
-            AppType::Codex => {
-                if let Ok(mut live_config) = self.read_codex_live() {
-                    if let Some(auth) = live_config.get_mut("auth").and_then(|v| v.as_object_mut())
-                    {
-                        auth.insert("OPENAI_API_KEY".to_string(), json!(PROXY_TOKEN_PLACEHOLDER));
-                    }
-
-                    let config_str = live_config
-                        .get("config")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("");
-                    let updated_config =
-                        Self::update_toml_base_url(config_str, &proxy_codex_base_url);
-                    let updated_config = crate::codex_config::set_active_codex_http_header(
-                        &updated_config,
-                        crate::proxy::codex_images::IMAGE_AUTH_HEADER,
-                        self.image_auth_token.as_ref(),
-                    )
-                    .map_err(|error| format!("写入 Codex 图片路由凭据失败: {error}"))?;
-                    live_config["config"] = json!(updated_config);
-
-                    let _ = self.write_codex_live(&live_config);
-                }
-            }
-            AppType::Gemini => {
-                if let Ok(mut live_config) = self.read_gemini_live() {
-                    if let Some(env) = live_config.get_mut("env").and_then(|v| v.as_object_mut()) {
-                        env.insert("GOOGLE_GEMINI_BASE_URL".to_string(), json!(&proxy_url));
-                        env.insert("GEMINI_API_KEY".to_string(), json!(PROXY_TOKEN_PLACEHOLDER));
-                    } else {
-                        live_config["env"] = json!({
-                            "GOOGLE_GEMINI_BASE_URL": &proxy_url,
-                            "GEMINI_API_KEY": PROXY_TOKEN_PLACEHOLDER
-                        });
-                    }
-
-                    let _ = self.write_gemini_live(&live_config);
-                }
-            }
-            _ => {}
+    async fn takeover_live_config_best_effort(&self, app: &AppType) -> Result<(), String> {
+        let exists = match app {
+            AppType::Claude => get_claude_settings_path().exists(),
+            AppType::Codex => crate::codex_config::get_codex_auth_path().exists(),
+            AppType::Gemini => crate::gemini_config::get_gemini_env_path().exists(),
+            _ => return Err("该应用不支持代理功能".into()),
+        };
+        if exists {
+            self.takeover_live_config_strict(app).await?;
         }
-
         Ok(())
     }
 
@@ -1349,7 +1252,11 @@ impl ProxyService {
                 })
             })
             .is_some_and(|value| value == self.image_auth_token.as_ref());
-        Ok(base_url_matches && image_token_matches)
+        let auth_matches = live
+            .pointer("/auth/OPENAI_API_KEY")
+            .and_then(Value::as_str)
+            .is_some_and(|token| self.client_auth.accepts("codex", token));
+        Ok(base_url_matches && image_token_matches && auth_matches)
     }
 
     /// 当 Live 备份缺失时，尝试用 SSOT（当前供应商）写回 Live，以解除占位符接管。
@@ -1420,7 +1327,11 @@ impl ProxyService {
             "OPENROUTER_API_KEY",
             "OPENAI_API_KEY",
         ] {
-            if env.get(key).and_then(|v| v.as_str()) == Some(PROXY_TOKEN_PLACEHOLDER) {
+            if env
+                .get(key)
+                .and_then(|v| v.as_str())
+                .is_some_and(is_local_credential)
+            {
                 env.remove(key);
             }
         }
@@ -1442,7 +1353,10 @@ impl ProxyService {
         let mut config = self.read_codex_live()?;
 
         if let Some(auth) = config.get_mut("auth").and_then(|v| v.as_object_mut()) {
-            if auth.get("OPENAI_API_KEY").and_then(|v| v.as_str()) == Some(PROXY_TOKEN_PLACEHOLDER)
+            if auth
+                .get("OPENAI_API_KEY")
+                .and_then(|v| v.as_str())
+                .is_some_and(is_local_credential)
             {
                 auth.remove("OPENAI_API_KEY");
             }
@@ -1450,6 +1364,8 @@ impl ProxyService {
 
         if let Some(cfg_str) = config.get("config").and_then(|v| v.as_str()) {
             let updated = Self::remove_local_toml_base_url(cfg_str);
+            let updated = crate::codex_config::remove_codex_live_only_provider_fields(&updated)
+                .map_err(|_| "无法清理 Codex 本地代理凭据")?;
             let updated = crate::codex_config::remove_active_codex_http_header(
                 &updated,
                 crate::proxy::codex_images::IMAGE_AUTH_HEADER,
@@ -1474,7 +1390,11 @@ impl ProxyService {
             return Ok(());
         };
 
-        if env.get("GEMINI_API_KEY").and_then(|v| v.as_str()) == Some(PROXY_TOKEN_PLACEHOLDER) {
+        if env
+            .get("GEMINI_API_KEY")
+            .and_then(|v| v.as_str())
+            .is_some_and(is_local_credential)
+        {
             env.remove("GEMINI_API_KEY");
         }
 
@@ -1559,7 +1479,11 @@ impl ProxyService {
             "OPENROUTER_API_KEY",
             "OPENAI_API_KEY",
         ] {
-            if env.get(key).and_then(|v| v.as_str()) == Some(PROXY_TOKEN_PLACEHOLDER) {
+            if env
+                .get(key)
+                .and_then(|v| v.as_str())
+                .is_some_and(is_local_credential)
+            {
                 return true;
             }
         }
@@ -1568,11 +1492,15 @@ impl ProxyService {
     }
 
     fn is_codex_live_taken_over(config: &Value) -> bool {
-        let auth = match config.get("auth").and_then(|v| v.as_object()) {
-            Some(auth) => auth,
-            None => return false,
-        };
-        auth.get("OPENAI_API_KEY").and_then(|v| v.as_str()) == Some(PROXY_TOKEN_PLACEHOLDER)
+        config
+            .pointer("/auth/OPENAI_API_KEY")
+            .and_then(Value::as_str)
+            .is_some_and(is_local_credential)
+            || config
+                .get("config")
+                .and_then(Value::as_str)
+                .and_then(crate::codex_config::extract_codex_experimental_bearer_token)
+                .is_some_and(|token| is_local_credential(&token))
     }
 
     fn preserve_codex_oauth_login_on_restore(&self, target: &mut Value) {
@@ -1620,7 +1548,9 @@ impl ProxyService {
             Some(env) => env,
             None => return false,
         };
-        env.get("GEMINI_API_KEY").and_then(|v| v.as_str()) == Some(PROXY_TOKEN_PLACEHOLDER)
+        env.get("GEMINI_API_KEY")
+            .and_then(|v| v.as_str())
+            .is_some_and(is_local_credential)
     }
 
     /// 从供应商配置更新 Live 备份（用于代理模式下的热切换）
@@ -1946,7 +1876,8 @@ impl ProxyService {
     fn write_claude_live(&self, config: &Value) -> Result<(), String> {
         let path = get_claude_settings_path();
         let settings = crate::services::provider::sanitize_claude_settings_for_live(config);
-        write_json_file(&path, &settings).map_err(|e| format!("写入 Claude 配置失败: {e}"))
+        let bytes = serde_json::to_vec_pretty(&settings).map_err(|_| "无法序列化 Claude 配置")?;
+        client_auth::write_private(&path, &bytes)
     }
 
     fn read_codex_live(&self) -> Result<Value, String> {
@@ -1989,13 +1920,14 @@ impl ProxyService {
                 .map_err(|e| format!("写入 Codex 配置失败: {e}"))?,
             (Some(auth), None) => {
                 let auth_path = get_codex_auth_path();
-                write_json_file(&auth_path, auth)
-                    .map_err(|e| format!("写入 Codex auth 失败: {e}"))?;
+                client_auth::write_private(
+                    &auth_path,
+                    &serde_json::to_vec_pretty(auth).map_err(|_| "无法序列化 Codex 配置")?,
+                )?;
             }
             (None, Some(cfg)) => {
                 let config_path = get_codex_config_path();
-                crate::config::write_text_file(&config_path, cfg)
-                    .map_err(|e| format!("写入 Codex config 失败: {e}"))?;
+                client_auth::write_private(&config_path, cfg.as_bytes())?;
             }
             (None, None) => {}
         }
@@ -2016,10 +1948,13 @@ impl ProxyService {
     }
 
     fn write_gemini_live(&self, config: &Value) -> Result<(), String> {
-        use crate::gemini_config::{json_to_env, write_gemini_env_atomic};
+        use crate::gemini_config::{get_gemini_env_path, json_to_env, serialize_env_file};
 
         let env_map = json_to_env(config).map_err(|e| format!("转换 Gemini 配置失败: {e}"))?;
-        write_gemini_env_atomic(&env_map).map_err(|e| format!("写入 Gemini env 失败: {e}"))?;
+        client_auth::write_private(
+            &get_gemini_env_path(),
+            serialize_env_file(&env_map).as_bytes(),
+        )?;
         Ok(())
     }
 
@@ -2048,6 +1983,7 @@ impl ProxyService {
 
     /// 更新代理配置
     pub async fn update_config(&self, config: &ProxyConfig) -> Result<(), String> {
+        client_auth::loopback_address(&config.listen_address)?;
         let _guard = self.lifecycle.lock().await;
         self.ensure_local_idle()?;
         // 记录旧配置用于判定是否需要重启
@@ -2090,7 +2026,8 @@ impl ProxyService {
                 self.db.clone(),
                 app_handle,
                 self.image_auth_token.clone(),
-            );
+            )
+            .with_client_auth(self.client_auth.clone());
             #[cfg(feature = "claude-desktop-local")]
             let new_server = new_server.with_local_session(self.local_session.clone());
             new_server
@@ -2228,6 +2165,249 @@ mod tests {
                 None => env::remove_var("CC_SWITCH_TEST_HOME"),
             }
         }
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn local_auth_migrates_all_tools_without_importing_capabilities_and_revokes_on_exit() {
+        let _home = TempHome::new();
+        let db = Arc::new(Database::memory().unwrap());
+        let service = ProxyService::new(db.clone());
+        let original_claude = json!({"env":{"ANTHROPIC_API_KEY":"SYNTHETIC_CLAUDE_KEY"}});
+        let original_codex = json!({"auth":{"OPENAI_API_KEY":"SYNTHETIC_CODEX_KEY"},"config":"model_provider = \"synthetic\"\n[model_providers.synthetic]\nbase_url = \"https://synthetic.invalid/v1\"\nenv_key = \"SYNTHETIC_ENV\"\nwire_api = \"responses\"\n"});
+        let original_gemini = json!({"env":{"GEMINI_API_KEY":"SYNTHETIC_GEMINI_KEY"}});
+        service.write_claude_live(&original_claude).unwrap();
+        service.write_codex_live(&original_codex).unwrap();
+        service.write_gemini_live(&original_gemini).unwrap();
+        for (app, original) in [
+            (AppType::Claude, &original_claude),
+            (AppType::Codex, &original_codex),
+            (AppType::Gemini, &original_gemini),
+        ] {
+            let provider = Provider::with_id(
+                "synthetic".into(),
+                "Synthetic".into(),
+                original.clone(),
+                None,
+            );
+            db.save_provider(app.as_str(), &provider).unwrap();
+            db.set_current_provider(app.as_str(), "synthetic").unwrap();
+            crate::settings::set_current_provider(&app, Some("synthetic")).unwrap();
+            service.backup_live_config_strict(&app).await.unwrap();
+            service.takeover_live_config_strict(&app).await.unwrap();
+            assert!(service.detect_takeover_in_live_config_for_app(&app));
+            service.sync_live_to_provider(&app).await.unwrap();
+            service.backup_live_config_strict(&app).await.unwrap();
+            let stored = db
+                .get_provider_by_id("synthetic", app.as_str())
+                .unwrap()
+                .unwrap();
+            assert_eq!(&stored.settings_config, original);
+            let backup = db.get_live_backup(app.as_str()).await.unwrap().unwrap();
+            assert!(!backup.original_config.contains(client_auth::TOKEN_PREFIX));
+        }
+        let codex = service.read_codex_live().unwrap();
+        let mut oauth_during_takeover = codex.clone();
+        oauth_during_takeover["auth"] = json!({"tokens":{"refresh_token":"SYNTHETIC_REFRESH"}});
+        assert!(ProxyService::is_codex_live_taken_over(
+            &oauth_during_takeover
+        ));
+        let doc: toml::Value = toml::from_str(codex["config"].as_str().unwrap()).unwrap();
+        let provider = &doc["model_providers"]["synthetic"];
+        assert!(provider.get("env_key").is_none());
+        assert_eq!(provider["requires_openai_auth"].as_bool(), Some(false));
+        assert_eq!(
+            provider["experimental_bearer_token"].as_str(),
+            Some(service.client_auth.token("codex").unwrap().as_str())
+        );
+        let claude = service.read_claude_live().unwrap();
+        let token = claude["env"]["ANTHROPIC_API_KEY"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let restarted = ProxyService::new(db.clone());
+        assert_eq!(restarted.client_auth.token("claude").unwrap(), token);
+        let mut config = db.get_proxy_config_for_app("claude").await.unwrap();
+        config.enabled = true;
+        db.update_proxy_config_for_app(config).await.unwrap();
+        service.set_takeover_for_app("claude", false).await.unwrap();
+        assert!(!service.client_auth.accepts("claude", &token));
+        assert_eq!(service.read_claude_live().unwrap(), original_claude);
+        service.restore_live_configs().await.unwrap();
+        assert!(!service.detect_takeover_in_live_configs());
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn local_auth_tcp_blocks_unauthorized_requests_and_forwards_only_provider_key() {
+        use axum::{routing::post, Json, Router};
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let _home = TempHome::new();
+        struct RestoreNetwork(Vec<(&'static str, Option<std::ffi::OsString>)>);
+        impl Drop for RestoreNetwork {
+            fn drop(&mut self) {
+                for (name, value) in &self.0 {
+                    if let Some(value) = value {
+                        std::env::set_var(name, value);
+                    } else {
+                        std::env::remove_var(name);
+                    }
+                }
+                let _ = crate::proxy::http_client::init(None);
+            }
+        }
+        let _network = RestoreNetwork(
+            ["NO_PROXY", "no_proxy"]
+                .into_iter()
+                .map(|name| (name, std::env::var_os(name)))
+                .collect(),
+        );
+        std::env::set_var("NO_PROXY", "127.0.0.1,localhost,::1");
+        std::env::set_var("no_proxy", "127.0.0.1,localhost,::1");
+        crate::proxy::http_client::init(None).unwrap();
+        let count = Arc::new(AtomicUsize::new(0));
+        let seen = count.clone();
+        let upstream = Router::new().route("/v1/messages", post(move |headers: axum::http::HeaderMap, Json(body): Json<Value>| {
+            let seen = seen.clone();
+            async move {
+                assert_eq!(headers.get("authorization").unwrap(), "Bearer SYNTHETIC_UPSTREAM_KEY");
+                assert!(!headers.values().any(|v| v.to_str().unwrap_or("").contains(client_auth::TOKEN_PREFIX)));
+                seen.fetch_add(1, Ordering::SeqCst);
+                if body["stream"] == true {
+                    ([("content-type", "text/event-stream")], "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"synthetic\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"synthetic\",\"content\":[],\"usage\":{\"input_tokens\":1,\"output_tokens\":0}}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n".to_string())
+                } else {
+                    ([("content-type", "application/json")], json!({"id":"synthetic","type":"message","role":"assistant","model":"synthetic","content":[{"type":"text","text":"SYNTHETIC_OK"}],"stop_reason":"end_turn","usage":{"input_tokens":1,"output_tokens":1}}).to_string())
+                }
+            }
+        }));
+        let other_count = count.clone();
+        let upstream = upstream.route("/*path", post(move |uri: axum::http::Uri, headers: axum::http::HeaderMap, Json(_body): Json<Value>| {
+            let count = other_count.clone();
+            async move {
+                assert!(!headers.values().any(|v| v.to_str().unwrap_or("").contains(client_auth::TOKEN_PREFIX)));
+                count.fetch_add(1, Ordering::SeqCst);
+                if uri.path().contains("v1beta") {
+                    assert_eq!(headers.get("x-goog-api-key").unwrap(), "SYNTHETIC_GEMINI_KEY");
+                    Json(json!({"candidates":[{"content":{"parts":[{"text":"SYNTHETIC_OTHER_OK"}],"role":"model"},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":1,"candidatesTokenCount":1,"totalTokenCount":2}}))
+                } else {
+                    assert_eq!(headers.get("authorization").unwrap(), "Bearer SYNTHETIC_CODEX_KEY");
+                    Json(json!({"id":"synthetic","object":"response","model":"synthetic","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"SYNTHETIC_OTHER_OK"}]}],"choices":[{"index":0,"message":{"role":"assistant","content":"SYNTHETIC_OTHER_OK"},"finish_reason":"stop"}],"usage":{"input_tokens":1,"output_tokens":1,"prompt_tokens":1,"completion_tokens":1}}))
+                }
+            }
+        }));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let upstream_task = tokio::spawn(async move {
+            axum::serve(listener, upstream).await.unwrap();
+        });
+        let db = Arc::new(Database::memory().unwrap());
+        let provider = Provider::with_id(
+            "synthetic".into(),
+            "Synthetic".into(),
+            json!({"env":{"ANTHROPIC_BASE_URL":format!("http://{address}"),"ANTHROPIC_AUTH_TOKEN":"SYNTHETIC_UPSTREAM_KEY"}}),
+            None,
+        );
+        db.save_provider("claude", &provider).unwrap();
+        db.set_current_provider("claude", "synthetic").unwrap();
+        crate::settings::set_current_provider(&AppType::Claude, Some("synthetic")).unwrap();
+        for (app, settings) in [
+            (
+                "codex",
+                json!({"auth":{"OPENAI_API_KEY":"SYNTHETIC_CODEX_KEY"},"config":format!("model_provider = \"synthetic\"\n[model_providers.synthetic]\nbase_url = \"http://{address}/v1\"\nwire_api = \"responses\"\n")}),
+            ),
+            (
+                "gemini",
+                json!({"env":{"GOOGLE_GEMINI_BASE_URL":format!("http://{address}"),"GEMINI_API_KEY":"SYNTHETIC_GEMINI_KEY"}}),
+            ),
+        ] {
+            db.save_provider(
+                app,
+                &Provider::with_id("synthetic".into(), "Synthetic".into(), settings, None),
+            )
+            .unwrap();
+            db.set_current_provider(app, "synthetic").unwrap();
+            crate::settings::set_current_provider(
+                &AppType::from_str(app).unwrap(),
+                Some("synthetic"),
+            )
+            .unwrap();
+        }
+        let auth = Arc::new(ClientAuth::default());
+        let token = auth.token("claude").unwrap();
+        let config = ProxyConfig {
+            listen_port: 0,
+            ..Default::default()
+        };
+        let server = ProxyServer::new(config, db.clone(), None, Arc::from("SYNTHETIC_IMAGE_TOKEN"))
+            .with_client_auth(auth.clone());
+        let info = server.start().await.unwrap();
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let url = format!("http://127.0.0.1:{}/v1/messages", info.port);
+        for credential in [None, Some("PROXY_MANAGED"), Some("SYNTHETIC_FORGED")] {
+            let mut request = client
+                .post(&url)
+                .json(&json!({"model":"synthetic","max_tokens":16,"messages":[]}));
+            if let Some(token) = credential {
+                request = request.bearer_auth(token);
+            }
+            assert_eq!(
+                request.send().await.unwrap().status(),
+                reqwest::StatusCode::UNAUTHORIZED
+            );
+        }
+        assert_eq!(count.load(Ordering::SeqCst), 0);
+        for stream in [false, true] {
+            let response = client.post(&url).bearer_auth(&token).json(&json!({"model":"synthetic","max_tokens":16,"messages":[{"role":"user","content":"synthetic"}],"stream":stream})).send().await.unwrap();
+            assert_eq!(response.status(), reqwest::StatusCode::OK);
+            let body = response.text().await.unwrap();
+            assert!(body.contains(if stream {
+                "message_stop"
+            } else {
+                "SYNTHETIC_OK"
+            }));
+        }
+        assert_eq!(count.load(Ordering::SeqCst), 2);
+        for (app, path, body) in [
+            (
+                "codex",
+                "/v1/chat/completions",
+                json!({"model":"synthetic","messages":[{"role":"user","content":"synthetic"}]}),
+            ),
+            (
+                "codex",
+                "/v1/responses",
+                json!({"model":"synthetic","input":"synthetic"}),
+            ),
+            (
+                "codex",
+                "/v1/responses/compact",
+                json!({"model":"synthetic","input":[]}),
+            ),
+            (
+                "gemini",
+                "/v1beta/models/synthetic:generateContent",
+                json!({"contents":[{"parts":[{"text":"synthetic"}]}]}),
+            ),
+        ] {
+            let url = format!("http://127.0.0.1:{}{path}", info.port);
+            let no_auth = client.post(&url).json(&body).send().await.unwrap();
+            assert_eq!(no_auth.status(), reqwest::StatusCode::UNAUTHORIZED);
+            let token = auth.token(app).unwrap();
+            let request = client.post(&url).json(&body);
+            let request = if app == "gemini" {
+                request.header("x-goog-api-key", token)
+            } else {
+                request.bearer_auth(token)
+            };
+            let response = request.send().await.unwrap();
+            let status = response.status();
+            let response_body = response.text().await.unwrap();
+            assert_eq!(status, reqwest::StatusCode::OK, "{path}: {response_body}");
+            assert!(response_body.contains("SYNTHETIC_OTHER_OK"));
+        }
+        assert_eq!(count.load(Ordering::SeqCst), 6);
+        server.stop().await.unwrap();
+        upstream_task.abort();
     }
 
     #[test]
@@ -2611,8 +2791,8 @@ model = "gpt-5.1-codex"
             live.get("env")
                 .and_then(|env| env.get("ANTHROPIC_API_KEY"))
                 .and_then(|v| v.as_str()),
-            Some(PROXY_TOKEN_PLACEHOLDER),
-            "takeover token placeholder should be preserved"
+            Some(service.client_auth.token("claude").unwrap().as_str()),
+            "takeover capability should be refreshed"
         );
         assert_eq!(
             live.get("env")
