@@ -17,7 +17,7 @@ use std::{
     sync::Mutex,
 };
 
-use super::server::ProxyState;
+use super::{private_access::restrict_access, server::ProxyState};
 
 pub const TOKEN_PREFIX: &str = "tuzi-local-v1-";
 const APPS: [&str; 3] = ["claude", "codex", "gemini"];
@@ -428,33 +428,6 @@ fn private_directory(path: &Path) -> Result<(), String> {
     }
     builder.create(path).map_err(|_| "无法创建代理凭据目录")?;
     restrict_access(path, true)
-}
-
-fn restrict_access(path: &Path, directory: bool) -> Result<(), String> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(
-            path,
-            fs::Permissions::from_mode(if directory { 0o700 } else { 0o600 }),
-        )
-        .map_err(|_| "无法限制本地代理凭据访问权限")?;
-    }
-    #[cfg(windows)]
-    {
-        // Restrict the empty temporary file BEFORE writing secrets; do not inherit a shared ACL.
-        let script = "$ErrorActionPreference='Stop'; $sid=[System.Security.Principal.WindowsIdentity]::GetCurrent().User; if($env:TUZI_PROXY_DIRECTORY -eq '1'){$acl=New-Object System.Security.AccessControl.DirectorySecurity;$rule=New-Object System.Security.AccessControl.FileSystemAccessRule($sid,'FullControl','ContainerInherit,ObjectInherit','None','Allow')}else{$acl=New-Object System.Security.AccessControl.FileSecurity;$rule=New-Object System.Security.AccessControl.FileSystemAccessRule($sid,'FullControl','Allow')};$acl.SetOwner($sid);$acl.SetAccessRuleProtection($true,$false);$acl.AddAccessRule($rule);Set-Acl -LiteralPath $env:TUZI_PROXY_PRIVATE_PATH -AclObject $acl";
-        let output = std::process::Command::new("powershell.exe")
-            .args(["-NoProfile", "-NonInteractive", "-Command", script])
-            .env("TUZI_PROXY_PRIVATE_PATH", path)
-            .env("TUZI_PROXY_DIRECTORY", if directory { "1" } else { "0" })
-            .output()
-            .map_err(|_| "无法限制本地代理凭据访问权限")?;
-        if !output.status.success() {
-            return Err("无法限制本地代理凭据访问权限".into());
-        }
-    }
-    Ok(())
 }
 
 /// Atomic replacement with restrictive permissions from creation, including live tool files.

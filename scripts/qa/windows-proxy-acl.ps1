@@ -1,4 +1,4 @@
-param([switch]$Worker, [string]$Lab, [switch]$ExpectStandard)
+param([switch]$Worker, [string]$Lab, [switch]$ExpectStandard, [string]$NativeProbe)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
@@ -16,7 +16,10 @@ if ($Worker) {
             foreach ($iteration in 1..4) {
                 $info = [Diagnostics.ProcessStartInfo]::new()
                 $info.FileName = Join-Path $PSHOME 'powershell.exe'
-                $info.Arguments = '-NoProfile -NonInteractive -EncodedCommand ' + $encoded
+                if ($NativeProbe) {
+                    $info.FileName = $NativeProbe
+                    $info.Arguments = '"' + $path + '" ' + $kind
+                } else { $info.Arguments = '-NoProfile -NonInteractive -EncodedCommand ' + $encoded }
                 $info.UseShellExecute = $false
                 $info.CreateNoWindow = $true
                 $info.RedirectStandardOutput = $true
@@ -61,10 +64,8 @@ if ($Worker) {
 
 # Run only on a disposable hosted runner. Never touch a user application profile.
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') { throw 'Disposable GitHub-hosted runner required' }
-$source = [IO.File]::ReadAllText((Join-Path $pwd 'src-tauri/src/proxy/client_auth.rs'))
-$match = [regex]::Match($source, 'let script = "([^"\r\n]*TUZI_PROXY_PRIVATE_PATH[^"\r\n]*)";')
-if (-not $match.Success) { throw 'Exact production proxy ACL script not found; do not substitute another implementation' }
-$encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($match.Groups[1].Value))
+$source = [IO.File]::ReadAllText((Join-Path $pwd 'src-tauri/src/proxy/private_access_windows.ps1'))
+$encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($source))
 $root = Join-Path $env:RUNNER_TEMP ('tuzi-proxy-acl-' + [guid]::NewGuid().ToString('N'))
 $account = 'TuziProxyAclProbe'
 $password = ConvertTo-SecureString ('aA1!' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
@@ -82,7 +83,9 @@ try {
         New-Item -ItemType Directory -Path $labPath | Out-Null
         [IO.File]::WriteAllText((Join-Path $labPath 'production-script.base64'), $encoded)
         Copy-Item $PSCommandPath (Join-Path $labPath 'worker.ps1')
+        if ($NativeProbe) { Copy-Item $NativeProbe (Join-Path $labPath 'probe.exe') }
         $arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + (Join-Path $labPath 'worker.ps1') + '" -Worker -Lab "' + $labPath + '"'
+        if ($NativeProbe) { $arguments += ' -NativeProbe "' + (Join-Path $labPath 'probe.exe') + '"' }
         $parameters = @{ FilePath=(Join-Path $PSHOME 'powershell.exe'); ArgumentList=$arguments; PassThru=$true; RedirectStandardOutput=(Join-Path $labPath 'worker.stdout'); RedirectStandardError=(Join-Path $labPath 'worker.stderr') }
         if ($mode -eq 'standard') {
             $parameters.Credential = [Management.Automation.PSCredential]::new("$env:COMPUTERNAME\$account", $password)
