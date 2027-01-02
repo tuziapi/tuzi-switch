@@ -1,0 +1,38 @@
+name: Diagnose hosted macOS WebKit rendering
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  render-probe:
+    if: github.repository == 'AiW520/tuzi-switch'
+    runs-on: xcode-27
+    timeout-minutes: 8
+    steps:
+      - name: Capture independent Safari rendering and system diagnostics
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/render-probe"
+          export RENDER_PROBE_DIR="$RUNNER_TEMP/render-probe"
+          python3 - <<'PY'
+          import json, os, subprocess, time
+          from pathlib import Path
+          out = Path(os.environ['RENDER_PROBE_DIR'])
+          page = out / 'control.html'
+          page.write_text('<!doctype html><meta charset="utf-8"><title>SYNTHETIC RENDER CONTROL</title><body style="background:#f0f;color:#000;font:64px sans-serif"><h1>SYNTHETIC RENDER CONTROL</h1><p>Visible WebKit positive control</p><div style="width:500px;height:200px;background:#0ff"></div></body>')
+          subprocess.run(['open', '-a', 'Safari', str(page)], check=True)
+          time.sleep(12)
+          ax = subprocess.run(['osascript', '-e', 'tell application "System Events" to tell process "Safari" to get entire contents of window 1'], capture_output=True, text=True, timeout=30)
+          (out / 'safari.ax.txt').write_text(ax.stdout + ax.stderr)
+          subprocess.run(['screencapture', '-x', str(out / 'safari-control.png')], check=True)
+          system = subprocess.run(['/usr/bin/log', 'show', '--last', '3m', '--style', 'compact', '--predicate', 'process == "Safari" OR process BEGINSWITH "com.apple.WebKit" OR process == "WindowServer" OR eventMessage CONTAINS "IOSurface"'], capture_output=True, text=True, timeout=60)
+          (out / 'webkit-system.log').write_text(system.stdout + system.stderr)
+          (out / 'environment.json').write_text(json.dumps({'macos':subprocess.check_output(['sw_vers', '-productVersion'], text=True).strip(), 'architecture':subprocess.check_output(['uname', '-m'], text=True).strip(), 'runner':os.environ.get('RUNNER_ENVIRONMENT'), 'label':'xcode-27', 'axExitCode':ax.returncode, 'systemLogExitCode':system.returncode, 'status':'diagnostic-only-not-release-acceptance'}, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-webkit-render-control
+          path: ${{ runner.temp }}/render-probe
+          if-no-files-found: error

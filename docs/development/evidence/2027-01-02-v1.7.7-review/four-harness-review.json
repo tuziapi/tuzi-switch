@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "scope": "fixed four-run allowlist and three harnesses; no installed acceptance claim",
+  "runs": {
+    "53270640764": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1",
+    "53275273798": "adf77e08129c8b3037e67fd98563dfee4f30a0a4",
+    "53276762311": "adf77e08129c8b3037e67fd98563dfee4f30a0a4",
+    "53281034847": "b8d322dc6b47a8f21c5fb31f81ad6f3c183e1284"
+  },
+  "identicalDependencyFiles": 10,
+  "permissionsJobsAndStepsEquivalent": true,
+  "negativeInvariantCasesRejected": [
+    "permission broadened",
+    "wrong candidate verifier",
+    "install assertion script changed",
+    "job repository guard removed",
+    "artifact upload omitted",
+    "timeout changed"
+  ],
+  "exactNewRunnerPath": "macos-arm64 / 1.6.1 / xcode-27",
+  "incompleteSelectionStillRequired": true
+}
