@@ -1,0 +1,268 @@
+{
+  "status": "passed-with-explicit-limitations",
+  "recommendation": "Eligible to merge release evidence and publish the unchanged reviewed candidate under existing authorization; publication execution itself is outside this independent review",
+  "completedAt": "2027-01-02T10:24:51.460423+00:00",
+  "candidateCommit": "8fa43a1ec6d9df5108f2973acc12768ca18abc62",
+  "candidateRunId": "53262352066",
+  "selectedPaths": 14,
+  "familyCounts": {
+    "windows": 4,
+    "linux": 6,
+    "macos": 4
+  },
+  "records": [
+    {
+      "path": [
+        "linux-x64",
+        "appimage",
+        "1.6.0"
+      ],
+      "runId": "53270623202",
+      "jobId": "164970227834",
+      "artifactId": "18455280804",
+      "artifactDigest": "sha256:1ff3f162e3268fcdc0b3f9bf785f734362a7ddc1297533d484b15b091156bc03",
+      "rawResultSha256": "0091f14db7354c2271e7fd39a82978d87fbd0ae4ab8015203e398fc17eb140ee",
+      "centralScreenshotSha256": "43821e123c34585c96ce95c57cb6148eeca5a7ddd394d0dfc89cf1aabba9b5b3"
+    },
+    {
+      "path": [
+        "linux-x64",
+        "appimage",
+        "1.6.1"
+      ],
+      "runId": "53270623202",
+      "jobId": "164970227899",
+      "artifactId": "18454638638",
+      "artifactDigest": "sha256:abe9095f7969603ae8bf9ea5bc62a6ba09ea0ade1ab9836ddcbee0675d740a86",
+      "rawResultSha256": "b8545c7cb8a51858eb63171cc048f692f2b3cdab96cfbbd58c21677ccf6eae16",
+      "centralScreenshotSha256": "d370af1c3adf93642d1de1e6aa2353f35e1d8e74effc1822bee01ad57ea9a65a"
+    },
+    {
+      "path": [
+        "linux-x64",
+        "deb",
+        "1.6.0"
+      ],
+      "runId": "53270623202",
+      "jobId": "164970227921",
+      "artifactId": "18455106660",
+      "artifactDigest": "sha256:18bf1340fddef7fd298f8acf5fd355164ffa8ee7061f24d148b3045ef9f6989c",
+      "rawResultSha256": "9836bef5c0a11d857195855c60fa1fa4da65aa9e8e029fdaf5befbae82be0523",
+      "centralScreenshotSha256": "23f9fc63b8f138ee208869b368a10aaf121608e8680bf2088a5b961d1911d9ec"
+    },
+    {
+      "path": [
+        "linux-x64",
+        "deb",
+        "1.6.1"
+      ],
+      "runId": "53270623202",
+      "jobId": "164970227895",
+      "artifactId": "18454926189",
+      "artifactDigest": "sha256:adafa8a4348b19dd0f7ebb102e9e159792b9dd7f33097e42f3c1301a6234929a",
+      "rawResultSha256": "80d3dc8d372eef7a4dfe82d6bc98debf296708dcf052c8629126ff1dde62af37",
+      "centralScreenshotSha256": "444378eefce2a5e3f566e1841fb75e4898678bbb8573e2925be6ab023499463c"
+    },
+    {
+      "path": [
+        "linux-x64",
+        "rpm",
+        "1.6.0"
+      ],
+      "runId": "53270623202",
+      "jobId": "164970227898",
+      "artifactId": "18454088768",
+      "artifactDigest": "sha256:92e8166e93cbdc11be591acc68fd3710c604f0de351aeef334499f2eee040231",
+      "rawResultSha256": "9f888b457bd468d42e0c9b7f6999bc925909222f80177460f1138b195e2ac36e",
+      "centralScreenshotSha256": "07d9956efa8c1a8268e73b0fbece21d703967479a3897a23f6e6ec7da60b974d"
+    },
+    {
+      "path": [
+        "linux-x64",
+        "rpm",
+        "1.6.1"
+      ],
+      "runId": "53270623202",
+      "jobId": "164970227935",
+      "artifactId": "18455016322",
+      "artifactDigest": "sha256:bdf025a0f86ad335398f50fb49e07759fe609f6c813bd72792bd8e0a10bf8241",
+      "rawResultSha256": "42232532874d1e54bd4d409ae6651deb6f65b3a2c4e3c0ff034d0e2bfdf924cc",
+      "centralScreenshotSha256": "2cbbba8ef7d146a629ed4b78b2332c6f1cab10e0c8d0946283aa49addc8aa57f"
+    },
+    {
+      "path": [
+        "windows-x64",
+        "nsis",
+        "1.6.0"
+      ],
+      "runId": "53271585364",
+      "jobId": "164973296394",
+      "artifactId": "18454313511",
+      "artifactDigest": "sha256:47ca7958a892984ce765843f156e179d4159b6e9e87786dd149913ed4991aa07",
+      "rawResultSha256": "d0f4f4f777ae12d7c44688d3cfaf295fc5d40119780c3eb4c0b6edc345e68584",
+      "centralScreenshotSha256": "0ddb7a4a8c70a555c06c32d179974669004fe682bdacc110df414cfa1ee2b94c"
+    },
+    {
+      "path": [
+        "windows-x64",
+        "nsis",
+        "1.6.1"
+      ],
+      "runId": "53271585364",
+      "jobId": "164973296444",
+      "artifactId": "18454714335",
+      "artifactDigest": "sha256:bed5ba7f90b4a1d81da3d2441efdbcfc949719e6b01bc8e1e5506763b8aac23c",
+      "rawResultSha256": "1308331b345c629e0393dbfcba1de16c8bcbf669bc64a70b364aaeafba299484",
+      "centralScreenshotSha256": "951f2ddd06b701687547521c3fcff990735a753707aa1469ed2a9b1737a2d9ed"
+    },
+    {
+      "path": [
+        "windows-x64",
+        "msi",
+        "1.6.0"
+      ],
+      "runId": "53271585364",
+      "jobId": "164973296335",
+      "artifactId": "18454458901",
+      "artifactDigest": "sha256:c01dd6eff3a27192e6561cd3f4d1b3fa1afef2094316f0e7131b03ed45b05b22",
+      "rawResultSha256": "22d82ffff10f1ddea829456717f23d223bf415ffc28ed806d56916ade0301f0c",
+      "centralScreenshotSha256": "24fc0fee3ede1026be625ddb616cf1c128e5b4597d2b523d2a90d9d38e5d1c30"
+    },
+    {
+      "path": [
+        "windows-x64",
+        "msi",
+        "1.6.1"
+      ],
+      "runId": "53271585364",
+      "jobId": "164973296404",
+      "artifactId": "18455088037",
+      "artifactDigest": "sha256:45d2b34f15d4c6d8677bd68e231bc613167ff14f6067b8ca7d1b50ea2fccb49d",
+      "rawResultSha256": "ff11ede8e4a9dafb46335d916d542c915ce3715c2629904545550a479adb38a7",
+      "centralScreenshotSha256": "8cc592215d19ec2f9fb8bce9a956f787586403a6329a373b552678cdbb1e4c89"
+    },
+    {
+      "path": [
+        "macos-x64",
+        "app",
+        "1.6.0"
+      ],
+      "runId": "53270640764",
+      "jobId": "164970291403",
+      "artifactId": "18455310928",
+      "artifactDigest": "sha256:b2111bd6b74e1dfbc61923035183a7e6b33b7c1086c953bca571ae1a92295e15",
+      "rawResultSha256": "0d3dd8c0c5048ab1f40800c26035b383d88a6fe52010ca32fcd2549bd6875f7f",
+      "centralScreenshotSha256": "5042f272f30d46b19a93f68a261f85189366a07c7a68519f44b69ff7df1dce18"
+    },
+    {
+      "path": [
+        "macos-x64",
+        "app",
+        "1.6.1"
+      ],
+      "runId": "53270640764",
+      "jobId": "164970291453",
+      "artifactId": "18454079264",
+      "artifactDigest": "sha256:be1fcb54882e76665850c375a7d060c43ceba20ee41102eee9fbec22ff3efd20",
+      "rawResultSha256": "195535078cc2698a5a1a127a4132fbccdb058f3b72a7a66eb0a009959850838d",
+      "centralScreenshotSha256": "c29b7e488b88fc0358d80c636dbe7cfd45241c14082bbc3c465e2ee63123e8e4"
+    },
+    {
+      "path": [
+        "macos-arm64",
+        "app",
+        "1.6.0"
+      ],
+      "runId": "53270640764",
+      "jobId": "164970291437",
+      "artifactId": "18453664957",
+      "artifactDigest": "sha256:92220e72360b723135ed2b013c42b5a7d48992e5ff19f4305cba2e319d3b21a8",
+      "rawResultSha256": "39b567972f62c83107af8f17eab142124c820d0e2a5cb1499ff44149ecbb7524",
+      "centralScreenshotSha256": "4493a1ca879f245a9b60d0e7baf70527a5c4560561a6b182a8b99f19a6f1706f"
+    },
+    {
+      "path": [
+        "macos-arm64",
+        "app",
+        "1.6.1"
+      ],
+      "runId": "53276762311",
+      "jobId": "165007162788",
+      "artifactId": "18459087642",
+      "artifactDigest": "sha256:d4ebb8d41e94e7ae6dbcd37770d46cb6d54a47d935a95ce8d847f7ab100f903a",
+      "rawResultSha256": "128c23aebd507f8f00063f30da70fda823a1a3ed68861ad6b78d50f1814bf73f",
+      "centralScreenshotSha256": "ba7db78d2727d1389fb90a9427df8bccbf71e92e14d42be59946689a5d0cd2fa"
+    }
+  ],
+  "liveTerminalSnapshots": {
+    "53270623202": {
+      "id": 53270623202,
+      "head_sha": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "updated_at": "2027-01-02T08:17:55Z"
+    },
+    "53271585364": {
+      "id": 53271585364,
+      "head_sha": "8f97b6ab61647ced7830cda733f2bf27537ba941",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "updated_at": "2027-01-02T08:25:35Z"
+    },
+    "53270640764": {
+      "id": 53270640764,
+      "head_sha": "442c9a4c5f0f4a38cd4b7882655fe0473950cae1",
+      "run_attempt": 3,
+      "status": "completed",
+      "conclusion": "failure",
+      "updated_at": "2027-01-02T09:00:57Z"
+    },
+    "53276762311": {
+      "id": 53276762311,
+      "head_sha": "adf77e08129c8b3037e67fd98563dfee4f30a0a4",
+      "run_attempt": 4,
+      "status": "completed",
+      "conclusion": "success",
+      "updated_at": "2027-01-02T10:08:52Z"
+    },
+    "53275273798": {
+      "id": 53275273798,
+      "head_sha": "adf77e08129c8b3037e67fd98563dfee4f30a0a4",
+      "run_attempt": 4,
+      "status": "completed",
+      "conclusion": "failure",
+      "updated_at": "2027-01-02T10:19:35Z"
+    },
+    "53281034847": {
+      "id": 53281034847,
+      "head_sha": "b8d322dc6b47a8f21c5fb31f81ad6f3c183e1284",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "updated_at": "2027-01-02T10:00:50Z"
+    }
+  },
+  "macosCapacityAudit": {
+    "physicalUnexecutedCapacityCancellations": 11,
+    "inheritedCancellationRecords": 3,
+    "trueRunConclusionsPreserved": true
+  },
+  "xcode27": {
+    "selected": false,
+    "status": "visual-inconclusive",
+    "observed": "Old 1.6.1, base 1.7.6 and candidate 1.7.7 screenshots blank; AX and functional assertions pass",
+    "cause": "Unresolved; no claim of confirmed environment failure or absence of application rendering incompatibility",
+    "releaseDisclosure": "macOS 27 has not completed visual acceptance; this xcode27 execution is retained but does not count toward selected visual upgrade evidence"
+  },
+  "limitations": [
+    "Synthetic providers only; no real model-quality or production billing acceptance",
+    "Windows installed tests used elevated runner; separate standard-user Rust regression is not installed-app evidence",
+    "Mac and Windows installation failure covers staging permissions, not privileged final Mac replacement or arbitrary external installer failure",
+    "Raw officialAcceptance=false and remaining arrays retained",
+    "Same-user processes able to read private credentials remain outside cross-user isolation claims",
+    "Any new rerun or candidate byte change invalidates this snapshot and requires re-audit"
+  ],
+  "scope": "Independent candidate/evidence review only; no product changes, publishing, commits or remote mutations performed"
+}
