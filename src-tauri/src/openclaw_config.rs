@@ -13,6 +13,7 @@ use json_five::rt::parser::{
     JSONObjectContext as RtJSONObjectContext, JSONText as RtJSONText, JSONValue as RtJSONValue,
     KeyValuePairContext as RtKeyValuePairContext,
 };
+use json_five::tokenize::{tokenize_rt_str, TokType};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::collections::HashMap;
@@ -227,6 +228,36 @@ pub fn scan_openclaw_config_health() -> Result<Vec<OpenClawHealthWarning>, AppEr
     }
 }
 
+fn parse_round_trip(source: &str) -> Result<RtJSONText, AppError> {
+    let mut tokens = tokenize_rt_str(source)
+        .map_err(|e| AppError::Config(format!("Failed to tokenize JSONC config: {e}")))?;
+    // json-five 0.3.1 consumes the closing slash of a block comment but leaves
+    // its exclusive end offset on that slash. Line comments ending at EOF or
+    // U+2028/U+2029 can also end inside the last UTF-8 character. Repair only
+    // these token boundaries; leave the source and already valid spans intact.
+    for (start, kind, end) in &mut tokens.tok_spans {
+        if *kind == TokType::BlockComment
+            && source.as_bytes().get(*end) == Some(&b'/')
+            && source
+                .get(*start..*end)
+                .is_some_and(|text| text.ends_with('*'))
+        {
+            *end += 1;
+        }
+        if *kind == TokType::LineComment {
+            while *end < source.len() && !source.is_char_boundary(*end) {
+                *end += 1;
+            }
+        }
+    }
+    json_five::rt::parser::from_tokens(&tokens).map_err(|e| {
+        AppError::Config(format!(
+            "Failed to parse round-trip JSONC config: {}",
+            e.message
+        ))
+    })
+}
+
 struct OpenClawConfigDocument {
     path: PathBuf,
     original_source: Option<String>,
@@ -245,12 +276,7 @@ impl OpenClawConfigDocument {
         let source = original_source
             .clone()
             .unwrap_or_else(|| OPENCLAW_DEFAULT_SOURCE.to_string());
-        let text = rt_from_str(&source).map_err(|e| {
-            AppError::Config(format!(
-                "Failed to parse OpenClaw config as round-trip JSON5 document: {}",
-                e.message
-            ))
-        })?;
+        let text = parse_round_trip(&source)?;
 
         Ok(Self {
             path,
@@ -337,15 +363,12 @@ impl OpenClawConfigDocument {
         }
 
         let next_source = self.text.to_string();
+        // Validate before backing up or replacing the user's working config.
+        let next_value: Value = json5::from_str(&next_source).map_err(|e| {
+            AppError::Config(format!("Refusing to write invalid OpenClaw config: {e}"))
+        })?;
+        let warnings = scan_openclaw_health_from_value(&next_value);
         if current_source.as_deref() == Some(next_source.as_str()) {
-            let warnings = scan_openclaw_health_from_value(
-                &json5::from_str::<Value>(&next_source).map_err(|e| {
-                    AppError::Config(format!(
-                        "Failed to parse unchanged OpenClaw config as JSON5: {e}"
-                    ))
-                })?,
-            );
-
             return Ok(OpenClawWriteOutcome {
                 backup_path: None,
                 warnings,
@@ -360,14 +383,6 @@ impl OpenClawConfigDocument {
             .map(|path| path.display().to_string());
 
         atomic_write(&self.path, next_source.as_bytes())?;
-
-        let warnings = scan_openclaw_health_from_value(
-            &json5::from_str::<Value>(&next_source).map_err(|e| {
-                AppError::Config(format!(
-                    "Failed to parse newly written OpenClaw config as JSON5: {e}"
-                ))
-            })?,
-        );
 
         log::debug!("OpenClaw config written to {:?}", self.path);
         Ok(OpenClawWriteOutcome {
@@ -453,15 +468,22 @@ fn ensure_kvp_context(pair: &mut RtJSONKeyValuePair) -> &mut RtKeyValuePairConte
 fn extract_trailing_indent(separator_ws: &str) -> String {
     separator_ws
         .rsplit_once('\n')
-        .map(|(_, tail)| tail.to_string())
+        .map(|(_, tail)| {
+            tail.chars()
+                .take_while(|c| *c == ' ' || *c == '\t')
+                .collect()
+        })
         .unwrap_or_default()
 }
 
 fn derive_closing_ws_from_separator(separator_ws: &str) -> String {
-    let Some((prefix, indent)) = separator_ws.rsplit_once('\n') else {
+    let Some((prefix, _)) = separator_ws.rsplit_once('\n') else {
         return String::new();
     };
 
+    // Comments stay at their original location and must never become indentation.
+    let line_ending = if prefix.ends_with('\r') { "\r\n" } else { "\n" };
+    let indent = extract_trailing_indent(separator_ws);
     let reduced_indent = if indent.ends_with('\t') {
         &indent[..indent.len().saturating_sub(1)]
     } else if indent.ends_with("  ") {
@@ -469,10 +491,10 @@ fn derive_closing_ws_from_separator(separator_ws: &str) -> String {
     } else if indent.ends_with(' ') {
         &indent[..indent.len().saturating_sub(1)]
     } else {
-        indent
+        &indent
     };
 
-    format!("{prefix}\n{reduced_indent}")
+    format!("{line_ending}{reduced_indent}")
 }
 
 fn derive_entry_separator(leading_ws: &str) -> String {
@@ -505,27 +527,9 @@ fn value_to_rt_value(value: &Value, parent_indent: &str) -> Result<RtJSONValue, 
 }
 
 fn reindent_json5_block(source: &str, parent_indent: &str) -> String {
-    let normalized = normalize_json_five_output(source);
-    if parent_indent.is_empty() || !normalized.contains('\n') {
-        return normalized;
-    }
-
-    let mut lines = normalized.lines();
-    let Some(first_line) = lines.next() else {
-        return String::new();
-    };
-
-    let mut result = String::from(first_line);
-    for line in lines {
-        result.push('\n');
-        result.push_str(parent_indent);
-        result.push_str(line);
-    }
-    result
-}
-
-fn normalize_json_five_output(source: &str) -> String {
-    source.replace("\\/", "/")
+    // serde_json output is already valid JSON5; rewriting escaped slashes can
+    // corrupt literal backslashes in patterns and other user strings.
+    source.replace('\n', &format!("\n{parent_indent}"))
 }
 
 fn make_root_pair(key: &str, value: RtJSONValue, closing_ws: String) -> RtJSONKeyValuePair {
@@ -946,6 +950,87 @@ mod tests {
             None => std::env::remove_var("HOME"),
         }
         result
+    }
+
+    #[test]
+    #[serial]
+    fn root_write_keeps_comment_on_first_key_line_out_of_indent() {
+        for source in [
+            // 替换已有的键
+            "{\n  /* x */ models: {}\n}\n",
+            // 追加新键
+            "{\n  /* x */ gateway: {}\n}\n",
+            "{\n  /* x */ gateway: {},\n}\n",
+            // 空对象里加第一个键
+            "{\n  /* x */ }\n",
+            "{\n  /* x */\n}\n",
+            "{\n  // /* x */\n}\n",
+            "{\r\n  /* x */ }\r\n",
+        ] {
+            with_test_paths(source, |path| {
+                let result = set_provider("demo", json!({ "api": "openai-completions" }));
+
+                let written = fs::read_to_string(path).unwrap();
+                let config: Value = json5::from_str(&written)
+                    .unwrap_or_else(|e| panic!("{source:?} became invalid: {e}\n{written}"));
+                assert!(result.is_ok(), "{source:?}: {result:?}");
+                assert_eq!(
+                    config["models"]["providers"]["demo"]["api"],
+                    json!("openai-completions")
+                );
+                assert_eq!(written.matches("/* x */").count(), 1, "{written}");
+            });
+        }
+    }
+
+    #[test]
+    #[serial]
+    fn save_refuses_invalid_output_before_touching_disk() {
+        let source = "{\n  models: {},\n}\n";
+        with_test_paths(source, |path| {
+            let mut document = OpenClawConfigDocument::load().unwrap();
+            document.text.value = RtJSONValue::Identifier("{".to_string());
+
+            assert!(document.save().is_err());
+            assert_eq!(fs::read_to_string(path).unwrap(), source);
+            assert!(!get_app_config_dir().join("backups/openclaw").exists());
+        });
+    }
+
+    #[test]
+    #[serial]
+    fn root_write_keeps_backslash_before_slash() {
+        with_test_paths("{}\n", |_| {
+            let value = json!({ "PATTERN": r"^https?:\/\/", "URL": "https://example.com" });
+            write_root_section("env", &value).unwrap();
+            assert_eq!(read_openclaw_config().unwrap()["env"], value);
+        });
+    }
+
+    #[test]
+    #[serial]
+    fn preserves_unicode_and_nested_comments() {
+        for source in [
+            "{ /* 首部 */ gateway: { /* 内部 */ port: 18789 } } // 末尾中文",
+            "{ gateway: {} } // 中文\u{2028}",
+            "{ gateway: {} } // 中文\u{2029}",
+        ] {
+            with_test_paths(source, |path| {
+                set_provider("synthetic", json!({"api":"openai-completions"})).unwrap();
+                let written = fs::read_to_string(path).unwrap();
+                let value: Value = json5::from_str(&written).unwrap();
+                assert_eq!(
+                    value["models"]["providers"]["synthetic"]["api"],
+                    "openai-completions"
+                );
+                for comment in ["首部", "内部", "末尾中文", "中文"] {
+                    assert_eq!(
+                        written.matches(comment).count(),
+                        source.matches(comment).count()
+                    );
+                }
+            });
+        }
     }
 
     #[test]
