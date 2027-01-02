@@ -1,3 +1,5 @@
+2027-01-02 PROVIDER-UX-0102 复审修复：`431a041a` 修复 MiniMax 清空重输模型名导致配置丢失、模型推荐跨规格问题；`1ad81d5d` 追加修复整数模型 ID 连续编辑错位。133 文件/1,147 项宿主测试、类型与构建通过。平台安装升级及原生验收仍待补齐，未发布。证据见 [实施记录](2027-01-02-provider-workspace-implementation.md)。
+
 2027-01-02 PROVIDER-UX-0102 / SEC-ADJACENT-0102：用户选 B，统一供应商工作区、模型版本排序/来源隔离、模型获取及余额查询安全边界已本地实施；追加确认 SQL 导入可逃逸临时库，已加入 SQL 授权限制。验收、兼容与未发布状态见 [实施记录](2027-01-02-provider-workspace-implementation.md)。
 
 SEC-PROXY-AUTH-01：用户选择 B，本地代理统一认证、每工具随机令牌、旧接管配置迁移、私有写入及回环限制已实现；验证状态与平台限制见 [修复记录](proxy-auth-verification.md) 和 [ADR-032](decisions/0032-local-proxy-client-auth.md)。仅本地，未推送或发布。

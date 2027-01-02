@@ -57,3 +57,22 @@ NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost TAURI_CONFIG='{"bundle
 ![深色编辑](evidence/provider-workspace-20270102/editor-dark.jpg)
 
 本记录是实现者的验证记录，不是独立 PR 复审；未创建或审查 PR。
+
+## 发布复审后的修复（2027-01-02）
+
+用户要求继续修复独立审查确认的两项问题。首轮修复 `431a041a`，父提交 `b57538f9`；再次复审发现整数 ID 编辑错位，追加修复 `1ad81d5d`。仅本地，未发布。
+
+- MiniMax 首个模型 ID 清空再逐字输入时，原代码把空字符串误当作没有模型，丢弃元数据和其余模型。现在依据实际条目是否存在进行重命名；保留空 ID 编辑中间态的数据、其他模型及未知选项，名称冲突仍拒绝。
+- 推荐识别保留 GPT/Gemini 完整规格后缀，区分 Flash-Lite/Flash、Codex-Mini/Codex、Mini/标准及自定义规格；仅移除已知发布标记和日期快照后缀。同规格内继续按整数版本排序，预览版不推荐，无同规格候选时不自动换档。
+- 独立 React 复现发现：模型键为 `1`、`2` 时，连续输入 `first` 会因整数键重排提交错误的 `f`、`2irst`。追加修复在组件内保留正在编辑的键，并向 patch 函数显式传递；切换工具或外部原始 JSON 变化时重新定位，失效的显式目标拒绝修改。该状态不持久化。
+- 没有新增持久化字段、数据库结构或接口契约；无需迁移或历史数据补齐。修复保护现存配置的编辑过程，不能恢复此前已保存且丢失的模型数据。
+
+验证证据：
+
+- 修复前新增回归运行 24 项，6 项失败、18 项通过，复现配置丢失、复合/未知规格混淆与新表单自动换档；日志 `/tmp/tuzi-provider-followup-before.log`。
+- 首轮修复宿主全量 133 文件、1,144 项通过；整数 ID 修复后再次全量 133 文件、1,147 项通过。新增实际 React 字段清空、逐字输入、表单提交 payload 保留、外部原始配置更换及名称冲突测试；其余覆盖空目录、失效编辑目标、日期快照及同规格升级。最终日志 `/tmp/tuzi-provider-followup-tests-final.log`。
+- 最终 TypeScript、Vite 生产构建与 `git diff --check` 通过；日志 `/tmp/tuzi-provider-followup-types-final.log`、`/tmp/tuzi-provider-followup-build-final.log`。测试 fixture 的 TypeScript 索引诊断修正后，类型检查及该组件 3 项另行复跑通过（`/tmp/tuzi-provider-followup-component-final.log`）。既有 jsdom/CodeMirror 测量、MSW 未匹配合成 IPC、浏览器数据和大分包提示仍存在。本次无原生改动，未重复全部 Rust 测试。
+
+发布仍待 Linux 正式包双 Unix 用户隔离、Windows 文件/目录 ACL、三平台真实安装升级与接管恢复、原生余额 WebView 跨域/填充及真实 CLI 全流程验收。Docker 守护进程此前不可用，未以宿主测试替代 Linux 实机结果。没有核实真实供应商的“6.3”可用性，测试模型 ID 均为合成数据。
+
+独立复审：按 `pr-break-review` 由另一审查者在 `/tmp/tuzi-ui-release-review-20270102` 核对精确提交 `1ad81d5d1c9c026db3d0cd10c668507d57a6345c`。7 个文件、38 项全部通过，无新增确认的阻塞项；包含原始两项复现、保持原样的 React 整数键输入复现，以及重复空/整数/文字编辑、失效目标、外部 JSON 重新格式化、工具切换、提交 payload 和规格/快照。无参 helper 的连续整数键用例按显式 `editingModel` 参数契约更新，实际组件复现未修改。独立日志 `/tmp/tuzi-ui-review-final-original-repros.log`（3 项）与 `/tmp/tuzi-ui-review-final-boundaries.log`（35 项）。作者全量测试、类型和构建不计入独立验证；该复审不代表平台发行验收通过。
